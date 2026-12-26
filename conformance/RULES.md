@@ -554,3 +554,21 @@ the layer was not consulted, because a flag run has not confirmed that the layer
 agrees.
 A gate that compared against its own constant would disagree with the layer the day
 the layer reads a second version, and the layer is what runs on a user's machine.
+
+## Two ways to get a false red that reads like a package defect
+
+Both have cost an agent a cycle, so they are written down here rather than in a
+message.
+
+**`--engine` must be the package root** - the directory that holds `manifest.json`,
+not the directory above it and not the engine module inside it. One level too deep
+and c21 reports `build <version>+e3b0c44298fc` with `recomputed over 0 file(s)`:
+e3b0c44298fc is the SHA-256 of the empty string, so that number means "the declared
+set was empty", not "the package's build is wrong". If the version prefix is right
+and the digest is e3b0c44298fc, the path is wrong.
+
+**A tree that has been run in place carries `__pycache__`, and the declared-set
+check requires a clean tree.** Bytecode and `.git` are excluded from the hash, but
+their presence in the tree is a finding in its own right, so a package tested in
+place will report one that a fresh extraction does not. Extract, then run; do not
+run, then judge.
