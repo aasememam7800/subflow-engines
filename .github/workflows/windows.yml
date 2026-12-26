@@ -1708,7 +1708,7 @@ jobs:
 
   report:
     name: report (required, offline)
-    needs: [formats_engine, tts_engine, tts_live]
+    needs: [formats_engine, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -1717,28 +1717,51 @@ jobs:
         shell: bash
         run: |
           set -u
+          # EVERY REQUIRED JOB, NOT THE TWO THIS STEP HAPPENED TO KNOW ABOUT.
+          # A summary that names one of five failures sends the reader to the
+          # wrong job, which is worse than naming none. The list below is the
+          # set of required jobs in this workflow, and a job that is added
+          # without being added here shows up as "unknown" rather than quietly
+          # dropping out - the row is built from this list, not from whatever
+          # the needs block happens to contain.
           formats="${{ needs.formats_engine.result }}"
           tts="${{ needs.tts_engine.result }}"
           live="${{ needs.tts_live.result }}"
+          conformance="${{ needs.conformance.result }}"
+          gate="${{ needs.conformance_gate_145.result }}"
+          link="${{ needs.engine_link.result }}"
+          ocr="${{ needs.ocr_engine.result }}"
           {
             echo "## Engines on Windows"
             echo
-            echo "| engine | job | kind | result |"
+            echo "| subject | job | kind | result |"
             echo "| --- | --- | --- | --- |"
             echo "| formats-engine | formats-engine | required, offline | ${formats} |"
             echo "| tts-engine | tts-engine | required, offline | ${tts} |"
+            echo "| ocr-engine | ocr-engine | required, offline | ${ocr} |"
+            echo "| conformance (gate over the shipped subjects) | conformance | required, offline | ${conformance} |"
+            echo "| conformance gate self-test | conformance-gate-1.4.5 | required, offline | ${gate} |"
+            echo "| integration layer | engine-link | required, offline | ${link} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
             echo "tts-live is informational. It runs only when the workflow is dispatched with run_live_tts, and its failure never fails this workflow."
-            echo "The OCR engine is not here yet; it gets its own folder and its own required job when it lands."
+            echo "Every other row is required: a red row fails the run."
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "formats-engine: $formats"
-          echo "tts-engine:     $tts"
-          echo "tts-live (optional): $live"
           failed=0
-          [ "$formats" = "success" ] || failed=1
-          [ "$tts" = "success" ] || failed=1
+          broken=""
+          for pair in "formats-engine=$formats" "tts-engine=$tts" "ocr-engine=$ocr" \
+                      "conformance=$conformance" "conformance-gate-1.4.5=$gate" \
+                      "engine-link=$link"; do
+            name="${pair%%=*}"
+            result="${pair#*=}"
+            echo "$name: $result"
+            if [ "$result" != "success" ]; then
+              failed=1
+              broken="$broken $name=$result"
+            fi
+          done
+          echo "tts-live (optional): $live"
           if [ "$failed" -ne 0 ]; then
-            echo "::error::a required engine job did not succeed (formats-engine=$formats, tts-engine=$tts)"
+            echo "::error::required jobs did not succeed:$broken"
             exit 1
           fi
