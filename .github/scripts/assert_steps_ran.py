@@ -108,6 +108,24 @@ def main(argv) -> int:
                if ran.get(step) == "skipped" or str(ran.get(step, "")).startswith("NOT RUN YET")]
     failed = [step for step in expected if ran.get(step) == "failure"]
 
+    # The other direction, and the reason it belongs here rather than in a second
+    # hand-maintained list: a step that was ADDED to the workflow and never written
+    # down still runs, and this sees it run. That covers the blind spot of the static
+    # check, which can only see what the workflow file parses to.
+    #
+    # GitHub adds steps of its own to every job - "Set up job", the "Post ..." teardown
+    # of each action, "Complete job" - and a `uses:` step with no name of its own
+    # appears as "Run <action>". Those are not workflow steps and are excluded by
+    # shape; everything else that ran and is not written down is a finding.
+    generated = ("Set up job", "Complete job")
+    unlisted = [step for step in ran
+                if step not in expected
+                and step != args.self
+                and step not in generated
+                and not step.startswith("Post ")
+                and not step.startswith("Run actions/")
+                and not step.startswith("Run ./.github/actions/")]
+
     print(f"job {name!r}: {len(ran)} steps in the run, {len(expected)} written down as expected")
     for step in expected:
         print(f"  {ran.get(step, 'ABSENT'):<10} {step}")
@@ -121,10 +139,20 @@ def main(argv) -> int:
     if failed:
         for step in failed:
             print(f"FAILED: {step} ran and failed, which is a result rather than a gap")
+    if unlisted:
+        for step in unlisted:
+            print(f"UNLISTED: {step!r} ran in this job and is in no expected-steps.json list, "
+                  f"so its disappearance would go unreported. Check first whether this is a "
+                  f"step GitHub generated rather than one this repository defines - 'Set up "
+                  f"job', 'Complete job', 'Post <action>' and unnamed uses: steps are "
+                  f"excluded by shape, so a generated step that has been renamed would "
+                  f"surface here as a false positive. If it is a real step, it belongs in "
+                  f"expected-steps.json.")
     # A failed step is a result. A missing or skipped step is a gap in the
     # evidence, and that is what this step exists to make loud.
-    if missing or skipped:
-        print(f"{len(missing) + len(skipped)} step(s) of evidence are missing from this job")
+    if missing or skipped or unlisted:
+        print(f"{len(missing) + len(skipped)} step(s) of evidence are missing from this job"
+              + (f", and {len(unlisted)} step(s) ran without being written down" if unlisted else ""))
         return 1
     print("every step that was supposed to run did run")
     return 0

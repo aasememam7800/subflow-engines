@@ -1027,34 +1027,45 @@ jobs:
             $code = $LASTEXITCODE
             $elapsed = (Get-Date) - $started
             Write-Output "selftest exit: $code after $([int]$elapsed.TotalSeconds)s"
-            # The decision is a pure function of the output, in its own file with its
-            # own tests, so the FLAKED and FAILED branches can be exercised without
-            # waiting for the runner to misbehave on the night.
-            # Absolute, because this runs inside the unpacked gate, not at the repository
-            # root. And a labeller that cannot be run is a failure, not a silence: the
-            # first version of this line pointed one directory too high, printed nothing,
-            # and the step still passed because the self-test had passed.
-            $labeller = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/selftest_label.py'
-            $label = python $labeller selftest.txt $code
-            if ($LASTEXITCODE -ne 0 -or -not $label) {
-              Write-Error "the labeller could not read the self-test output ($labeller)"
-              exit 1
-            }
-            $verdict = ($label | Select-String -Pattern '^selftest verdict: (\w+)').Matches.Groups[1].Value
-            if (-not $verdict) {
-              Write-Error "the labeller printed no verdict: $label"
-              exit 1
-            }
-            Write-Output $label
-            if ($code -ne 0) {
-              if ($verdict -eq 'FLAKED') {
-                Write-Output "::warning::$($label | Select-Object -Skip 1)"
-                exit 1
-              }
-              Write-Error "the gate selftest did not pass on this platform ($verdict)"
-              exit 1
-            }
+            # The run happens here; what it MEANS is decided by the next step, in one
+            # directory of its own. This step records the outcome rather than judging it,
+            # so the judging is a process that never changes directory and a path in it
+            # can only be right or wrong, not right-here-wrong-there.
+            "GATE_SELFTEST_EXIT=$code" | Add-Content -Path $env:GITHUB_ENV
+            "GATE_SELFTEST_FILE=$(Join-Path (Get-Location) 'selftest.txt')" | Add-Content -Path $env:GITHUB_ENV
           } finally { Pop-Location }
+        # A red self-test is the expected outcome on this frozen cut, so this step does not
+        # fail the job: the labeller below decides what the red means and fails the job
+        # when it means a finding. A crash here still surfaces, because the labeller treats
+        # a missing file or an empty verdict as a failure.
+        continue-on-error: true
+
+      - name: Say what the self-test result means
+        shell: pwsh
+        working-directory: .
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $code = [int]$env:GATE_SELFTEST_EXIT
+          $labeller = '.github/scripts/selftest_label.py'
+          $label = python $labeller $env:GATE_SELFTEST_FILE $code
+          if ($LASTEXITCODE -ne 0 -or -not $label) {
+            Write-Error "the labeller could not read the self-test output ($labeller)"
+            exit 1
+          }
+          $verdict = ($label | Select-String -Pattern '^selftest verdict: (\w+)').Matches.Groups[1].Value
+          if (-not $verdict) {
+            Write-Error "the labeller printed no verdict: $label"
+            exit 1
+          }
+          Write-Output $label
+          if ($code -ne 0) {
+            if ($verdict -eq 'FLAKED') {
+              Write-Output "::warning::$($label | Select-Object -Skip 1)"
+              exit 1
+            }
+            Write-Error "the gate selftest did not pass on this platform ($verdict)"
+            exit 1
+          }
 
       - name: Give gate 1.4.5 the shipped artefacts, not the trees
         # always(): the selftest above is a flaky check on the frozen 1.4.5 cut - its
@@ -1851,6 +1862,20 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - name: Does the workflow define any step the list does not know
+        shell: pwsh
+        working-directory: .
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # expected-steps.json is hand-written on purpose, so that a step DELETED from
+          # the workflow is still expected and its absence is reported by the run-time
+          # assert. The cost of writing it by hand is the other drift: three steps were
+          # added to one job in a single evening and none of them reached the list. This
+          # is the check for that direction - the workflow defines a step, the list does
+          # not know it, so its disappearance would go unreported.
+          python .github/scripts/check_expected_steps.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'expected-steps.json does not know every step the workflow defines'; exit 1 }
+
       - name: Per-engine result
         shell: bash
         run: |

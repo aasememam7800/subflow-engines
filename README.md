@@ -226,6 +226,15 @@ person to add a step will not think of any of them.
   next, the rules section sat between them, and it went - silently, past review, because
   the diff looked like a section rewrite. The invariant is the same as the report job's:
   enumerate what must still be present and fail if it is not.
+- **An instrument that reports on the thing is not itself checked by anything.** The
+  hand-written step list exists so that a step which vanishes is reported, and it had
+  silently fallen behind the workflow: five steps existed and were listed nowhere, so if
+  any of them had disappeared nothing would have said so and the list would have been
+  green. Both directions are checked now - the run-time assert compares the list against
+  what RAN, and `check_expected_steps.py` compares it against what the workflow DEFINES -
+  and the second one has a floor (eight known jobs, at least one step each, at least
+  seventy steps) because a parser that cannot see the file would otherwise report that
+  nothing is missing, which is failing open in the one direction that matters.
 - **A green that does not name its build is not a result.** Every Windows number here is
   quoted with the commit and the build it came from, and every row of the run summary
   names the engine it is about.
