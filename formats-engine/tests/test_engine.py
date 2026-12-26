@@ -9,12 +9,14 @@ FFmpeg and check the engine's answers against what the tool actually does.
 from __future__ import annotations
 
 import ast
+import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -30,12 +32,15 @@ from formats_engine.catalog import (  # noqa: E402
 )
 from formats_engine.ffmpeg import Binaries, locate  # noqa: E402
 from formats_engine.inventory import (  # noqa: E402
-    CodecEntry, FormatEntry, Inventory, parse_codecs, parse_format_help, parse_formats,
+    CodecEntry, FormatEntry, Inventory, is_hardware_encoder, parse_codecs,
+    parse_format_help, parse_formats,
 )
 from formats_engine.plan import audit_index, plan_transcode  # noqa: E402
 from formats_engine.probe import probe_file  # noqa: E402
 from formats_engine import probe as probe_module  # noqa: E402
 from formats_engine.report import build_report, merge_audits  # noqa: E402
+from formats_engine import contract  # noqa: E402
+from formats_engine.api import RUN_ERROR_CODES  # noqa: E402
 import formats_engine  # noqa: E402
 
 PACKAGE_DIR = os.path.join(
@@ -45,13 +50,33 @@ API_DOC = os.path.join(os.path.dirname(PACKAGE_DIR), "docs", "API.md")
 
 
 def documented_reason_codes(path: str = API_DOC) -> set[str]:
-    """The reason codes in the table in docs/API.md."""
+    """The reason codes in the decision table in docs/API.md."""
 
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     codes = set()
     for line in text.splitlines():
+        if line.startswith("## Run error codes"):
+            break
         if line.startswith("| `") and line.count("|") >= 3:
+            codes.add(line.split("`")[1])
+    return codes
+
+
+def documented_run_error_codes(path: str = API_DOC) -> set[str]:
+    """The run error codes in their own table in docs/API.md."""
+
+    with open(path, encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
+    codes = set()
+    inside = False
+    for line in lines:
+        if line.startswith("## Run error codes"):
+            inside = True
+            continue
+        if inside and line.startswith("## "):
+            break
+        if inside and line.startswith("| `") and line.count("|") >= 3:
             codes.add(line.split("`")[1])
     return codes
 
@@ -318,6 +343,28 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(restored.muxers_for("mkv"), catalog.muxers_for("mkv"))
         self.assertEqual(restored.demuxers_for("mp4"), catalog.demuxers_for("mp4"))
 
+    def test_a_hardware_encoder_listed_first_does_not_win(self):
+        """A row must not fail because the build lists a device encoder first."""
+
+        catalog = fake_catalog_with(
+            formats=(FormatEntry(("mp4",), demux=True, mux=True),),
+            muxer_info={"mp4": {"extensions": "mp4", "video": "h264"}},
+            encoders=(
+                CodecEntry("h264_amf", "video", False, "", "h264"),
+                CodecEntry("h264_qsv", "video", False, "", "h264"),
+                CodecEntry("libx264", "video", False, "", "h264"),
+            ),
+        )
+        self.assertEqual(catalog.resolve_encoder_name("video", "h264"), "libx264")
+
+    def test_a_hardware_encoder_is_still_the_answer_when_it_is_all_there_is(self):
+        catalog = fake_catalog_with(
+            formats=(FormatEntry(("mp4",), demux=True, mux=True),),
+            muxer_info={"mp4": {"extensions": "mp4", "video": "h264"}},
+            encoders=(CodecEntry("h264_qsv", "video", False, "", "h264"),),
+        )
+        self.assertEqual(catalog.resolve_encoder_name("video", "h264"), "h264_qsv")
+
     def test_a_codec_name_resolves_to_the_encoder_that_produces_it(self):
         catalog = fake_catalog_with(
             formats=(FormatEntry(("amr",), demux=True, mux=True),),
@@ -532,6 +579,47 @@ class ArtifactTests(unittest.TestCase):
         )
         self.assertTrue(plan.ok, plan.detail)
         self.assertEqual(plan.muxer, "flac")
+
+    def test_the_table_uses_a_software_encoder_where_this_build_has_one(self):
+        """A row must not be proven with a device encoder when software exists.
+
+        Checked on the shipped table, so a build that lists h264_amf or
+        h264_qsv before libx264 - a Windows build can - shows up here as a
+        recorded device encoder rather than as unexplained failures.
+        """
+
+        path = os.path.join(os.path.dirname(PACKAGE_DIR), "data", "audit.json")
+        if not os.path.exists(path):
+            self.skipTest("no shipped table to check")
+        with open(path, encoding="utf-8") as handle:
+            payload = json.load(handle)
+        encoders = list(self.catalog.inventory.encoders)
+        by_name = {entry.name: entry for entry in encoders}
+        checked = 0
+        for row in payload.get("results", []):
+            if row["status"] != VERIFIED:
+                continue
+            for kind in ("video", "audio", "subtitle"):
+                recorded = ((row.get("params") or {}).get(f"{kind}_codec")
+                            or (row.get("codecs") or {}).get(kind))
+                if not recorded:
+                    continue
+                entry = by_name.get(recorded)
+                codec = entry.codec_name if entry is not None else recorded
+                software = [
+                    item.name for item in encoders
+                    if item.kind == kind and item.codec_name == codec
+                    and not is_hardware_encoder(item.name)
+                ]
+                if not software:
+                    continue
+                checked += 1
+                self.assertFalse(
+                    is_hardware_encoder(recorded),
+                    f"{row['muxer']}/{row['intent']} recorded {recorded!r} "
+                    f"where {software[0]!r} is available on this build",
+                )
+        self.assertGreater(checked, 100, "the check did not run over the table")
 
     def test_a_headerless_row_is_marked_and_counted(self):
         # f32le has no header, so the read-back has to name the format.
@@ -1119,6 +1207,18 @@ class VideoRowAudioTests(unittest.TestCase):
         self.assertIsNone(_encoder_from_log("", "amr_nb"))
         self.assertIsNone(_encoder_from_log("Conversion failed!", "amr_nb"))
 
+    def test_the_log_does_not_offer_native_as_an_encoder(self):
+        # FFmpeg prints `native` in place of the encoder's name when the encoder
+        # is the codec's own and is named after the codec: that is not an
+        # encoder name, so nothing is recorded from it.
+        log = (
+            "  Stream #0:0 -> #0:0 (pcm_s16le (native) -> aac (native))\n"
+            "  Stream #0:0 -> #0:0 (pcm_s16le (native) -> vorbis (native))\n"
+        )
+        self.assertIsNone(_encoder_from_log(log, "aac"))
+        self.assertIsNone(_encoder_from_log(log, "vorbis"))
+        self.assertIsNone(_encoder_from_log(log, "pcm_s16le"))
+
     def test_the_row_would_lose_its_audio_with_only_the_declared_codec(self):
         """Mutation check: the fix is the candidate walk, not a wider default."""
 
@@ -1239,7 +1339,7 @@ class VersionTests(unittest.TestCase):
     def test_the_package_reports_the_version_it_ships(self):
         # Deliberately pinned: changing the release means changing this line,
         # so the number cannot drift away from the package again.
-        self.assertEqual(formats_engine.__version__, "1.3.1")
+        self.assertEqual(formats_engine.__version__, "1.3.2")
         completed = subprocess.run(
             [sys.executable, "-m", "formats_engine.cli", "--version"],
             capture_output=True, text=True,
@@ -1298,6 +1398,252 @@ class ReportTests(unittest.TestCase):
         }
         self.assertIn("measured capability report", build_report(capability, None))
 
+
+
+def documented_run_error_codes(path=API_DOC):
+    with open(path, encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
+    codes, inside = set(), False
+    for line in lines:
+        if line.startswith("## Run error codes"):
+            inside = True
+            continue
+        if inside and line.startswith("## "):
+            break
+        if inside and line.startswith("| `") and line.count("|") >= 3:
+            codes.add(line.split("`")[1])
+    return codes
+
+
+def _plain(path):
+    return "".join(ch for ch in path if not ch.isdigit()).replace("[]", "")
+
+
+def walk(document, path=""):
+    """Yield (path, value) for every leaf, treating an envelope as a leaf.
+
+    A nested document that carries its own schema - the pinned version-1
+    decision inside a run result - is validated against that schema, not this
+    one, so it is left whole.
+    """
+    if isinstance(document, dict):
+        if set(document) == set(contract.ENVELOPE_KEYS):
+            yield path, document
+            return
+        if "schema" in document and document["schema"] != contract.CONTRACT_VERSION:
+            return
+        for key, value in document.items():
+            child = f"{path}.{key}" if path else key
+            yield from walk(value, child)
+        return
+    if isinstance(document, list):
+        for index, item in enumerate(document):
+            yield from walk(item, f"{path}[{index}]")
+        return
+    yield path, document
+
+
+class SharedContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = Engine.load()
+        cls.tmp = tempfile.mkdtemp(prefix="contract-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+        cls.manifest = cls.engine.manifest()
+        cls.capabilities = cls.engine.capabilities()
+
+    def documents(self):
+        yield "manifest", self.manifest
+        yield "capabilities", self.capabilities
+        yield "run", self.engine.run({
+            "job_id": "shape-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "mp3"},
+            "outputs_dir": self.tmp,
+        })
+
+    def test_the_documents_have_the_contract_keys(self):
+        self.assertEqual(tuple(self.manifest), contract.MANIFEST_KEYS)
+        self.assertEqual(tuple(self.capabilities), contract.CAPABILITY_KEYS)
+        for name, document in self.documents():
+            if name == "run":
+                self.assertEqual(tuple(document), contract.RUN_KEYS)
+        self.assertEqual(tuple(self.manifest["entry"]), contract.ENTRY_KEYS)
+        self.assertEqual(tuple(self.manifest["licence"]), contract.LICENCE_KEYS)
+        self.assertEqual(tuple(self.manifest["resources"]), contract.RESOURCE_KEYS)
+        self.assertEqual(tuple(self.capabilities["cancellation"]),
+                         contract.CANCELLATION_KEYS)
+
+    def test_every_number_is_an_envelope(self):
+        for name, document in self.documents():
+            for path, value in walk(document):
+                if isinstance(value, bool) or value is None:
+                    continue
+                if isinstance(value, (int, float)):
+                    self.fail(f"{name}:{path} is a bare number {value!r}")
+
+    def test_every_envelope_says_what_it_is_and_when_it_expires(self):
+        for name, document in self.documents():
+            for path, envelope in walk(document):
+                if not isinstance(envelope, dict):
+                    continue
+                self.assertEqual(tuple(envelope), contract.ENVELOPE_KEYS, path)
+                self.assertIn(envelope["basis"], ("measured", "derived"), path)
+                self.assertTrue(envelope["unit"], path)
+                self.assertTrue(envelope["sample"], path)
+                self.assertTrue(envelope["source"], path)
+                if envelope["basis"] == "derived":
+                    self.assertTrue(envelope["derived_from"], path)
+                if envelope["value"] is not None:
+                    self.assertTrue(envelope["measured_at"], path)
+                    self.assertTrue(envelope["expires_at"], path)
+
+    def test_every_null_field_is_listed_as_not_applicable(self):
+        for name, document in self.documents():
+            listed = {_plain(item["field"]) for item in document["not_applicable"]}
+            for path, value in walk(document):
+                if value is None:
+                    plain = _plain(path)
+                    explained = any(
+                        plain == field or plain.startswith(field + ".")
+                        for field in listed
+                    )
+                    self.assertTrue(explained,
+                                    f"{name}:{path} is null but not explained")
+
+    def test_not_applicable_entries_carry_a_reason(self):
+        for name, document in self.documents():
+            for item in document["not_applicable"]:
+                self.assertEqual(tuple(item), contract.NOT_APPLICABLE_KEYS)
+                self.assertTrue(item["reason"].strip(), item["field"])
+
+    def test_the_manifest_entry_is_importable(self):
+        module = importlib.import_module(self.manifest["entry"]["module"])
+        factory = self.manifest["entry"]["factory"]
+        owner, _, name = factory.partition(".")
+        self.assertTrue(callable(getattr(getattr(module, owner), name)))
+
+    def test_the_manifest_matches_the_code_it_describes(self):
+        self.assertEqual(self.manifest["id"], contract.ENGINE_ID)
+        self.assertEqual(self.manifest["version"], __import__("formats_engine").__version__)
+        self.assertEqual([item["id"] for item in self.manifest["operations"]],
+                         list(contract.OPERATIONS))
+        self.assertEqual([item["id"] for item in self.capabilities["operations"]],
+                         list(contract.OPERATIONS))
+
+    def test_what_does_not_apply_is_explicit(self):
+        self.assertIsNone(self.manifest["languages"])
+        self.assertIsNone(self.capabilities["languages"])
+        self.assertFalse(self.capabilities["streaming"])
+        self.assertFalse(self.capabilities["translates"])
+        self.assertFalse(self.manifest["resources"]["network"])
+        self.assertFalse(self.manifest["resources"]["gpu"])
+        self.assertIn("languages",
+                      {item["field"] for item in self.manifest["not_applicable"]})
+        self.assertIn("languages",
+                      {item["field"] for item in self.capabilities["not_applicable"]})
+
+    def test_the_costs_are_measured_rows(self):
+        rows = [item for item in self.capabilities["costs"]
+                if item["operation"] == "convert"]
+        self.assertGreater(len(rows), 100)
+        for item in rows:
+            self.assertEqual(tuple(item), contract.COST_ROW_KEYS)
+            self.assertEqual(tuple(item["cost"]), contract.COST_KEYS)
+            self.assertEqual(item["cost"]["wall_clock_seconds"]["basis"], "measured")
+
+    def test_a_run_reports_its_output_and_its_numbers(self):
+        result = self.engine.run({
+            "job_id": "run-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "mp3"},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "ok", result["errors"])
+        self.assertEqual(result["job_id"], "run-1")
+        output = result["outputs"][0]
+        self.assertEqual(tuple(output), contract.OUTPUT_KEYS)
+        self.assertTrue(output["verified"])
+        self.assertGreater(output["bytes"]["value"], 0)
+        self.assertTrue(result["routing"]["eligible"])
+        self.assertIn("audit row", result["routing"]["basis"])
+        self.assertEqual(tuple(result["metrics"]), contract.METRIC_KEYS)
+
+    def test_a_refused_run_says_why_and_writes_nothing(self):
+        result = self.engine.run({
+            "job_id": "run-2", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "zzz"},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["errors"][0]["code"], "unknown_target")
+        self.assertEqual(result["outputs"], [])
+        self.assertFalse(result["routing"]["eligible"])
+
+    def test_a_cancelled_run_stops_and_leaves_nothing_behind(self):
+        target = os.path.join(self.tmp, "cancelled.flac")
+        stop = threading.Event()
+
+        def on_progress(_event):
+            stop.set()
+
+        result = self.engine.run(
+            {"job_id": "run-3", "operation": "convert",
+             "inputs": [{"kind": "media", "path": self.source}],
+             "options": {"intent": "audio", "target_format": "flac"},
+             "outputs_dir": self.tmp},
+            on_progress=on_progress, cancel=stop,
+        )
+        self.assertEqual(result["status"], "cancelled")
+        self.assertEqual(result["errors"][0]["code"], "cancelled")
+        self.assertEqual(result["outputs"], [])
+        self.assertFalse(os.path.exists(target))
+
+    def test_a_probe_job_has_no_outputs(self):
+        result = self.engine.run({
+            "job_id": "run-4", "operation": "probe",
+            "inputs": [{"kind": "media", "path": self.source}],
+        })
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["outputs"], [])
+        self.assertIsNotNone(result["metrics"]["wall_clock_seconds"]["value"])
+
+    def test_a_job_with_no_target_is_a_programming_error(self):
+        with self.assertRaises(ValueError):
+            self.engine.run({"operation": "convert",
+                             "inputs": [{"kind": "media", "path": self.source}]})
+
+    def test_the_run_error_vocabulary_matches_the_document(self):
+        self.assertEqual(set(RUN_ERROR_CODES), documented_run_error_codes())
+        found = set()
+        for name in sorted(os.listdir(PACKAGE_DIR)):
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(PACKAGE_DIR, name)
+            with open(path, encoding="utf-8") as handle:
+                tree = ast.parse(handle.read(), filename=path)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Dict):
+                    continue
+                for key, value in zip(node.keys, node.values):
+                    if (isinstance(key, ast.Constant) and key.value == "code"
+                            and isinstance(value, ast.Constant)
+                            and isinstance(value.value, str)):
+                        found.add(value.value)
+        self.assertTrue(found.issubset(set(RUN_ERROR_CODES)),
+                        f"undocumented run error codes: {sorted(found)}")
+
+    def test_a_state_dir_holds_this_engines_tables_under_its_id(self):
+        paths = contract.state_paths("/store")
+        self.assertEqual(paths["capability"], "/store/formats-engine/capability.json")
+        self.assertEqual(paths["audit"], "/store/formats-engine/audit.json")
+        state = self.capabilities["state"]
+        self.assertEqual(state["key"], contract.ENGINE_ID)
+        self.assertIn(contract.ENGINE_ID, state["files"]["capability"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

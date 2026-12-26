@@ -101,6 +101,7 @@ formats_engine/
   probe.py      read one file and decide, with a bounded tail check
   plan.py       build a conversion command or refuse
   audit.py      write and read back every container
+  contract.py   the shared manifest, capabilities and run call
   report.py     compose the report
   cli.py        command line
 api.py         the single entry point a program calls

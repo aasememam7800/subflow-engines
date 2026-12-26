@@ -8,6 +8,10 @@ It is deliberately independent of any application. Nothing here imports the
 SubFlow tree and nothing here is required by it.
 """
 
+# Defined before the imports below so a submodule can read it while the
+# package is still loading.
+__version__ = "1.3.2"
+
 from .ffmpeg import Binaries, FFmpegError, locate, run
 from .inventory import FormatEntry, CodecEntry, Inventory, read_inventory
 from .catalog import Catalog, build_catalog
@@ -24,5 +28,3 @@ __all__ = [
     "AuditResult", "run_audit", "load_audit",
     "__version__",
 ]
-
-__version__ = "1.3.1"

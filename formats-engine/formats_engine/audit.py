@@ -154,12 +154,19 @@ def _encoder_from_log(stderr: str, codec: str) -> str | None:
 
     This is the run's own account of what it used, so it holds even on a build
     whose encoder listing prints no `(codec x)` suffix to resolve a codec name
-    from.
+    from. FFmpeg prints `native` instead of the encoder's name when the encoder
+    is the codec's own and is named after the codec; that is not an encoder
+    name, and a caller asking this question is asking for one, so it answers
+    None.
     """
 
     for match in _STREAM_MAP_RE.finditer(stderr or ""):
-        if match.group(1) == codec and match.group(2) != codec:
-            return match.group(2)
+        if match.group(1) != codec:
+            continue
+        ran = match.group(2)
+        if ran in (codec, "native"):
+            return None
+        return ran
     return None
 
 

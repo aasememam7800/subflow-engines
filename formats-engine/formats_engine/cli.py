@@ -8,7 +8,8 @@ import os
 import sys
 
 from .audit import load_audit, run_audit, write_results
-from . import __version__
+from . import __version__, contract
+from .api import Engine
 from .catalog import build_catalog, catalog_from_dict
 from .ffmpeg import FFmpegError, locate
 from .plan import audit_index, plan_transcode
@@ -114,6 +115,28 @@ def cmd_merge(args) -> int:
     return 0
 
 
+def cmd_contract(args) -> int:
+    """Print the shared-contract document this engine publishes."""
+
+    engine = Engine.load(args.capability, args.audit, state_dir=args.state_dir)
+    if args.what == "manifest":
+        payload = engine.manifest()
+    elif args.what == "capabilities":
+        payload = engine.capabilities(store=args.state_dir)
+    else:
+        job = {
+            "job_id": args.job_id or "cli",
+            "operation": args.operation,
+            "inputs": [{"kind": "media", "path": args.input}],
+            "options": {"intent": args.intent, "target_format": args.to,
+                        "deep": args.deep},
+            "outputs_dir": args.outputs_dir,
+        }
+        payload = engine.run(job)
+    print(json.dumps(payload, indent=1, ensure_ascii=False))
+    return 0
+
+
 def cmd_report(args) -> int:
     with open(args.capability, "r", encoding="utf-8") as handle:
         capability = json.load(handle)
@@ -135,6 +158,9 @@ def build_parser() -> argparse.ArgumentParser:
                         version=f"%(prog)s {__version__}")
     parser.add_argument("--ffmpeg", help="path to the ffmpeg binary to measure")
     parser.add_argument("--ffprobe", help="path to the ffprobe binary")
+    parser.add_argument("--state-dir",
+                        help="shared state store; this engine keeps its tables "
+                             "under <state-dir>/formats-engine")
     sub = parser.add_subparsers(dest="command", required=True)
 
     catalog = sub.add_parser("catalog", help="measure the build and write capability.json")
@@ -190,12 +216,37 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--md", default=DEFAULT_REPORT)
     report.add_argument("--csv", default=DEFAULT_CSV)
     report.set_defaults(func=cmd_report)
+
+    shared = sub.add_parser(
+        "contract", help="print the shared manifest, capabilities or a run result")
+    shared.add_argument("what", choices=["manifest", "capabilities", "run"])
+    shared.add_argument("--capability", default=None)
+    shared.add_argument("--audit", default=None)
+    shared.add_argument("--state-dir", default=None)
+    shared.add_argument("--job-id", default="cli")
+    shared.add_argument("--operation", default="probe", choices=["probe", "convert"])
+    shared.add_argument("--input", default=None)
+    shared.add_argument("--to", default=None, help="target format for a convert job")
+    shared.add_argument("--intent", default=None, choices=["audio", "video", "subtitle"])
+    shared.add_argument("--deep", action="store_true")
+    shared.add_argument("--outputs-dir", default=".")
+    shared.set_defaults(func=cmd_contract)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "state_dir", None):
+        # One store keyed by engine id: nothing is written beside the code.
+        paths = contract.state_paths(args.state_dir)
+        for attribute, key in (("capability", "capability"), ("json", "capability"),
+                               ("audit", "audit"), ("out", "audit"),
+                               ("md", "report"), ("csv", "csv")):
+            if hasattr(args, attribute) and getattr(args, attribute) in (
+                None, DEFAULT_CAPABILITY, DEFAULT_AUDIT, DEFAULT_REPORT, DEFAULT_CSV
+            ):
+                setattr(args, attribute, paths[key])
     try:
         return args.func(args)
     except FFmpegError as exc:

@@ -54,7 +54,14 @@ encoder is `libx264`, and a build that has the AMR encoder encodes `amr_nb`
 with `libopencore_amrnb`. FFmpeg accepts the codec name and picks the first
 encoder the build registered for that codec, so the audit resolves the name
 the same way from the build's own encoder listing - the `(codec x)` suffix it
-prints - and runs and records that encoder. The saved capability table keeps
+prints - and runs and records that encoder. When several encoders produce one
+codec, a software encoder is preferred over a device backend (`h264_amf`,
+`h264_qsv`, `h264_nvenc`, `h264_vaapi` and the like): the audit is proving
+that the format can be written and read back, not that a particular device
+works, and a build can list a device encoder first that a machine without that
+device cannot initialise. A device encoder is still what the row records when
+it is the only one the build has for that codec. The saved capability table
+keeps
 the build's encoder order, because that order is what decides between two
 encoders for one codec. Where the listing cannot resolve a name - a build that
 prints no `(codec x)` suffix - the audit reads the encoder FFmpeg named for

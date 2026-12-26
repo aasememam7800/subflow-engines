@@ -108,6 +108,17 @@ your own built from the code, not `detail` verbatim.
 | `same_path` | input and target are the same file |
 | `target_without_extension` | the target names no container |
 
+## Run error codes
+
+`run()` returns its own status and error codes; the decision codes above stay
+the vocabulary of `decide()` and of `report.decision`.
+
+| code | meaning |
+| --- | --- |
+| `cancelled` | the job was cancelled before it finished; the file it was writing is removed |
+| `run_failed` | FFmpeg exited non-zero, wrote no bytes, or wrote a file that does not read back |
+| `timed_out` | the job passed the caller's time limit |
+
 ## What the promise covers
 
 - `schema` identifies the shape. Fields may be added between versions; a field

@@ -17,6 +17,24 @@ from .ffmpeg import Binaries, run
 
 _KIND = {"A": "audio", "V": "video", "S": "subtitle", "D": "data", "T": "attachment"}
 
+# Encoder names FFmpeg gives a hardware backend, by the suffix it names them
+# with: h264_amf, h264_qsv, h264_nvenc, h264_vaapi, h264_videotoolbox,
+# h264_v4l2m2m, h264_mediacodec, h264_omx, h264_rkmpp, h264_vulkan,
+# h264_d3d12va, h264_mf. A build can list one of these before the software
+# encoder for the same codec.
+HARDWARE_ENCODER_SUFFIXES: tuple[str, ...] = (
+    "_nvenc", "_qsv", "_amf", "_vaapi", "_videotoolbox", "_v4l2m2m",
+    "_mediacodec", "_omx", "_rkmpp", "_vulkan", "_d3d12va", "_mf",
+    "_mmal", "_ohcodec", "_cuvid",
+)
+
+
+def is_hardware_encoder(name: str) -> bool:
+    """Whether an encoder name names a hardware backend."""
+
+    lowered = (name or "").lower()
+    return any(lowered.endswith(suffix) for suffix in HARDWARE_ENCODER_SUFFIXES)
+
 _CODEC_RE = re.compile(r"^\s([AVSDT])([A-Z.]{5})\s+(\S+)\s*(.*)$")
 _CODEC_SUFFIX_RE = re.compile(r"\(codec ([A-Za-z0-9_]+)\)\s*$")
 _DEFAULT_RE = re.compile(r"Default (video|audio|subtitle) codec:\s*([A-Za-z0-9_]+)")
@@ -87,20 +105,27 @@ class Inventory:
         return {c.name for c in self.encoders if kind is None or c.kind == kind}
 
     def encoder_for_codec(self, codec: str, kind: str | None = None) -> str | None:
-        """The encoder this build lists first for a codec name, or None.
+        """The encoder to use for a codec name on this build, or None.
 
         `-c:a mp3` works even though no encoder is called `mp3`: FFmpeg picks
-        the first encoder that produces that codec. This is the same lookup,
-        made against the build's own encoder listing, in the order it prints.
+        the first encoder that produces that codec. The build lists encoders in
+        registration order, which is the order FFmpeg picks from - but a build
+        can list a hardware encoder first (h264_amf, h264_qsv, h264_nvenc), and
+        on a machine without that device it cannot initialise while the
+        software encoder listed after it can. The audit proves that a format
+        can be written and read back, not that a particular device works, so a
+        software encoder is preferred. A hardware encoder is still the answer
+        when it is the only one this build has for that codec.
         """
 
-        for entry in self.encoders:
-            if entry.codec_name != codec:
-                continue
-            if kind is not None and entry.kind != kind:
-                continue
-            return entry.name
-        return None
+        candidates = [
+            entry.name for entry in self.encoders
+            if entry.codec_name == codec and (kind is None or entry.kind == kind)
+        ]
+        if not candidates:
+            return None
+        software = [name for name in candidates if not is_hardware_encoder(name)]
+        return (software or candidates)[0]
 
     def muxer(self, name: str) -> FormatEntry | None:
         for entry in self.muxers:

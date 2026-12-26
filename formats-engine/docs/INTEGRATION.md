@@ -4,6 +4,25 @@ Nothing is wired into SubFlow today. This is the shape the integration would
 take when someone decides to add it, so the decision can be made on the
 interface rather than on guesswork.
 
+## The shared engine contract first
+
+The three engines sit behind one interface, so the app reads the same
+documents from each. This engine publishes them through
+`formats_engine.contract`, and `docs/CONTRACT.md` is the field list:
+
+```python
+engine = Engine.load(state_dir="/var/lib/instinct/engines")
+engine.manifest()        # what this engine is, what it takes, what it makes
+engine.capabilities()    # what it can do, and each answer's measured cost
+engine.run(job)          # job in, result out, progress and cancellation
+```
+
+A job is `{job_id, engine, operation, inputs, options, outputs_dir}`;
+`operation` is `probe` or `convert`. `run` reports progress through a callback
+and stops when a `threading.Event` passed as `cancel` is set, removing the
+file it was writing. Every number in these documents is an envelope saying
+whether it was measured or derived, on what sample, and when it expires.
+
 ## One call
 
 ```python
