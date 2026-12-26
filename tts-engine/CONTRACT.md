@@ -59,10 +59,10 @@ cold install publishes exactly the numbers this build was verified with.
   "voices": {"total": 309, "by_language": {"ar": 32}, "by_gender": {"Female": 150}},
   "resources": {"cpu_cores": {"value": 1, "basis": "derived", "...": "..."},
                 "ram_mb": {"value": 70, "basis": "measured", "...": "..."},
-                "disk": {"published_mb_per_minute": {"value": 4.1, "unit": "MB/min",
+                "disk_mb_per_minute": {"value": 4.1, "unit": "MB/min",
                           "basis": "measured", "tolerance": 0.62,
                           "condition": "clips dropped; does not depend on cue count"},
-                          "clips_kb_per_second": {"value": 141.0,
+                "disk": {"clips_kb_per_second": {"value": 141.0,
                           "unit": "KB per second of speech", "basis": "measured",
                           "tolerance": 21.1,
                           "condition": "clips kept, wav 24 kHz mono; no cue length assumed"},
@@ -118,9 +118,11 @@ Disk cost is published as a basis rather than one track's figure, and the clip
 figure names the format it was measured in (wav clips, 24 kHz mono). A provider
 that returns mp3 clips writes a different number, published separately as
 `clips_kb_per_cue_mp3` and derived from the bitrate rather than measured:
-`published_mb_per_minute` does not depend on cue count, `clips_kb_per_cue` does,
-and `with_clips_mb_per_minute` combines them at the density the measurement used
-and says so. Every entry carries a tolerance.
+`resources.disk_mb_per_minute` does not depend on cue count, `clips_kb_per_cue`
+does, and `with_clips_mb_per_minute` combines them at the density the measurement
+used and says so. Every entry carries a tolerance. One number has one name: the
+published-files figure appears only at `resources.disk_mb_per_minute`, the level
+and the name the contract gives it, and nowhere else in the document.
 
 The clip cost is published first without an assumption: `clips_kb_per_second`
 (141.0 KB per second of speech, measured) and `clips_kb_per_second_mp3` (24.0 KB

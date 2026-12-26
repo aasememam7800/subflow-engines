@@ -1320,34 +1320,6 @@
       "derived_from": null
     },
     "disk": {
-      "disk_mb_per_minute": {
-        "value": 4.1,
-        "unit": "MB/min",
-        "basis": "measured",
-        "measured_at": "2026-12-26",
-        "expires_at": "2027-03-26",
-        "measured_version": "0.4.0",
-        "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
-        "sample_ref": "file:measurements.json#artefacts.disk-basis",
-        "source": "linux-ci",
-        "derived_from": null,
-        "tolerance": 0.61,
-        "condition": "clips dropped; does not depend on cue count"
-      },
-      "published_mb_per_minute": {
-        "value": 4.1,
-        "unit": "MB/min",
-        "basis": "measured",
-        "measured_at": "2026-12-26",
-        "expires_at": "2027-03-26",
-        "measured_version": "0.4.0",
-        "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
-        "sample_ref": "file:measurements.json#artefacts.disk-basis",
-        "source": "linux-ci",
-        "derived_from": null,
-        "tolerance": 0.61,
-        "condition": "clips dropped; does not depend on cue count"
-      },
       "clips_kb_per_second": {
         "value": 141.0,
         "unit": "KB per second of speech",

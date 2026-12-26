@@ -181,7 +181,7 @@ def _today() -> str:
 def disk_basis() -> dict:
     """What a dub costs on disk, as a basis with a stated tolerance.
 
-    `published_mb_per_minute` covers the files a run leaves in place (wav, mp3,
+    One name per number: `published_mb_per_minute` covers the files a run leaves in place (wav, mp3,
     the retimed subtitle, the word timings and the two report renderings) and
     does not depend on cue count. `clips_kb_per_cue` is the per-cue audio, which
     does, and so does its length: the clip cost is published first per second of
@@ -200,11 +200,6 @@ def disk_basis() -> dict:
     density = values.get("cues_per_minute")
     if published is None or per_cue is None:
         return {
-            "disk_mb_per_minute": policy(
-                4.1, "MB/min",
-                "no disk measurement is shipped with this build, so this is the figure "
-                "measured on 26 December 2026: published files only, mp3 192k, flat from 10 "
-                "to 40 minutes"),
             "published_mb_per_minute": policy(
                 4.1, "MB/min",
                 "no disk measurement is shipped with this build, so this is the figure "
@@ -234,7 +229,9 @@ def disk_basis() -> dict:
         # The single figure, for a reader or a gate that asks for one: it is the
         # published-files number, which does not depend on cue count. The clip cost
         # is a second figure, because one number cannot carry both.
-        "disk_mb_per_minute": dict(published_envelope),
+        # one number, one name. `disk_mb_per_minute` used to sit here as an alias
+        # of this same figure, and a reader could not tell an alias from a second
+        # measurement that happened to agree.
         "published_mb_per_minute": dict(published_envelope),
         "clips_kb_per_second": dict(
             measured(clip_per_second, "KB per second of speech",
@@ -643,6 +640,11 @@ class Engine:
                policy(70.7, "MB", "ceiling from the 20-minute peak RSS measured on "
                                   "26 December 2026; not re-measured here"))
         disk = disk_basis()
+        # The published-files figure is lifted out of the disk block and published
+        # once, at the level and under the name the contract gives it. Leaving a copy
+        # in both places printed 4.1 MB/min under two names, and a reader could not
+        # tell one measurement from two that happened to agree.
+        published_disk = disk.pop("published_mb_per_minute")
         return {
             "contract_version": CONTRACT_VERSION,
             "id": ID,
@@ -684,9 +686,9 @@ class Engine:
                 # So the manifest publishes a basis an app multiplies by its own
                 # cue count, not one track's number published as the engine's.
                 "disk": disk,
-                # the contract names this field at this level; it is the
-                # published-files figure, and the basis below says what it covers
-                "disk_mb_per_minute": dict(disk["published_mb_per_minute"]),
+                # the one name for the published-files figure: the name the contract
+                # gives it, and its only key anywhere in the document
+                "disk_mb_per_minute": dict(published_disk),
                 "network": "required",
                 "gpu": False,
             },

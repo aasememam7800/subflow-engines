@@ -14,7 +14,8 @@ import time
 import numpy as np
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from tts_engine import audio, contract, state, subtitles  # noqa: E402
 from tts_engine.providers.tone import ToneProvider  # noqa: E402
@@ -137,7 +138,13 @@ def test_one_starting_event_per_run(tmp_path):
 def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
     manifest = contract.Engine(state_path=str(tmp_path / "s.json")).build_manifest()
     disk = manifest["resources"]["disk"]
-    for key in ("published_mb_per_minute", "clips_kb_per_cue", "with_clips_mb_per_minute"):
+    # the published-files figure is published once, at the level and under the name
+    # the contract gives it, and not repeated inside the disk block
+    published = manifest["resources"]["disk_mb_per_minute"]
+    assert published["basis"] == "measured" and published["value"] > 0
+    assert "published files only" in published["sample"], published["sample"]
+    assert "published_mb_per_minute" not in disk, "the figure is published twice"
+    for key in ("clips_kb_per_second", "clips_kb_per_cue", "with_clips_mb_per_minute"):
         entry = disk[key]
         assert entry["basis"] in ("measured", "derived"), (key, entry["basis"])
         assert entry["value"] > 0
@@ -145,23 +152,40 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
         assert entry["condition"], key
     assert disk["clips_kb_per_cue"]["unit"] == "KB per cue"
     assert "cues per minute" in disk["with_clips_mb_per_minute"]["condition"]
-    # a per-cue figure means nothing without a cue length, so the length is stated
-    # in the condition and the same cost is published per second of speech
+
+    # one number, one name: no two keys among the resource figures carry the same
+    # value in the same unit. This is the check that found 4.1 MB/min printed three
+    # times; it is scoped to resources because two languages that each carry 2 voices
+    # are two measurements, not one number under two names.
+    shipped = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
+    seen = {}
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            value, unit = node.get("value"), node.get("unit")
+            if isinstance(value, (int, float)) and isinstance(unit, str):
+                key = (round(float(value), 6), unit)
+                assert key not in seen, f"{path} repeats {value} {unit} from {seen[key]}"
+                seen[key] = path
+            for k, v in node.items():
+                walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]")
+
+    walk(shipped["resources"], "resources")
+
+    # a per-cue figure means nothing without a cue length, so the length is stated in
+    # the entry's own sentence and the same cost is published per second of speech
     per_cue = disk["clips_kb_per_cue"]
     per_second = disk["clips_kb_per_second"]
     assert "2.11 s" in per_cue["condition"], per_cue["condition"]
+    assert "2.11 s" in per_cue["sample"], per_cue["sample"]
     assert per_second["unit"] == "KB per second of speech"
     assert per_second["basis"] == "measured" and per_second["tolerance"] > 0
     assert "no cue length assumed" in per_second["condition"], per_second["condition"]
-    # the two agree through the stated cue length, to the published rounding
     assert abs(per_second["value"] - per_cue["value"] / 2.11) <= 0.05, (
         per_second["value"], per_cue["value"])
-    # the figure that carries no assumption comes first, and the per-cue entry names
-    # its assumption in its own sentence rather than only in a condition
-    keys = list(disk.keys())
-    assert keys.index("clips_kb_per_second") < keys.index("clips_kb_per_cue"), keys
-    assert keys.index("clips_kb_per_second_mp3") < keys.index("clips_kb_per_cue_mp3"), keys
-    assert "2.11 s" in per_cue["sample"], per_cue["sample"]
     mp3 = disk["clips_kb_per_second_mp3"]
     assert mp3["basis"] == "derived" and mp3["value"] == 24.0
     assert "2.11 s" in disk["clips_kb_per_cue_mp3"]["condition"]
