@@ -1005,11 +1005,31 @@ jobs:
           Push-Location $env:CONFORMANCE_GATE_ROOT
           try {
             $started = Get-Date
-            python -m conformance selftest
+            python -m conformance selftest 2>&1 | Tee-Object -FilePath selftest.txt
             $code = $LASTEXITCODE
             $elapsed = (Get-Date) - $started
             Write-Output "selftest exit: $code after $([int]$elapsed.TotalSeconds)s"
-            if ($code -ne 0) { Write-Error 'the gate selftest did not pass on this platform'; exit 1 }
+            if ($code -ne 0) {
+              # A red selftest on this frozen cut has two meanings and a reader cannot
+              # tell them apart from the conclusion alone. c19d reads a wall clock, so on
+              # this platform it has been seen red, green and red with nothing changed: a
+              # red that means nothing trains everyone to ignore red. So the annotation
+              # names which it is. The step still fails either way - the split is not
+              # weakened, only labelled.
+              $off = @(Select-String -Path selftest.txt -Pattern '^\s*\S.*\bNO\b' |
+                       Where-Object { $_.Line -notmatch '\byes\b' })
+              $others = @($off | Where-Object { $_.Line -notmatch 'c19d' })
+              if ($off.Count -gt 0 -and $others.Count -eq 0) {
+                Write-Output "::warning::the gate selftest failed on c19d-timestamp-drifts-between-calls only - the case that reads a wall clock on this platform. That is a flake in the frozen 1.4.5 cut, not a gate finding; the gate itself was still run against the engines."
+                Write-Output "selftest verdict: FLAKED on c19d only, no other case was off"
+                exit 1
+              }
+              $named = ($others | ForEach-Object { ($_.Line -split '\s{2,}')[0].Trim() }) -join ', '
+              Write-Output "selftest verdict: FAILED on cases other than c19d: $named"
+              Write-Error "the gate selftest did not pass on this platform"
+              exit 1
+            }
+            Write-Output 'selftest verdict: PASSED, every check was seen to fail on its own variant'
           } finally { Pop-Location }
 
       - name: Give gate 1.4.5 the shipped artefacts, not the trees

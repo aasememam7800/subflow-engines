@@ -141,6 +141,12 @@ person to add a step will not think of any of them.
   processes, so a version set or a path is re-read where it is used, and an empty value
   fails with its own sentence ("no contract set reached this step") rather than being
   passed to a tool that answers with its argument parser.
+- **A check may not decide whether another check gets to look.** The gate 1.4.5 job ran its
+  selftest first, and the run step only ran if the selftest passed - so a flaky case in the
+  selftest made the gate's verdict on three engines *absent* rather than failed, and absent
+  is the one outcome nobody reads as a failure. Both steps now run with `if: always()`; the
+  job still goes red on the selftest, so nothing is excused. When a measurement sits behind
+  another check's verdict, the measurement has a way to never happen.
 - **A check that reads the clock is a coin flip, and a coin flip is worse than a red.**
   Two cases here were built on elapsed time: the gate's `c19d-timestamp-drifts-between-calls`,
   which compares two probes and passes only when the platform's clock happens to tick
