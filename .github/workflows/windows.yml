@@ -578,6 +578,37 @@ jobs:
           }
           "ENGINE_LINK_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
 
+      - name: Put a pinned FFmpeg on PATH
+        # The layer runs real jobs on the formats engine, which needs FFmpeg.
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Install what the engines under the layer declare
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The suite loads the real engines. Without what they declare the
+          # layer reports "no loaded engine" and every test about an engine
+          # fails for a reason that belongs to this job, not to the package.
+          # The step names every file it reads.
+          $root = $env:ENGINE_LINK_ROOT
+          $installed = 0
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
+            $req = Join-Path $root (Join-Path $engine 'requirements.txt')
+            if (Test-Path $req) {
+              Write-Output "installing $engine's declared dependencies, from $req"
+              Get-Content $req | ForEach-Object { Write-Output "  $_" }
+              python -m pip install -r $req
+              if ($LASTEXITCODE -ne 0) { Write-Error "$engine's dependencies did not install"; exit 1 }
+              python ./.github/scripts/assert_imports.py $req
+              if ($LASTEXITCODE -ne 0) { Write-Error "$engine's declared dependency does not import"; exit 1 }
+              $installed += 1
+            } else {
+              Write-Output "$engine declares no requirements.txt at $req"
+            }
+          }
+          Write-Output "engines whose declared dependencies were installed: $installed"
+
       - name: Run the layer's own suite against the real engines
         shell: pwsh
         run: |
