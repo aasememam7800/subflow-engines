@@ -593,21 +593,23 @@ jobs:
           # The step names every file it reads.
           $root = $env:ENGINE_LINK_ROOT
           $installed = 0
+          $broken = 0
           foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
             $req = Join-Path $root (Join-Path $engine 'requirements.txt')
             if (Test-Path $req) {
               Write-Output "installing $engine's declared dependencies, from $req"
               Get-Content $req | ForEach-Object { Write-Output "  $_" }
               python -m pip install -r $req
-              if ($LASTEXITCODE -ne 0) { Write-Error "$engine's dependencies did not install"; exit 1 }
+              if ($LASTEXITCODE -ne 0) { Write-Output "$engine: the declared dependencies did not install"; $broken += 1; continue }
               python ./.github/scripts/assert_imports.py $req
-              if ($LASTEXITCODE -ne 0) { Write-Error "$engine's declared dependency does not import"; exit 1 }
+              if ($LASTEXITCODE -ne 0) { Write-Output "$engine: a declared dependency does not import"; $broken += 1; continue }
               $installed += 1
             } else {
               Write-Output "$engine declares no requirements.txt at $req"
             }
           }
           Write-Output "engines whose declared dependencies were installed: $installed"
+          if ($broken -ne 0) { Write-Error "$broken engine(s) could not be given what they declare"; exit 1 }
 
       - name: Run the layer's own suite against the real engines
         shell: pwsh

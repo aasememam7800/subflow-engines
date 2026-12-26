@@ -23,7 +23,21 @@ MODULE_OF = {
     "pyyaml": "yaml",
     "beautifulsoup4": "bs4",
     "python-dateutil": "dateutil",
+    "edge-tts": "edge_tts",
 }
+
+
+def module_for(name: str) -> str:
+    """The distribution name is not always the module name.
+
+    A name with a dash is a distribution: `edge-tts` installs `edge_tts`. The
+    first version of this script imported the distribution name literally and
+    reported a dependency that had installed cleanly as missing.
+    """
+    known = MODULE_OF.get(name.lower())
+    if known:
+        return known
+    return name.replace("-", "_")
 
 
 def names(path: str) -> list:
@@ -50,7 +64,7 @@ def main(argv) -> int:
     print(f"dependencies read from {path!r}")
     bad = 0
     for name in names(path):
-        module = MODULE_OF.get(name.lower(), name)
+        module = module_for(name)
         try:
             loaded = importlib.import_module(module)
         except Exception as exc:                  # noqa: BLE001 - evidence
