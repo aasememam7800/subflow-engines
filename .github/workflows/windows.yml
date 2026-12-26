@@ -660,6 +660,134 @@ jobs:
             conformance/out/report.md
           if-no-files-found: warn
 
+  conformance_gate_142:
+    name: conformance-gate-1.4.2 (required, offline)
+    # The gate that will sign the engines, run on the platform that has found
+    # every defect in this workstream. Its own job, so a red gate is never read
+    # as a red engine: it judges the same packages the other jobs build, and a
+    # verdict here says the contract holds on Windows or names the checks that
+    # do not.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install what the engines under test declare
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The gate imports nothing but the standard library. These are the
+          # engines' own declared requirements, because the gate loads each
+          # engine as a package and those packages import numpy, Pillow and
+          # pypdfium2 at module level.
+          python -m pip install --upgrade pip
+          foreach ($req in @('tts-engine/requirements.txt', 'ocr-engine/requirements.txt')) {
+            if (Test-Path $req) {
+              Write-Output "installing from $((Resolve-Path $req).Path)"
+              python -m pip install -r $req
+              if ($LASTEXITCODE -ne 0) { Write-Error "the dependencies in $req did not install"; exit 1 }
+            } else {
+              Write-Output "no requirements file at $req"
+            }
+          }
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Unpack gate 1.4.2 and say which archive it is
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The hash is the identity. The version number is printed from the
+          # unpacked package beside it, so a tree that hashes to the recorded
+          # archive and a package that calls itself 1.4.2 are two facts.
+          Get-Content conformance/GATE-1.4.2.txt
+          $archive = Get-ChildItem -Path conformance/gate-1.4.2 -Filter '*.tar.gz' | Select-Object -First 1
+          if (-not $archive) { Write-Error 'the archive GATE-1.4.2.txt names is not in conformance/gate-1.4.2'; exit 1 }
+          $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
+          $recorded = (Select-String -Path conformance/GATE-1.4.2.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          Write-Output "archive on disk: $($archive.Name)"
+          Write-Output "archive sha256: $hash"
+          Write-Output "recorded sha256: $recorded"
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.2.txt names'; exit 1 }
+          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.2'
+          if (Test-Path $gate) { Remove-Item -Recurse -Force $gate }
+          New-Item -ItemType Directory -Force -Path $gate | Out-Null
+          tar -xzf $archive.FullName -C $gate
+          $root = Join-Path $gate 'gate-1.4.2'
+          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.2/conformance'; exit 1 }
+          "CONFORMANCE_GATE_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
+          Push-Location $root
+          try {
+            python -c "import sys; sys.path.insert(0, '.'); from conformance import spec; print('gate reports GATE_VERSION', spec.GATE_VERSION); print('judges contract versions', spec.SUPPORTED_CONTRACT_VERSIONS)"
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the unpacked gate could not be imported'; exit 1 }
+          } finally { Pop-Location }
+
+      - name: Prove every check can fail, the gate's own selftest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The claim is that every check was seen to fail on its own variant.
+          # That claim is untested on Windows until this runs, and the selftest
+          # is the cheapest evidence about the gate itself rather than about an
+          # engine.
+          Push-Location $env:CONFORMANCE_GATE_ROOT
+          try {
+            $started = Get-Date
+            python -m conformance selftest
+            $code = $LASTEXITCODE
+            $elapsed = (Get-Date) - $started
+            Write-Output "selftest exit: $code after $([int]$elapsed.TotalSeconds)s"
+            if ($code -ne 0) { Write-Error 'the gate selftest did not pass on this platform'; exit 1 }
+          } finally { Pop-Location }
+
+      - name: Run gate 1.4.2 against the engines in this repository
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Relative paths on purpose, and the gate is imported from PYTHONPATH
+          # rather than from the working directory. The gate splits --engine on
+          # the first colon, so an absolute Windows path would be split at its
+          # drive letter: "D:\a\..." would become engine "D".
+          $env:PYTHONPATH = $env:CONFORMANCE_GATE_ROOT
+          New-Item -ItemType Directory -Force -Path 'gate-1.4.2-out' | Out-Null
+          # The layer is named as a dotted module with --layer-root, which 1.4.2
+          # can do and 1.3.6 could not: engine_link.link uses relative imports, so
+          # a top-level module named link does not exist here. The report's own
+          # source line says whether the layer was consulted.
+          python -m conformance run `
+            --engine formats-engine:formats-engine `
+            --engine tts-engine:tts `
+            --engine ocr-engine:ocr `
+            --layer engine_link.link `
+            --layer-root engine-link `
+            --json-out gate-1.4.2-out/report.json --md-out gate-1.4.2-out/report.md
+          $gate = $LASTEXITCODE
+          Write-Output "gate exit: $gate"
+          if (Test-Path 'gate-1.4.2-out/report.md') {
+            Get-Content 'gate-1.4.2-out/report.md' | ForEach-Object { Write-Output $_ }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.2-out/report.md' -Raw) -Encoding utf8
+          } else {
+            Write-Output 'the gate wrote no report.md'
+          }
+          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.2 itself errored'; exit 2 }
+          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.2 failed (exit $gate)"; exit 1 }
+
+      - name: Every step this job was supposed to run actually ran
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.2' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
+
   engine_link:
     name: engine-link (required, offline)
     # The app-side layer: it loads an engine from a directory, asks what it can

@@ -75,5 +75,15 @@
     "What the engine does on this machine, by case",
     "Does Arabic fail always here, or only when the path is not ASCII",
     "Run the engine's own test suite"
+  ],
+  "conformance-gate-1.4.2": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Install what the engines under test declare",
+    "Put a pinned FFmpeg on PATH",
+    "Unpack gate 1.4.2 and say which archive it is",
+    "Prove every check can fail, the gate's own selftest",
+    "Run gate 1.4.2 against the engines in this repository",
+    "Every step this job was supposed to run actually ran"
   ]
 }
