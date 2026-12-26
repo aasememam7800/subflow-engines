@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from formats_engine.api import DECISION_SCHEMA, Engine, EngineUnavailable, decide  # noqa: E402
 from formats_engine.audit import (  # noqa: E402
     EXCLUDED_MUXERS, FAILED, VERIFIED, WRITTEN_UNREADABLE, AuditResult, _decodes,
-    _verify, run_audit, stale_exclusions, summarise, write_results,
+    _encoder_from_log, _verify, run_audit, stale_exclusions, summarise, write_results,
 )
 from formats_engine.catalog import (  # noqa: E402
     Catalog, CodecChoice, build_catalog, catalog_from_dict,
@@ -36,6 +36,7 @@ from formats_engine.plan import audit_index, plan_transcode  # noqa: E402
 from formats_engine.probe import probe_file  # noqa: E402
 from formats_engine import probe as probe_module  # noqa: E402
 from formats_engine.report import build_report, merge_audits  # noqa: E402
+import formats_engine  # noqa: E402
 
 PACKAGE_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "formats_engine"
@@ -1089,6 +1090,35 @@ class VideoRowAudioTests(unittest.TestCase):
                 if not self.catalog.encoder_available(declared, kind):
                     self.assertNotEqual(recorded, declared)
 
+    def test_the_run_itself_names_the_encoder_when_the_listing_does_not(self):
+        """The log is the fallback when the build prints no `(codec x)` suffix.
+
+        Disabling the listing-based resolution leaves the mp3 row trying the
+        declared codec name `mp3`, exactly as a build without the suffix would;
+        the run's own log still names libmp3lame, so the row records it.
+        """
+
+        with mock.patch.object(Catalog, "resolve_encoder_name",
+                               new=lambda *args: args[-1]):
+            row = run_audit(self.catalog, os.path.join(self.tmp, "nosuffix"),
+                            intents=("audio",), only="mp3")[0]
+        self.assertEqual(row.status, VERIFIED, row.detail)
+        recorded = (row.params or {}).get("audio_codec")
+        self.assertTrue(self.catalog.encoder_available(recorded, "audio"),
+                        f"the row recorded {recorded!r}, which is not an encoder")
+        self.assertEqual(recorded, self.catalog.resolve_encoder_name("audio", "mp3"))
+
+    def test_the_log_line_names_the_encoder_that_ran(self):
+        log = (
+            "  Stream #1:0 -> #0:1 (pcm_s16le (native) -> amr_nb (libopencore_amrnb))\n"
+            "  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> h264 (libx264))\n"
+        )
+        self.assertEqual(_encoder_from_log(log, "amr_nb"), "libopencore_amrnb")
+        self.assertEqual(_encoder_from_log(log, "h264"), "libx264")
+        self.assertIsNone(_encoder_from_log(log, "mp3"))
+        self.assertIsNone(_encoder_from_log("", "amr_nb"))
+        self.assertIsNone(_encoder_from_log("Conversion failed!", "amr_nb"))
+
     def test_the_row_would_lose_its_audio_with_only_the_declared_codec(self):
         """Mutation check: the fix is the candidate walk, not a wider default."""
 
@@ -1201,6 +1231,26 @@ class ContractTests(unittest.TestCase):
             run_audit(catalog, tempfile.mkdtemp(), intents=("audio",), only="wav")
         self.assertIsNotNone(seen.get("allowed"))
         self.assertIsNotNone(seen.get("expected"))
+
+
+class VersionTests(unittest.TestCase):
+    """The version the package reports is part of the deliverable."""
+
+    def test_the_package_reports_the_version_it_ships(self):
+        # Deliberately pinned: changing the release means changing this line,
+        # so the number cannot drift away from the package again.
+        self.assertEqual(formats_engine.__version__, "1.3.1")
+        completed = subprocess.run(
+            [sys.executable, "-m", "formats_engine.cli", "--version"],
+            capture_output=True, text=True,
+            cwd=os.path.dirname(PACKAGE_DIR),
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr[-300:])
+        self.assertEqual(completed.stdout.strip(),
+                         f"formats_engine {formats_engine.__version__}")
+
+    def test_the_package_exports_its_version(self):
+        self.assertIn("__version__", formats_engine.__all__)
 
 
 class ReportTests(unittest.TestCase):

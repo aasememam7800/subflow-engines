@@ -146,6 +146,10 @@ jobs:
           # that verifies prints nothing in the failure list below.
           python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --require-runner
           if ($LASTEXITCODE -ne 0) { Write-Error 'the audit summary could not be read'; exit 1 }
+          # What this build does with a codec name, which is where builds differ.
+          python -m formats_engine.cli --version
+          python ../.github/scripts/encoder_resolution.py matroska nut ogg ogv 3gp 3g2
+          ffmpeg -hide_banner -encoders | Select-String -Pattern 'amr' | ForEach-Object { $_.Line }
           # The same lines on the run's own page, so a reader who is not signed
           # in to the log viewer can still see what this build could not do.
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## What this FFmpeg build could not do' -Encoding utf8

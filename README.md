@@ -14,7 +14,7 @@ Nothing here is secret: it holds no keys, no credentials and no build output.
 
 | folder | piece | what it does | its own tests |
 | --- | --- | --- | --- |
-| `formats-engine/` | formats engine 1.0.0 | measures the FFmpeg build it is pointed at: can this build read this file, can it write this container (proved by a real write-and-read-back), what command converts one to the other | 78 `unittest` tests, many of them against real media made with the local FFmpeg |
+| `formats-engine/` | formats engine 1.0.0 | measures the FFmpeg build it is pointed at: can this build read this file, can it write this container (proved by a real write-and-read-back), what command converts one to the other | 82 `unittest` tests, many of them against real media made with the local FFmpeg |
 | `tts-engine/` | TTS engine | subtitle file to a spoken track whose speech lands on the cue timings, retimed subtitles, word-level VTT, and a verifier that re-reads the rendered audio | 36 offline `pytest` tests; 3 live tests behind a switch |
 | `ocr-engine/` | OCR engine | not built yet. The folder is a placeholder so it lands in its own place instead of in someone else's | — |
 

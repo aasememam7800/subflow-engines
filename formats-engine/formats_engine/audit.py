@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -139,6 +140,27 @@ formats engine audit
 00:00:00,300 --> 00:00:00,600
 second line
 """
+
+# The line FFmpeg prints for each output stream: the codec it wrote and the
+# encoder that wrote it, e.g.
+#   Stream #1:0 -> #0:1 (pcm_s16le (native) -> amr_nb (libopencore_amrnb))
+_STREAM_MAP_RE = re.compile(
+    r"Stream #\d+:\d+ -> #0:\d+ \(.*? -> ([^ ()]+) \(([^)]+)\)\)"
+)
+
+
+def _encoder_from_log(stderr: str, codec: str) -> str | None:
+    """The encoder FFmpeg named for the output stream carrying this codec.
+
+    This is the run's own account of what it used, so it holds even on a build
+    whose encoder listing prints no `(codec x)` suffix to resolve a codec name
+    from.
+    """
+
+    for match in _STREAM_MAP_RE.finditer(stderr or ""):
+        if match.group(1) == codec and match.group(2) != codec:
+            return match.group(2)
+    return None
 
 
 @dataclass
@@ -492,6 +514,18 @@ def _attempt(
     if not os.path.exists(out_path) or os.path.getsize(out_path) == 0:
         return Attempt(False, False, codecs, params, out_path,
                        "ffmpeg reported success but wrote no bytes", elapsed)
+    # The run's own log names the encoder it used for each stream. Where the
+    # build's listing could not resolve a codec name to an encoder, this is
+    # the record of what actually ran.
+    for kind in ("video", "audio", "subtitle"):
+        key = f"{kind}_codec"
+        name = params.get(key) or codecs.get(kind)
+        if not name or catalog.encoder_available(name, kind):
+            continue
+        ran = _encoder_from_log(completed.stderr, name)
+        if ran:
+            params[key] = ran
+            codecs[kind] = ran
     ok, readback, detail, identified = _verify(
         binaries, out_path, muxer, intent, timeout,
         allowed_formats=_container_names(catalog, muxer, extension),

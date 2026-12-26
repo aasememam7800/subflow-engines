@@ -56,7 +56,10 @@ encoder the build registered for that codec, so the audit resolves the name
 the same way from the build's own encoder listing - the `(codec x)` suffix it
 prints - and runs and records that encoder. The saved capability table keeps
 the build's encoder order, because that order is what decides between two
-encoders for one codec.
+encoders for one codec. Where the listing cannot resolve a name - a build that
+prints no `(codec x)` suffix - the audit reads the encoder FFmpeg named for
+that stream in the run's own log, so the row records the encoder that ran
+either way.
 
 Headerless formats (raw PCM, raw video) cannot be probed without being told
 their format, so the read-back retries with `-f <muxer>`; that is recorded as

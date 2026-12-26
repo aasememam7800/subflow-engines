@@ -22,6 +22,7 @@ __all__ = [
     "MediaInfo", "probe_file", "decide",
     "Plan", "plan_transcode",
     "AuditResult", "run_audit", "load_audit",
+    "__version__",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.3.1"

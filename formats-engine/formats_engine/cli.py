@@ -8,6 +8,7 @@ import os
 import sys
 
 from .audit import load_audit, run_audit, write_results
+from . import __version__
 from .catalog import build_catalog, catalog_from_dict
 from .ffmpeg import FFmpegError, locate
 from .plan import audit_index, plan_transcode
@@ -130,6 +131,8 @@ def cmd_report(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="formats_engine", description=__doc__)
+    parser.add_argument("--version", action="version",
+                        version=f"%(prog)s {__version__}")
     parser.add_argument("--ffmpeg", help="path to the ffmpeg binary to measure")
     parser.add_argument("--ffprobe", help="path to the ffprobe binary")
     sub = parser.add_subparsers(dest="command", required=True)
