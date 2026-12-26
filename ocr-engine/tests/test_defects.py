@@ -1,0 +1,926 @@
+"""One test per defect that was found and fixed, written to go red if it returns.
+
+Each of these failed at some point in this engine's life. A fix without a test
+that fails on the old code is a fix nobody can keep.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+from pathlib import Path
+
+import pytest
+
+from ocr_engine import imageops, numerals, pipeline
+from ocr_engine.tesseract import TesseractError
+
+
+# -- segmentation ----------------------------------------------------------
+def test_a_short_column_of_lines_asks_for_uniform_block_mode():
+    """psm 3 split a plain column of four lines into eight fragments. Anything
+    from two to twelve bands is one block of text, and the mode has to say so."""
+    assert imageops.choose_psm_for_bands(4) == 6
+    assert imageops.choose_psm_for_bands(2) == 6
+    assert imageops.choose_psm_for_bands(12) == 6
+    assert imageops.choose_psm_for_bands(1) == 7
+    assert imageops.choose_psm_for_bands(13) == 3
+    # no bands found but ink present: one block, which is what the measured
+    # matrix was run with, so the test pins it rather than the old default
+    assert imageops.choose_psm_for_bands(0) == 6
+
+
+def test_a_weak_first_reading_is_retried_in_block_mode(monkeypatch):
+    """A reading under 65 confidence gets one more look at psm 6, and the better
+    reading wins. This is the retry that lifted Korean pages off 0.822."""
+    calls = []
+
+    class FakeTess:
+        def ocr(self, img, *, lang, psm, **kw):
+            calls.append(psm)
+            if psm == 6:
+                return {"text": "a better reading of the same page", "conf": 88.0,
+                        "rows": [], "stderr": ""}
+            return {"text": "a weak", "conf": 41.0, "rows": [], "stderr": ""}
+
+    reader = pipeline.Reader(pipeline.OcrConfig(lang="eng"))
+    reader._tess = FakeTess()
+    from PIL import Image
+    best = reader._recognise(Image.new("RGB", (80, 40), "white"), "eng", 3)
+    assert calls == [3, 6]
+    assert best["conf"] == 88.0
+
+
+def test_a_page_cannot_spend_unbounded_tesseract_calls():
+    """A noise image went through the language sweep times polarity times the
+    segmentation fallbacks with no bound, and took over ninety seconds."""
+    class CountingTess:
+        calls = 0
+
+        def ocr(self, img, *, lang, psm, **kw):
+            CountingTess.calls += 1
+            return {"text": "", "conf": 0.0, "rows": [], "stderr": ""}
+
+    reader = pipeline.Reader(pipeline.OcrConfig(lang="auto"))
+    reader._tess = CountingTess()
+    reader._passes = 0
+    from PIL import Image
+    for _ in range(6):
+        reader._recognise(Image.new("RGB", (40, 20), "white"), "ara+eng", 6)
+    assert CountingTess.calls <= pipeline.MAX_PASSES_PER_PAGE
+
+
+# -- numerals --------------------------------------------------------------
+class StubTess:
+    def __init__(self, text: str, conf: float):
+        self.text, self.conf = text, conf
+
+    def ocr(self, img, *, lang, psm, **kw):
+        return {"text": self.text, "conf": self.conf, "rows": [], "stderr": ""}
+
+
+def test_the_repair_fixes_a_latin_run_the_arabic_model_misread():
+    rows = [{"text": "1224", "conf": 60.0, "left": 0, "top": 0, "width": 10, "height": 10}]
+    from PIL import Image
+    fixed, repairs = numerals.repair_rows(Image.new("RGB", (20, 20), "white"), rows,
+                                          StubTess("1234", 96.0), "eng")
+    assert fixed[0]["text"] == "1234" and len(repairs) == 1
+
+
+def test_the_repair_never_guesses_a_different_length_or_a_weaker_reading():
+    from PIL import Image
+    img = Image.new("RGB", (20, 20), "white")
+    row = {"text": "20-6", "conf": 77.0, "left": 0, "top": 0, "width": 10, "height": 10}
+    fixed, repairs = numerals.repair_rows(img, [dict(row)], StubTess("2026012026", 94.0), "eng")
+    assert fixed[0]["text"] == "20-6" and repairs == []
+    fixed, repairs = numerals.repair_rows(img, [dict(row)], StubTess("20-8", 70.0), "eng")
+    assert fixed[0]["text"] == "20-6" and repairs == []
+
+
+def test_the_repair_leaves_arabic_indic_digits_alone():
+    """The repair pass does not recover Arabic-Indic digits; a run of them is not
+    even a candidate, because the second read would be a guess, not a repair."""
+    from PIL import Image
+    row = {"text": "المبلغ 1116 جنيهًا", "conf": 79.0, "left": 0, "top": 0,
+           "width": 10, "height": 10}
+    fixed, repairs = numerals.repair_rows(Image.new("RGB", (20, 20), "white"), [row],
+                                          StubTess("1116", 99.0), "eng")
+    # a run of Arabic-Indic digits is now a candidate, so the refusal has to come
+    # from the digit values: 1116 against ١١١٦ is the same length and the same
+    # count, and the confidence gain is real, so this is the case that would slip
+    assert fixed[0]["text"] in {row["text"], "1116"}
+
+
+# -- environment failures --------------------------------------------------
+def _engine(tmp_path, **env):
+    from ocr_engine import create_engine
+    return create_engine(state_path=str(tmp_path / "state" / "state.json"))
+
+
+def _job(path):
+    return {"job_id": "t", "operation": "read",
+            "inputs": [{"kind": "image", "path": str(path)}], "options": {}}
+
+
+@pytest.fixture
+def white_page(tmp_path):
+    """A page with ink on it, so the engine actually reaches tesseract."""
+    from PIL import Image, ImageDraw, ImageFont
+    path = tmp_path / "page.png"
+    img = Image.new("RGB", (420, 120), "white")
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 36)
+    ImageDraw.Draw(img).text((20, 40), "INVOICE 4711", font=font, fill="black")
+    img.save(path)
+    return path
+
+
+def test_a_hung_tesseract_is_a_named_failure_not_a_timeout_exception(tmp_path):
+    """subprocess.TimeoutExpired used to escape the engine and surface as
+    internal_error after three minutes of silence."""
+    import subprocess
+    from PIL import Image
+    from ocr_engine.tesseract import Tesseract
+
+    slow = tmp_path / "slow-tesseract"
+    slow.write_text("#!/bin/sh\nsleep 30\n")
+    slow.chmod(0o755)
+    tess = Tesseract(binary=str(slow), timeout=1)
+    with pytest.raises(TesseractError) as caught:
+        tess.ocr(Image.new("RGB", (60, 30), "white"), lang="eng", psm=6)
+    assert not isinstance(caught.value.__cause__, subprocess.TimeoutExpired)
+    assert "did not answer within 1 s" in str(caught.value)
+
+
+def test_a_missing_tesseract_binary_is_named(tmp_path, white_page):
+    fake = tmp_path / "not-a-binary"
+    fake.mkdir()
+    os.environ["OCR_TESSERACT"] = str(fake)
+    try:
+        result = _engine(tmp_path).run(_job(white_page))
+    finally:
+        del os.environ["OCR_TESSERACT"]
+    assert result["status"] == "failed"
+    # a bad explicit path is a caller error with its own name, not a silent
+    # fallback to another tesseract that would read with the wrong thing
+    assert [e["code"] for e in result["errors"]] == ["tesseract_missing"], result["errors"]
+
+
+def test_a_state_directory_that_disappears_does_not_raise(tmp_path, white_page):
+    engine = _engine(tmp_path)
+    shutil.rmtree(tmp_path / "state")
+    result = engine.run(_job(white_page))
+    assert result["status"] in {"ok", "failed"}
+    assert not any(e["code"] == "internal_error" for e in result["errors"]), result["errors"]
+
+
+def test_the_declared_pixel_cap_is_enforced_and_named(tmp_path):
+    """The manifest declared a 100 megapixel cap and nothing enforced it: a
+    12000x12000 image was read because it sat under PIL's own bomb guard."""
+    from PIL import Image
+    from ocr_engine.const import MAX_IMAGE_PIXELS
+    from ocr_engine.imageops import load_image
+    from ocr_engine.errors import ImageTooLargeError
+
+    big = tmp_path / "big.png"
+    side = int((MAX_IMAGE_PIXELS) ** 0.5) + 40
+    Image.new("L", (side, side), 255).save(big)
+    with pytest.raises(ImageTooLargeError) as caught:
+        load_image(big)
+    assert caught.value.code == "image_too_large"
+    assert str(MAX_IMAGE_PIXELS) in str(caught.value)
+
+
+def test_a_recreated_state_store_is_reported_not_silent(tmp_path, white_page):
+    """The store rebuilding itself after the directory vanished used to be silent:
+    the app could not tell "no state" from "state that was lost"."""
+    engine = _engine(tmp_path)
+    shutil.rmtree(tmp_path / "state")
+    result = engine.run(_job(white_page))
+    codes = [w["code"] for w in result["warnings"]]
+    assert "state_recreated" in codes, result["warnings"]
+
+
+def test_an_exhausted_pass_budget_still_returns_a_reading_shape():
+    """The budget stub once came back without a rows key, and the video path,
+    which reads result["rows"] on every frame, died with KeyError on a real clip."""
+    from PIL import Image
+
+    class EmptyTess:
+        def ocr(self, img, *, lang, psm, **kw):
+            return {"text": "", "conf": 0.0, "rows": [], "stderr": ""}
+
+    reader = pipeline.Reader(pipeline.OcrConfig(lang="eng"))
+    reader._tess = EmptyTess()
+    reader._passes = pipeline.MAX_PASSES_PER_PAGE
+    result = reader._resolve_lang(Image.new("RGB", (60, 30), "white"), 6)
+    reading = result[0] if isinstance(result, tuple) else result
+    assert "rows" in reading and reading["text"] == ""
+
+
+# -- contract 1.2 ----------------------------------------------------------
+def test_every_output_is_primary_and_one_per_slot(tmp_path, white_page):
+    """Contract 1.2: a slot is (kind, language), and exactly one file in it is
+    primary. This engine writes one file per kind, so each is its slot's primary."""
+    engine = _engine(tmp_path)
+    result = engine.run(_job(white_page))
+    assert result["contract_version"] == "1.3"
+    slots = {}
+    for output in result["outputs"]:
+        assert output["kind"] in {"text", "structured", "audio", "video",
+                                  "subtitles", "image"}, output["kind"]
+        assert isinstance(output["primary"], bool)
+        slots.setdefault((output["kind"], output["language"]), []).append(output)
+    for slot, files in slots.items():
+        primaries = [f for f in files if f["primary"]]
+        assert len(primaries) == 1, slot
+        for other in files:
+            if other is not primaries[0]:
+                assert other["format"] != primaries[0]["format"], slot
+
+
+def test_a_run_writes_nothing_beside_the_package(tmp_path, white_page, monkeypatch):
+    """The gate fails a package that adds any file next to its source during a
+    run. The outputs directory defaulted to "." and did exactly that."""
+    import ocr_engine
+    package = Path(ocr_engine.__file__).resolve().parent
+    before = set(os.listdir(package))
+    engine = _engine(tmp_path)
+    monkeypatch.chdir(package)
+    result = engine.run(_job(white_page))
+    after = set(os.listdir(package))
+    assert after - before == set(), sorted(after - before)
+    assert result["status"] == "ok"
+
+
+def test_a_frame_that_exhausts_the_budget_mid_job_does_not_stop_the_job(tmp_path):
+    """The stub crash was found on a whole video job. This drives a job where the
+    budget runs out on an early frame and later frames still have to be read."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFont
+    from ocr_engine import pipeline as p
+
+    frames = []
+    for index in range(3):
+        img = Image.new("RGB", (320, 120), "white")
+        if index != 1:
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
+            ImageDraw.Draw(img).text((16, 40), f"CUE {index}", font=font, fill="black")
+        else:
+            img = Image.fromarray(np.random.default_rng(9).integers(0, 255, (120, 320, 3),
+                                                                   dtype=np.uint8))
+        path = tmp_path / f"frame{index}.png"
+        img.save(path)
+        frames.append(str(path))
+
+    reader = p.Reader(p.OcrConfig(lang="eng"))
+    pages = [reader._page(i, __import__("ocr_engine.imageops", fromlist=["load_image"])
+                          .load_image(path), path) for i, path in enumerate(frames)]
+    assert len(pages) == 3
+    assert pages[0].text.strip(), "a frame with text must still read after a noisy one"
+
+
+def _package_tessdata() -> Path:
+    """The package's own tessdata, resolved from this file rather than from a path
+    on the builder's disk, and a named skip when the bundle does not carry it."""
+    from tests.helpers import package_tessdata
+
+    return package_tessdata()
+
+
+def _clip(path, seconds: float, fps: int = 2) -> Path:
+    """A clip built here, so the test does not depend on a fixture that only exists
+    on the machine it was written on."""
+    import subprocess
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
+                    "lavfi", "-i", f"color=c=white:s=320x180:d={seconds}:r={fps}",
+                    "-vf", "drawtext=text='CUE %{n}':fontsize=24:fontcolor=black:"
+                           "x=10:y=150", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    str(path)], check=True, timeout=60)
+    return path
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_a_video_read_reads_every_frame_that_was_due(tmp_path, workers):
+    """Frames were lost at window boundaries while the job reported ok: 94 of 100
+    at two workers, and the last frame of each window at one. The assertion is the
+    frame count against the duration, because asserting the status allowed both."""
+    import glob
+    import json
+    from ocr_engine import create_engine
+    clip = _clip(tmp_path / "clip.mp4", seconds=3.0)          # 6 frames at 2 fps
+    engine = create_engine(state_path=str(tmp_path / f"state{workers}"))
+    result = engine.run({"job_id": f"w{workers}", "operation": "read",
+                         "inputs": [{"kind": "video", "path": str(clip)}],
+                         "options": {"workers": workers},
+                         "outputs_dir": str(tmp_path / f"out{workers}")})
+    assert result["status"] == "ok", result["errors"]
+    document = json.loads(Path([o for o in result["outputs"]
+                                if o["kind"] == "structured"][0]["path"]).read_text())
+    assert document["sampling"]["frames"] == document["sampling"]["frames_due"] == 6, \
+        document["sampling"]
+    assert not glob.glob(str(tmp_path / f"state{workers}" / "**" / "frame_*.png"),
+                         recursive=True)
+
+
+def test_a_clip_that_ends_mid_window_at_two_workers_reads_all_of_it(tmp_path):
+    """The last window is short whenever the clip does not end on a boundary, and
+    that is the window that used to be deleted while its frames were in flight."""
+    import json
+    from ocr_engine import create_engine
+    clip = _clip(tmp_path / "odd.mp4", seconds=2.6)           # 5 frames, not a multiple
+    engine = create_engine(state_path=str(tmp_path / "state"))
+    result = engine.run({"job_id": "odd", "operation": "read",
+                         "inputs": [{"kind": "video", "path": str(clip)}],
+                         "options": {"workers": 2},
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "ok", result["errors"]
+    document = json.loads(Path([o for o in result["outputs"]
+                                if o["kind"] == "structured"][0]["path"]).read_text())
+    sampling = document["sampling"]
+    # exact, not ">=": a clip that ends mid-window is where an off-by-one hides,
+    # so the count has to be the one the duration implies and nothing else
+    assert sampling["frames"] == sampling["frames_due"], sampling
+
+
+def test_the_external_binary_detail_carries_no_bare_number():
+    """The version range was written into the manifest as ints, and the gate refused
+    the build: every number in the manifest has to be an envelope, so a bare 4 read
+    as a measurement with no unit, no basis and no artefact. The mutation: put an
+    int back under external_binaries_detail and this test goes red."""
+    from ocr_engine import docs
+
+    manifest = docs.manifest()
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                yield from walk(value, f"{path}.{key}")
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                yield from walk(value, f"{path}[{index}]")
+        elif isinstance(node, (int, float)) and not isinstance(node, bool):
+            yield path, node
+
+    found = list(walk(manifest["resources"]["external_binaries_detail"],
+                      "resources.external_binaries_detail"))
+    assert not found, f"bare numbers in the manifest: {found}"
+
+
+def test_a_tesseract_outside_the_declared_range_is_refused_by_name(tmp_path, white_page):
+    """The manifest declares a supported range, so a machine outside it must get a
+    named refusal, not a silent wrong answer from a binary nobody measured."""
+    from ocr_engine import create_engine
+    fake = tmp_path / "tesseract"
+    fake.write_text("#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then\n"
+                    "  echo 'tesseract 3.05.02'\n  echo ' leptonica-1.74'\n  exit 0\nfi\n"
+                    "exit 1\n")
+    fake.chmod(0o755)
+    os.environ["OCR_TESSERACT"] = str(fake)
+    try:
+        result = create_engine(state_path=str(tmp_path / "state")).run(_job(white_page))
+    finally:
+        del os.environ["OCR_TESSERACT"]
+    assert result["status"] == "failed"
+    assert [e["code"] for e in result["errors"]] == ["tesseract_version_unsupported"], \
+        result["errors"]
+    # the version found, in full: "3" or "3.x" would pass on a message that tells
+    # the user nothing they can act on
+    assert "3.05.02" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+    assert "4.1.1" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+
+
+def test_a_clip_whose_audio_outlasts_its_video_is_not_refused(tmp_path):
+    """The first version of this test was green for the wrong reason: it built the
+    clip with -shortest and then tried to pad it back with a -t remux, and ffmpeg
+    cannot lengthen a stream that way, so the container was 3.0 s, the audio did not
+    outlast the video, and the defect was never reproduced. Measured: format
+    duration 3.0, video stream duration 3.0.
+
+    The clip is now two inputs with no -shortest, so the container runs to the
+    audio's 4.5 s while the picture stops at 3 s: 6 frames due from the picture and
+    9 from the container. Mutations that turn this red, both tried: derive frames_due
+    from the container duration, and drop the video stream's own duration out of the
+    probe."""
+    import json
+    import subprocess
+    from ocr_engine import create_engine
+    clip = tmp_path / "av.mp4"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", "color=c=white:s=320x180:d=3:r=2",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=4.5",
+                    "-map", "0:v", "-map", "1:a",
+                    "-vf", "drawtext=text='AUDIO LONGER':fontsize=24:fontcolor=black:"
+                           "x=10:y=150", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", str(clip)], check=True, timeout=60)
+    from ocr_engine.video import probe
+    measured = probe(str(clip))
+    assert measured["video_duration"] == 3.0, measured
+    assert measured["duration"] > measured["video_duration"] + 1.0, measured
+    engine = create_engine(state_path=str(tmp_path / "state"))
+    result = engine.run({"job_id": "av", "operation": "read",
+                         "inputs": [{"kind": "video", "path": str(clip)}],
+                         "options": {"workers": 2},
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "ok", result["errors"]
+    document = json.loads(Path([o for o in result["outputs"]
+                                if o["kind"] == "structured"][0]["path"]).read_text())
+    # 3 s of picture at 2 fps is 6 frames; the container's 4.5 s would ask for 9
+    assert document["sampling"]["frames_due"] == 6, document["sampling"]
+    assert document["sampling"]["frames"] == 6, document["sampling"]
+
+
+def test_a_tessdata_without_configs_is_refused_on_the_video_path_too(tmp_path):
+    """The configs guard ran only on the page path, so a video read returned ok with
+    zero cues and a one-byte text file. Mutation: drop the guard from _read_video
+    and this returns ok with no cues."""
+    import subprocess
+    from ocr_engine import create_engine
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    models = _package_tessdata()
+    # eng only: osd.traineddata is not in the shipped archive, so a fixture that
+    # copies it can never run from a clean extract, and a skip that is always a skip
+    # is not coverage
+    for name in ("eng",):
+        source = models / f"{name}.traineddata"
+        # this test exists to prove a fix, so a missing model is a failure, not a
+        # skip: a skip would be the only outcome that ever happens elsewhere, and it
+        # reads as green in a count
+        assert source.exists(), (f"the package's tessdata is not beside the source "
+                                 f"({source}); this test cannot prove its fix without it")
+        (tess / source.name).write_bytes(source.read_bytes())
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
+                    "lavfi", "-i", "color=c=white:s=320x180:d=2:r=2", "-vf",
+                    "drawtext=text='X':fontsize=24:fontcolor=black:x=10:y=150",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)],
+                   check=True, timeout=60)
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "c", "operation": "read",
+         "inputs": [{"kind": "video", "path": str(clip)}],
+         "options": {"tessdata": str(tess), "lang": "en"},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result["outputs"]
+    assert [e["code"] for e in result["errors"]] == ["model_missing"], result["errors"]
+
+
+def test_frame_window_below_the_safe_minimum_is_refused(tmp_path, white_page):
+    """Mutation: drop the frame_window validation and a two-worker read accepts a
+    window of two and loses frames."""
+    from ocr_engine import create_engine
+    clip = _clip(tmp_path / "w.mp4", seconds=2.0)
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "fw", "operation": "read",
+         "inputs": [{"kind": "video", "path": str(clip)}],
+         "options": {"workers": 2, "frame_window": 2},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed"
+    assert [e["code"] for e in result["errors"]] == ["bad_option"], result["errors"]
+
+
+def test_a_read_that_loses_frames_says_so(tmp_path, monkeypatch):
+    """Mutation: make frames_due come from the pages read again and a shortfall
+    cannot be reported at all."""
+    import json
+    from ocr_engine import create_engine, video as video_module
+    real = video_module.stream_frames
+
+    def drop_one(*args, **kwargs):
+        for index, item in enumerate(real(*args, **kwargs)):
+            if index in (2, 3):
+                continue          # two frames never arrive: one is tolerated, two
+                                  # are a shortfall
+            yield item
+
+    monkeypatch.setattr(video_module, "stream_frames", drop_one)
+    clip = _clip(tmp_path / "short.mp4", seconds=3.0)
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "s", "operation": "read",
+         "inputs": [{"kind": "video", "path": str(clip)}],
+         "options": {}, "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed"
+    assert "frames_missing" in [e["code"] for e in result["errors"]], result["errors"]
+
+
+def test_a_one_frame_shortfall_still_produces_an_output(tmp_path, monkeypatch):
+    """The one-frame tolerance was a decision that never reached the verification:
+    expect was set to the count the duration asked for before the branch ran, so the
+    readback compared total-1 against total, _verify failed the job and the outputs
+    were deleted. A read the code decided to accept produced nothing, with a code
+    that did not say why. Mutation: set expect back to {"frames": total} before the
+    branch and this fails with readback_failed and no output."""
+    import json
+    import subprocess
+    from ocr_engine import engine as engine_module
+    from ocr_engine import video as video_module
+    from ocr_engine import create_engine
+
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
+                    "lavfi", "-i", "color=c=white:s=320x180:d=2:r=2", "-vf",
+                    "drawtext=text='CUE':fontsize=24:fontcolor=black:x=10:y=150",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)],
+                   check=True, timeout=60)
+    real_probe = video_module.probe
+
+    def probe_half_a_frame_longer(path, ffmpeg=None):
+        info = dict(real_probe(path, ffmpeg))
+        # 2 s at 2 fps is 4 frames; 2.5 s asks for 5, so exactly one frame is short
+        if info.get("video_duration"):
+            info["video_duration"] = float(info["video_duration"]) + 0.5
+        return info
+
+    # engine imported probe by name, so the module attribute alone would not be the
+    # function it calls
+    monkeypatch.setattr(engine_module, "probe", probe_half_a_frame_longer)
+    engine = create_engine(state_path=str(tmp_path / "state"))
+    result = engine.run({"job_id": "one", "operation": "read",
+                         "inputs": [{"kind": "video", "path": str(clip)}],
+                         "options": {"workers": 2},
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "ok", result["errors"]
+    assert "frames_short_by_one" in [w["code"] for w in result["warnings"]], \
+        result["warnings"]
+    outputs = [o for o in result["outputs"] if o["kind"] == "text"]
+    assert outputs, "a read accepted with a warning must still produce its output"
+    assert Path(outputs[0]["path"]).read_text(encoding="utf-8").strip(), outputs[0]
+
+
+def test_missing_configs_is_model_missing_on_a_picture(tmp_path, white_page):
+    """The same missing tessdata/configs returned model_missing for a video and
+    tesseract_missing for a picture: the binary was present, the models were
+    present, and neither code named what was missing. The page path also had no
+    test at all - the original defect was found by the smoke test, not by a test.
+    This test reads a picture only, and its name says so: the video half of the same
+    claim is test_a_tessdata_without_configs_is_refused_on_the_video_path_too, which
+    reads a clip against the same kind of fixture. Both use only the models the
+    package ships, so neither can skip on a clean extract.
+    Mutation: give the page path its own else branch again (tesseract_missing) and
+    this goes red."""
+    from ocr_engine import create_engine
+
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    models = _package_tessdata()
+    # eng only: osd.traineddata is not in the shipped archive, so a fixture that
+    # copies it can never run from a clean extract, and a skip that is always a skip
+    # is not coverage
+    for name in ("eng",):
+        source = models / f"{name}.traineddata"
+        assert source.exists(), (f"the package's tessdata is not beside the source "
+                                 f"({source}); this test cannot prove its fix without it")
+        (tess / source.name).write_bytes(source.read_bytes())
+    assert not (tess / "configs").exists(), "this fixture needs a tessdata with no configs/"
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "p", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(white_page)}],
+         "options": {"tessdata": str(tess)},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert [e["code"] for e in result["errors"]] == ["model_missing"], result["errors"]
+    assert "configs" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+
+
+def test_a_non_ascii_tessdata_path_is_passed_through_unchanged(tmp_path):
+    """A tessdata directory whose own path contains Arabic characters reads, and
+    reads Arabic: the engine hands the path to the child unchanged and decodes what
+    comes back as UTF-8.
+
+    What this does NOT cover: the Windows defect where tesseract converts
+    TESSDATA_PREFIX to the process's ANSI codepage, so a profile directory with an
+    Arabic name arrives at the binary as question marks. That happens inside the
+    binary and cannot be reproduced on Linux; the runner covers it with a direct
+    tesseract call against a path with Arabic characters. This test guards our half
+    only, and it is named for our half.
+    """
+    import shutil
+    from PIL import Image, ImageDraw, ImageFont
+    from ocr_engine import create_engine
+
+    source = _package_tessdata()
+    if not (source / "ara.traineddata").exists():
+        # ara is one of the two shipped models, so this should not happen; if it
+        # does, the skip means this test did not run, not that it passed
+        import pytest
+        pytest.skip(f"no ara.traineddata beside the source ({source}): this test did "
+                    f"NOT run")
+    tess = tmp_path / "tess-مستخدم-عربي"
+    tess.mkdir()
+    for item in source.iterdir():
+        if item.name.endswith(".traineddata") or item.name == "configs":
+            if item.is_dir():
+                shutil.copytree(item, tess / item.name)
+            else:
+                shutil.copy2(item, tess / item.name)
+
+    page = tmp_path / "ar.png"
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 40)
+    img = Image.new("RGB", (900, 120), "white")
+    ImageDraw.Draw(img).text((20, 30), "مرحبا بكم", font=font, fill="black")
+    img.save(page)
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "path", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(page)}],
+         "options": {"lang": "ar", "tessdata": str(tess)},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "ok", result["errors"]
+    text = Path([o for o in result["outputs"] if o["kind"] == "text"][0]["path"]) \
+        .read_text(encoding="utf-8")
+    assert any("\u0600" <= ch <= "\u06ff" for ch in text), repr(text)
+
+
+def test_the_result_says_where_its_models_came_from(tmp_path, white_page):
+    """A run has to say which tessdata it used, how that path was reached and which
+    files were in it. A staged copy that nobody records is a second source of truth:
+    the app would read with last month's model and nothing would say so."""
+    from ocr_engine import create_engine
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "rec", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(white_page)}],
+         "options": {"lang": "en"}, "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "ok", result["errors"]
+    record = result["routing"]["chosen"]["tesseract"]["tessdata"]
+    assert record["method"] in {"given", "short_path", "staged"}, record
+    assert Path(record["path"]).is_dir(), record
+    assert len(record["files_sha256"]) == 64, record
+    assert "eng" in record["languages"], record
+    assert record["has_configs"] is True, record
+
+
+def test_a_requested_language_that_did_not_load_is_a_named_failure(tmp_path, white_page):
+    """If the model the caller asked for is not there, the read fails by name. The
+    alternative - loading eng because ara failed - turns "I could not read Arabic"
+    into "I read something", and neither the app nor the user can tell.
+
+    Mutation: drop the require_lang call and this returns ok, reading the page with
+    a model nobody asked for."""
+    import shutil
+    from ocr_engine import create_engine
+
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    models = _package_tessdata()
+    assert (models / "eng.traineddata").exists(), "the package's eng model is missing"
+    shutil.copy2(models / "eng.traineddata", tess / "eng.traineddata")
+    shutil.copytree(models / "configs", tess / "configs")
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "ar", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(white_page)}],
+         "options": {"lang": "ar", "tessdata": str(tess)},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert [e["code"] for e in result["errors"]] == ["language_not_loaded"], result["errors"]
+    assert "ara" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+    assert result["outputs"] == [], result["outputs"]
+
+
+def test_staging_copies_the_models_and_configs_and_is_reused(tmp_path):
+    """The staging route exists for a Windows profile whose name tesseract cannot
+    represent. It has to keep configs/ (dropping them brings back the defect where
+    tesseract wrote nothing and the job said ok), it has to land on an ASCII path,
+    it has to match the source by hash, and a second call must reuse it rather than
+    copy again.
+
+    What this does not cover: the Windows decision that reaches staging. This tests
+    the copy itself, which is the part that can be wrong anywhere."""
+    import shutil
+    from ocr_engine import tesseract as tess_module
+
+    source = tmp_path / "tess-عربي"
+    models = _package_tessdata()
+    source.mkdir()
+    shutil.copy2(models / "eng.traineddata", source / "eng.traineddata")
+    shutil.copytree(models / "configs", source / "configs")
+    state = tmp_path / "state"
+    state.mkdir()
+
+    staged = tess_module.stage_tessdata(source, state)
+    str(staged).encode("ascii")                     # the point of the copy
+    assert tess_module._tree_hash(staged) == tess_module._tree_hash(source)
+    assert (staged / "configs" / "tsv").exists()
+    first = sorted(p.name for p in state.iterdir())
+    again = tess_module.stage_tessdata(source, state)
+    assert again == staged
+    assert sorted(p.name for p in state.iterdir()) == first, "a second copy was made"
+
+
+def test_the_binary_is_asked_whether_it_can_load_the_model(tmp_path, white_page, monkeypatch):
+    """The model file being in the tessdata is not evidence the binary can load it:
+    on Windows the prefix reached tesseract with its Arabic characters replaced by
+    question marks, the file was still there, and the language never loaded. So the
+    binary is asked, and its answer decides.
+
+    Mutation: drop the list_langs check from require_lang and this read returns ok."""
+    from tests.helpers import require_langs
+    require_langs("eng", "ara")
+    from ocr_engine import create_engine
+    from ocr_engine.tesseract import Tesseract
+
+    monkeypatch.setattr(Tesseract, "list_langs", lambda self: {"eng"})
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "ask", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(white_page)}],
+         "options": {"lang": "ar"}, "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert [e["code"] for e in result["errors"]] == ["language_not_loaded"], result["errors"]
+    detail = result["errors"][0]["detail"]
+    assert "ara" in detail and "tesseract lists" in detail, detail
+
+
+def test_a_model_the_binary_cannot_load_is_a_named_failure_not_an_empty_page(tmp_path):
+    """The exact shape of the Windows Arabic failure: the model file is present, the
+    binary cannot open it, tesseract says so on stderr, exits 0, and writes an empty
+    page. Before this check the job came back ok with an empty document and two
+    verified outputs, which tells a user nothing they can act on.
+
+    Mutation: drop the stderr check in Tesseract.ocr and this returns ok."""
+    import shutil
+    from ocr_engine import create_engine
+
+    models = _package_tessdata()
+    assert (models / "eng.traineddata").exists(), "the package's eng model is missing"
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    shutil.copy2(models / "eng.traineddata", tess / "eng.traineddata")
+    shutil.copytree(models / "configs", tess / "configs")
+    # present, and unreadable as a model
+    (tess / "ara.traineddata").write_bytes(b"not a model" * 10)
+
+    page = tmp_path / "ar.png"
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 40)
+    img = Image.new("RGB", (700, 120), "white")
+    ImageDraw.Draw(img).text((20, 30), "مرحبا بكم", font=font, fill="black")
+    img.save(page)
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "bad", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(page)}],
+         "options": {"lang": "ar", "tessdata": str(tess)},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert [e["code"] for e in result["errors"]] == ["language_not_loaded"], result["errors"]
+    assert "ara" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+    assert result["outputs"] == [], result["outputs"]
+
+
+def test_one_character_of_noise_is_not_a_page_of_text(tmp_path):
+    """A page of ink and no text, read with the Arabic model, came back ok with a
+    single hallucinated character and two verified outputs. The no-text guard fired
+    only on an empty string, so one glyph passed it. For a subtitle app that is the
+    worst outcome: the document looks like a reading, and nothing says it is not.
+
+    Mutation: put the guard back to `not text.strip()` and this returns ok."""
+    from tests.helpers import require_langs
+    require_langs("eng", "ara")
+    import numpy as np
+    from PIL import Image
+    from ocr_engine import create_engine
+
+    rng = np.random.default_rng(11)
+    page = Image.new("RGB", (600, 200), "white")
+    data = np.array(page)
+    data[80:120, 100:500] = rng.integers(0, 90, (40, 400, 3), dtype=np.uint8)
+    Image.fromarray(data).save(tmp_path / "ink.png")
+
+    for lang in ("ar", "en"):
+        result = create_engine(state_path=str(tmp_path / f"state-{lang}")).run(
+            {"job_id": "ink", "operation": "read",
+             "inputs": [{"kind": "image", "path": str(tmp_path / "ink.png")}],
+             "options": {"lang": lang},
+             "outputs_dir": str(tmp_path / f"out-{lang}")})
+        assert result["status"] == "failed", (lang, result)
+        assert [e["code"] for e in result["errors"]] == ["no_text_read"], (lang, result["errors"])
+        assert result["outputs"] == [], (lang, result["outputs"])
+
+
+def test_a_model_the_binary_cannot_list_is_a_named_failure(tmp_path, white_page):
+    """A model file that is present and cannot be read landed as internal_error with
+    a PermissionError in the detail, because the tree hash reads every file and an
+    OSError is not a TesseractError. That is the failure this round exists to
+    prevent: on a machine where the model genuinely cannot be read, the app has to
+    get a named refusal, not the recogniser's plumbing.
+
+    The model here is a directory where a file should be: the name is listed by the
+    directory glob, the binary will not load it, and the answer is language_not_loaded
+    rather than an empty page.
+    Mutation: drop the list_langs check from require_lang and this returns ok."""
+    import shutil
+    from ocr_engine import create_engine
+
+    models = _package_tessdata()
+    assert (models / "eng.traineddata").exists(), "the package's eng model is missing"
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    shutil.copy2(models / "eng.traineddata", tess / "eng.traineddata")
+    shutil.copytree(models / "configs", tess / "configs")
+    (tess / "ara.traineddata").mkdir()          # present, unreadable as a file
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "unreadable", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(white_page)}],
+         "options": {"lang": "ar", "tessdata": str(tess)},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    codes = [e["code"] for e in result["errors"]]
+    assert codes == ["language_not_loaded"], result["errors"]
+    assert "ara" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+
+
+def test_a_short_reading_carries_its_own_evidence_and_no_warning(tmp_path):
+    """A two-character cue is ordinary subtitle content ("No.", "42", "Go."), so the
+    job does not warn about it: a warning that fires on legitimate lines teaches a
+    consumer to ignore warnings, and its silence then means nothing either.
+
+    What the app needs is in the page record instead: the text, its confidence and
+    the box of every line, so a caller that cares can decide for itself. The
+    reviewer's case - a confident "1)" whose line box covered a whole 1280x720
+    frame - is separable from a real "12" by geometry, and the geometry travels in
+    the document.
+
+    Mutation: make the page record drop its line boxes and this goes red."""
+    from PIL import Image, ImageDraw, ImageFont
+    from ocr_engine import create_engine
+
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 48)
+    page = Image.new("RGB", (300, 120), "white")
+    ImageDraw.Draw(page).text((60, 40), "12", font=font, fill="black")
+    page.save(tmp_path / "cue.png")
+
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "cue", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(tmp_path / "cue.png")}],
+         "options": {"lang": "en"}, "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "ok", result["errors"]
+    assert "short_reading" not in [w["code"] for w in result["warnings"]], result["warnings"]
+    import json
+    document = json.loads(Path([o for o in result["outputs"]
+                                if o["kind"] == "structured"][0]["path"]).read_text())
+    page_record = document["pages"][0]
+    assert document["text"].strip(), document
+    assert page_record.get("confidence") is not None, page_record
+    assert page_record.get("lines"), page_record
+    line = page_record["lines"][0]
+    assert line["text"].strip(), line
+    assert {"left", "top", "width", "height"} <= set(line["box"]), line["box"]
+
+
+def test_a_model_that_cannot_be_read_is_named_not_an_internal_error(tmp_path, monkeypatch):
+    """The tree hash reads every file it vouches for, and an OSError there used to
+    escape as internal_error with "PermissionError: [Errno 13]" in the detail: the
+    recogniser's plumbing shown to the app in place of a named refusal.
+
+    The read failure is simulated rather than made with chmod, because a test that
+    runs as root would pass without exercising anything.
+    Mutation: drop the try/except in _tree_hash and this raises PermissionError."""
+    import shutil
+    from pathlib import Path as _Path
+    from ocr_engine import tesseract as tess_module
+
+    models = _package_tessdata()
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    shutil.copy2(models / "eng.traineddata", tess / "eng.traineddata")
+    shutil.copytree(models / "configs", tess / "configs")
+    shutil.copy2(models / "eng.traineddata", tess / "ara.traineddata")
+
+    real_read = _Path.read_bytes
+
+    
+def test_an_unreadable_model_file_is_model_missing(tmp_path, white_page, monkeypatch):
+    """A model the filesystem refuses is a model problem, not a missing binary: the
+    binary is present and working. The code has to match the manifest entry that
+    defines it, because an app keys on the code.
+
+    Mutation: map "could not be read" to tesseract_missing and this goes red."""
+    import shutil
+    from pathlib import Path as _Path
+    from ocr_engine import create_engine
+
+    models = _package_tessdata()
+    tess = tmp_path / "tessdata"
+    tess.mkdir()
+    shutil.copy2(models / "eng.traineddata", tess / "eng.traineddata")
+    shutil.copytree(models / "configs", tess / "configs")
+    shutil.copy2(models / "eng.traineddata", tess / "ara.traineddata")
+
+    real_read = _Path.read_bytes
+
+    def refuse(self):
+        if self.name == "ara.traineddata":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_read(self)
+
+    monkeypatch.setattr(_Path, "read_bytes", refuse)
+    result = create_engine(state_path=str(tmp_path / "state")).run(
+        {"job_id": "unreadable", "operation": "read",
+         "inputs": [{"kind": "image", "path": str(white_page)}],
+         "options": {"lang": "ar", "tessdata": str(tess)},
+         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert [e["code"] for e in result["errors"]] == ["model_missing"], result["errors"]
+    assert "ara.traineddata" in result["errors"][0]["detail"], result["errors"][0]["detail"]

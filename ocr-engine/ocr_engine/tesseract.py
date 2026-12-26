@@ -6,6 +6,7 @@ scripts). Nothing here re-implements bidi."""
 from __future__ import annotations
 
 import csv
+import hashlib
 import os
 import shutil
 import subprocess
@@ -81,12 +82,130 @@ def find_tessdata(explicit: str | None = None) -> Path:
     )
 
 
+def _ascii_path(path: Path) -> bool:
+    try:
+        str(path).encode("ascii")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def _short_path(path: Path) -> Path | None:
+    """The 8.3 form of a Windows path, when the volume has short names enabled.
+
+    Tesseract reads TESSDATA_PREFIX with the process's ANSI codepage, so a path with
+    Arabic characters arrives at the binary with question marks in it, the directory
+    it names does not exist, and the language never loads. The short form is ASCII
+    and reaches the same directory. It is not always available: 8dot3name can be
+    disabled by policy, which is why this returns None rather than assuming."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        get_short = ctypes.windll.kernel32.GetShortPathNameW
+        get_short.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+        get_short.restype = wintypes.DWORD
+        needed = get_short(str(path), None, 0)
+        if not needed:
+            return None
+        buffer = ctypes.create_unicode_buffer(needed)
+        if not get_short(str(path), buffer, needed):
+            return None
+        short = Path(buffer.value)
+        return short if _ascii_path(short) else None
+    except Exception:
+        return None
+
+
+def _tree_hash(directory: Path) -> str:
+    """One hash over every file the recogniser will read: the models and the output
+    configs. A staged copy that is not hashed can go stale without saying so."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in directory.rglob("*")
+                       if p.is_file() and p.name != ".complete"):
+        try:
+            body = path.read_bytes()
+        except OSError as exc:
+            # a model nobody can read is a named failure, not an internal error: the
+            # app has to tell "download the model" from "the recogniser broke"
+            raise TesseractError(
+                f"the model file {path} could not be read ({exc.strerror or exc}): "
+                f"this engine hashes every file it will use, and it cannot vouch for "
+                f"a file it cannot read") from None
+        digest.update(path.relative_to(directory).as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(body)
+    return digest.hexdigest()
+
+
+def stage_tessdata(source: Path, state_dir: Path) -> Path:
+    """Copy the models and configs to an ASCII path under the state directory.
+
+    Used only when the real path cannot be represented to the binary and the short
+    form is unavailable. Keyed by the hash of what it copies, so a package update
+    stages a new directory and an unchanged one is reused instead of copied again.
+    configs/ travels with the models: staging that dropped it would bring back the
+    defect where tesseract wrote nothing and the job said ok."""
+    key = _tree_hash(source)[:16]
+    target = state_dir / f"tessdata-{key}"
+    if (target / ".complete").exists():
+        return target
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        for item in source.iterdir():
+            if item.is_dir():
+                shutil.copytree(item, target / item.name, dirs_exist_ok=True)
+            else:
+                shutil.copy2(item, target / item.name)
+    except OSError as exc:
+        raise TesseractError(
+            f"the tessdata at {source} could not be copied to {target} "
+            f"({exc.strerror or exc}): the read would use a partial model set, so it "
+            f"is refused instead") from None
+    if _tree_hash(target) != _tree_hash(source):
+        raise TesseractError(
+            f"the staged tessdata at {target} does not match {source}: the copy was "
+            f"not faithful, so the read would use a different model than the one "
+            f"the package ships")
+    (target / ".complete").write_text(key, encoding="utf-8")
+    return target
+
+
+def resolve_tessdata(path: Path, state_dir: Path | None = None) -> dict:
+    """The tessdata to use, how it got there, and what is in it.
+
+    The method is recorded rather than assumed: an app reading the result can see
+    whether the models came from the package, from a short path, or from a staged
+    copy, and the hash says which models they were."""
+    path = Path(path).resolve()
+    method = "given"
+    used = path
+    if not _ascii_path(path):
+        short = _short_path(path)
+        if short is not None:
+            used, method = short, "short_path"
+        elif state_dir is not None and os.name == "nt":
+            used, method = stage_tessdata(path, Path(state_dir)), "staged"
+    return {"path": str(used),
+            "method": method,
+            "source": str(path),
+            "files_sha256": _tree_hash(used),
+            "languages": sorted(p.stem for p in used.glob("*.traineddata")),
+            "has_configs": (used / "configs" / "tsv").exists()}
+
+
 class Tesseract:
     def __init__(self, binary: str | None = None, tessdata: str | Path | None = None,
                  timeout: int = 180, temp_dir: str | None = None):
         self.binary = find_binary(binary)
         self.temp_dir = temp_dir
-        self.tessdata = find_tessdata(str(tessdata) if tessdata else None)
+        found = find_tessdata(str(tessdata) if tessdata else None)
+        # the path the binary is actually given, and how it got that way: a Windows
+        # profile with an Arabic name cannot be handed to tesseract as it stands
+        self.tessdata_record = resolve_tessdata(found, temp_dir)
+        self.tessdata = Path(self.tessdata_record["path"])
         self.timeout = timeout
         self._version: str | None = None
         self._langs: set[str] | None = None
@@ -137,6 +256,53 @@ class Tesseract:
                 f"supported range {TESSERACT_SUPPORTED_MAJORS}.x: this package was "
                 f"measured on tesseract 4.1.1 and 5.3.4 and will not claim a "
                 f"version it has not been measured on")
+
+    def require_lang(self, model: str) -> None:
+        """Every model the read asked for is present, or this is a named failure.
+
+        Loading eng because ara failed turns "I could not read Arabic" into "I read
+        something", which is worse than a refusal: the app cannot tell the two
+        apart and neither can the user."""
+        if not model or model in ("auto",):
+            return
+        available = self.available_langs()
+        missing = [part for part in str(model).split("+") if part and part not in available]
+        if missing:
+            raise TesseractError(
+                f"the language model(s) {', '.join(missing)} did not load from "
+                f"{self.tessdata}: the read asked for {model!r} and that model is not "
+                f"there. Installed: {', '.join(sorted(available)) or 'none'}")
+        # the file being in the directory is not the same as the binary loading it
+        resolvable = self.list_langs()
+        unloadable = [part for part in str(model).split("+")
+                      if part and part not in resolvable]
+        if unloadable:
+            raise TesseractError(
+                f"tesseract did not load the language model(s) "
+                f"{', '.join(unloadable)} from the tessdata it was given at "
+                f"{self.tessdata}, although the file is there: the read asked for "
+                f"{model!r}. tesseract lists {', '.join(sorted(resolvable)) or 'nothing'}")
+
+    def list_langs(self) -> set[str]:
+        """The languages tesseract itself resolves at the prefix we hand it.
+
+        The directory holding a model file is not evidence that the binary can load
+        it: a TESSDATA_PREFIX mangled by the ANSI codepage leaves the file in place
+        and the language unloadable, which is exactly the Windows defect. This asks
+        the binary."""
+        out = subprocess.run([self.binary, "--list-langs"], capture_output=True,
+                             text=True, encoding="utf-8", errors="replace",
+                             env=self._env(), timeout=60)
+        if out.returncode != 0:
+            raise TesseractError(
+                f"tesseract could not list its languages at {self.tessdata} "
+                f"({out.returncode}): {(out.stderr or out.stdout).strip()[:400]}")
+        langs = set()
+        for line in (out.stdout or "").splitlines():
+            line = line.strip()
+            if line and " " not in line and not line.endswith(":"):
+                langs.add(line)
+        return langs
 
     def available_langs(self) -> set[str]:
         if self._langs is None:
@@ -214,6 +380,16 @@ class Tesseract:
                     f"{image_path.name}; the page was abandoned") from None
             if proc.returncode != 0:
                 raise TesseractError(f"tesseract failed ({proc.returncode}): {proc.stderr.strip()[:500]}")
+            # the signal the broken build produced and nothing read: tesseract says
+            # which language it could not load, exits 0, and writes an empty page
+            complaint = (proc.stderr or "")
+            for marker in ("Failed loading language", "Error opening data file",
+                           "couldn't load any languages", "TESSDATA_PREFIX"):
+                if marker.lower() in complaint.lower():
+                    raise TesseractError(
+                        f"tesseract reported that it did not load the model for "
+                        f"{lang!r} from {self.tessdata}: "
+                        f"{complaint.strip().splitlines()[0][:300]}")
             tsv_path = outbase.with_suffix(".tsv")
             txt_path = outbase.with_suffix(".txt")
             rows = self._parse_tsv(tsv_path) if tsv_path.exists() else []

@@ -73,6 +73,29 @@ def sniff_format(path: str) -> str | None:
     return None
 
 
+def tesseract_error_code(exc: Exception) -> str:
+    """One condition, one code, on every input kind.
+
+    The same missing configs/ returned model_missing on the video path and
+    tesseract_missing on the page path: the binary was there, the models were
+    there, and neither code named the thing that was missing. A caller that has to
+    know which input kind failed, to learn what is missing, has been told the wrong
+    thing.
+    """
+    lowered = str(exc).lower()
+    if "outside the supported range" in lowered:
+        return "tesseract_version_unsupported"
+    if "could not be read" in lowered:
+        return "model_missing"
+    if "configs" in lowered:
+        return "model_missing"
+    if "did not load" in lowered:
+        return "language_not_loaded"
+    if "format" in lowered:
+        return "model_version_mismatch"
+    return "tesseract_missing"
+
+
 class OcrEngine:
     id = const.ID
 
@@ -253,6 +276,11 @@ class OcrEngine:
                     "detail": f"{total} frames were due from the video track's "
                               f"duration and {len(pages)} came back: a one-frame "
                               f"rounding difference at the end of the clip"})
+                # the tolerance has to reach the verification too: expect was set
+                # to the count the duration asked for, so the readback compared a
+                # document of total-1 frames against total, failed, and deleted the
+                # outputs of a read the code had just decided to accept
+                expect = {"frames": len(pages)}
         elif found == "pdf":
             try:
                 total = page_count(source)
@@ -301,15 +329,10 @@ class OcrEngine:
                 reader = Reader(config)
                 reader.tesseract.check_model_major()
                 reader.tesseract.check_output_configs()
+                reader.tesseract.require_lang(config.lang)
             except TesseractError as exc:
-                lowered = str(exc).lower()
-                if "outside the supported range" in lowered:
-                    code = "tesseract_version_unsupported"
-                elif "format" in lowered:
-                    code = "model_version_mismatch"
-                else:
-                    code = "tesseract_missing"
-                result["errors"] = [{"code": code, "detail": str(exc)}]
+                result["errors"] = [{"code": tesseract_error_code(exc),
+                                     "detail": str(exc)}]
                 return
             try:
                 for index, image in pages_of:
@@ -344,8 +367,12 @@ class OcrEngine:
             else:
                 text = "\n\n".join(page.text for page in pages if page.text)
 
+        # one character is not a page of text. The guard used to fire only on an
+        # empty string, so a page of ink read with the Arabic model came back ok with
+        # a single hallucinated glyph and two verified outputs: the app could not
+        # tell that nothing had been read, and the user got a document containing "و"
         if pages and any(int(page.meta.get("dropped_lines") or 0) >= 0 for page in pages) \
-                and not text.strip() and found in (IMAGE_FORMATS + ("pdf",)):
+                and len(text.strip()) < 2 and found in (IMAGE_FORMATS + ("pdf",)):
             ink = any(page.meta.get("skipped") != "no ink" for page in pages)
             if ink:
                 result["errors"].append({
@@ -574,13 +601,10 @@ class OcrEngine:
             # shipping defect alive on one input kind
             reader.tesseract.check_model_major()
             reader.tesseract.check_output_configs()
+            reader.tesseract.require_lang(config.lang)
         except TesseractError as exc:
-            lowered = str(exc).lower()
-            code = ("tesseract_version_unsupported"
-                    if "outside the supported range" in lowered
-                    else "model_missing" if "configs" in lowered
-                    else "tesseract_missing")
-            result["errors"] = [{"code": code, "detail": str(exc)}]
+            result["errors"] = [{"code": tesseract_error_code(exc),
+                                 "detail": str(exc)}]
             return None
         pages, readings, timestamps_seen = [], [], []
         try:
@@ -727,8 +751,10 @@ def _paths_used(config) -> dict:
     """Which binary and which tessdata the read actually used."""
     from .tesseract import find_binary, find_tessdata
     try:
-        return {"binary": find_binary(config.binary),
-                "tessdata": str(find_tessdata(config.tessdata))}
+        from .tesseract import resolve_tessdata
+        found = find_tessdata(config.tessdata)
+        record = resolve_tessdata(found, getattr(config, "temp_dir", None))
+        return {"binary": find_binary(config.binary), "tessdata": record}
     except Exception as exc:
         return {"error": str(exc)}
 
@@ -738,6 +764,15 @@ def _tesseract_error(exc: Exception) -> dict:
     app has to tell "download the model" from "the recogniser broke"."""
     text = str(exc)
     lowered = text.lower()
+    # a language that did not load is its own failure: "download the model" and
+    # "the model is here and the binary would not load it" are different problems
+    # with different fixes, and the second is the Windows path defect
+    if "could not be read" in lowered:
+        # a model file the filesystem refuses: the binary is present, so this is a
+        # model problem, and the manifest defines model_missing for exactly that
+        return {"code": "model_missing", "detail": text}
+    if "did not load" in lowered:
+        return {"code": "language_not_loaded", "detail": text}
     if ("not installed" in lowered or "traineddata" in lowered
             or "failed to load" in lowered or "model" in lowered
             or "language(s)" in lowered):

@@ -179,3 +179,22 @@ did not exist, unsets OCR_TESSDATA, OCR_TESSERACT and OCR_FFMPEG, renders one
 sentence, reads it, and fails if the text does not come back. `tools/make_dist.py`
 runs it after building the archive and refuses to call the archive shippable if it
 fails, so the defect that produced section 5 cannot ship again without a red step.
+
+## 6. What the archives carry, and why it is a claim and not a convention
+
+The dev archive carries what a reviewer needs to reproduce the suite and read the
+contract: `manifest.json`, `tests/`, `corpus/` (the built pages), `docs/` and
+`tools/`. It does not carry `fonts/`; the pages are prebuilt so nothing needs a
+rendering step.
+
+This is written down because it was not true twice. The dev archive shipped
+without `manifest.json` until a suite run found it, and before that without the
+corpus, so a reviewer opening it could not see the error codes the manifest
+defines or run the accuracy matrix at all. An archive that cannot demonstrate
+what the package claims is a package whose claims rest on the builder's disk.
+
+The shipped archive carries the product only: the engine, its two models, the
+output configs, the manifest and the documents. The other seven language models
+are optional public downloads (`tessdata_fast`), and the tests that need one skip
+with a message naming the file, saying where to get it, and saying the matrix
+with every model runs on a developer checkout.
