@@ -1278,30 +1278,64 @@ def test_every_drawing_test_gets_its_font_from_the_package():
 
     Fourteen drawing tests failed on Windows with PIL's "cannot open resource" because
     two modules hardcoded /usr/share/fonts/... and the rest resolved through a helper
-    whose candidates were system paths. This parses the test modules with ast and
-    requires every ImageFont.truetype call to take its path from the helper, so the
-    check is about the call site rather than about text that mentions a path."""
+    whose candidates were system paths. This parses every test module - recursively,
+    not just tests/*.py - and requires the path given to any font opener to come from
+    the helper.
+
+    The first version of this check was defeated three ways in one file: a call with
+    only keywords was skipped because it looked at positionals only, FreeTypeFont was
+    not looked for at all, and a module-level name bound from the helper was reported
+    as an offender. So: openers are found by the name they are called by and by what
+    they are imported from, keywords are read as well as positionals, names bound from
+    the helper are allowed, and *args is reported as unverifiable rather than guessed.
+    """
     import ast
 
     root = Path(__file__).resolve().parent
+    helper_calls = {"font", "font_file"}
+    openers = {"truetype", "FreeTypeFont", "load_default"}
     offenders = []
-    for path in sorted(root.glob("*.py")):
+    for path in sorted(root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
+        rel = path.relative_to(root).as_posix()
+        # names imported from PIL's font module, so an alias is caught too
+        imported_openers = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").endswith("ImageFont"):
+                imported_openers |= {a.asname or a.name for a in node.names}
+        # module-level names bound from the helper are paths, not offenders
+        bound_from_helper = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                called = getattr(node.value.func, "id", getattr(node.value.func, "attr", ""))
+                if called in helper_calls:
+                    bound_from_helper |= {t.id for t in node.targets if isinstance(t, ast.Name)}
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-            if name != "truetype" or not node.args:
+            if name not in openers and name not in imported_openers:
                 continue
-            first = node.args[0]
-            ok = (isinstance(first, ast.Call)
-                  and getattr(first.func, "id", getattr(first.func, "attr", ""))
-                  in {"font", "font_file"})
-            if not ok:
-                offenders.append(f"{path.name}:{node.lineno}")
-    assert not offenders, "ImageFont.truetype given a path instead of helpers.font(): " + \
-        ", ".join(offenders)
+            if name == "load_default":
+                continue                      # takes no path
+            args = list(node.args) + [kw.value for kw in node.keywords]
+            if not args:
+                continue
+            first = args[0]
+            if isinstance(first, ast.Starred):
+                offenders.append(f"{rel}:{node.lineno} (*args: unverifiable)")
+                continue
+            if isinstance(first, ast.Call):
+                called = getattr(first.func, "id", getattr(first.func, "attr", ""))
+                if called in helper_calls:
+                    continue
+            if isinstance(first, ast.Name) and first.id in bound_from_helper:
+                continue
+            offenders.append(f"{rel}:{node.lineno} ({name})")
+    assert not offenders, (
+        "a font opener was given a path instead of one from helpers.font(): "
+        + ", ".join(offenders))
 
 
 def test_the_packaged_font_is_there_and_opens():
@@ -1310,7 +1344,13 @@ def test_the_packaged_font_is_there_and_opens():
     from PIL import ImageFont
     from tests.helpers import font
 
+    from tests.helpers import PACKAGE_FONT_FILES, PACKAGE_FONTS
+
     for script in ("latin", "arabic"):
-        path = Path(font(script))
-        assert path.is_file(), f"no packaged font for {script}: {path}"
+        packaged = PACKAGE_FONTS / PACKAGE_FONT_FILES[script]
+        assert packaged.is_file(), f"no packaged font for {script}: {packaged}"
+        assert font(script) == str(packaged), (
+            f"font({script!r}) resolved to {font(script)!r} and not to the packaged "
+            f"{packaged}: the test would pass on a machine with a system font and fail "
+            f"on a bundle with no fonts at all")
         ImageFont.truetype(font(script), 20)
