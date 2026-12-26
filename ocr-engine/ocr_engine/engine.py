@@ -12,6 +12,7 @@ import hashlib
 import itertools
 import json
 import os
+import re
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -437,9 +438,28 @@ class OcrEngine:
         # never the current directory: a run with no outputs_dir must not drop
         # files beside the package it happens to be running from
         outputs_dir = job.get("outputs_dir") or os.path.join(self.state.dir, "outputs")
-        os.makedirs(outputs_dir, exist_ok=True)
         json_path = os.path.join(outputs_dir, f"{stem}.json")
         text_path = os.path.join(outputs_dir, f"{stem}.txt")
+        # the job id is a NAME, not a path: "../../escape" wrote outside the outputs
+        # directory, and "/tmp/abs_escape" wrote there because os.path.join discards
+        # the first argument when the second is absolute. The containment test runs on
+        # the resolved path that is about to be written, not on the pieces joined to
+        # make it, because the pieces can be innocent while the result is not.
+        for path in (json_path, text_path):
+            unsafe = _unsafe_output_path(stem, path, outputs_dir)
+            if unsafe:
+                result["status"] = "failed"
+                result["errors"] = [{"code": "job_id_unsafe", "detail": unsafe}]
+                return
+            if os.path.abspath(path) == os.path.abspath(source):
+                # checked before the directory is made, so a refused job leaves
+                # nothing behind; this used to run after makedirs and after the
+                # output_exists test, which named the wrong cause
+                result["status"] = "failed"
+                result["errors"] = [{"code": "output_would_overwrite_input",
+                                     "detail": f"the output {path} is the input file"}]
+                return
+        os.makedirs(outputs_dir, exist_ok=True)
         for path in (json_path, text_path):
             if os.path.exists(path):
                 # a second job into the same directory used to replace the first
@@ -448,11 +468,6 @@ class OcrEngine:
                 result["errors"] = [{"code": "output_exists",
                                      "detail": f"{path} already exists: give this job "
                                                f"its own outputs_dir or job_id"}]
-                return
-            if os.path.abspath(path) == os.path.abspath(source):
-                result["status"] = "failed"
-                result["errors"] = [{"code": "output_would_overwrite_input",
-                                     "detail": f"the output {path} is the input file"}]
                 return
         if video is not None:
             document = _video_document(job_id, source, found, tag, pages, cues, info,
@@ -983,20 +998,80 @@ def _is_reserved_name(name: str) -> bool:
     return name.split(".")[0].strip().upper() in _RESERVED_NAMES
 
 
+_BAD_STEM_CHARS = set('/\\:')
+# the characters Windows refuses in a file name, and the control range, refused here
+# so the caller gets job_id_unsafe instead of output_write_failed later - or worse,
+# internal_error, which blames the engine for the caller's string
+_WINDOWS_ILLEGAL = set('|<>"?*')
+MAX_JOB_ID = 64
+_DRIVE_LETTER = re.compile(r"^[A-Za-z]:")
+
+
+def _unsafe_output_path(stem: str, path: str, outputs_dir: str) -> str | None:
+    """Why this output path is not allowed, or None.
+
+    Two shapes, both reproduced against the signed archive: a job id carrying "../.."
+    climbed out of the outputs directory, and an absolute job id discarded the
+    directory entirely. A name that is merely ugly - spaces, dots, unicode - is fine
+    and must stay fine, so the rule is about separators, absolute paths and containment
+    rather than about a character whitelist."""
+    if os.path.isabs(stem):
+        return f"the job id {stem!r} is an absolute path: give a name, not a path"
+    if set(stem) & _BAD_STEM_CHARS:
+        return f"the job id {stem!r} contains a path separator: give a name, not a path"
+    if _DRIVE_LETTER.match(stem):
+        return f"the job id {stem!r} starts with a drive letter: give a name, not a path"
+    if ".." in stem.split(os.sep) or ".." in stem.split("/"):
+        return f"the job id {stem!r} contains '..': give a name, not a path"
+    if len(stem) > MAX_JOB_ID:
+        return (f"the job id is {len(stem)} characters: the limit is {MAX_JOB_ID}, so a "
+                f"name cannot reach a path length limit on any platform")
+    bad = sorted(ch for ch in stem if ch in _WINDOWS_ILLEGAL or ord(ch) < 0x20)
+    if bad:
+        shown = ", ".join(repr(ch) for ch in dict.fromkeys(bad))
+        return (f"the job id contains {shown}, which no file name may contain on "
+                f"Windows: give a name that is legal on every platform")
+    if stem != stem.rstrip(" ."):
+        # Windows silently drops a trailing dot or space, so the file that is written
+        # is not the file that was named - a refusal is better than a surprise
+        return (f"the job id {stem!r} ends with a dot or a space: the name Windows "
+                f"creates would not be the name you gave")
+    root = os.path.realpath(outputs_dir)
+    target = os.path.realpath(path)
+    if os.path.commonpath([root, target]) != root:
+        return (f"the output {target} resolves outside {root}: give a job id that is "
+                f"a name rather than a path")
+    return None
+
+
 def _write(path: str, body: str) -> None:
     """Write the exact bytes we mean, on every platform.
 
     Text mode translates "\n" to "\r\n" on Windows, so the file would no longer
     be the file this job produced and the readback would fail for a correct read.
     """
-    # a unique part name, so a symlink left at <path>.part cannot redirect the
-    # write, and two jobs in one directory cannot collide
-    temporary = f"{path}.{os.getpid()}.{next(_COUNTER)}.part"
-    with open(temporary, "wb") as handle:
-        handle.write(body.encode("utf-8"))
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    # The part name is unique per process and counter, and it is created with
+    # O_CREAT|O_EXCL and O_NOFOLLOW where the platform has it. The comment here used
+    # to say a symlink at <path>.part could not redirect the write; the name was
+    # never <path>.part, and a link planted at the name the code DOES use was
+    # followed, so the comment promised more than the open delivered. Now the open
+    # fails on an existing name and fails on a link.
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    for _attempt in range(5):
+        temporary = f"{path}.{os.getpid()}.{next(_COUNTER)}.part"
+        try:
+            descriptor = os.open(temporary, flags, 0o644)
+        except FileExistsError:
+            # a name is already there - planted, or left by a crashed run. A fresh
+            # counter is the answer; following it is not
+            continue
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(body.encode("utf-8"))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        return
+    raise OSError(17, "no free part name after five attempts", path)
 
 
 def _verify(path, fmt, body, text, expect):

@@ -218,6 +218,7 @@ def manifest() -> dict:
                 {"code": "output_exists", "note": "an output would overwrite an existing file"},
                 {"code": "output_write_failed", "note": "the destination refused the write"},
                 {"code": "job_id_reserved", "note": "the job id names a device on Windows"},
+                {"code": "job_id_unsafe", "note": "the job id is a path, not a name, and would leave the outputs directory"},
                 {"code": "output_would_overwrite_input", "note": "an output path is the input path"},
                 {"code": "readback_failed", "note": "what was written does not match what the read said it would write"},
                 {"code": "state_recreated", "note": "the state store was missing and a new one was made"},
@@ -471,8 +472,8 @@ def _model_present(model: str) -> bool:
 # the one the app quotes to a person
 LIVE_REFUSAL = ("live_probe_local_only: the network could not be reached from here; "
                 "a firewall that drops the address this probe tries looks the same as "
-                "no network. Ask again with live=False for the snapshot, which is "
-                "current as of the measurements in this package")
+                "no network. Ask again with live=False for the snapshot: it needs no "
+                "network, and it is current as of the measurements in this package")
 
 
 def _require_network() -> None:

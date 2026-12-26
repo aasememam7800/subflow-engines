@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+46ec009cbb97",
+ "build": "1.0.0+26ebadb9531c",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -135,6 +135,10 @@
    {
     "code": "job_id_reserved",
     "note": "the job id names a device on Windows"
+   },
+   {
+    "code": "job_id_unsafe",
+    "note": "the job id is a path, not a name, and would leave the outputs directory"
    },
    {
     "code": "output_would_overwrite_input",

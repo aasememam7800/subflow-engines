@@ -417,6 +417,30 @@ The refusal exists because the contract's live rule (CONTRACT.md 120-123) was wr
 for an engine whose live path reaches the network, and this one's does not. That is a
 contract gap recorded as a 1.5 item, not a property of this engine.
 
+## 11b. Running the conformance gate: two invocations, two purposes
+
+The gate is run on two trees, and the difference is the point rather than a detail.
+
+**For a verdict, run it on an extraction of the shipped archive.** That is the package:
+the declared files and nothing else.
+
+    tar xzf ocr-engine-<version>-shipped.tar.gz -C /tmp/shipped
+    python3 -m conformance run --engine /tmp/shipped:ocr --contract-versions 1.4
+
+**As a diagnostic, run it on a development extraction as well.** A dev tree carries the
+build inputs - `tests/`, `tools/`, `reports/`, and the corpus under `.cache/corpus` -
+so the gate's uncovered-file list will name them. That is expected, and it is not a
+package defect; it is how tree-level drift gets seen. The corpus images were found this
+way: they had been staged at `corpus/` at the root, which the gate could not account
+for, and no run against the shipped extraction could have found them because the
+shipped extraction does not contain them. A check that only ever runs where the
+question is absent is not a check.
+
+Two mechanical traps, both learned the hard way: `--engine` wants the directory that
+HOLDS the importable package, not the package directory itself, and importing the
+engine writes `__pycache__` into the extraction, so a run that counts has to be on a
+fresh one.
+
 ## 12. How the build will be verified
 
 Everything below must run headless: no desktop session, no GUI, no human at the
