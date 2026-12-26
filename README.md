@@ -16,7 +16,7 @@ Nothing here is secret: it holds no keys, no credentials and no build output.
 | --- | --- | --- | --- |
 | `formats-engine/` | formats engine 1.3.2 | measures the FFmpeg build it is pointed at: can this build read this file, can it write this container (proved by a real write-and-read-back), what command converts one to the other | 135 `unittest` tests, many of them against real media made with the local FFmpeg |
 | `tts-engine/` | TTS engine | subtitle file to a spoken track whose speech lands on the cue timings, retimed subtitles, word-level VTT, and a verifier that re-reads the rendered audio | 36 offline `pytest` tests; 3 live tests behind a switch |
-| `ocr-engine/` | OCR engine | not built yet. The folder is a placeholder so it lands in its own place instead of in someone else's | — |
+| `ocr-engine/` | OCR engine 1.0.0 | reads text out of images: the engine, its tessdata, and the audit that proves the shipped table on a real build. Its tree here is the development copy; the checks are given the shipped archive | 170 `unittest` tests |
 
 Each folder carries its own README, and those are the real documentation: what
 the piece does, what it refuses to do, and what it has not implemented.
@@ -87,6 +87,42 @@ blocked, and `c20_free_text`, twelve sentences in fields the 1.4 closed list doe
 cover. That is the case for running it on the other two packages rather than a case
 against the gate.
 
+## Rules this workflow follows
+
+Written down because each one was learned by getting it wrong first, and the next
+person to add a step will not think of any of them.
+
+- **The subject is the shipped artefact, not the tree.** The gate and the layer judge
+  `packages/<engine>` - the archive a user would get - extracted into a fresh directory
+  by the job. The tree in this repository is a development copy: for OCR it is the only
+  copy that has tests at all, which is exactly why a check handed the tree answers a
+  question about a subject nobody ships. A subject whose manifest does not cover what is
+  at its root is a dev tree, and the step says so by name ("no verdict was produced")
+  instead of letting the checks produce findings about it. The refusal is a row.
+  **The finding was the subject, not the layer:** the layer's build-identity check went
+  from red to green on the same code when it was handed the shipped OCR package instead
+  of the dev tree, and every `c21_build_identity` line in this repository's history was
+  the harness asking about the wrong tree.
+- **The archive hash is the identity, and a stale subject is a red row.**
+  `packages/EXPECTED.json` records each engine's archive, its sha256, its build string
+  and the status of that cut. The extraction steps compare the digest, then the
+  package's own manifest build string, and print both beside the cut's status. It
+  proves the subject is the one this repository says it is, not that the cut is good;
+  that stays with the builder's signature.
+- **A path relative to a working directory is checked against that directory in the same
+  commit.** A step with `working-directory: conformance` that says
+  `sys.path.insert(0, 'engine-link')` is looking for `conformance/engine-link`. That cost
+  a run: "ModuleNotFoundError: No module named 'engine_link'" from a step that was
+  correct on the machine it was written on and wrong on the runner, where the working
+  directory is the only thing that differs.
+- **A value defined in one step does not exist in the next.** Steps are separate
+  processes, so a version set or a path is re-read where it is used, and an empty value
+  fails with its own sentence ("no contract set reached this step") rather than being
+  passed to a tool that answers with its argument parser.
+- **A green that does not name its build is not a result.** Every Windows number here is
+  quoted with the commit and the build it came from, and every row of the run summary
+  names the engine it is about.
+
 ## Running a piece on your own Windows machine
 
 Formats engine:
@@ -128,12 +164,14 @@ Run [51889453912](https://github.com/aasememam7800/subflow-engines/actions/runs/
 - The event loop is `WindowsProactorEventLoopPolicy`, and the async synthesis path runs on it unchanged.
 - The runner's FFmpeg 9.1 essentials build measures 369 demuxers, 187 muxers, 208 write extensions, 229 audio decoders, 86 audio encoders and 11 subtitle encoders. Audit shard 0/8: 33 attempts, 21 verified, 7 excluded, 5 failed. The "Name every container that did not verify" step prints each one with its reason; the artifact keeps the rows.
 
-## Adding the OCR engine
+## Adding an engine
 
-Drop it in `ocr-engine/` with its own tests, add a `required, offline` job to
-`.github/workflows/windows.yml` shaped like the two that are there, and add its
-row to the report job. Nothing waits for it: the two engines that exist are
-tested on their own.
+Drop it in its own folder with its own tests, add a `required, offline` job to
+`.github/workflows/windows.yml` shaped like the ones that are there, put its
+shipped archive in `packages/` with a row in `packages/EXPECTED.json`, and add it
+to the extraction list in the conformance and engine-link jobs and to the report
+job's table. A job that is added to the workflow but not to that table is a job
+whose red the summary will not name.
 
 ## Where the pieces came from
 
