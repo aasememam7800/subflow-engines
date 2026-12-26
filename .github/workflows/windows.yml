@@ -351,6 +351,9 @@ jobs:
           # directory that did not exist a moment ago, and the log says so
           # rather than anyone having to trust it. The copies are made from the
           # checkout, so a package that ships a warm cache is named here too.
+          # The commit is the identity every layer has to agree on, so it is
+          # printed beside the extraction evidence rather than looked up later.
+          Write-Output "commit under test: $env:GITHUB_SHA"
           $root = Join-Path (Get-Location) 'conformance/.cold'
           $existed = Test-Path $root
           Write-Output "cold extraction root: $root"
