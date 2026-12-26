@@ -667,8 +667,8 @@ jobs:
             conformance/out/report.md
           if-no-files-found: warn
 
-  conformance_gate_142:
-    name: conformance-gate-1.4.2 (required, offline)
+  conformance_gate_144:
+    name: conformance-gate-1.4.4 (required, offline)
     # The gate that will sign the engines, run on the platform that has found
     # every defect in this workstream. Its own job, so a red gate is never read
     # as a red engine: it judges the same packages the other jobs build, and a
@@ -709,28 +709,28 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
 
-      - name: Unpack gate 1.4.2 and say which archive it is
+      - name: Unpack gate 1.4.4 and say which archive it is
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           # The hash is the identity. The version number is printed from the
           # unpacked package beside it, so a tree that hashes to the recorded
-          # archive and a package that calls itself 1.4.2 are two facts.
-          Get-Content conformance/GATE-1.4.2.txt
-          $archive = Get-ChildItem -Path conformance/gate-1.4.2 -Filter '*.tar.gz' | Select-Object -First 1
-          if (-not $archive) { Write-Error 'the archive GATE-1.4.2.txt names is not in conformance/gate-1.4.2'; exit 1 }
+          # archive and a package that calls itself 1.4.4 are two facts.
+          Get-Content conformance/GATE-1.4.4.txt
+          $archive = Get-ChildItem -Path conformance/gate-1.4.4 -Filter '*.tar.gz' | Select-Object -First 1
+          if (-not $archive) { Write-Error 'the archive GATE-1.4.4.txt names is not in conformance/gate-1.4.4'; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-1.4.2.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          $recorded = (Select-String -Path conformance/GATE-1.4.4.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.2.txt names'; exit 1 }
-          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.2'
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.4.txt names'; exit 1 }
+          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.4'
           if (Test-Path $gate) { Remove-Item -Recurse -Force $gate }
           New-Item -ItemType Directory -Force -Path $gate | Out-Null
           tar -xzf $archive.FullName -C $gate
-          $root = Join-Path $gate 'gate-1.4.2'
-          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.2/conformance'; exit 1 }
+          $root = Join-Path $gate 'gate-1.4.4'
+          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.4/conformance'; exit 1 }
           "CONFORMANCE_GATE_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
           Push-Location $root
           try {
@@ -756,7 +756,7 @@ jobs:
             if ($code -ne 0) { Write-Error 'the gate selftest did not pass on this platform'; exit 1 }
           } finally { Pop-Location }
 
-      - name: Run gate 1.4.2 against the engines in this repository
+      - name: Run gate 1.4.4 against the engines in this repository
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -765,8 +765,8 @@ jobs:
           # the first colon, so an absolute Windows path would be split at its
           # drive letter: "D:\a\..." would become engine "D".
           $env:PYTHONPATH = $env:CONFORMANCE_GATE_ROOT
-          New-Item -ItemType Directory -Force -Path 'gate-1.4.2-out' | Out-Null
-          # The layer is named as a dotted module with --layer-root, which 1.4.2
+          New-Item -ItemType Directory -Force -Path 'gate-1.4.4-out' | Out-Null
+          # The layer is named as a dotted module with --layer-root, which 1.4.4
           # can do and 1.3.6 could not: engine_link.link uses relative imports, so
           # a top-level module named link does not exist here. The report's own
           # source line says whether the layer was consulted.
@@ -776,24 +776,24 @@ jobs:
             --engine ocr-engine:ocr `
             --layer engine_link.link `
             --layer-root engine-link `
-            --json-out gate-1.4.2-out/report.json --md-out gate-1.4.2-out/report.md
+            --json-out gate-1.4.4-out/report.json --md-out gate-1.4.4-out/report.md
           $gate = $LASTEXITCODE
           Write-Output "gate exit: $gate"
-          if (Test-Path 'gate-1.4.2-out/report.md') {
-            Get-Content 'gate-1.4.2-out/report.md' | ForEach-Object { Write-Output $_ }
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.2-out/report.md' -Raw) -Encoding utf8
+          if (Test-Path 'gate-1.4.4-out/report.md') {
+            Get-Content 'gate-1.4.4-out/report.md' | ForEach-Object { Write-Output $_ }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.4-out/report.md' -Raw) -Encoding utf8
           } else {
             Write-Output 'the gate wrote no report.md'
           }
-          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.2 itself errored'; exit 2 }
-          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.2 failed (exit $gate)"; exit 1 }
+          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.4 itself errored'; exit 2 }
+          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.4 failed (exit $gate)"; exit 1 }
 
       - name: Every step this job was supposed to run actually ran
         if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.2' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
+          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.4' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
 
   engine_link:
     name: engine-link (required, offline)
