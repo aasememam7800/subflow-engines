@@ -13,6 +13,7 @@ expand_shipped and tree_build) rather than a second implementation, because a co
 of the rule would agree with itself and prove nothing. What it prints, per engine:
 
   declared     the manifest's own build value
+  path taken   declaration, pre-1.4 walk, or none - and which of those is a finding
   recomputed   the gate's tree_build over the declared shipped_paths, on this machine
   match        whether the two agree
   paths        declared entries, files they expand to, entries not present
@@ -43,6 +44,7 @@ ILLEGAL = set('<>:"|?*\\')
 def _path_findings(entries: list[str]) -> list[str]:
     """Everything about these paths that a POSIX machine cannot tell you."""
     findings = []
+    entries = list(dict.fromkeys(entries))
     for entry in entries:
         for part in entry.split("/"):
             stem = part.split(".")[0].upper()
@@ -59,7 +61,7 @@ def _path_findings(entries: list[str]) -> list[str]:
     for entry in entries:
         lowered.setdefault(entry.lower(), []).append(entry)
     for same in lowered.values():
-        if len(same) > 1:
+        if len(set(same)) > 1:
             findings.append("these differ only by case, which is one file on Windows: "
                             + ", ".join(repr(s) for s in same))
     posix = sorted(entries)
@@ -76,6 +78,18 @@ def _path_findings(entries: list[str]) -> list[str]:
     return findings
 
 
+def _contract_pair(value) -> tuple[int, int] | None:
+    """The contract version as a pair, or None when it is not a two-integer version."""
+    text = str(value or "").strip()
+    parts = text.split(".")
+    if len(parts) < 2:
+        return None
+    try:
+        return int(parts[0]), int(parts[1])
+    except ValueError:
+        return None
+
+
 def _row(engine: str, path: str, checks) -> list[str]:
     out = [f"== {engine}  ({path})"]
     manifest_path = os.path.join(path, "manifest.json")
@@ -86,15 +100,27 @@ def _row(engine: str, path: str, checks) -> list[str]:
         manifest = json.load(handle)
     version = manifest.get("version")
     declared_build = manifest.get("build")
+    contract = _contract_pair(manifest.get("contract_version"))
     entries = manifest.get("shipped_paths")
     out.append(f"   manifest version   {version!r}")
+    out.append(f"   contract version   {manifest.get('contract_version')!r}")
     out.append(f"   declared build     {declared_build!r}")
-    if not isinstance(entries, list):
-        entries = []
-        out.append("   shipped_paths      absent: falling back to every file in the tree")
-        paths = checks.package_files(path)
-        out.append(f"   paths              {len(paths)} file(s) walked from the tree")
-    else:
+
+    # The path taken is printed as its own field, because a reader must not have to
+    # infer from the number whether it came from a declaration or from walking the
+    # tree. A 1.4 package with no declaration gets no number at all: walking the tree
+    # there would substitute a fallback for a declaration and then report a match,
+    # which is the defect shape this whole exercise exists to catch.
+    if contract is not None and contract >= (1, 4):
+        if not isinstance(entries, list) or not entries:
+            out.append("   path taken         NONE - FINDING: this package declares "
+                       f"contract {manifest.get('contract_version')!r}, so shipped_paths "
+                       "is required, and it is absent or empty. No fallback number is "
+                       "computed, because a walk is not a declaration")
+            findings = _path_findings([])
+            out.append("   windows path findings: not measured, there is no declared set")
+            return out
+        out.append("   path taken         declaration (shipped_paths)")
         covered, missing = checks.expand_shipped(entries, path)
         present = set(checks.package_files(path))
         paths = sorted(covered & present)
@@ -108,6 +134,15 @@ def _row(engine: str, path: str, checks) -> list[str]:
                    f"declared entry names"
                    + (": " + ", ".join(uncovered[:6]) + (" ..." if len(uncovered) > 6 else "")
                       if uncovered else ""))
+    else:
+        out.append("   path taken         pre-1.4 walk (this package declares contract "
+                   f"{manifest.get('contract_version')!r}, which does not require a "
+                   "declaration; the value below is a walk of the tree, not a "
+                   "declaration-driven number)")
+        entries = []
+        paths = checks.package_files(path)
+        out.append(f"   paths              {len(paths)} file(s) walked from the tree")
+
     try:
         recomputed = checks.tree_build(str(version), path, paths)
     except OSError as exc:
