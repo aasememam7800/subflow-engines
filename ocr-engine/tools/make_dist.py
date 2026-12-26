@@ -61,9 +61,18 @@ def _tar(name: str, entries: list[str]) -> Path:
         raise SystemExit("bytecode outside __pycache__ in the packed set, so the "
                          "archive and its identity would disagree about what ships: "
                          + ", ".join(sorted(stray_bytecode)[:10]))
-    kept = [p for p in files
-            if not (set(p.relative_to(ROOT).parts) & SKIP)
-            and p.name != name]
+    def _kept(path: Path) -> bool:
+        rel = path.relative_to(ROOT).as_posix()
+        if path.name == name:
+            return False
+        # .cache is skipped because it is tooling, except the built corpus, which the
+        # conformance gate exempts by the same rule: a dev tree that carries the pages
+        # under .cache/corpus presents it with nothing it cannot account for
+        if rel.startswith(".cache/corpus/"):
+            return True
+        return not (set(path.relative_to(ROOT).parts) & SKIP)
+
+    kept = [p for p in files if _kept(p)]
     # a file the packer drops is a file the identity counted, unless it is outside
     # the declared set anyway: refuse rather than let the archive carry a smaller set
     declared = _declared_paths()
@@ -156,29 +165,6 @@ def _manifest_matches_code() -> None:
                      "self-consistent and will not be built:\n" + diff[:4000])
 
 
-def _stage_corpus() -> None:
-    """The built corpus travels in the dev archive under a visible name.
-
-    .cache is excluded from every archive by the build's own skip list, and rightly
-    so, so the pages are copied to corpus/ for the length of the build. The tests
-    need pages, not fonts, and a reviewer holding the pages can re-run the matrix
-    without a rendering step."""
-    source = ROOT / ".cache" / "corpus"
-    target = ROOT / "corpus"
-    if not (source / "manifest.json").exists():
-        raise SystemExit("the built corpus is missing: run tools/make_corpus.py, the "
-                         "dev archive carries the pages the tests read")
-    if target.exists():
-        shutil.rmtree(target)
-    shutil.copytree(source, target)
-    # the manifest records each page's path relative to the checkout; the archive
-    # carries the pages at corpus/, so the paths are rewritten to match rather than
-    # leaving the tests to look in .cache, which no archive carries
-    manifest = target / "manifest.json"
-    manifest.write_text(manifest.read_text(encoding="utf-8")
-                        .replace(".cache/corpus", "corpus"), encoding="utf-8")
-
-
 def _archive_is_covered(archive: Path) -> None:
     """The archive carries exactly what the manifest declares, both directions.
 
@@ -213,7 +199,6 @@ def main() -> int:
     _manifest_matches_code()
     _measurements_match_the_measurement()
     _provenance()
-    _stage_corpus()
     # the two models the product needs travel inside the package; the other seven
     # are optional downloads and are never in it
     # the models, and the output configs tesseract resolves from the same
@@ -225,7 +210,7 @@ def main() -> int:
     # the built corpus travels in the dev archive: the tests need pages, not fonts,
     # and a reviewer who has the pages can re-run the matrix without a rendering step
     full = _tar(f"ocr-engine-{VERSION}-dev.tar.gz",
-                ["ocr_engine", *models, "tests", "tools", "reports", "corpus",
+                ["ocr_engine", *models, "tests", "tools", "reports", ".cache/corpus",
                  "manifest.json", "AUDIT.md", "docs", "requirements.txt",
                  # the dev archive is the shipped set plus the inputs needed to
                  # re-measure it, so it carries every declared shipped path: a dev
@@ -260,7 +245,6 @@ def main() -> int:
             shutil.copy2(shipped, aside)
             print(f"previous archive kept as {aside.name}")
     pending.rename(shipped)
-    shutil.rmtree(ROOT / "corpus", ignore_errors=True)
     for path in (full, shipped):
         print(f"{path}  {path.stat().st_size/1e6:.1f} MB")
     return 0

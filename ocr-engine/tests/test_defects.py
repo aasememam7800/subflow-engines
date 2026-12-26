@@ -1431,13 +1431,22 @@ def test_a_job_id_that_names_a_device_is_refused_by_name(tmp_path, white_page):
     verification failure naming the wrong cause.
 
     Mutation: drop the reserved-name check and this returns ok or a readback failure."""
-    for name in ("CON", "con.txt", "NUL", "COM1", "LPT9"):
-        engine = _engine(tmp_path / name.replace(".", "_"))
+    # the device name goes where it belongs - the job id and the output file name -
+    # and every directory path stays a safe name. The first version of this test made a
+    # directory called NUL, so on Windows it died in its own setup with WinError 3 and
+    # never reached the check it exists for: the one test guarding the reserved-name
+    # rule could not run on the platform where those names are reserved.
+    for index, name in enumerate(("CON", "con.txt", "NUL", "COM1", "LPT9")):
+        engine = _engine(tmp_path / f"case{index}")
         job = _job(white_page)
         job["job_id"] = name
         result = engine.run(job)
         assert result["status"] == "failed", (name, result["status"])
         assert [e["code"] for e in result["errors"]] == ["job_id_reserved"], (name, result["errors"])
+        # the refusal says nothing was created, so nothing may be: the check runs
+        # before the outputs directory is made
+        outputs = Path(engine.state.dir) / "outputs"
+        assert not outputs.exists(), f"{name}: a refused job created {outputs}"
 
 
 def test_a_blocked_network_refuses_live_at_both_entry_points(monkeypatch, tmp_path):
@@ -1464,3 +1473,174 @@ def test_a_blocked_network_refuses_live_at_both_entry_points(monkeypatch, tmp_pa
             call()
         assert str(caught.value).startswith("live_probe_local_only:"), (label, str(caught.value))
     assert engine.capabilities(live=False)["languages"], "the snapshot must still answer"
+
+
+def test_make_dist_cannot_call_a_check_it_no_longer_defines():
+    """The packer decides what ships, so a check lost from it is a check lost silently.
+
+    While editing make_dist.py a slice removed _archive_is_covered and left main()
+    calling it: the pack ran, wrote an archive, and then died with NameError. Loud, but
+    only after the archive existed. This reads the module and refuses a call to a
+    private name that is not defined, and refuses a guard that nothing calls.
+
+    Mutation: delete any guard function, or its call, and this goes red."""
+    import ast
+
+    root = Path(__file__).resolve().parent.parent
+    source = (root / "tools" / "make_dist.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    # any name the module defines, nested functions included: a closure is defined too
+    defined = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+    defined |= {t.id for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                for t in node.targets if isinstance(t, ast.Name)}
+    defined |= {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
+    called = {node.func.id for node in ast.walk(tree)
+              if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+    missing = sorted(name for name in called
+                     if name.startswith("_") and name not in defined)
+    assert not missing, f"make_dist calls functions it does not define: {missing}"
+
+    def raises_exit(function):
+        return any(isinstance(node, ast.Raise)
+                   and isinstance(node.exc, ast.Call)
+                   and getattr(node.exc.func, "id", "") == "SystemExit"
+                   for node in ast.walk(function))
+
+    guards = {node.name for node in tree.body
+              if isinstance(node, ast.FunctionDef) and raises_exit(node)} - {"main"}
+    main_fn = next(node for node in tree.body
+                   if isinstance(node, ast.FunctionDef) and node.name == "main")
+    in_main = {node.func.id for node in ast.walk(main_fn)
+               if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+    unused = sorted(guards - in_main)
+    assert not unused, f"make_dist defines guards that main never calls: {unused}"
+
+
+def test_a_job_id_cannot_escape_the_outputs_directory(tmp_path, white_page):
+    """job_id "../../escape" wrote outside the outputs directory and reported ok with
+    verified true, against the signed archive.
+
+    Mutation: drop the containment test and the file appears at the escaped path."""
+    outputs = tmp_path / "out"
+    engine = _engine(tmp_path / "state")
+    job = _job(white_page)
+    job["job_id"] = "../../escape"
+    job["outputs_dir"] = str(outputs)
+    result = engine.run(job)
+    assert result["status"] == "failed", result["status"]
+    assert [e["code"] for e in result["errors"]] == ["job_id_unsafe"], result["errors"]
+    assert not (tmp_path / "escape.json").exists(), "the write escaped the outputs directory"
+
+
+def test_an_absolute_job_id_cannot_discard_the_outputs_directory(tmp_path, white_page):
+    """os.path.join discards the first argument when the second is absolute, so an
+    absolute job id wrote to that path and never touched outputs_dir.
+
+    Mutation: drop the absolute check and the file lands at the absolute path."""
+    target = tmp_path / "abs_escape"
+    engine = _engine(tmp_path / "state")
+    job = _job(white_page)
+    job["job_id"] = str(target)
+    job["outputs_dir"] = str(tmp_path / "out")
+    result = engine.run(job)
+    assert result["status"] == "failed", result["status"]
+    assert [e["code"] for e in result["errors"]] == ["job_id_unsafe"], result["errors"]
+    assert not target.with_suffix(".json").exists()
+    assert not target.exists()
+
+
+def test_an_ugly_job_id_is_still_allowed(tmp_path, white_page):
+    """The rule is separators, absolute paths and containment, not a whitelist: a name
+    with spaces, dots and unicode must keep working, or the guard is too broad."""
+    engine = _engine(tmp_path / "state")
+    job = _job(white_page)
+    job["job_id"] = "تقرير 2026.12 (final) v2"
+    result = engine.run(job)
+    assert result["status"] == "ok", result["errors"]
+    assert Path(result["outputs"][0]["path"]).exists()
+
+
+def test_an_output_that_is_the_input_is_refused_by_its_own_name(tmp_path, white_page):
+    """The output-is-the-input test ran after output_exists and after makedirs, so a
+    self-overwriting job was refused as output_exists and left an empty directory."""
+    # an image whose name ends .json, so the job's own json output is its input: the
+    # engine sniffs the bytes, not the extension, so this is a legitimate read
+    disguised = tmp_path / "page.json"
+    disguised.write_bytes(Path(white_page).read_bytes())
+    engine = _engine(tmp_path / "state")
+    job = _job(disguised)
+    job["job_id"] = "page"
+    job["outputs_dir"] = str(tmp_path)
+    result = engine.run(job)
+    assert [e["code"] for e in result["errors"]] == ["output_would_overwrite_input"], result["errors"]
+    assert disguised.read_bytes() == Path(white_page).read_bytes(), "the input was overwritten"
+
+
+def test_a_job_id_that_windows_would_rewrite_is_refused(tmp_path, white_page):
+    """A trailing dot or space, and a drive letter, are names Windows changes or
+    reads as a path: the file written would not be the file named.
+
+    Mutation: drop either rule and the job answers ok."""
+    for index, bad in enumerate(("report.", "report ", "C:report")):
+        engine = _engine(tmp_path / f"case{index}")
+        job = _job(white_page)
+        job["job_id"] = bad
+        job["outputs_dir"] = str(tmp_path / f"out{index}")
+        result = engine.run(job)
+        assert result["status"] == "failed", (bad, result["status"])
+        assert [e["code"] for e in result["errors"]] == ["job_id_unsafe"], (bad, result["errors"])
+        assert not (tmp_path / f"out{index}").exists(), f"{bad}: a refused job created its directory"
+
+
+def test_a_planted_part_name_is_skipped_rather_than_followed(tmp_path, monkeypatch):
+    """The open is O_EXCL, so a name already there is refused; the write then takes a
+    fresh counter instead of following it.
+
+    Mutation: drop the retry loop and the write raises instead of succeeding."""
+    import ocr_engine.engine as engine_module
+
+    target = tmp_path / "out.json"
+    victim = tmp_path / "planted.txt"
+    victim.write_text("planted\n")
+    monkeypatch.setattr(engine_module, "_COUNTER", iter([0, 1]))
+    part = Path(f"{target}.{os.getpid()}.0.part")
+    try:
+        part.symlink_to(victim)
+    except (OSError, NotImplementedError):
+        pytest.skip("this filesystem does not make symlinks")
+    engine_module._write(str(target), "the real payload\n")
+    assert target.read_text() == "the real payload\n"
+    assert victim.read_text() == "planted\n"
+
+
+def test_a_job_id_windows_cannot_write_is_refused_here(tmp_path, white_page):
+    """The refusal list was complete for Linux and stopped at the platform boundary:
+    "a|b", 'a<b', 'a?b', "a*b", a tab and a NUL all reached the write and came back
+    output_write_failed, or internal_error for the NUL, which blames the engine.
+
+    Mutation: drop the illegal-character test and every case answers ok or the wrong
+    code."""
+    cases = ("a|b", "a<b", "a>b", 'a"b', "a?b", "a*b", "a\tb", "a\nb", "a\x00b")
+    for index, bad in enumerate(cases):
+        engine = _engine(tmp_path / f"case{index}")
+        job = _job(white_page)
+        job["job_id"] = bad
+        job["outputs_dir"] = str(tmp_path / f"out{index}")
+        result = engine.run(job)
+        assert result["status"] == "failed", (bad, result["status"])
+        assert [e["code"] for e in result["errors"]] == ["job_id_unsafe"], (bad, result["errors"])
+
+
+def test_a_job_id_longer_than_sixty_four_characters_is_refused(tmp_path, white_page):
+    """A 300-character id reached the filesystem and came back output_write_failed from
+    ENAMETOOLONG; on Windows MAX_PATH arrives sooner. The app layer refuses at 64, so
+    this does too - the two agreeing is worth more than either number.
+
+    Mutation: drop the length bound and this returns output_write_failed."""
+    engine = _engine(tmp_path / "state")
+    job = _job(white_page)
+    job["job_id"] = "n" * 300
+    job["outputs_dir"] = str(tmp_path / "out")
+    result = engine.run(job)
+    assert [e["code"] for e in result["errors"]] == ["job_id_unsafe"], result["errors"]
+    assert not (tmp_path / "out").exists()
