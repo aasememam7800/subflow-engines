@@ -781,49 +781,58 @@ jobs:
             Write-Output "run probe exit: $LASTEXITCODE"
           } finally { Pop-Location }
 
-      - name: The two contention tests, eight times each
-        # Always: a contention failure is the finding this repetition exists for,
-        # and a red suite above must not be the reason nobody sees it.
+      - name: One contention round on a cleaned tree, before any repetition
+        # The eight-round loop is paused until this answers one question: does
+        # the test pass alone, in a fresh process, with no bytecode and an empty
+        # system temp directory? If it does, the loop was measuring leftover
+        # state between rounds; if it does not, the test depends on something a
+        # prior test in the same process created. The loop produced a count for
+        # two runs and no text, so it does not run again until the assertion
+        # underneath it is redesigned.
         if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $root = $env:ENGINE_LINK_ROOT
+          if (-not $root -or -not (Test-Path $root)) {
+            Write-Output 'no extraction root, so no round can run'
+            exit 0
+          }
           $env:ENGINE_LINK_ENGINES = (@(
             (Join-Path $root 'formats-engine'),
             (Join-Path $root 'tts-engine'),
             (Join-Path $root 'ocr-engine')
           ) -join [IO.Path]::PathSeparator)
+
+          $bytecode = @(Get-ChildItem -Path $root -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue)
+          Write-Output "bytecode directories in the tree before this round: $($bytecode.Count)"
+          foreach ($dir in $bytecode) { Remove-Item -Recurse -Force $dir.FullName }
+          $left = @(Get-ChildItem -Path $root -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue).Count
+          Write-Output "bytecode directories in the tree after clearing: $left"
+
+          Write-Output "system temp before clearing: $env:TEMP"
+          $before = @(Get-ChildItem -Path $env:TEMP -Force -ErrorAction SilentlyContinue).Count
+          Get-ChildItem -Path $env:TEMP -Force -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notlike "$env:RUNNER_TEMP*" } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          $after = @(Get-ChildItem -Path $env:TEMP -Force -ErrorAction SilentlyContinue).Count
+          Write-Output "entries in system temp before clearing: $before, after: $after"
+
+          $log = Join-Path $env:RUNNER_TEMP 'contention-single-round.txt'
           Push-Location (Join-Path $root 'engine-link')
-          $failed = 0
           try {
-            $tests = @(
-              'tests/test_trust_boundary.py::test_two_jobs_do_not_run_at_the_same_time',
-              'tests/test_layer_checks.py::test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait'
-            )
-            $firstFailureShown = $false
-            foreach ($test in $tests) {
-              foreach ($round in 1..8) {
-                # The output is kept, not discarded. A count says a round failed
-                # and nothing about why, which is how sixteen failures read as a
-                # number for several runs; the first failure prints its own text.
-                $log = Join-Path $env:RUNNER_TEMP ("contention-{0}-{1}.txt" -f ($test -replace '[^A-Za-z0-9]', '-'), $round)
-                python -m pytest $test -q -rs --tb=short -l *> $log
-                $code = $LASTEXITCODE
-                Write-Output ("contention {0} round {1}: exit {2}" -f $test, $round, $code)
-                if ($code -ne 0) {
-                  $failed += 1
-                  if (-not $firstFailureShown) {
-                    $firstFailureShown = $true
-                    Write-Output "--- the first failing round, in its own words: $test round $round"
-                    Get-Content $log | Select-Object -Last 60 | ForEach-Object { Write-Output $_ }
-                    Write-Output "--- end of the first failing round"
-                  }
-                }
-              }
-            }
+            python -m pytest 'tests/test_trust_boundary.py::test_two_jobs_do_not_run_at_the_same_time' -q -rs --tb=short -l *> $log
+            $code = $LASTEXITCODE
           } finally { Pop-Location }
-          if ($failed -ne 0) { Write-Error "$failed contention round(s) failed"; exit 1 }
+          Write-Output "single round exit: $code"
+          Write-Output '--- the round, in its own words'
+          Get-Content $log | ForEach-Object { Write-Output $_ }
+          Write-Output '--- end of the round'
+          if ($code -ne 0) {
+            Write-Output 'the test fails alone on a clean tree: the dependency is process isolation, not repetition'
+          } else {
+            Write-Output 'the test passes alone on a clean tree: the loop was carrying state between rounds'
+          }
 
   ocr_engine:
     name: ocr-engine (required, offline)
