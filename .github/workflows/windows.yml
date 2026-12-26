@@ -684,7 +684,12 @@ jobs:
             } else {
               Write-Output 'the suite runs unadapted, as the package ships it'
             }
-            python -m pytest tests -q -rs
+            # --tb=short keeps every failure to its own line, the failing
+            # statement and the assertion values. --tb=long printed nested
+            # frames that GitHub truncates, so a red arrived as "main frame
+            # content truncated" and the assertion had to be inferred from a
+            # separate step. -l prints the locals beside it.
+            python -m pytest tests -q -rs --tb=short -l
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
           } finally { Pop-Location }
 
