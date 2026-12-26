@@ -60,6 +60,35 @@ def inp(name: str) -> str:
 INPUT_PATHS = tuple(inp(name) for name in INPUT_NAMES)
 
 
+def pytest_runtest_logreport(report):
+    """Say why a test failed, before the traceback that a log may truncate.
+
+    A CI log that keeps the head and the tail of a long traceback can lose the
+    assertion line entirely, which is how a red becomes something to infer rather
+    than read. One line per failure, printed the moment it happens and again in
+    the summary at the end.
+    """
+
+    if not report.failed or report.when not in ("setup", "call", "teardown"):
+        return
+    crash = getattr(report.longrepr, "reprcrash", None)
+    message = getattr(crash, "message", None) or str(report.longrepr)
+    first = message.strip().splitlines()[0][:400] if message.strip() else ""
+    print(f"\nFAILED-AT-A-GLANCE {report.nodeid}\n  {first}")
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    failed = list(terminalreporter.stats.get("failed") or [])
+    if not failed:
+        return
+    terminalreporter.write_sep("=", "each failure in one line")
+    for report in failed:
+        crash = getattr(report.longrepr, "reprcrash", None)
+        message = getattr(crash, "message", None) or str(report.longrepr)
+        first = message.strip().splitlines()[0][:400] if message.strip() else ""
+        terminalreporter.write_line(f"{report.nodeid}: {first}")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def input_files():
     os.makedirs(INPUT_BASE, exist_ok=True)

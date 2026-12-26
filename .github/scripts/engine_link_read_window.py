@@ -124,10 +124,12 @@ def interpose() -> None:
 
     original = layer_run._read_descriptor
 
-    def instrumented(path: str, parse: bool):
+    def instrumented(path: str, parse: bool, **kwargs):
         print(f"=== the layer is about to read {path!r}")
         instrument(path)
-        result, body = original(path, parse)
+        # 1.3.15 takes an attempts keyword, and the wrapper must pass through
+        # whatever it is given rather than assuming the 1.3.14 signature.
+        result, body = original(path, parse, **kwargs)
         print(f"    the layer's verdict on that read: {result}")
         return result, body
 
@@ -176,6 +178,8 @@ def main(argv) -> int:
         for output in record.get("outputs") or []:
             path = output.get("path") if isinstance(output, dict) else getattr(output, "path", None)
             claimed = output.get("size_bytes") if isinstance(output, dict) else getattr(output, "size_bytes", None)
+            attempts = output.get("read_attempts") if isinstance(output, dict) else getattr(output, "read_attempts", None)
+            print(f"    read_attempts from the record: {attempts!r}")
             print(f"    output kind={(output.get('kind') if isinstance(output, dict) else getattr(output, 'kind', None))!r} "
                   f"claimed_size={claimed!r} path={path!r}")
             if path and os.path.exists(path):

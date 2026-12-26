@@ -519,6 +519,10 @@ class Output:
     # the two matched, `digest` when it did not and the name was read a second
     # time and hashed instead. `None` on an output the layer could not read.
     name_check: str | None = None
+    # How many times the layer had to read the file before the name stopped
+    # moving under it. 1 is the ordinary case; more means the engine was still
+    # finishing, and the record says so rather than hiding the re-read.
+    read_attempts: int = 1
 
     @property
     def file_name(self) -> str:

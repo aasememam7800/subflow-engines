@@ -152,6 +152,24 @@ def test_a_cost_without_evidence_is_not_current(stub_dir, state_root, brand):
     assert "cost unknown" in plan.cost_reason
 
 
+def test_a_verified_claim_that_is_not_a_boolean_is_not_taken():
+    """An engine's "verified" has to be a JSON boolean, or it is not a claim."""
+
+    from engine_link import run as run_module
+
+    problems = []
+
+    def fail(code, detail):
+        problems.append((code, detail))
+
+    assert run_module._declared_verified("true", fail) is False
+    assert problems and problems[0][0] == errors.OUTPUT_VERIFIED_NOT_BOOLEAN
+    assert run_module._declared_verified(True, fail) is True
+    assert run_module._declared_verified(False, fail) is False
+    assert run_module._declared_verified(None, fail) is False
+    assert len(problems) == 1, "only the string was a finding"
+
+
 # 9 -------------------------------------------------------------------------
 def test_two_jobs_do_not_run_at_the_same_time(stub_dir, state_root, brand, tmp_path):
     link = link_for(stub_dir, state_root, brand, id="slow", mode="slow")

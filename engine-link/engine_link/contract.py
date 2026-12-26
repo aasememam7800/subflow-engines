@@ -215,8 +215,10 @@ def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
         limits=dict(raw.get("limits") or {}),
         cancellation=(dict(raw["cancellation"]) if isinstance(raw.get("cancellation"), Mapping)
                       else None),
-        streaming=raw.get("streaming"),
-        translates=raw.get("translates"),
+        streaming=declared_tristate(raw.get("streaming"),
+                                    "the manifest's streaming", notes),
+        translates=declared_tristate(raw.get("translates"),
+                                     "the manifest's translates", notes),
         entry=dict(raw.get("entry") or {}),
         directory=directory,
         manifest_source=source,
@@ -264,9 +266,16 @@ def normalize_capability(raw: Mapping, info: EngineInfo,
     notes: list[str] = []
     operations = []
     for row in raw.get("operations") or []:
+        operation_id = str(row.get("id"))
+        # Absent means the contract's default; present-but-not-a-boolean means the
+        # document is wrong, and a capability that cannot be read is not one, so
+        # the layer does not route on it.
+        available = declared_boolean(
+            row.get("available"), when_absent=True, when_unreadable=False,
+            what=f"the capability's available flag for {operation_id!r}", notes=notes)
         operations.append(OperationState(
-            id=str(row.get("id")),
-            available=bool(row.get("available", True)),
+            id=operation_id,
+            available=available,
             reason=(str(row.get("reason")) if row.get("reason") else None),
             raw=dict(row)))
     costs = [normalize_cost(row, needed, at) for row in raw.get("costs") or []]
@@ -304,8 +313,10 @@ def normalize_capability(raw: Mapping, info: EngineInfo,
         state=StateInfo(store=(str(state.get("store")) if state.get("store") else None),
                         key=(str(state.get("key")) if state.get("key") else None),
                         files=file_list),
-        streaming=raw.get("streaming"),
-        translates=raw.get("translates"),
+        streaming=declared_tristate(raw.get("streaming"),
+                                    "the capability answer's streaming", notes),
+        translates=declared_tristate(raw.get("translates"),
+                                     "the capability answer's translates", notes),
         cancellation=dict(raw.get("cancellation") or {}),
         refresh_after=raw.get("refresh_after"),
         not_applicable=not_applicable,
@@ -534,7 +545,50 @@ def capability_disagreements(cap: Capability, info: EngineInfo) -> list[dict]:
     return problems
 
 
+def declared_boolean(value, when_absent: bool, when_unreadable: bool, what: str,
+                     notes: list) -> bool:
+    """A boolean the document declares, read as a boolean, or noted as a defect.
+
+    `bool("false")` is True, so coercing a value whose contract says boolean turns
+    a document that says one thing into the opposite capability, silently. A type
+    mismatch is a document defect and it is treated as one: the layer takes the
+    conservative answer and says so. Absent is different from wrong - the declared
+    default applies - and the note distinguishes the two, so a reader can tell an
+    assertion from a default.
+    """
+
+    if value is None:
+        notes.append(f"{what} was not declared; treated as {when_absent!r}")
+        return when_absent
+    if isinstance(value, bool):
+        return value
+    notes.append(f"{what} is {value!r}, a {type(value).__name__}, not a JSON boolean; "
+                 f"treated as {when_unreadable!r} rather than read as true")
+    return when_unreadable
+
+
+def declared_tristate(value, what: str, notes: list):
+    """A declared boolean that may also be absent: True, False or None."""
+
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    notes.append(f"{what} is {value!r}, a {type(value).__name__}, not a JSON boolean; "
+                 f"treated as not declared")
+    return None
+
+
 def _int_or_none(value) -> int | None:
+    """A number, from a number or from text that reads as one.
+
+    A numeric string is a faithful reading - "12" is twelve and the reader has
+    lost nothing - so it is taken and no finding is recorded. The rule is in
+    CONTRACT: coerce where the coercion preserves the meaning, refuse and record
+    where it does not, and note an absent field rather than letting the default
+    pass as an assertion.
+    """
+
     try:
         if value is None or isinstance(value, bool):
             return None

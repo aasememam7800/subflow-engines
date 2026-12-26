@@ -327,7 +327,7 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             path = os.path.join(workspace, path)
         claimed = _int_or_none(row.get("size_bytes"))
         readback = row.get("readback")
-        engine_verified = bool(row.get("verified"))
+        claim = row.get("verified")
         kind = row.get("kind")
         fmt = str(row.get("format") or "").lower()
         primary, primary_problem = _primary(row)
@@ -339,12 +339,17 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
         problem = None
         digest = None
         name_check = None
+        read_attempts = 1
 
         def fail(code: str, detail: str) -> None:
             nonlocal verification, problem
             verification = "failed"
             problem = detail
             problems.append(EngineErrorRow(code, detail))
+
+        # After `fail` exists: a claim that is not a boolean is a finding, and the
+        # finding is recorded the same way every other output problem is.
+        engine_verified = _declared_verified(claim, fail)
 
         if not path:
             fail(errors.OUTPUT_MISSING, "an output with no path")
@@ -373,12 +378,18 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             read, data = _read_descriptor(str(path), parse=wants_parse)
             digest = read.get("digest")
             name_check = read.get("name_check")
+            read_attempts = read.get("attempts", 1)
             if read["state"] != "ok":
                 fail(_read_code(read["state"]),
                      f"{os.path.basename(str(path))}: {read['why']}")
             elif read["size"] != actual:
-                fail(errors.OUTPUT_REPLACED,
-                     f"{path!r} changed size while it was being read")
+                # Two observations of the size: the one taken when the layer first
+                # looked at the name, and the bytes it then read. They disagree, so
+                # the file moved between them - its own condition, not a replacement
+                # detected during the read.
+                fail(errors.OUTPUT_SIZE_CHANGED,
+                     f"{os.path.basename(str(path))}: the file was {actual} bytes when "
+                     f"the layer looked and {read['size']} bytes when it read it")
             else:
                 checked, why = _check_bytes(os.path.basename(str(path)),
                                             str(kind or ""), fmt, data)
@@ -403,6 +414,7 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             exists=exists, actual_size=actual, verification=verification,
             inside_workspace=inside, primary_problem=primary_problem,
             layer_digest=digest, name_check=name_check,
+            read_attempts=read_attempts,
         ))
     return outputs, problems
 
@@ -558,25 +570,85 @@ def _check_bytes(name: str, kind: str, fmt: str, data: bytes | None) -> tuple[bo
     return True, ""
 
 
+def _declared_verified(value, fail) -> bool:
+    """The engine's own `verified` claim, read as a boolean or refused as a defect.
+
+    `bool("true")` and `bool("false")` are both True, so a coercion here would
+    take an engine's "no" for a "yes" and put it in the record as its claim. A
+    value that is not a JSON boolean is a finding, and the claim is not taken.
+    """
+
+    if value is None:
+        return False
+    if isinstance(value, bool):
+        return value
+    fail(errors.OUTPUT_VERIFIED_NOT_BOOLEAN,
+         f"verified is {value!r}, a {type(value).__name__}, not a JSON boolean; the "
+         f"engine's claim is not taken")
+    return False
+
+
 def _read_code(state: str) -> str:
     return {
         "missing": errors.OUTPUT_MISSING,
         "not_regular": errors.OUTPUT_NOT_REGULAR,
-        "replaced": errors.OUTPUT_REPLACED,
+        "size_changed": errors.OUTPUT_SIZE_CHANGED,
+        "identity_changed": errors.OUTPUT_IDENTITY_CHANGED,
+        "digest_changed": errors.OUTPUT_DIGEST_CHANGED,
+        "name_unchecked": errors.OUTPUT_NAME_UNCHECKED,
         "name_unreadable": errors.OUTPUT_NAME_UNREADABLE,
+        "never_settled": errors.OUTPUT_NEVER_SETTLED,
         "unreadable": errors.OUTPUT_CONTENT,
     }.get(state, errors.OUTPUT_CONTENT)
 
 
-def _read_descriptor(path: str, parse: bool) -> tuple[dict, bytes | None]:
-    """Read one file through one descriptor, and say what that descriptor was.
+# A file an engine wrote by renaming a finished one into place is written the
+# right way. On Windows that rename gives the name a new file identity, so a read
+# that straddles it sees the file change, and failing the job for that would make
+# the correct way to write look like a defect. So a read that sees a change is
+# taken again, bounded, and the record says how many reads it took.
+READ_ATTEMPTS = 3
+SETTLE_PAUSE = 0.05
+# The states that mean "the name moved under the read" rather than "the file is
+# not there" or "it is not a file": only these are worth taking again.
+CHANGED_STATES = ("size_changed", "identity_changed", "digest_changed",
+                  "name_unchecked", "name_unreadable")
+
+
+def _read_descriptor(path: str, parse: bool,
+                     attempts: int = READ_ATTEMPTS) -> tuple[dict, bytes | None]:
+    """Read a file that may still be settling, and say what happened.
+
+    The retry cannot hide a replacement: it stops after `attempts`, a file that
+    changes on every read is `never_settled` and fails the job, and the attempt
+    count travels in the record so a read that had to be taken twice is visible
+    rather than silent.
+    """
+
+    last = None
+    for attempt in range(1, attempts + 1):
+        out, body = _read_once(path, parse)
+        out["attempts"] = attempt
+        if out["state"] not in CHANGED_STATES:
+            return out, body
+        last = (out, body)
+        if attempt < attempts:
+            time.sleep(SETTLE_PAUSE)
+    out, body = last
+    out.update(state="never_settled",
+               why=(f"the file could not be read consistently on any of {attempts} "
+                    f"reads; the last one was {out['state']}: {out['why']}"))
+    return out, body
+
+
+def _read_once(path: str, parse: bool) -> tuple[dict, bytes | None]:
+    """One read through one descriptor, and what the name looked like afterwards.
 
     Checking a name and then opening it leaves a window: between the two, the
     name can point somewhere else. So the layer opens first, asks the descriptor
     what it is (`fstat`), reads the bytes from it, hashes them, and only then
-    re-checks that the name still points at the same file. What comes back is
-    the size, the digest and — when the caller will parse them — the bytes, all
-    from the same open file.
+    re-checks the name. What comes back is the size, the digest and - when the
+    caller will parse them - the bytes, all from the same open file.
     """
 
     out: dict = {"state": "missing", "why": "", "size": None, "digest": None}
@@ -622,18 +694,30 @@ def _read_descriptor(path: str, parse: bool) -> tuple[dict, bytes | None]:
     # which question was answered. CONTRACT states what the second read covers.
     try:
         after = os.stat(target)
-    except OSError:
+    except OSError as exc:
         after = None
+        out["name_checked"] = str(exc.strerror or exc)
     here, there = _identity(info), (_identity(after) if after is not None else None)
-    if after is None or after.st_size != size:
-        out.update(state="replaced",
-                   why="the file was replaced while it was being read")
+    if after is None:
+        # Not "replaced": the layer could not look. A sharing violation from a
+        # scanner holding the file for a moment lands here, and so does a file
+        # deleted under the read; only the errno says which, so the detail
+        # carries it rather than inventing a verdict.
+        out.update(state="name_unchecked",
+                   why=("the name could not be checked again: "
+                        f"{out.get('name_checked') or 'no reason given'}"))
+        return out, body
+    if after.st_size != size:
+        out.update(state="size_changed",
+                   why=(f"the name now holds {after.st_size} bytes and {size} were "
+                        f"read"))
         return out, body
     if here is not None and there is not None:
         out["name_check"] = "identity"
         if here != there:
-            out.update(state="replaced",
-                       why="the file was replaced while it was being read")
+            out.update(state="identity_changed",
+                       why=(f"the name now points at file {there} and the descriptor "
+                            f"was file {here}"))
         return out, body
     out["name_check"] = "digest"
     again = _hash_name(target)
@@ -646,8 +730,9 @@ def _read_descriptor(path: str, parse: bool) -> tuple[dict, bytes | None]:
                    why="the file could not be read again through its name, so the "
                        "layer cannot say whether it is the file it read")
     elif again != out["digest"]:
-        out.update(state="replaced",
-                   why="the file was replaced while it was being read")
+        out.update(state="digest_changed",
+                   why=(f"the name hashes to {again[:12]} and the bytes read hash to "
+                        f"{out['digest'][:12]}"))
     return out, body
 
 

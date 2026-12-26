@@ -179,8 +179,3 @@ The engines are not shipped here. Drop them in `engines/ocr`, `engines/tts` and
 `ENGINE-NOTES.md` lists what the three packages do differently from the
 contract and what the layer had to absorb. It is a report, not a patch: nothing
 in the engine packages was modified.
-
-> **Built from a local checkout.** This archive was packed from a
-> working copy with no origin remote, so the commit named in
-> PROVENANCE.json exists only on the machine that built it. It is not
-> fetchable, and it should not be treated as a release.

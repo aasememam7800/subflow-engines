@@ -82,13 +82,20 @@ OUTPUT_OUTSIDE_WORKSPACE = "output_outside_workspace"
 OUTPUT_KIND_UNKNOWN = "output_kind_unknown"
 OUTPUT_KIND_MISSING = "output_kind_missing"
 OUTPUT_NOT_REGULAR = "output_not_regular_file"
-OUTPUT_REPLACED = "output_replaced_while_reading"
+# Four conditions that used to share one code and one sentence, so a log could
+# not say which had happened and four measurements could not settle it:
+OUTPUT_SIZE_CHANGED = "output_size_changed"          # the bytes read are not the size at the name
+OUTPUT_IDENTITY_CHANGED = "output_identity_changed"  # the name now points at another file
+OUTPUT_DIGEST_CHANGED = "output_digest_changed"      # no index to compare; the second read differs
+OUTPUT_NAME_UNCHECKED = "output_name_unchecked"      # the name could not be checked again
+OUTPUT_NEVER_SETTLED = "output_never_settled"        # it changed on every bounded re-read
 # The name could not be read a second time, so the layer cannot say whether the
 # file is the one it read. Not the same finding as a replacement it detected, and
 # not the same thing to a person: one is a file that changed, the other is a file
 # the layer was kept out of - a scanner holding it, a permission, a lock.
 OUTPUT_NAME_UNREADABLE = "output_name_unreadable"
 OUTPUT_NO_READBACK = "output_no_readback"
+OUTPUT_VERIFIED_NOT_BOOLEAN = "output_verified_not_boolean"
 OUTPUT_CONTENT = "output_content_unreadable"
 SLOT_NO_PRIMARY = "slot_no_primary"
 SLOT_TWO_PRIMARIES = "slot_two_primaries"

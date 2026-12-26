@@ -122,6 +122,14 @@ def test_each_engine_answers_the_capability_question(link):
             # Available, or unavailable with the reason it says so: what a
             # machine lacks is a fact about the machine, and the layer's job is
             # to report it rather than to hide it.
+            #
+            # This assertion can be red for a reason that is not the layer. An
+            # engine whose contract version predates the capability `reason`
+            # field can report an operation unavailable and have nothing to say
+            # about why - formats-engine r26 does exactly that - and then this
+            # line fires on a correct layer. It went green on r27 without the
+            # test changing. If it is red, read the engine's version before
+            # reading the layer's code.
             assert row.available or row.reason, (handle.engine_id, row.id)
         assert capability.costs, handle.engine_id
         assert all(cost.unit.raw for cost in capability.costs), handle.engine_id

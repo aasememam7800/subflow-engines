@@ -23,6 +23,35 @@ def cost_row(**changes) -> dict:
     return row
 
 
+def test_a_boolean_the_document_gets_wrong_is_a_finding_not_a_truthiness_question():
+    """`bool("false")` is True: coercing a declared boolean inverts the meaning."""
+
+    from engine_link import contract
+    from engine_link.model import EngineInfo
+
+    info = EngineInfo(engine_id="x", version="1", name="x", kind="formats",
+                      contract_version="1.3", operations=[], accepts=[], produces=[],
+                      languages=None, providers=None, resources={}, licence={},
+                      limits={}, cancellation=None, streaming=None, translates=None,
+                      entry={}, directory="/tmp", manifest_source="file")
+
+    notes = []
+    state = contract.declared_boolean("false", when_absent=True, when_unreadable=False,
+                                     what="available", notes=notes)
+    assert state is False, "a document that says no must not be read as yes"
+    assert notes and "not a JSON boolean" in notes[0]
+
+    notes = []
+    assert contract.declared_boolean(None, when_absent=True, when_unreadable=False,
+                                    what="available", notes=notes) is True
+    assert notes and "was not declared" in notes[0], "a default is not an assertion"
+
+    capability = contract.normalize_capability(
+        {"operations": [{"id": "convert", "available": "false"}], "costs": []}, info)
+    assert capability.operation("convert").available is False
+    assert any("not a JSON boolean" in note for note in capability.notes)
+
+
 def test_a_current_cost_is_current():
     cost = normalize_cost(cost_row(), needed=3)
     assert cost.state == "current"

@@ -102,6 +102,25 @@ A second run path is not to be added back under any name.
   presents as its own: the layer's line for a file carries the layer's words, and
   the engine's readback, when it is shown at all, gets its own line attributed to
   the engine.
+- **A file that is still settling is read again, bounded.** An engine that
+  finishes by writing a temporary file and renaming it into place is writing the
+  right way, and on Windows that rename gives the name a new file identity, so a
+  read that straddles it sees the file change. That is an engine finishing, not a
+  fault: the layer takes the read again, up to `READ_ATTEMPTS` (3) with a short
+  pause, and `Output.read_attempts` says how many reads it took, so a re-read is
+  visible rather than silent. A file that will not settle is a failure
+  (`output_never_settled`) and the detail names the condition seen on the last
+  read. A re-read never hides a replacement: it is bounded, counted, and a file
+  that keeps changing fails the job.
+- **Four conditions, four codes.** They used to share one code and one sentence,
+  which is why a log could not say which had happened:
+  `output_size_changed` (the bytes read are not the size at the name, or the size
+  moved between the layer's first look and its read), `output_identity_changed`
+  (the name now points at another file), `output_digest_changed` (no file index to
+  compare, and the name's second read hashes differently), and
+  `output_name_unchecked` (the name could not be stat'ed again; the detail carries
+  the operating system's reason, because a sharing violation and a deletion look
+  the same from here and only the errno tells them apart).
 - **A file is judged through one descriptor.** The layer opens the file, asks the
   descriptor what it is (`fstat`), reads the bytes from that descriptor, hashes
   them, and only then re-checks that the name still points at the same file. The
@@ -169,6 +188,27 @@ A second run path is not to be added back under any name.
   own stage name, alongside the stages engines report, and an app that shows
   progress should treat it as "queued, nothing to show yet" rather than as
   silence.
+
+**Three rules for a value that is not what the contract asked for.** They cover
+every field in every document, and the question behind them is whether the
+coercion preserves the meaning:
+
+1. **Where the coercion is faithful, coerce silently.** A numeric string arriving
+   where the contract says number reads as the number and the reader has lost
+   nothing, so the layer takes it and says nothing. A note on every sloppy
+   producer is noise, and noise in a findings list is how a real finding gets
+   ignored.
+2. **Where the coercion is unfaithful, refuse it and record it.** `bool("false")`
+   is `True`, so a boolean field arriving as text inverts under coercion and the
+   reader would believe the opposite of what the document said. That is a
+   document defect: the conservative answer is taken and the finding is recorded
+   where the field is read. For a capability's `available` it means unavailable,
+   with the reason; for an engine's own `verified` claim it means the claim is
+   not taken and the output carries `output_verified_not_boolean`; for
+   `streaming` and `translates` it means "not declared".
+3. **Where the field is absent, apply the declared default and say so.** Absent is
+   not wrong. Silence here would be a claim - the reader would take a default for
+   an assertion - so a note says the default was applied.
 
 **A value the app supplies is checked, and one of those checks is a policy.**
 `frame_region`, `format` and `workers` are validated against what the engine

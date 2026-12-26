@@ -23,8 +23,17 @@ Three things stop a pack rather than being recorded and shrugged at:
 
 A fourth thing stops a delivery pack: a checkout with no `origin` remote. A
 commit nobody else can fetch is not provenance, it is a guarantee pointing at
-nothing, so packing that tree for delivery takes `--local-only`, and that puts a
-line saying so into the archive's own README.
+nothing. There are two honest ways past it and one dishonest one:
+
+  * `--repository URL` records the URL the operator asserts the commit lives at,
+    and says in its own field that it was supplied at pack time rather than read
+    from the checkout. A human assertion is a weaker claim than a fact the packer
+    discovered, and the record has to show which one a reader is getting;
+  * `--local-only` packs anyway, with `repository: null`, a note that the commit
+    exists only on this machine, and a line in the archive's own README saying it
+    is not a release.
+
+Anything else refuses, because a silent fallback is the dishonest one.
 """
 
 from __future__ import annotations
@@ -128,6 +137,10 @@ def digest(path: pathlib.Path) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, help="where the archive goes")
+    parser.add_argument("--repository", default=None,
+                        help="the URL this commit can be fetched from, when the "
+                             "checkout has no origin remote. Recorded as supplied "
+                             "at pack time, not as read from the checkout.")
     parser.add_argument("--local-only", action="store_true",
                         help="pack from a checkout with no origin remote, and say so "
                              "in the archive")
@@ -160,11 +173,27 @@ def main(argv=None) -> int:
     branch = git("rev-parse", "--abbrev-ref", "HEAD")
     commit_date = git("log", "-1", "--format=%cI")
     label = git("describe", "--tags", "--always")
-    repository = git_or_none("remote", "get-url", "origin")
-    if repository is None and not args.local_only:
+    origin = git_or_none("remote", "get-url", "origin")
+    repository = origin
+    if origin is not None:
+        repository_source = "origin"
+        repository_note = None
+    elif args.repository:
+        repository = args.repository
+        repository_source = "supplied at pack time"
+        repository_note = ("the checkout has no origin remote; the operator supplied "
+                           "this URL at pack time, so it is an assertion rather than "
+                           "something the packer read")
+    elif args.local_only:
+        repository = None
+        repository_source = "none"
+        repository_note = ("no origin remote: this commit exists only on the machine "
+                           "that packed this archive, and a reviewer cannot fetch it")
+    else:
         fail("this checkout has no origin remote, so PROVENANCE.json could only name "
-             "a commit that exists on this machine. Pack with --local-only if that "
-             "is what you mean, and the archive will say so in its README.")
+             "a commit that exists on this machine. Pass --repository URL if you know "
+             "where it lives, or --local-only if that is what you mean, and the "
+             "archive will say so in its README.")
     packed_at = subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"],
                                capture_output=True, text=True).stdout.strip()
 
@@ -183,11 +212,13 @@ def main(argv=None) -> int:
                          "declared_in": "CONTRACT.md"},
             "git": {"commit": commit, "label": label, "branch": branch,
                     "commit_date": commit_date, "dirty": False,
+                    # Where the commit lives, the same URL as a declared claim, and
+                    # where that claim came from: a reader has to be able to tell a
+                    # fact the packer read from an assertion an operator made.
                     "repository": repository,
-                    "repository_note": (
-                        None if repository else
-                        "no origin remote: this commit exists only on the machine "
-                        "that packed this archive, and a reviewer cannot fetch it")},
+                    "repository_declared": repository,
+                    "repository_source": repository_source,
+                    "repository_note": repository_note},
             "packed_at": packed_at,
             "packer": "tools/pack.py",
             "python": sys.version.split()[0],
@@ -224,7 +255,8 @@ def main(argv=None) -> int:
     print(f"packed {out}")
     print(f"  version    {version}  (contract {implemented}, reads {', '.join(supported)})")
     print(f"  commit     {commit}  ({branch}, {commit_date}, label {label})")
-    print(f"  repository {repository or 'none: packed --local-only'}")
+    print(f"  repository {repository or 'none: packed --local-only'}"
+          f"  ({repository_source})")
     print(f"  files      {len(lines)}")
     print(f"  sha256     {digest(out)}")
     return 0

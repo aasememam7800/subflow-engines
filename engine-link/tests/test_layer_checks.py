@@ -326,16 +326,17 @@ def test_the_layer_hashes_the_bytes_it_judged(stub_dir, state_root, brand, tmp_p
         assert output.layer_digest == hashlib.sha256(handle.read()).hexdigest()
 
 
-def test_an_output_replaced_while_it_was_being_read_is_caught(monkeypatch, tmp_path):
-    """The descriptor is checked against the name after the bytes are read."""
+def test_a_file_that_changes_on_every_read_is_never_settled(monkeypatch, tmp_path):
+    """A bounded re-read that keeps seeing a change is a failure, not a loop."""
 
     from engine_link import run as run_module
 
+    monkeypatch.setattr(run_module.time, "sleep", lambda seconds: None)
     path = tmp_path / "out.txt"
     path.write_text("one line\n")
     real_stat = os.stat
 
-    def fake_stat(target, *args, **kwargs):
+    def moving_stat(target, *args, **kwargs):
         info = real_stat(target, *args, **kwargs)
         if str(target) == str(path):
             return os.stat_result((info.st_mode, info.st_ino + 1, info.st_dev,
@@ -344,10 +345,78 @@ def test_an_output_replaced_while_it_was_being_read_is_caught(monkeypatch, tmp_p
                                    info.st_ctime))
         return info
 
-    monkeypatch.setattr(run_module.os, "stat", fake_stat)
+    monkeypatch.setattr(run_module.os, "stat", moving_stat)
+    read, _ = run_module._read_descriptor(str(path), parse=True)
+    assert read["state"] == "never_settled"
+    assert read["attempts"] == run_module.READ_ATTEMPTS
+    assert "identity_changed" in read["why"], read["why"]
+    assert run_module._read_code(read["state"]) == errors.OUTPUT_NEVER_SETTLED
+
+
+def test_a_file_that_changes_once_and_settles_is_read_again(monkeypatch, tmp_path):
+    """An engine finishing by renaming its output into place is not a defect.
+
+    On Windows that rename gives the name a new identity, so a read that straddles
+    it looks like a replacement. The read is taken again, and the record says how
+    many reads it took, so a re-read is visible rather than silent.
+    """
+
+    from engine_link import run as run_module
+
+    monkeypatch.setattr(run_module.time, "sleep", lambda seconds: None)
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    real_stat = os.stat
+    calls = {"n": 0}
+
+    def settling_stat(target, *args, **kwargs):
+        info = real_stat(target, *args, **kwargs)
+        if str(target) == str(path):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return os.stat_result((info.st_mode, info.st_ino + 1, info.st_dev,
+                                       info.st_nlink, info.st_uid, info.st_gid,
+                                       info.st_size, info.st_atime, info.st_mtime,
+                                       info.st_ctime))
+        return info
+
+    monkeypatch.setattr(run_module.os, "stat", settling_stat)
     read, data = run_module._read_descriptor(str(path), parse=True)
-    assert read["state"] == "replaced"
-    assert data == b"one line\n", "the bytes read before the swap are still returned"
+    assert read["state"] == "ok", read["why"]
+    assert read["attempts"] == 2
+    assert data == b"one line\n"
+
+
+def test_a_name_that_cannot_be_statted_again_is_not_called_replaced(
+        monkeypatch, tmp_path):
+    """A stat that failed is the layer not looking, not the file changing."""
+
+    from engine_link import run as run_module
+
+    monkeypatch.setattr(run_module.time, "sleep", lambda seconds: None)
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    real_stat = os.stat
+    calls = {"n": 0}
+
+    def failing_stat(target, *args, **kwargs):
+        if str(target) == str(path):
+            calls["n"] += 1
+            raise PermissionError(13, "sharing violation")
+        return real_stat(target, *args, **kwargs)
+
+    monkeypatch.setattr(run_module.os, "stat", failing_stat)
+
+    once, _ = run_module._read_once(str(path), parse=True)
+    assert once["state"] == "name_unchecked"
+    assert "sharing violation" in once["why"], once["why"]
+    assert run_module._read_code(once["state"]) == errors.OUTPUT_NAME_UNCHECKED
+
+    # Taken again, because a scanner letting go is the ordinary case; if it never
+    # lets go, the verdict names the condition rather than calling it a replace.
+    read, _ = run_module._read_descriptor(str(path), parse=True)
+    assert read["state"] == "never_settled"
+    assert "name_unchecked" in read["why"], read["why"]
 
 
 def test_a_name_is_rechecked_by_digest_where_the_platform_reports_no_index(
@@ -400,10 +469,12 @@ def test_the_digest_recheck_is_a_check_and_not_a_pass(monkeypatch, tmp_path):
                                    info.st_mtime, info.st_ctime))
         return info
 
+    monkeypatch.setattr(run_module.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(run_module.os, "stat", no_index)
     monkeypatch.setattr(run_module, "_hash_name", lambda target: "0" * 64)
     read, _ = run_module._read_descriptor(str(path), parse=True)
-    assert read["state"] == "replaced"
+    assert read["state"] == "never_settled"
+    assert "digest_changed" in read["why"], read["why"]
 
 
 def test_a_name_that_cannot_be_read_again_is_not_called_a_replacement(
@@ -424,13 +495,22 @@ def test_a_name_that_cannot_be_read_again_is_not_called_a_replacement(
                                    info.st_mtime, info.st_ctime))
         return info
 
+    monkeypatch.setattr(run_module.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(run_module.os, "stat", no_index)
     monkeypatch.setattr(run_module, "_hash_name", lambda target: None)
+
+    # One read: the state is the specific one, not a replacement.
+    once, _ = run_module._read_once(str(path), parse=True)
+    assert once["state"] == "name_unreadable"
+    assert run_module._read_code(once["state"]) == errors.OUTPUT_NAME_UNREADABLE
+    assert errors.OUTPUT_NAME_UNREADABLE != errors.OUTPUT_IDENTITY_CHANGED
+    assert "replaced" not in once["why"]
+
+    # The wrapper takes it again, and a name that never opens is never_settled
+    # with the specific condition named rather than a generic verdict.
     read, _ = run_module._read_descriptor(str(path), parse=True)
-    assert read["state"] == "name_unreadable"
-    assert run_module._read_code(read["state"]) == errors.OUTPUT_NAME_UNREADABLE
-    assert errors.OUTPUT_NAME_UNREADABLE != errors.OUTPUT_REPLACED
-    assert "replaced" not in read["why"]
+    assert read["state"] == "never_settled"
+    assert "name_unreadable" in read["why"], read["why"]
 
 
 @pytest.mark.skipif(os.name == "nt",
