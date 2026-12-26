@@ -279,6 +279,15 @@ class EngineInfo:
     manifest_source: str            # "file" | "engine"
     raw: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    # Where the shipped manifest.json and the engine's own manifest() answer
+    # disagreed, split by what the difference means. `manifest_disagreements`
+    # is contract fields, which are the same on every machine and are named in a
+    # note. `manifest_snapshot_differences` is the format lists, which are a
+    # snapshot of the toolchain the file was built against and are expected to
+    # differ; the runtime answer is used and the difference is recorded, not
+    # noted. A source of "engine" is always explained by one of the two.
+    manifest_disagreements: list[str] = field(default_factory=list)
+    manifest_snapshot_differences: list[str] = field(default_factory=list)
 
     def operation(self, operation_id: str) -> Operation | None:
         for row in self.operations:

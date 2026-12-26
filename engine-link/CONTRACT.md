@@ -41,7 +41,27 @@ A second run path is not to be added back under any name.
    call on the object the entry returns. Required fields: `contract_version`,
    `id`, `version`, `operations`, `entry {module, factory}`. A manifest without
    `contract_version` is refused: a document that does not say which contract it
-   follows cannot be checked against one.
+   follows cannot be checked against one. `kind` is a free, non-empty string
+   naming the engine's family for a person reading the manifest; it is not an
+   enum, no decision reads it, and a present value that is empty, whitespace or
+   not a string is refused while an absent one is a note.
+
+   **The shipped file is a snapshot, and it is never the last word.** When a
+   package ships a file and also answers `manifest()`, the layer reads the file
+   and then asks the engine, and compares the two in two parts.
+   `contract_version`, `id`, `name`, `version`, `kind`, the operations with the
+   kinds they accept and produce, and the way in are the same on every machine
+   by construction: a difference there is a real disagreement, it is named in a
+   note, and `EngineInfo.manifest_disagreements` lists the fields.
+   `accepts[].formats` and `produces[].formats` are a snapshot of the toolchain
+   the file was generated against - the formats engine counts its extensions
+   from the installed ffmpeg - so they are compared kind by kind and never as a
+   total, a difference there is expected, and it is recorded in
+   `EngineInfo.manifest_snapshot_differences` rather than noted. Either way the
+   runtime answer is the one used, and `EngineInfo.manifest_source` says which
+   document that was. Nothing in the layer caches the shipped file as a
+   capability: an artefact built on another machine is evidence about that
+   machine.
 2. **An entry.** `entry.module` names an importable module inside the package;
    `entry.factory` is a name, or a dotted path such as `Engine.load`. The factory
    takes the state location in a parameter called `state_dir` or `state_path`, or
@@ -205,6 +225,13 @@ both are in the capability answer and in `choices()`, so the choice is made with
 the price in front of it.
 
 ## The contract version: what the layer reads, and what it implements
+
+Effective contract version: `1.3`
+
+That line is the machine-readable statement of which version this document is,
+and `tools/pack.py` refuses to build an archive whose
+`IMPLEMENTED_CONTRACT_VERSION` disagrees with it. The rest of this section is the
+prose that goes with it.
 
 Two statements, not one constant:
 

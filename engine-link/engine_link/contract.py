@@ -83,32 +83,63 @@ def is_file_kind(kind) -> bool:
 # manifest
 # ---------------------------------------------------------------------------
 
-def manifest_signature(raw: Mapping) -> dict:
+def manifest_static_signature(raw: Mapping) -> dict:
     """The fields a manifest file and the engine's own manifest must agree on.
 
-    Deep enough to catch a stale file (id, version, kind, operations, the kinds
-    and counts of what is accepted and produced) and shallow enough not to fail
-    on a regenerated table that differs only in a measured number.
+    These are the same on every machine by construction: the contract version,
+    the identity, the operations and the kinds each one accepts and produces,
+    and the way in. A difference here is a real disagreement between two
+    documents about the same engine, and it is named.
     """
 
     raw = raw or {}
     return {
         "contract_version": raw.get("contract_version"),
         "id": raw.get("id"),
+        "name": raw.get("name"),
         "version": raw.get("version"),
         "kind": raw.get("kind"),
         "operations": [
             (row.get("id"), tuple(row.get("accepts") or ()), tuple(row.get("produces") or ()))
             for row in raw.get("operations") or []],
-        "accepts": [
-            (row.get("kind"), len(row.get("formats") or ()))
-            for row in raw.get("accepts") or []],
-        "produces": [
-            (row.get("kind"), len(row.get("formats") or ()))
-            for row in raw.get("produces") or []],
         "entry": (raw.get("entry") or {}).get("module"),
         "factory": (raw.get("entry") or {}).get("factory"),
+        "rules": raw.get("rules"),
     }
+
+
+def manifest_snapshot_signature(raw: Mapping) -> dict:
+    """The fields that are a snapshot of the machine the file was built on.
+
+    The format lists come from what the installed toolchain reports, so the same
+    package legitimately declares different ones on a different machine: the
+    formats engine counts its extensions from ffmpeg. Compared kind by kind and
+    never as a total, because a total adds a media count to a report row and the
+    number then means nothing. A difference here is expected, the runtime answer
+    is used, and it is recorded rather than noted.
+    """
+
+    raw = raw or {}
+    return {
+        "accepts": [
+            (row.get("kind"), tuple(sorted(str(f) for f in row.get("formats") or ())))
+            for row in raw.get("accepts") or []],
+        "produces": [
+            (row.get("kind"), tuple(sorted(str(f) for f in row.get("formats") or ())))
+            for row in raw.get("produces") or []],
+    }
+
+
+def manifest_differences(file_raw: Mapping, engine_raw: Mapping) -> tuple[list[str], list[str]]:
+    """What the file and the runtime answer disagree on: (static, snapshot)."""
+
+    static_left = manifest_static_signature(file_raw)
+    static_right = manifest_static_signature(engine_raw)
+    snapshot_left = manifest_snapshot_signature(file_raw)
+    snapshot_right = manifest_snapshot_signature(engine_raw)
+    static = [key for key in static_left if static_left[key] != static_right[key]]
+    snapshot = [key for key in snapshot_left if snapshot_left[key] != snapshot_right[key]]
+    return static, snapshot
 
 
 def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
@@ -149,6 +180,21 @@ def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
     else:
         normalized = None
         notes.append("languages was neither a list nor null; treated as not declared")
+    # `kind` names the engine's family for a person reading the manifest. It is
+    # not an enum and no decision reads it: routing is operations, accepts,
+    # produces and costs. So a value the layer cannot show is refused, and an
+    # absent one is a note rather than the invented word "unknown".
+    kind = raw.get("kind")
+    if kind is None:
+        kind_text = ""
+        notes.append("the manifest declares no kind; kind names the engine's family "
+                     "for a person reading the manifest, and no decision uses it")
+    elif not isinstance(kind, str) or not kind.strip():
+        raise ValueError(
+            f"the manifest's kind is {kind!r}; kind is a free, non-empty string "
+            f"naming the engine's family, or it is left out")
+    else:
+        kind_text = kind.strip()
     if raw.get("translates") is None:
         notes.append("translates was not declared in the manifest")
     if raw.get("streaming") is None:
@@ -157,7 +203,7 @@ def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
         engine_id=str(raw["id"]),
         version=str(raw["version"]),
         name=str(raw.get("name") or raw["id"]),
-        kind=str(raw.get("kind") or "unknown"),
+        kind=kind_text,
         contract_version=str(raw.get("contract_version") or ""),
         operations=operations,
         accepts=accepts,

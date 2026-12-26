@@ -514,7 +514,8 @@ def write_report(path: str, brand: Brand, link: EngineLink, records: list[dict],
     lines.append("## Engines loaded")
     for handle in link.handles:
         info = handle.info
-        lines.append(f"- **{info.engine_id}** {info.version} ({info.kind}), manifest "
+        lines.append(f"- **{info.engine_id}** {info.version} "
+                     f"({info.kind or 'no kind declared'}), manifest "
                      f"from {info.manifest_source}, state at `{handle.state_dir}`")
     for failure in link.failures:
         lines.append(f"- FAILED `{failure.code}`: {failure.detail}")

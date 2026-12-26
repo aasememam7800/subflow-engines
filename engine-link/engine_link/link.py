@@ -31,6 +31,11 @@ from .router import Request, RouteRefused, route
 # `engine_link.link.implemented_contract_version`. They are the same values the
 # instance properties return, and both surfaces exist on purpose - a checker that
 # imported the module, and an app that already holds an EngineLink.
+# The directory that contains this package: the checkout, or the site-packages
+# directory. A state root inside it is refused, because run state must not land
+# beside the layer's own code.
+PACKAGE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 supported_contract_versions = contract.SUPPORTED_CONTRACT_VERSIONS
 implemented_contract_version = contract.IMPLEMENTED_CONTRACT_VERSION
 
@@ -54,7 +59,8 @@ class EngineLink:
             raise ValueError("slot_rule is 'report' or 'enforce'")
         self.slot_rule = slot_rule
         self.state_root = state.prepare_root(
-            self._state_outside_the_engines(state_root))
+            self._state_outside_the_package(
+                self._state_outside_the_engines(state_root)))
         self.handles: list[EngineHandle] = []
         self.failures: list[EngineLinkError] = []
 
@@ -75,6 +81,26 @@ class EngineLink:
 
         return [handle for handle in self.handles
                 if handle.below_implemented_contract]
+
+    def _state_outside_the_package(self, state_root: str) -> str:
+        """Refuse a state directory inside the layer's own package, before writing.
+
+        Writing beside the layer's own code is the same mistake as writing beside
+        an engine's, with a smaller blast radius - and it happened: a run with
+        its state root inside this package left a directory of engine state in a
+        signed checkout, where a commit picked it up. The state root may share a
+        parent with the package; it may not be inside it.
+        """
+
+        root = os.path.abspath(os.path.expanduser(str(state_root or "")))
+        package = PACKAGE_ROOT
+        if root == package or root.startswith(package + os.sep):
+            raise EngineLinkError(
+                f"refusing to keep state at {root!r}: that is inside the layer's own "
+                f"package at {package!r}. State belongs in the app's directory, not "
+                f"beside the code", errors.STATE_INSIDE_PACKAGE, path=root,
+                package=package)
+        return state_root
 
     def _state_outside_the_engines(self, state_root: str) -> str:
         """Refuse a state directory that overlaps an engine package, before writing.
@@ -181,7 +207,8 @@ class EngineLink:
             live=self.live if live is None else bool(live))
 
     def load_sentence(self, handle: EngineHandle) -> str:
-        return self.brand.say("engine.loaded", kind=handle.kind, id=handle.engine_id,
+        return self.brand.say("engine.loaded", kind=handle.kind or handle.engine_id,
+                              id=handle.engine_id,
                               version=handle.info.version)
 
     def failure_sentences(self) -> list[str]:

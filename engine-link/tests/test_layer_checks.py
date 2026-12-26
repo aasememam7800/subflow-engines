@@ -66,8 +66,14 @@ def test_a_missing_kind_is_a_contract_finding_not_a_skip(stub_dir, state_root, b
 
 def test_a_kind_the_manifest_declares_and_the_contract_does_not_is_still_a_finding(
         stub_dir, state_root, brand, tmp_path):
-    """Both checks are required: `media` is declared by formats-engine and is not
-    a file kind, so passing the manifest check is not passing the rule."""
+    """Both checks are required, and they are different checks.
+
+    The kind here is declared by the stub's own manifest and is not one of
+    contract 1.2's file kinds (the list is code, in `contract.FILE_KINDS`), so
+    passing the manifest check is not passing the rule. No engine is named: a
+    claim about what a package declares belongs in a test that reads that
+    package, not in a docstring, where it cannot fail when the package moves.
+    """
 
     link = link_for(stub_dir, state_root, brand, id="media-kind", mode="slots",
                     produces=[{"kind": "media", "formats": ["mp4"]},

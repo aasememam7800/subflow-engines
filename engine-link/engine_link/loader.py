@@ -197,12 +197,15 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
         engine, parameter = _construct(info, entry, path, engine_state, notes)
         generated = _generated_manifest(engine, path, notes)
         if generated:
-            stale = _manifest_differences(raw, generated)
-            if stale:
+            static, snapshot = contract.manifest_differences(raw, generated)
+            if static:
                 notes.append(
                     "the manifest file and the engine's own manifest disagree on "
-                    + ", ".join(stale) + "; the engine's own answer is used")
+                    + ", ".join(static) + "; the engine's own answer is used")
+            if static or snapshot:
                 info = _normalize(generated, path, "engine")
+                info.manifest_disagreements = list(static)
+                info.manifest_snapshot_differences = list(snapshot)
     else:
         entry, engine, raw = _discover(path, notes)
         info = _normalize(raw, path, "engine")
@@ -267,6 +270,10 @@ def _normalize(raw: dict, directory: str, source: str) -> EngineInfo:
         raise EngineLinkError(
             f"the manifest is missing {exc.args[0]!r}", errors.MANIFEST_INVALID,
             path=os.path.join(directory, MANIFEST_FILE), field=str(exc.args[0])) from exc
+    except ValueError as exc:
+        raise EngineLinkError(
+            str(exc), errors.MANIFEST_INVALID,
+            path=os.path.join(directory, MANIFEST_FILE), field="kind") from exc
 
 
 def _generated_manifest(engine: Any, directory: str, notes: list[str]) -> dict | None:
@@ -280,12 +287,6 @@ def _generated_manifest(engine: Any, directory: str, notes: list[str]) -> dict |
         notes.append(f"the engine's own manifest() raised {type(exc).__name__}: {exc}")
         return None
     return raw if isinstance(raw, dict) else None
-
-
-def _manifest_differences(file_raw: dict, engine_raw: dict) -> list[str]:
-    left = contract.manifest_signature(file_raw)
-    right = contract.manifest_signature(engine_raw)
-    return [key for key in left if left[key] != right[key]]
 
 
 def _construct(info: EngineInfo, entry: dict, directory: str, engine_state: str,

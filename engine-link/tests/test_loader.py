@@ -44,6 +44,55 @@ def test_a_manifest_that_names_a_module_that_does_not_exist(state_root, stub_dir
     assert caught.value.code == errors.ENTRY_UNIMPORTABLE
 
 
+def test_a_kind_that_is_not_a_non_empty_string_is_refused(state_root, stub_dir):
+    """kind is a free string for a person, not an enum, and not a number either."""
+
+    for position, value in enumerate(("", "   ", 5, ["formats"])):
+        directory = make_engine(stub_dir, f"badkind{position}",
+                                manifest_extra={"kind": value})
+        with pytest.raises(EngineLinkError) as caught:
+            load(directory, state_root)
+        assert caught.value.code == errors.MANIFEST_INVALID, value
+        assert "kind" in caught.value.detail
+
+
+def test_a_manifest_with_no_kind_loads_and_says_so(state_root, stub_dir):
+    """An absent kind is a note, not the invented word "unknown"."""
+
+    directory = make_engine(stub_dir, "nokind", manifest_extra={"kind": None})
+    handle = load(directory, state_root)
+    assert handle.info.kind == ""
+    assert any("declares no kind" in note for note in handle.info.notes), handle.info.notes
+
+
+def test_a_file_that_differs_only_in_its_format_snapshot_is_not_a_disagreement(
+        state_root, stub_dir):
+    """The format lists are a snapshot of the toolchain the file was built on."""
+
+    directory = make_engine(stub_dir, "snapshot")
+    write_manifest(directory, accepts=[{"kind": "text", "formats": ["txt", "md"]}])
+    handle = load(directory, state_root)
+
+    assert handle.info.manifest_source == "engine", "the runtime answer is the one used"
+    assert handle.info.manifest_disagreements == []
+    assert handle.info.manifest_snapshot_differences == ["accepts"]
+    assert not any("disagree" in note for note in handle.notes), handle.notes
+    assert handle.info.accepts_kind("text").formats == ["txt"]
+
+
+def test_a_file_that_differs_on_a_contract_field_is_named(state_root, stub_dir):
+    """A version that moved is not a snapshot; it is two documents disagreeing."""
+
+    directory = make_engine(stub_dir, "stale-version")
+    write_manifest(directory, version="9.9.9")
+    handle = load(directory, state_root)
+
+    assert handle.info.manifest_source == "engine"
+    assert handle.info.manifest_disagreements == ["version"]
+    noted = [note for note in handle.notes if "disagree" in note]
+    assert noted and "version" in noted[0], handle.notes
+
+
 def test_a_manifest_file_that_disagrees_with_the_engine_uses_the_engines_own(state_root,
                                                                             stub_dir):
     directory = make_engine(stub_dir, "d")

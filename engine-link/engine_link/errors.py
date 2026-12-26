@@ -49,6 +49,10 @@ CONTRACT_VERSION = "contract_version_unsupported"
 STATE_ROOT_MISSING = "state_root_missing"
 STATE_NOT_WRITABLE = "state_not_writable"
 STATE_INSIDE_ENGINE = "state_inside_engine"
+# A state root inside the layer's own package: writing beside the layer's code
+# is the same mistake as writing beside an engine's, with a smaller blast radius,
+# and it puts run state where a commit can pick it up.
+STATE_INSIDE_PACKAGE = "state_inside_package"
 STATE_LOCKED = "state_locked"
 
 # -- capability ------------------------------------------------------------

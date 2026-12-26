@@ -118,6 +118,39 @@ def test_an_output_base_that_is_a_file_is_refused(tmp_path):
     assert caught.value.code == errors.STATE_NOT_WRITABLE
 
 
+def test_a_state_root_inside_the_layers_own_package_is_refused(monkeypatch, tmp_path,
+                                                              brand):
+    """Run state must not land beside the layer's own code.
+
+    It happened: a run whose state root pointed inside this package left a
+    directory of engine state in a signed checkout, where a commit picked it up.
+    """
+
+    from engine_link import link as link_module
+
+    package = tmp_path / "pkg"
+    (package / "engine_link").mkdir(parents=True)
+    monkeypatch.setattr(link_module, "PACKAGE_ROOT", str(package))
+    with pytest.raises(EngineLinkError) as caught:
+        link_module.EngineLink([], str(package / "diagnose"), brand)
+    assert caught.value.code == errors.STATE_INSIDE_PACKAGE
+    assert str(package / "diagnose") in caught.value.detail
+    assert not (package / "diagnose").exists(), "the refusal came before any write"
+
+
+def test_a_state_root_beside_the_package_is_allowed(monkeypatch, tmp_path, brand):
+    """Sharing a parent with the package is not the same as being inside it."""
+
+    from engine_link import link as link_module
+
+    package = tmp_path / "pkg"
+    (package / "engine_link").mkdir(parents=True)
+    monkeypatch.setattr(link_module, "PACKAGE_ROOT", str(package))
+    link = link_module.EngineLink([], str(tmp_path / "state"), brand)
+    assert link.state_root == str(tmp_path / "state")
+    assert (tmp_path / "state").is_dir()
+
+
 def test_a_digest_notices_a_change(tmp_path):
     root = tmp_path / "tree"
     root.mkdir()
