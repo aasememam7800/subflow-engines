@@ -8,6 +8,7 @@
     "Run the engine's own test suite",
     "When the suite fails, measure the containers it names",
     "Measure this runner's FFmpeg, prove every container by round trip, write the report",
+    "Which build measured this table, stored beside computed",
     "Name every container that did not verify, with its reason",
     "Read a file from a Windows path with a space and Arabic characters",
     "What the rows that did not verify actually are",

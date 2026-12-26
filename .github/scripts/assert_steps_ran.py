@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.request
 
 
@@ -45,6 +46,10 @@ def main(argv) -> int:
     parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
     parser.add_argument("--expected", default=os.path.join(os.path.dirname(__file__), "expected-steps.json"))
     parser.add_argument("--self", default="Every step this job was supposed to run actually ran")
+    parser.add_argument("--settle-seconds", type=float, default=60.0,
+                        help="how long to wait for the last steps to stop moving before "
+                             "calling one a gap; the API can lag a step that has just finished")
+    parser.add_argument("--settle-interval", type=float, default=6.0)
     args = parser.parse_args(argv[1:])
 
     with open(args.expected, encoding="utf-8") as handle:
@@ -63,11 +68,37 @@ def main(argv) -> int:
     # read a pending step's status as if it were a result and passed a job whose
     # last step had not run yet, which is the same shape as the defect this
     # check exists to catch.
-    ran = {}
-    for step in jobs[name]:
-        conclusion = step.get("conclusion")
-        status = step.get("status")
-        ran[step.get("name")] = conclusion or f"NOT RUN YET ({status})"
+    # The API lags: a step that has just finished can still read as in_progress
+    # for a second or two, and the first strict version of this called the step
+    # before it a gap because of it. So a step that is still moving is given a
+    # bounded grace period, and the wait is printed with the period named, so a
+    # false gap reads as a grace period that expired rather than as an absence.
+    def snapshot(steps):
+        seen = {}
+        for step in steps:
+            conclusion = step.get("conclusion")
+            status = step.get("status")
+            seen[step.get("name")] = conclusion or f"NOT RUN YET ({status})"
+        return seen
+
+    def moving(table, expected_names):
+        return [name for name in expected_names
+                if str(table.get(name, "")).startswith("NOT RUN YET")]
+
+    expected_names = [step for step in expected if step != args.self]
+    ran = snapshot(jobs[name])
+    deadline = time.monotonic() + args.settle_seconds
+    waited = 0.0
+    while moving(ran, expected_names) and time.monotonic() < deadline:
+        time.sleep(min(args.settle_interval, max(0.0, deadline - time.monotonic())))
+        waited = args.settle_seconds - max(0.0, deadline - time.monotonic())
+        jobs = steps_of(args.repo, args.run_id, args.token)
+        if name not in jobs:
+            break
+        ran = snapshot(jobs[name])
+    if waited:
+        print(f"waited {waited:.0f}s of a {args.settle_seconds:.0f}s grace period for the last "
+              f"steps to settle before judging them")
 
     # This step is still running while it reads the job, so it cannot judge
     # itself: it is excluded by name rather than by position.
@@ -85,7 +116,8 @@ def main(argv) -> int:
             print(f"MISSING: {step} did not run at all")
     if skipped:
         for step in skipped:
-            print(f"SKIPPED: {step} did not finish: {ran.get(step)}")
+            print(f"SKIPPED: {step} did not finish: {ran.get(step)} "
+                  f"(still moving after the {args.settle_seconds:.0f}s grace period)")
     if failed:
         for step in failed:
             print(f"FAILED: {step} ran and failed, which is a result rather than a gap")

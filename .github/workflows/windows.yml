@@ -30,6 +30,14 @@ on:
         description: 'Also run the TTS live tests (they call the Microsoft Edge voice service over the internet)'
         type: boolean
         default: false
+      formats_test:
+        description: 'Dispatch only: run just this formats test, as unittest names it (empty runs the whole suite)'
+        type: string
+        default: ''
+      formats_repeat:
+        description: 'Dispatch only: how many times to run that one test, so a failure can be timed across attempts'
+        type: number
+        default: 1
 
 permissions:
   contents: read
@@ -111,8 +119,31 @@ jobs:
       - name: Run the engine's own test suite
         working-directory: formats-engine
         shell: pwsh
+        env:
+          FORMATS_TEST: ${{ inputs.formats_test }}
+          FORMATS_REPEAT: ${{ inputs.formats_repeat }}
         run: |
           $ErrorActionPreference = 'Stop'
+          # A dispatch may name one test, which is how a failure that only shows
+          # up in one test can be reproduced alone and timed. Empty means the
+          # whole suite, which is what every push runs. The repeat count exists
+          # so a failure that may be a timeout can be timed across attempts: a
+          # timeout lands at a similar elapsed time each time, a console event
+          # does not.
+          if ($env:FORMATS_TEST) {
+            Write-Output "dispatch asked for one test only: $env:FORMATS_TEST"
+            $repeat = 1
+            if ($env:FORMATS_REPEAT) { $repeat = [int]$env:FORMATS_REPEAT }
+            for ($i = 1; $i -le $repeat; $i++) {
+              $started = Get-Date
+              python -m unittest $env:FORMATS_TEST -v
+              $code = $LASTEXITCODE
+              $elapsed = (Get-Date) - $started
+              Write-Output "attempt $i of $repeat exit: $code after $([int]$elapsed.TotalSeconds)s"
+              if ($code -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
+            }
+            exit 0
+          }
           python -m unittest discover -s tests -v
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
 
@@ -158,6 +189,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'merge-audit failed'; exit 1 }
           python -m formats_engine.cli report
           if ($LASTEXITCODE -ne 0) { Write-Error 'report failed'; exit 1 }
+
+      - name: Which build measured this table, stored beside computed
+        # Always: a package publishes costs only for rows measured on its own
+        # build, so "no costs" is only a finding if the table was measured here.
+        # This prints the identity stored in the audit beside the one computed
+        # from this machine's ffmpeg, which decides that in one line.
+        if: always()
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ../.github/scripts/formats_build_identity.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the build identity print failed'; exit 1 }
 
       - name: Name every container that did not verify, with its reason
         if: always()
