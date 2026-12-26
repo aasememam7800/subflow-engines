@@ -597,14 +597,23 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # numpy is not a test dependency here: the package imports it at
-          # module level (ocr_engine/imageops.py) and declares it nowhere, so an
-          # app that only reads the manifest cannot learn it is needed. It is
-          # named in THIRD_PARTY_NOTICES.md and that is the only place it
-          # appears. Installed here so the Windows questions can be asked at
-          # all; the missing declaration is the builder's to fix.
+          # The package is judged on what it declares, not on what this image
+          # happens to have: when the archive ships a requirements.txt, that
+          # file is what gets installed. The hardcoded list below is the
+          # fallback for an archive that declares nothing, and the log says
+          # which one was used.
           python -m pip install --upgrade pip
-          python -m pip install pytest==9.2.0 numpy
+          python -m pip install pytest==9.2.0
+          if (Test-Path requirements.txt) {
+            Write-Output 'installing the dependencies the archive declares'
+            Get-Content requirements.txt | ForEach-Object { Write-Output "  $_" }
+            python -m pip install -r requirements.txt
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the declared dependencies did not install'; exit 1 }
+          } else {
+            Write-Output 'the archive declares no requirements.txt: falling back to numpy, which it imports at module level'
+            python -m pip install numpy
+            if ($LASTEXITCODE -ne 0) { Write-Error 'numpy did not install'; exit 1 }
+          }
 
       - name: Where the engine finds tesseract, and what it does when it cannot
         working-directory: ocr-engine

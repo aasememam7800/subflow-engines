@@ -169,6 +169,57 @@ def case_plain() -> None:
         shutil.rmtree(state, ignore_errors=True)
 
 
+def case_pdf() -> None:
+    """A PDF read: the renderer is a second dependency and its own failure mode."""
+    state = tempfile.mkdtemp(prefix="ocr-pdf-")
+    try:
+        result = read("pdf", os.path.join(FIXTURES, "page.pdf"), {"lang": "en"}, state)
+        describe_result("pdf/eng", result)
+    except Exception as exc:                      # noqa: BLE001 - evidence
+        fail("pdf", exc)
+    finally:
+        shutil.rmtree(state, ignore_errors=True)
+
+
+def case_binaries() -> None:
+    """What the manifest declares, what is on PATH, and what happens without it."""
+    import json as _json
+    manifest = {}
+    try:
+        with open(os.path.join(PACKAGE_ROOT, "manifest.json"), encoding="utf-8") as fh:
+            manifest = _json.load(fh)
+    except (OSError, ValueError) as exc:
+        line("binaries", f"the manifest could not be read: {exc}")
+    declared = ((manifest.get("resources") or {}).get("external_binaries"))
+    line("binaries", "declared in resources.external_binaries: "
+         + _json.dumps(declared, ensure_ascii=False))
+    for name in ("tesseract", "ffmpeg", "ffprobe"):
+        found = shutil.which(name)
+        line("binaries", f"{name} on PATH: {found!r}")
+        if found:
+            try:
+                done = subprocess.run([found, "--version"], capture_output=True,
+                                      text=True, errors="replace")
+                first = (done.stdout or done.stderr).splitlines()[:1]
+                line("binaries", f"{name} version: {first[0]!r}" if first else
+                     f"{name} version: absent")
+            except Exception as exc:              # noqa: BLE001 - evidence
+                fail(f"binaries/{name}", exc)
+    state = tempfile.mkdtemp(prefix="ocr-nobin-")
+    try:
+        result = read("no-tesseract", os.path.join(FIXTURES, "en.png"),
+                      {"lang": "en", "tesseract": os.path.join(PACKAGE_ROOT,
+                                                               "no-such-tesseract.exe")},
+                      state)
+        line("binaries", f"with a tesseract path that does not exist: "
+                         f"status={result.get('status')} "
+                         f"errors={_json.dumps(result.get('errors'), ensure_ascii=False)[:300]}")
+    except Exception as exc:                      # noqa: BLE001 - evidence
+        fail("binaries/no-tesseract", exc)
+    finally:
+        shutil.rmtree(state, ignore_errors=True)
+
+
 def case_arabic_user() -> None:
     """The package copied under a user name that is Arabic, and read there."""
     if os.name == "nt":
@@ -285,6 +336,8 @@ def main() -> int:
     case_import()
     case_discovery()
     case_plain()
+    case_pdf()
+    case_binaries()
     case_arabic_user()
     case_video()
     case_beside()
