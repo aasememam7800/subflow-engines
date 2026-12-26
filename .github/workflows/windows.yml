@@ -447,6 +447,18 @@ jobs:
           python ../.github/scripts/c16_expectations.py out
           if ($LASTEXITCODE -ne 0) { Write-Error 'the containment cases did not answer as expected on this platform'; exit 1 }
 
+      - name: The one variant that does not answer as expected here, by field
+        # Always: the self-test prints a row for a variant that fails the wrong
+        # check and not the finding, so this runs that variant alone and prints
+        # both checks with their fields. On Windows it is c16-output-directory.
+        if: always()
+        working-directory: conformance
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ../.github/scripts/gate_selftest_variant.py
+          Write-Output "variant step exit: $LASTEXITCODE"
+
       - name: Prove every check can fail on this platform
         if: always()
         working-directory: conformance
@@ -585,8 +597,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          # numpy is not a test dependency here: the package imports it at
+          # module level (ocr_engine/imageops.py) and declares it nowhere, so an
+          # app that only reads the manifest cannot learn it is needed. It is
+          # named in THIRD_PARTY_NOTICES.md and that is the only place it
+          # appears. Installed here so the Windows questions can be asked at
+          # all; the missing declaration is the builder's to fix.
           python -m pip install --upgrade pip
-          python -m pip install pytest==9.2.0
+          python -m pip install pytest==9.2.0 numpy
 
       - name: Where the engine finds tesseract, and what it does when it cannot
         working-directory: ocr-engine

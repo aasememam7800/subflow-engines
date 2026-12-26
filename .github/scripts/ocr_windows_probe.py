@@ -100,6 +100,33 @@ def describe_result(case: str, result: dict, want_text: bool = True) -> str:
     return text
 
 
+def case_import() -> None:
+    """Step zero: does the package import, and what does it drag in with it?
+
+    A probe that reaches its first case and dies there tells less than one that
+    says at the top that the package cannot be imported at all.
+    """
+    code = (
+        "import sys, json, os\n"
+        "before = set(sys.modules)\n"
+        "import ocr_engine\n"
+        "third = sorted({name.split('.')[0] for name in set(sys.modules) - before\n"
+        "                if not name.startswith('ocr_engine')})\n"
+        "outside = [n for n in third if n not in sys.stdlib_module_names]\n"
+        "print(json.dumps({'imported': True, 'version': getattr(ocr_engine, '__version__', None),\n"
+        "                  'third_party': outside}))\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], cwd=PACKAGE_ROOT,
+                          capture_output=True, text=True, errors="replace")
+    if done.returncode == 0:
+        line("import", done.stdout.strip() or "imported")
+    else:
+        tail = [row for row in (done.stderr or "").strip().splitlines() if row.strip()]
+        line("import", "FAILED to import the package: " + (tail[-1] if tail else "no output"))
+        for row in tail[-6:]:
+            line("import", "  " + row)
+
+
 def case_discovery() -> None:
     from ocr_engine.tesseract import find_binary, TesseractError
     binary = find_binary()
@@ -255,6 +282,7 @@ def main() -> int:
     line("probe", "OCR_TESSDATA set: " + str("OCR_TESSDATA" in os.environ))
     line("probe", "package root has a space: " + str(" " in PACKAGE_ROOT))
     line("probe", manifest_stamp())
+    case_import()
     case_discovery()
     case_plain()
     case_arabic_user()
