@@ -563,7 +563,12 @@ def _cost(row: dict, generated_at: str | None, runs: list | None = None) -> dict
     """
 
     if runs is None:
-        runs = [row] if row.get("elapsed_s") is not None else []
+        if row.get("samples_s"):
+            runs = [{"elapsed_s": seconds, "output_bytes": size}
+                    for seconds, size in zip(row["samples_s"],
+                                             row.get("samples_bytes") or [])]
+        else:
+            runs = [row] if row.get("elapsed_s") is not None else []
     if row.get("muxer") and row.get("intent"):
         sample = f"audit row {row['muxer']}/{row['intent']}, 0.4 s synthetic source"
         ref = f"file:measurements.json#audit-{row['muxer']}-{row['intent']}"
@@ -611,6 +616,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
     build = audit.get("build") or {}
     live = bool(build.get("version")) and build.get("version") == catalog.binaries.version
     costs = []
+    unmeasured = []
     for row in rows:
         entry = {
             "operation": "convert",
@@ -627,6 +633,19 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
         }
         entry.update(_cost(row, generated_at))
         entry.update(_cost_state(entry))
+        if (entry["samples"]["value"] or 0) < MIN_SAMPLES:
+            # A median of one observation is not a median. The row is named as
+            # unmeasured, with the row's own words, rather than published as a
+            # measured cost.
+            unmeasured.append({
+                "operation": "convert",
+                "format": row.get("extension") or None,
+                "intent": row["intent"],
+                "reason": (row.get("detail") or
+                           f"only {entry['samples']['value'] or 0} ok run(s) of "
+                           f"{MIN_SAMPLES} needed, so no cost is published"),
+            })
+            continue
         # Same key order on every engine, so a reader finds a field where it
         # was last time.
         costs.append({key: entry[key] for key in COST_ROW_KEYS})
@@ -656,7 +675,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
         "costs": costs,
         # A list of measured rows has to name what is missing from it, or the
         # reader has to notice a gap by counting.
-        "costs_not_measured": _costs_not_measured(rows),
+        "costs_not_measured": _costs_not_measured(rows) + unmeasured,
         "limits": {
             "max_concurrent_jobs": None,
             "max_input_bytes": None,

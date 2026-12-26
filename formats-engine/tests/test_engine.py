@@ -1803,6 +1803,33 @@ class MeasurementRecordTests(unittest.TestCase):
         self.assertNotIn(os.sep, row["target"], row["target"])
         self.assertFalse(os.path.isabs(row["target"]))
 
+class PartialReportTests(unittest.TestCase):
+    """A file that could not be deleted is named in the result."""
+
+    def test_a_failed_delete_is_reported(self):
+        if os.name == "nt":
+            self.skipTest("a read-only directory does not block removal here")
+        result = {"errors": []}
+        tmp = tempfile.mkdtemp(prefix="formats-engine-partial-")
+        path = os.path.join(tmp, "left.behind")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("x")
+        os.chmod(tmp, 0o555)
+        try:
+            api._remove_partial(path, result)
+        finally:
+            os.chmod(tmp, 0o755)
+        codes = [item["code"] for item in result["errors"]]
+        self.assertIn(api.ERROR_PARTIAL_LEFT, codes)
+        self.assertIn("left.behind", result["errors"][0]["detail"])
+
+    def test_the_part_name_is_unique_per_job(self):
+        self.assertIn("part-", api._part_name("out.flac", "job-1"))
+        self.assertNotEqual(api._part_name("out.flac", "job-1"),
+                            api._part_name("out.flac", "job-2"))
+        self.assertTrue(api._part_name("out.flac", "job-1").endswith(".flac"))
+
+
 class CancellationBoundTests(unittest.TestCase):
     """A cancelled run returns inside its stated bound, with a dead process."""
 

@@ -380,7 +380,10 @@ class Engine:
         # under the real name looking finished.
         # The extension stays last, so FFmpeg still infers the muxer from it.
         stem, extension = os.path.splitext(target)
-        part = stem + ".part" + extension
+        # Unique per job: two runs onto one output path must not share a part
+        # file, or one renames the other's work away and the loser reports a
+        # failure that never happened.
+        part = _part_name(target, request.get("job_id"))
         argv = list(decision["command"])
         argv = argv[:-1] + ["-progress", "pipe:1", "-nostats", part]
         events = 0
@@ -508,11 +511,11 @@ class Engine:
         if cancelled or timed_out:
             _remove_partial(part, result)
             result["status"] = "cancelled" if cancelled else "failed"
-            result["errors"] = [{
+            result["errors"].append({
                 "code": ERROR_CANCELLED if cancelled else ERROR_TIMED_OUT,
                 "detail": ("the job was cancelled" if cancelled
                            else f"the job passed its {timeout}s limit"),
-            }]
+            })
             result["metrics"]["wall_clock_seconds"] = None
             _explain_missing_cost(result)
             return result
@@ -520,20 +523,20 @@ class Engine:
         if process.returncode != 0:
             _remove_partial(part, result)
             result["status"] = "failed"
-            result["errors"] = [{
+            result["errors"].append({
                 "code": ERROR_RUN_FAILED,
                 "detail": _tail(error_text),
-            }]
+            })
             result["metrics"]["wall_clock_seconds"] = None
             _explain_missing_cost(result)
             return result
 
         if not os.path.exists(part) or os.path.getsize(part) == 0:
             result["status"] = "failed"
-            result["errors"] = [{
+            result["errors"].append({
                 "code": ERROR_RUN_FAILED,
                 "detail": "ffmpeg reported success but wrote no bytes",
-            }]
+            })
             result["metrics"]["wall_clock_seconds"] = None
             _explain_missing_cost(result)
             return result
@@ -543,9 +546,9 @@ class Engine:
         except OSError as exc:
             _remove_partial(part, result)
             result["status"] = "failed"
-            result["errors"] = [{"code": ERROR_RUN_FAILED,
-                                 "detail": "the output could not be moved into "
-                                           f"place: {exc}"}]
+            result["errors"].append({
+                "code": ERROR_RUN_FAILED,
+                "detail": f"the output could not be moved into place: {exc}"})
             return contract._checked(result, "run")
         written = probe_file(target, self.catalog.binaries, self.catalog)
         size = os.path.getsize(target)
@@ -815,9 +818,19 @@ def _normalise_job(job: dict) -> dict:
     operation = job.get("operation") or "probe"
     if operation not in contract.OPERATIONS:
         raise ValueError(f"unknown operation {operation!r}")
-    inputs = list(job.get("inputs") or [])
-    if len(inputs) != 1 or not (inputs[0] or {}).get("path"):
+    raw_inputs = job.get("inputs")
+    if not isinstance(raw_inputs, list):
+        raise ValueError(
+            "inputs must be a list of {kind, path}, not a mapping")
+    if len(raw_inputs) != 1:
         raise ValueError("a job takes exactly one input with a path")
+    first = raw_inputs[0]
+    if not isinstance(first, dict):
+        raise ValueError("inputs must be a list of {kind, path}: an entry is not "
+                         "an object")
+    if not first.get("path"):
+        raise ValueError("an input needs a path")
+    inputs = [first]
     options = dict(job.get("options") or {})
     intent = options.get("intent")
     if intent is not None and intent not in contract.INTENTS:
@@ -894,6 +907,20 @@ def _is_cancelled(cancel) -> bool:
     if callable(is_set):
         return bool(is_set())
     return bool(cancel()) if callable(cancel) else bool(cancel)
+
+
+def _part_name(target: str, job_id) -> str:
+    """The part file a job writes before it renames into place.
+
+    Unique per job: two runs onto one output path must not share a part file,
+    or one renames the other's work away and the loser reports a failure that
+    never happened. The extension stays last so FFmpeg still infers the muxer.
+    """
+
+    stem, extension = os.path.splitext(target)
+    safe_job = "".join(ch if ch.isalnum() or ch in "-_" else "_"
+                       for ch in str(job_id or "job"))[:40]
+    return f"{stem}.part-{safe_job}{extension}"
 
 
 def _remove_partial(path: str | None, result: dict | None = None) -> None:

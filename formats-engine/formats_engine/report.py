@@ -341,6 +341,8 @@ def merge_audits(paths: list[str]) -> dict:
             params=item.get("params", {}),
             output_bytes=item.get("output_bytes", 0),
             elapsed_s=item.get("elapsed_s", 0.0),
+            samples_s=item.get("samples_s", []),
+            samples_bytes=item.get("samples_bytes", []),
             readback=item.get("readback", ""),
             detail=item.get("detail", ""),
             attempts=item.get("attempts", 0),

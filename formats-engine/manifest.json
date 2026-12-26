@@ -585,12 +585,12 @@
    "value": 462.24,
    "unit": "MB/minute",
    "basis": "derived",
-   "measured_at": "2026-12-26T04:44:32+00:00",
+   "measured_at": "2026-12-26T05:39:55+00:00",
    "sample": "verified audit rows, 0.4 s synthetic sources",
    "sample_ref": null,
    "source": "audit rows",
    "derived_from": "largest verified row: output_bytes / 0.4 s * 60 over 158 rows",
-   "expires_at": "2027-01-25T04:44:32+00:00",
+   "expires_at": "2027-01-25T05:39:55+00:00",
    "range": {
     "low": 462.24,
     "high": 462.24

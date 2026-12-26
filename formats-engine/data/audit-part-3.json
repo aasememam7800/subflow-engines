@@ -1,6 +1,6 @@
 {
  "schema": "formats-engine/audit/2",
- "generated_at": "2026-12-26T04:44:10+00:00",
+ "generated_at": "2026-12-26T05:38:19+00:00",
  "build": {
   "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
   "ffprobe": "/opt/instinct/media/bin/ffprobe",
@@ -61,6 +61,16 @@
    },
    "output_bytes": 4992,
    "elapsed_s": 0.007,
+   "samples_s": [
+    0.007,
+    0.008,
+    0.007
+   ],
+   "samples_bytes": [
+    4992,
+    4992,
+    4992
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -89,8 +99,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x564a9e3ad400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5630f8f52400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -113,8 +125,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x563df2b3a5c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55d29cf775c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -136,7 +150,17 @@
     ]
    },
    "output_bytes": 3792,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
+   "samples_s": [
+    0.008,
+    0.008,
+    0.009
+   ],
+   "samples_bytes": [
+    3792,
+    3792,
+    3792
+   ],
    "readback": "probed, written as swf+decoded",
    "detail": "",
    "attempts": 1,
@@ -166,6 +190,16 @@
    },
    "output_bytes": 27040,
    "elapsed_s": 0.014,
+   "samples_s": [
+    0.014,
+    0.013,
+    0.014
+   ],
+   "samples_bytes": [
+    27040,
+    27040,
+    27040
+   ],
    "readback": "probed, written as swf+decoded",
    "detail": "",
    "attempts": 1,
@@ -193,9 +227,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avm2 @ 0x56162da30a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avm2 @ 0x55b440f21a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -210,6 +246,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -226,6 +264,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -242,6 +282,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -267,9 +309,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dv @ 0x55b95784e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dv @ 0x55c577490800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -303,7 +347,17 @@
     ]
    },
    "output_bytes": 1440000,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.02,
+   "samples_s": [
+    0.021,
+    0.02,
+    0.02
+   ],
+   "samples_bytes": [
+    1440000,
+    1440000,
+    1440000
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -336,8 +390,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.009,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dv @ 0x5558278b1680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dv @ 0x55a77ef45680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -359,7 +415,17 @@
     ]
    },
    "output_bytes": 141120,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "samples_s": [
+    0.007,
+    0.006,
+    0.006
+   ],
+   "samples_bytes": [
+    141120,
+    141120,
+    141120
+   ],
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
@@ -378,6 +444,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -394,6 +462,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -410,6 +480,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -434,8 +506,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55d594c67540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55bbab849540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -450,6 +524,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "network playlist, needs a segment tree and a server path",
    "attempts": 0,
@@ -466,6 +542,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "network playlist, needs a segment tree and a server path",
    "attempts": 0,
@@ -482,6 +560,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "network playlist, needs a segment tree and a server path",
    "attempts": 0,
@@ -505,7 +585,17 @@
     ]
    },
    "output_bytes": 4827,
-   "elapsed_s": 0.015,
+   "elapsed_s": 0.014,
+   "samples_s": [
+    0.014,
+    0.014,
+    0.014
+   ],
+   "samples_bytes": [
+    4827,
+    4827,
+    4827
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -539,7 +629,17 @@
     "audio_opts": []
    },
    "output_bytes": 10928,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.025,
+   "samples_s": [
+    0.025,
+    0.027,
+    0.025
+   ],
+   "samples_bytes": [
+    10928,
+    10928,
+    10928
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -572,7 +672,17 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 7067,
-   "elapsed_s": 0.023,
+   "elapsed_s": 0.022,
+   "samples_s": [
+    0.022,
+    0.022,
+    0.021
+   ],
+   "samples_bytes": [
+    7067,
+    7067,
+    7067
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 5,
@@ -606,6 +716,16 @@
    },
    "output_bytes": 5052,
    "elapsed_s": 0.016,
+   "samples_s": [
+    0.016,
+    0.016,
+    0.016
+   ],
+   "samples_bytes": [
+    5052,
+    5052,
+    5052
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 2,
@@ -638,7 +758,17 @@
     ]
    },
    "output_bytes": 10611,
-   "elapsed_s": 0.029,
+   "elapsed_s": 0.03,
+   "samples_s": [
+    0.03,
+    0.029,
+    0.031
+   ],
+   "samples_bytes": [
+    10611,
+    10611,
+    10611
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 2,
@@ -667,7 +797,17 @@
     "subtitle_codec": "ass"
    },
    "output_bytes": 6815,
-   "elapsed_s": 0.022,
+   "elapsed_s": 0.021,
+   "samples_s": [
+    0.021,
+    0.021,
+    0.024
+   ],
+   "samples_bytes": [
+    6815,
+    6815,
+    6815
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -695,6 +835,16 @@
    },
    "output_bytes": 4689,
    "elapsed_s": 0.015,
+   "samples_s": [
+    0.014,
+    0.015,
+    0.015
+   ],
+   "samples_bytes": [
+    4689,
+    4689,
+    4689
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -729,6 +879,16 @@
    },
    "output_bytes": 10827,
    "elapsed_s": 0.026,
+   "samples_s": [
+    0.026,
+    0.026,
+    0.027
+   ],
+   "samples_bytes": [
+    10827,
+    10827,
+    10827
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -761,7 +921,17 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 6856,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.021,
+   "samples_s": [
+    0.021,
+    0.021,
+    0.022
+   ],
+   "samples_bytes": [
+    6856,
+    6856,
+    6856
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 5,
@@ -789,7 +959,9 @@
     "video_opts": []
    },
    "output_bytes": 110470,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.013,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "written file does not decode",
    "attempts": 37,
@@ -815,8 +987,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.008,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpjpeg @ 0x558294d98a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpjpeg @ 0x55e5e20d4a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -838,7 +1012,17 @@
     ]
    },
    "output_bytes": 4993,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
+   "samples_s": [
+    0.008,
+    0.008,
+    0.008
+   ],
+   "samples_bytes": [
+    4993,
+    4993,
+    4993
+   ],
    "readback": "probed, written as ogg+decoded",
    "detail": "",
    "attempts": 1,
@@ -867,6 +1051,16 @@
    },
    "output_bytes": 5415,
    "elapsed_s": 0.007,
+   "samples_s": [
+    0.007,
+    0.007,
+    0.007
+   ],
+   "samples_bytes": [
+    5415,
+    5415,
+    5415
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -898,7 +1092,17 @@
     ]
    },
    "output_bytes": 29234,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.012,
+   "samples_s": [
+    0.012,
+    0.013,
+    0.012
+   ],
+   "samples_bytes": [
+    29234,
+    29234,
+    29234
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -927,8 +1131,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.008,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/rm @ 0x556ea0a95a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/rm @ 0x55a43b57da40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -951,6 +1157,16 @@
    },
    "output_bytes": 52920,
    "elapsed_s": 0.006,
+   "samples_s": [
+    0.006,
+    0.006,
+    0.006
+   ],
+   "samples_bytes": [
+    52920,
+    52920,
+    52920
+   ],
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
@@ -969,6 +1185,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "segmenter, writes a tree of files",
    "attempts": 0,
@@ -985,6 +1203,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "segmenter, writes a tree of files",
    "attempts": 0,
@@ -1001,6 +1221,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "segmenter, writes a tree of files",
    "attempts": 0,
@@ -1017,6 +1239,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -1033,6 +1257,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -1049,6 +1275,8 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
    "detail": "checksum sink, not a media file",
    "attempts": 0,
@@ -1072,7 +1300,17 @@
     ]
    },
    "output_bytes": 35280,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "samples_s": [
+    0.006,
+    0.006,
+    0.006
+   ],
+   "samples_bytes": [
+    35280,
+    35280,
+    35280
+   ],
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
@@ -1099,8 +1337,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x562ff38ee680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55f097efa680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -1125,8 +1365,10 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x558b784006c0] Error selecting an encoder | Error opening output file work/probe-vc1-subtitle.vc1. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x555d16c116c0] Error selecting an encoder | Error opening output file work/probe-vc1-subtitle.vc1. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1148,7 +1390,17 @@
     ]
    },
    "output_bytes": 35358,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
+   "samples_s": [
+    0.007,
+    0.006,
+    0.006
+   ],
+   "samples_bytes": [
+    35358,
+    35358,
+    35358
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -1177,6 +1429,16 @@
    },
    "output_bytes": 36864,
    "elapsed_s": 0.007,
+   "samples_s": [
+    0.007,
+    0.007,
+    0.007
+   ],
+   "samples_bytes": [
+    36864,
+    36864,
+    36864
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -1212,7 +1474,17 @@
     ]
    },
    "output_bytes": 106496,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.02,
+   "samples_s": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "samples_bytes": [
+    106496,
+    106496,
+    106496
+   ],
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -1244,9 +1516,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 4484,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.009,
+   "samples_s": [],
+   "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/wtv @ 0x55c73b1f2680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/wtv @ 0x5640e2aa2680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,

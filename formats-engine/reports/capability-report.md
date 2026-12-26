@@ -8,7 +8,7 @@ Everything below was read out of the FFmpeg build named here, and the verified c
 | --- | --- |
 | ffmpeg | `/opt/instinct/media/bin/ffmpeg` |
 | version | 8.1.3-instinct |
-| generated | 2026-12-26T04:43:50+00:00 |
+| generated | 2026-12-26T05:37:49+00:00 |
 
 Libraries enabled in this build that matter for media: libaom, libass, libdav1d, libfreetype, libfribidi, libharfbuzz, libmp3lame, libopus, libvorbis, libvpx, libwebp, libx264, libx265.
 
@@ -57,8 +57,8 @@ The muxer produced a file and the build's own tools then refused it. Writing wor
 | mpeg | subtitle | mpg | written file does not decode |
 | mpegts | subtitle | ts | written file has streams ['data', 'video'] |
 | mpjpeg | video | mjpg | written file does not decode |
-| rawvideo | video | rgb | written file does not probe: [rawvideo @ 0x55ee49fc6380] [IMGUTILS @ 0x7ffe19356b50] Picture size 0x0 is invalid \| work/probe-rawvideo-video.rgb: Invalid argume |
-| rawvideo | subtitle | rgb | written file does not probe: [rawvideo @ 0x55ea88744380] [IMGUTILS @ 0x7ffd58b3b920] Picture size 0x0 is invalid \| work/probe-rawvideo-subtitle.rgb: Invalid arg |
+| rawvideo | video | rgb | written file does not probe: [rawvideo @ 0x5634d585e380] [IMGUTILS @ 0x7ffe425f9e00] Picture size 0x0 is invalid \| work/probe-rawvideo-video.rgb: Invalid argume |
+| rawvideo | subtitle | rgb | written file does not probe: [rawvideo @ 0x55a96b1cc380] [IMGUTILS @ 0x7ffdcfe53730] Picture size 0x0 is invalid \| work/probe-rawvideo-subtitle.rgb: Invalid arg |
 | svcd | subtitle | vob | written file does not decode |
 | ttml | subtitle | ttml | written file does not probe: work/probe-ttml-subtitle.ttml: Invalid data found when processing input |
 | vcd | subtitle | vcd | written file does not decode |
@@ -71,41 +71,41 @@ The build refused, or produced nothing, with the parameters the engine tried. Th
 
 | container | intent | ext | reason |
 | --- | --- | --- | --- |
-| ac4 | audio | ac4 | [aost#0:0 @ 0x55e45562f580] Error selecting an encoder \| Error opening output file work/probe-ac4-audio.ac4. \| Error opening output files: E |
-| aea | audio | aea | [aost#0:0 @ 0x5599b61ba540] Error selecting an encoder \| Error opening output file work/probe-aea-audio.aea. \| Error opening output files: E |
-| amr | audio | amr | [aost#0:0 @ 0x564a9e3ad400] Error selecting an encoder \| Error opening output file work/probe-amr-audio.amr. \| Error opening output files: E |
-| amv | audio | amv | [out#0/amv @ 0x556101953980] Nothing was written into output file, because at least one of its streams received no packets. \| size=       0K |
-| argo_cvg | audio | cvg | [aost#0:0 @ 0x563df2b3a5c0] Error selecting an encoder \| Error opening output file work/probe-argo_cvg-audio.cvg. \| Error opening output fil |
-| bit | audio | bit | [aost#0:0 @ 0x560d99f24540] Error selecting an encoder \| Error opening output file work/probe-bit-audio.bit. \| Error opening output files: E |
-| codec2 | audio | c2 | [aost#0:0 @ 0x560c0f33c540] Error selecting an encoder \| Error opening output file work/probe-codec2-audio.c2. \| Error opening output files: |
-| codec2raw | audio | codec2raw | [aost#0:0 @ 0x562dd02f4540] Error selecting an encoder \| Error opening output file work/probe-codec2raw-audio.codec2raw. \| Error opening out |
-| daud | audio | 302 | [out#0/daud @ 0x55673bf7d980] Nothing was written into output file, because at least one of its streams received no packets. \| size=       0 |
-| dv | audio | dv | [out#0/dv @ 0x55b95784e800] Nothing was written into output file, because at least one of its streams received no packets. \| size=       0Ki |
-| gsm | audio | gsm | [aost#0:0 @ 0x55d594c67540] Error selecting an encoder \| Error opening output file work/probe-gsm-audio.gsm. \| Error opening output files: E |
-| iamf | audio | iamf | [opus @ 0x55fbf55fa200] Average Intensity Stereo band: 20.0 \| [opus @ 0x55fbf55fa200] Dual Stereo used: -nan% \| Conversion failed! |
-| ilbc | audio | lbc | [aost#0:0 @ 0x55f4682c0400] Error selecting an encoder \| Error opening output file work/probe-ilbc-audio.lbc. \| Error opening output files:  |
-| lc3 | audio | lc3 | [aost#0:0 @ 0x55e09a962400] Error selecting an encoder \| Error opening output file work/probe-lc3-audio.lc3. \| Error opening output files: E |
-| mxf_d10 | audio | bin | [out#0/mxf_d10 @ 0x557948f84800] Nothing was written into output file, because at least one of its streams received no packets. \| size=      |
-| oma | audio | oma | [aost#0:0 @ 0x5628a39d1540] Error selecting an encoder \| Error opening output file work/probe-oma-audio.oma. \| Error opening output files: E |
-| jacosub | subtitle | js | [sost#0:0 @ 0x55c9c7149480] Error selecting an encoder \| Error opening output file work/probe-jacosub-subtitle.js. \| Error opening output fi |
-| mcc | subtitle | mcc | [sost#0:0 @ 0x555e26bc3540] Error selecting an encoder \| Error opening output file work/probe-mcc-subtitle.mcc. \| Error opening output files |
-| microdvd | subtitle | sub | [sost#0:0 @ 0x55be97860480] Error selecting an encoder \| Error opening output file work/probe-microdvd-subtitle.sub. \| Error opening output  |
-| mxf | subtitle | mxf | [sost#0:1 @ 0x5646baf67b80] Error selecting an encoder \| Error opening output file work/probe-mxf-subtitle.mxf. \| Error opening output files |
-| mxf_opatom | subtitle | mxf | [sost#0:1 @ 0x556f7e032400] Error selecting an encoder \| Error opening output file work/probe-mxf_opatom-subtitle.mxf. \| Error opening outpu |
-| rcwt | subtitle | rcwt | [sost#0:0 @ 0x55969633b300] Error selecting an encoder \| Error opening output file work/probe-rcwt-subtitle.rcwt. \| Error opening output fil |
-| scc | subtitle | scc | [sost#0:0 @ 0x55bfa8d094c0] Error selecting an encoder \| Error opening output file work/probe-scc-subtitle.scc. \| Error opening output files |
-| sup | subtitle | sup | [sost#0:0 @ 0x561741e08480] Error selecting an encoder \| Error opening output file work/probe-sup-subtitle.sup. \| Error opening output files |
-| amv | video | amv | [out#0/amv @ 0x55bfeabfaa40] Nothing was written into output file, because at least one of its streams received no packets. \| frame=    0 fp |
-| apv | video | apv | [vost#0:0 @ 0x55d808f93680] Error selecting an encoder \| Error opening output file work/probe-apv-video.apv. \| Error opening output files: E |
-| avs2 | video | avs | [vost#0:0 @ 0x55619e360680] Error selecting an encoder \| Error opening output file work/probe-avs2-video.avs. \| Error opening output files:  |
-| avs3 | video | avs3 | [vost#0:0 @ 0x55652fe57680] Error selecting an encoder \| Error opening output file work/probe-avs3-video.avs3. \| Error opening output files: |
-| cavsvideo | video | cavs | [vost#0:0 @ 0x5602ea961680] Error selecting an encoder \| Error opening output file work/probe-cavsvideo-video.cavs. \| Error opening output f |
-| evc | video | evc | [vost#0:0 @ 0x55f3f4029680] Error selecting an encoder \| Error opening output file work/probe-evc-video.evc. \| Error opening output files: E |
-| filmstrip | video | flm | [out#0/filmstrip @ 0x559072557a40] Nothing was written into output file, because at least one of its streams received no packets. \| frame=   |
-| mxf_d10 | video | bin | [out#0/mxf_d10 @ 0x55c57e651c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown \| fram |
-| vc1 | video | vc1 | [vost#0:0 @ 0x562ff38ee680] Error selecting an encoder \| Error opening output file work/probe-vc1-video.vc1. \| Error opening output files: E |
-| vc1test | video | rcv | [vost#0:0 @ 0x5616bef46740] Error selecting an encoder \| Error opening output file work/probe-vc1test-video.rcv. \| Error opening output file |
-| vvc | video | 266 | [vost#0:0 @ 0x5577f1eb3680] Error selecting an encoder \| Error opening output file work/probe-vvc-video.266. \| Error opening output files: E |
+| ac4 | audio | ac4 | [aost#0:0 @ 0x55687515a580] Error selecting an encoder \| Error opening output file work/probe-ac4-audio.ac4. \| Error opening output files: E |
+| aea | audio | aea | [aost#0:0 @ 0x5646d9fd6540] Error selecting an encoder \| Error opening output file work/probe-aea-audio.aea. \| Error opening output files: E |
+| amr | audio | amr | [aost#0:0 @ 0x5630f8f52400] Error selecting an encoder \| Error opening output file work/probe-amr-audio.amr. \| Error opening output files: E |
+| amv | audio | amv | [out#0/amv @ 0x5654b4b24980] Nothing was written into output file, because at least one of its streams received no packets. \| size=       0K |
+| argo_cvg | audio | cvg | [aost#0:0 @ 0x55d29cf775c0] Error selecting an encoder \| Error opening output file work/probe-argo_cvg-audio.cvg. \| Error opening output fil |
+| bit | audio | bit | [aost#0:0 @ 0x561bec4e6540] Error selecting an encoder \| Error opening output file work/probe-bit-audio.bit. \| Error opening output files: E |
+| codec2 | audio | c2 | [aost#0:0 @ 0x561c854a3540] Error selecting an encoder \| Error opening output file work/probe-codec2-audio.c2. \| Error opening output files: |
+| codec2raw | audio | codec2raw | [aost#0:0 @ 0x564a91d62540] Error selecting an encoder \| Error opening output file work/probe-codec2raw-audio.codec2raw. \| Error opening out |
+| daud | audio | 302 | [out#0/daud @ 0x55d25b72a980] Nothing was written into output file, because at least one of its streams received no packets. \| size=       0 |
+| dv | audio | dv | [out#0/dv @ 0x55c577490800] Nothing was written into output file, because at least one of its streams received no packets. \| size=       0Ki |
+| gsm | audio | gsm | [aost#0:0 @ 0x55bbab849540] Error selecting an encoder \| Error opening output file work/probe-gsm-audio.gsm. \| Error opening output files: E |
+| iamf | audio | iamf | [opus @ 0x55abd753d200] Average Intensity Stereo band: 20.0 \| [opus @ 0x55abd753d200] Dual Stereo used: -nan% \| Conversion failed! |
+| ilbc | audio | lbc | [aost#0:0 @ 0x5652f35db400] Error selecting an encoder \| Error opening output file work/probe-ilbc-audio.lbc. \| Error opening output files:  |
+| lc3 | audio | lc3 | [aost#0:0 @ 0x564241aff400] Error selecting an encoder \| Error opening output file work/probe-lc3-audio.lc3. \| Error opening output files: E |
+| mxf_d10 | audio | bin | [out#0/mxf_d10 @ 0x5622970b8800] Nothing was written into output file, because at least one of its streams received no packets. \| size=      |
+| oma | audio | oma | [aost#0:0 @ 0x55b64b790540] Error selecting an encoder \| Error opening output file work/probe-oma-audio.oma. \| Error opening output files: E |
+| jacosub | subtitle | js | [sost#0:0 @ 0x55e61295e480] Error selecting an encoder \| Error opening output file work/probe-jacosub-subtitle.js. \| Error opening output fi |
+| mcc | subtitle | mcc | [sost#0:0 @ 0x55f49fa2c540] Error selecting an encoder \| Error opening output file work/probe-mcc-subtitle.mcc. \| Error opening output files |
+| microdvd | subtitle | sub | [sost#0:0 @ 0x561be695b480] Error selecting an encoder \| Error opening output file work/probe-microdvd-subtitle.sub. \| Error opening output  |
+| mxf | subtitle | mxf | [sost#0:1 @ 0x55d831d2bb80] Error selecting an encoder \| Error opening output file work/probe-mxf-subtitle.mxf. \| Error opening output files |
+| mxf_opatom | subtitle | mxf | [sost#0:1 @ 0x55bd12096400] Error selecting an encoder \| Error opening output file work/probe-mxf_opatom-subtitle.mxf. \| Error opening outpu |
+| rcwt | subtitle | rcwt | [sost#0:0 @ 0x55c35daa0300] Error selecting an encoder \| Error opening output file work/probe-rcwt-subtitle.rcwt. \| Error opening output fil |
+| scc | subtitle | scc | [sost#0:0 @ 0x5639d473d4c0] Error selecting an encoder \| Error opening output file work/probe-scc-subtitle.scc. \| Error opening output files |
+| sup | subtitle | sup | [sost#0:0 @ 0x55b95ec7e480] Error selecting an encoder \| Error opening output file work/probe-sup-subtitle.sup. \| Error opening output files |
+| amv | video | amv | [out#0/amv @ 0x56464f9c8a40] Nothing was written into output file, because at least one of its streams received no packets. \| frame=    0 fp |
+| apv | video | apv | [vost#0:0 @ 0x561ae802a680] Error selecting an encoder \| Error opening output file work/probe-apv-video.apv. \| Error opening output files: E |
+| avs2 | video | avs | [vost#0:0 @ 0x55fc7e565680] Error selecting an encoder \| Error opening output file work/probe-avs2-video.avs. \| Error opening output files:  |
+| avs3 | video | avs3 | [vost#0:0 @ 0x55a6f688b680] Error selecting an encoder \| Error opening output file work/probe-avs3-video.avs3. \| Error opening output files: |
+| cavsvideo | video | cavs | [vost#0:0 @ 0x55680b5f0680] Error selecting an encoder \| Error opening output file work/probe-cavsvideo-video.cavs. \| Error opening output f |
+| evc | video | evc | [vost#0:0 @ 0x556732e87680] Error selecting an encoder \| Error opening output file work/probe-evc-video.evc. \| Error opening output files: E |
+| filmstrip | video | flm | [out#0/filmstrip @ 0x5581286cfa40] Nothing was written into output file, because at least one of its streams received no packets. \| frame=   |
+| mxf_d10 | video | bin | [out#0/mxf_d10 @ 0x55b8666e3c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown \| fram |
+| vc1 | video | vc1 | [vost#0:0 @ 0x55f097efa680] Error selecting an encoder \| Error opening output file work/probe-vc1-video.vc1. \| Error opening output files: E |
+| vc1test | video | rcv | [vost#0:0 @ 0x556b3b87e740] Error selecting an encoder \| Error opening output file work/probe-vc1test-video.rcv. \| Error opening output file |
+| vvc | video | 266 | [vost#0:0 @ 0x55baf9023680] Error selecting an encoder \| Error opening output file work/probe-vvc-video.266. \| Error opening output files: E |
 
 52 more failures were on kinds the container never claimed to take (for example a subtitle track in an audio container). They are recorded, and they are the reason plan refuses those targets, but they are not a fault in the build.
 

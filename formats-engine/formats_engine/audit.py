@@ -15,6 +15,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from . import contract
 from .catalog import Catalog, CodecChoice
 from .ffmpeg import Binaries, FFmpegError, run
 
@@ -180,6 +181,11 @@ class AuditResult:
     params: dict = field(default_factory=dict)
     output_bytes: int = 0
     elapsed_s: float = 0.0
+    # Every ok run behind the cost, in order: three separate runs of the same
+    # operation on the same input with the same build, not one run read three
+    # times. A median needs more than one number to be a median.
+    samples_s: list = field(default_factory=list)
+    samples_bytes: list = field(default_factory=list)
     readback: str = ""
     detail: str = ""
     attempts: int = 0
@@ -201,6 +207,8 @@ class AuditResult:
             "params": dict(self.params),
             "output_bytes": self.output_bytes,
             "elapsed_s": round(self.elapsed_s, 3),
+            "samples_s": [round(value, 3) for value in self.samples_s],
+            "samples_bytes": list(self.samples_bytes),
             "readback": self.readback,
             "detail": self.detail[:600],
             "attempts": self.attempts,
@@ -657,6 +665,29 @@ def run_audit(
                         first = result
                     if not carries_extra and plain is None:
                         plain = result
+                    if attempt.ok:
+                        # Two more runs of the same operation, so the row has
+                        # min_samples real measurements and a real range.
+                        result.samples_s = [round(attempt.elapsed, 3)]
+                        result.samples_bytes = [size]
+                        for _ in range(contract.MIN_SAMPLES - 1):
+                            again = _attempt(
+                                catalog, name, intent, extension, workdir, timeout,
+                                choice=choice,
+                                with_audio=mode.get("with_audio", False),
+                                with_video=mode.get("with_video", False),
+                                audio_choice=sound,
+                            )
+                            if not again.ok:
+                                break
+                            again_size = (os.path.getsize(again.out_path)
+                                          if os.path.exists(again.out_path) else 0)
+                            result.samples_s.append(round(again.elapsed, 3))
+                            result.samples_bytes.append(again_size)
+                        result.elapsed_s = sorted(result.samples_s)[
+                            len(result.samples_s) // 2]
+                        result.output_bytes = sorted(result.samples_bytes)[
+                            len(result.samples_bytes) // 2]
                     if attempt.ok:
                         chosen = result
                         break
