@@ -198,3 +198,74 @@ output configs, the manifest and the documents. The other seven language models
 are optional public downloads (`tessdata_fast`), and the tests that need one skip
 with a message naming the file, saying where to get it, and saying the matrix
 with every model runs on a developer checkout.
+
+## 7. A test that lost its body, found by the mutation table
+
+`test_a_model_that_cannot_be_read_is_named_not_an_internal_error` was reduced to its
+docstring by an edit that inserted a neighbouring test: the body, from the
+monkeypatch to the assertions, was gone. It passed, because a test with no
+statements passes.
+
+The mutation table found it. Its entry for that defect came back green when it had
+been red, and the entry was not the problem. Nothing reading the file would have
+noticed; a reviewer reading the diff would have seen a docstring and moved on.
+
+The body is restored and the entry is red again. The lesson is not that the table is
+nice to have, it is that a discipline which finds its own author's empty test is the
+only kind that is worth keeping: four checks that could not fail were found today,
+two of them in tests written to close the previous ones.
+
+## 8. The archive hash was not reproducible, and now it is
+
+The same content packed twice gave two different sha256 values, because tar records
+mtimes, uid, gid and owner names. Nothing about the package changed and the hash we
+forwarded moved, which made every signature over it a moving target: the reviewer
+hashes what it receives, and the number it checks is the number we sent.
+
+`tools/make_dist.py` now packs deterministically: sorted paths, mtime 0, uid and gid
+0, no owner names, gzip header with no timestamp. Two consecutive packs of this tree
+give the same sha256, byte for byte.
+
+`build` inside the manifest stays the identity over the shipped files, which a
+consumer can recompute from the archive with `docs.build_id`. The two now agree
+instead of one being stable and the other a container.
+## 9. The build identity, and what it is computed over
+
+`build` is twelve hex over the files the package ships, and the manifest publishes
+the set it is computed over as `shipped_paths`, so a consumer recomputes it instead
+of walking a directory and getting a set of its own. Three rules make that number
+mean one thing:
+
+- **Sorted by POSIX path, not by the rendered line.** Sorting the rendered
+  `"<sha256>  <path>"` lines sorts by digest, and the same package then gives two
+  different values depending on who computes it. The engine-link layer measured
+  exactly that: our value and its recomputation over the same extraction disagreed.
+- **Every line ends with a single newline, including the last.** A join without a
+  trailing newline is a different text and therefore a different digest.
+- **Exclusions are exactly the contract's constant.** A path is skipped when a
+  component of it is `__pycache__` or `.git`, and the manifest is skipped at the
+  package root only. Nothing is skipped by suffix. A `.pyc` anywhere else, a
+  `manifest.json` inside a declared directory, and a `.gitignore` are all shipped
+  files: they are measured, and the packer refuses rather than drops them.
+
+  Two earlier versions of this rule were wrong in ways a shipped archive could not
+  show, because the packer removes those names before packing. The identity skipped
+  `*.pyc` by suffix, so bytecode in a declared directory was in the declaration and
+  not in the identity; and it skipped `manifest.json` by name anywhere, so a nested
+  one would have counted for nothing. Both were closed in the cut that introduced
+  this section, and the tests that hold them are a pair: a `.pyc` inside a declared
+  directory must move the identity, a `.pyc` inside `__pycache__` must not.
+
+  Note that contract 1.4 section 4 still says the digest excludes `*.pyc` by suffix.
+  That sentence is what produced the first defect; the gate enforces the constant
+  above and the wording is being corrected in the next revision of the document.
+
+`manifest.json` is not in `shipped_paths`: it carries the value and so cannot be
+inside the set it declares. The coverage check in `tools/make_dist.py` exempts that
+one file by name and refuses the archive in both directions otherwise - a file in the
+archive not covered by a declared path, or a declared path absent from the archive.
+
+The property that matters is testable in two lines, and it is checked rather than
+assumed: take a clean extraction, ask for `build_id`, add one undeclared file, ask
+again. The value must not move. On this package it does not, because `build_id`
+iterates the declaration rather than the directory.

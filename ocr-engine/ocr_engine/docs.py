@@ -1,6 +1,9 @@
 """The two documents the app reads, generated from the code and the measurements."""
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
 import datetime
 
 from . import const, envelope, measurements
@@ -83,56 +86,148 @@ def _worst_case() -> dict:
                       f"auto mode"])
 
 
+SHIPPED_PATHS = ("CONTRACT.md", "live-rule.md", "ocr_engine", "docs",
+                 "tessdata/ara.traineddata",
+                 "tessdata/eng.traineddata", "tessdata/configs", "AUDIT.md",
+                 "DESIGN.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+                 "requirements.txt")
+# NOT manifest.json: the declared set is the files the build covers, and a package
+# cannot cover its own manifest. It ships and it is the one file the coverage check
+# exempts by name.
+
+
+def shipped_paths() -> list:
+    """The files the package ships, as the manifest declares them.
+
+    One list, published: SHIPPED_PATHS is the source and this is it sorted, with no
+    duplicates, POSIX separators, no leading ./ and no trailing /. A consumer cannot
+    recompute build over "the files the package ships" unless the package says which
+    those are, and a second hand-kept list would drift from the one the hash walks."""
+    return sorted({entry.strip("/") for entry in SHIPPED_PATHS})
+
+
+def build_text(pairs) -> str:
+    """The identity text over (posix path, bytes) pairs.
+
+    One "<sha256>  <path>" line per file, SORTED BY POSIX PATH - sorting the
+    rendered line sorts by digest, which gives a different value for the same
+    package - and every line ends with a single \n, including the last. The
+    sha256 is over the UTF-8 bytes of exactly this text, so a consumer that
+    recomputes it line by line gets the same digest."""
+    rows = sorted(((rel, hashlib.sha256(data).hexdigest()) for rel, data in pairs),
+                  key=lambda row: row[0])
+    return "".join(f"{digest}  {rel}\n" for rel, digest in rows)
+
+
+SKIP_COMPONENTS = frozenset({"__pycache__", ".git"})
+
+
+def build_id(root=None, paths=None) -> str:
+    """Twelve hex over the files the package ships, by the rule in build_text.
+
+    The list is the shipped set, not the working tree: the tree carries twelve models
+    and the archive carries two, so a hash over the tree would name something no
+    consumer ever receives. Excludes __pycache__, .git and work as PATH COMPONENTS
+    and manifest.json by name, so the value can be computed before the manifest is
+    written. A .pyc outside those directories is a file in the set like any other.
+
+    paths defaults to shipped_paths(); a caller may pass a declaration of its own,
+    which is how the rule is tested against a tree the test controls."""
+    root = Path(root) if root else Path(__file__).resolve().parent.parent
+    entries = list(paths) if paths is not None else shipped_paths()
+    files = []
+    for entry in entries:
+        target = root / entry
+        if target.is_dir():
+            files.extend(p for p in target.rglob("*") if p.is_file())
+        elif target.is_file():
+            files.append(target)
+        else:
+            # a declared path that is not there is a defect, not something to skip:
+            # skipping is how a declaration becomes decoration
+            raise FileNotFoundError(f"declared shipped path is missing: {entry}")
+    pairs = {}
+    for path in files:
+        # exclusion is by path component, not by suffix: a .pyc shipped outside
+        # __pycache__ is a file in the set and must be counted and reported, not
+        # silently dropped. A suffix rule is a door - put anything in the tree with
+        # that ending and it leaves the identity without a word.
+        rel = path.relative_to(root).as_posix()
+        # the contract's exclusion constant, and nothing beyond it: a __pycache__ or
+        # .git component, and the manifest at the package ROOT only. A file called
+        # manifest.json inside a declared directory is a shipped file and counts;
+        # skipping it by name anywhere would be the suffix defect wearing a name
+        if set(path.parts) & SKIP_COMPONENTS or rel == "manifest.json":
+            continue
+        pairs[rel] = path.read_bytes()
+    return hashlib.sha256(build_text(pairs.items()).encode("utf-8")).hexdigest()[:12]
+
+
 def manifest() -> dict:
     return {
         "contract_version": const.CONTRACT_VERSION,
         "id": engine_id(),
         "name": const.NAME,
         "version": version(),
+        # the packed tree this manifest describes, so a consumer can tell one build
+        # from another without trusting a version string
+        # <version>+<12 hex> over the packed tree: version is the label a person
+        # reads, build is the identity a consumer compares
+        "build": f"{version()}+{build_id()}",
+        # the set build is computed over, published so a consumer can recompute it
+        # instead of walking a directory and getting a set of its own. manifest.json
+        # is not in it: a package cannot cover its own manifest, so the coverage
+        # check exempts that one file by name and build is over exactly this set
+        "shipped_paths": shipped_paths(),
+        # the live probe is what changes when live is allowed: seven measured facts
+        # about this machine, plus the readiness flag that follows from them. One
+        # path names the subtree, so a field added to the probe is inside the
+        # declaration rather than outside it
+        "live_volatile": ["$.live_probe"],
         "kind": const.KIND,
         # the codes the app will actually see, in the document rather than in its
         # surprise: a code that only exists in a changelog is a code the app meets
         # by failing on it
         "error_codes": {
             "errors": [
-                {"code": "bad_job", "means": "the job is not shaped as the contract says"},
-                {"code": "bad_option", "means": "an option was given a value it cannot take"},
-                {"code": "cancelled", "means": "the caller cancelled the job"},
-                {"code": "input_too_large", "means": "the file is over the declared size limit"},
-                {"code": "unsupported_input", "means": "the file is not a format this engine reads"},
-                {"code": "unsupported_language", "means": "the language tag is not one this engine declares"},
-                {"code": "tesseract_missing", "means": "no tesseract binary was found"},
-                {"code": "tesseract_version_unsupported", "means": "the binary is outside the measured range"},
-                {"code": "tesseract_failed", "means": "the binary failed and named nothing more specific"},
-                {"code": "model_missing", "means": "a model file or the output configs are not in the tessdata"},
-                {"code": "language_not_loaded", "means": "the model is there and the binary would not load it, or the model the caller asked for is not there"},
-                {"code": "no_text_read", "means": "the page carried ink and the reading holds fewer than two characters"},
-                {"code": "no_text_found", "means": "nothing was recognised and no ink was found"},
-                {"code": "low_confidence_reading", "means": "text came back below the confidence floor"},
-                {"code": "frames_missing", "means": "two or more frames the duration called for were not read"},
-                {"code": "frames_short_by_one", "means": "one frame was short: a rounding difference, accepted and reported"},
-                {"code": "video_length_unknown", "means": "the clip's length could not be read"},
-                {"code": "video_too_long", "means": "the clip is longer than one job may read"},
-                {"code": "video_undecodable", "means": "the container or stream could not be decoded"},
-                {"code": "no_video_stream", "means": "the file holds no video stream"},
-                {"code": "ffmpeg_missing", "means": "no ffmpeg or ffprobe was found"},
-                {"code": "pdf_unreadable", "means": "the PDF could not be opened"},
-                {"code": "pdf_too_long", "means": "the PDF has more pages than one job may read"},
-                {"code": "pdf_renderer_missing", "means": "pypdfium2 is not installed"},
-                {"code": "pdf_pages_failed", "means": "some pages could not be rendered"},
-                {"code": "output_exists", "means": "an output would overwrite an existing file"},
-                {"code": "output_would_overwrite_input", "means": "an output path is the input path"},
-                {"code": "readback_failed", "means": "what was written does not match what the read said it would write"},
-                {"code": "state_recreated", "means": "the state store was missing and a new one was made"},
-                {"code": "internal_error", "means": "a defect in this engine, not in the input"},
+                {"code": "bad_job", "note": "the job is not shaped as the contract says"},
+                {"code": "bad_option", "note": "an option was given a value it cannot take"},
+                {"code": "cancelled", "note": "the caller cancelled the job"},
+                {"code": "input_too_large", "note": "the file is over the declared size limit"},
+                {"code": "unsupported_input", "note": "the file is not a format this engine reads"},
+                {"code": "unsupported_language", "note": "the language tag is not one this engine declares"},
+                {"code": "tesseract_missing", "note": "no tesseract binary was found"},
+                {"code": "tesseract_version_unsupported", "note": "the binary is outside the measured range"},
+                {"code": "tesseract_failed", "note": "the binary failed and named nothing more specific"},
+                {"code": "model_missing", "note": "a model file or the output configs are not in the tessdata"},
+                {"code": "language_not_loaded", "note": "the model is there and the binary would not load it, or the model the caller asked for is not there"},
+                {"code": "no_text_read", "note": "the page carried ink and the reading holds fewer than two characters"},
+                {"code": "no_text_found", "note": "nothing was recognised and no ink was found"},
+                {"code": "low_confidence_reading", "note": "text came back below the confidence floor"},
+                {"code": "frames_missing", "note": "two or more frames the duration called for were not read"},
+                {"code": "frames_short_by_one", "note": "one frame was short: a rounding difference, accepted and reported"},
+                {"code": "video_length_unknown", "note": "the clip's length could not be read"},
+                {"code": "video_too_long", "note": "the clip is longer than one job may read"},
+                {"code": "video_undecodable", "note": "the container or stream could not be decoded"},
+                {"code": "no_video_stream", "note": "the file holds no video stream"},
+                {"code": "ffmpeg_missing", "note": "no ffmpeg or ffprobe was found"},
+                {"code": "pdf_unreadable", "note": "the PDF could not be opened"},
+                {"code": "pdf_too_long", "note": "the PDF has more pages than one job may read"},
+                {"code": "pdf_renderer_missing", "note": "pypdfium2 is not installed"},
+                {"code": "pdf_pages_failed", "note": "some pages could not be rendered"},
+                {"code": "output_exists", "note": "an output would overwrite an existing file"},
+                {"code": "output_would_overwrite_input", "note": "an output path is the input path"},
+                {"code": "readback_failed", "note": "what was written does not match what the read said it would write"},
+                {"code": "state_recreated", "note": "the state store was missing and a new one was made"},
+                {"code": "internal_error", "note": "a defect in this engine, not in the input"},
             ],
             "warnings": [
-                {"code": "language_detected", "means": "no language was declared and one was guessed"},
-                {"code": "numerals_repaired", "means": "a Latin-digit repair changed a reading"},
-                {"code": "numerals_unreliable", "means": "the language's numerals are a declared limit"},
-                {"code": "multi_frame_image", "means": "the image held several frames and one was read"},
-                {"code": "read_from_unprepared_page", "means": "preparation made the page worse and it was re-read as it arrived"},
-                {"code": "lines_below_confidence", "means": "some lines were dropped below the confidence floor"},
+                {"code": "language_detected", "note": "no language was declared and one was guessed"},
+                {"code": "numerals_repaired", "note": "a Latin-digit repair changed a reading"},
+                {"code": "numerals_unreliable", "note": "the language's numerals are a declared limit"},
+                {"code": "multi_frame_image", "note": "the image held several frames and one was read"},
+                {"code": "read_from_unprepared_page", "note": "preparation made the page worse and it was re-read as it arrived"},
+                {"code": "lines_below_confidence", "note": "some lines were dropped below the confidence floor"},
             ],
         },
         "operations": [
@@ -158,11 +253,12 @@ def manifest() -> dict:
                        "model_variant": const.MODEL_VARIANT,
                        "obtain": None if row.get("shipped")
                                  else {"mechanism": "optional_download",
-                                       "source": const.OPTIONAL_MODEL_SOURCE},
+                                       "url": const.OPTIONAL_MODEL_URL,
+                                       "note": const.OPTIONAL_MODEL_SOURCE},
                        "offered_for": list(row["offered_for"]),
                        "limits": [{"code": limit["code"],
                                    "sample_ref": measurements.sample_ref(limit["record"]),
-                                   "requirement": (
+                                   "note": (
                                        "a repair may be enabled for this language only "
                                        "after a measured figure shows it improves "
                                        "accuracy; until then the language is flagged, "
@@ -176,11 +272,11 @@ def manifest() -> dict:
                 {"id": "full",
                  "purpose": dict(const.FRAME_REGIONS)["full"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s", "ms per 10 s clip", with_range=True)},
+                     "cost.read.video_10s", "ms/10s", with_range=True)},
                 {"id": "subtitle_band",
                  "purpose": dict(const.FRAME_REGIONS)["subtitle_band"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s_band", "ms per 10 s clip",
+                     "cost.read.video_10s_band", "ms/10s",
                      with_range=True)},
             ],
             "why_this_default": const.FRAME_REGION_DEFAULT_RULE,
@@ -191,49 +287,42 @@ def manifest() -> dict:
                                  "decision"),
             "ram_mb": measurements.measured_envelope("cost.memory.peak"),
             "disk_mb_per_minute": envelope.policy(
-                0, "mb per minute", rule="the models are a fixed cost and a read "
+                0, "MB/min", rule="the models are a fixed cost and a read "
                                          "writes only its own outputs"),
             "network": False,
             "gpu": False,
             "external_binaries": [
-                f"tesseract {const.TESSERACT_SUPPORTED_MAJORS[0]}.x or "
-                f"{const.TESSERACT_SUPPORTED_MAJORS[-1]}.x "
-                f"(measured: {', '.join(const.TESSERACT_TESTED)})"],
+                f"tesseract_{const.TESSERACT_SUPPORTED_MAJORS[0]}_or_{const.TESSERACT_SUPPORTED_MAJORS[-1]}"],
             "external_binaries_detail": {
                 "tesseract": {
                     # strings, not ints: every number in the manifest has to be an envelope,
                     # and a major version is a label here, not a measurement
                     "supported_majors": [str(m) for m in const.TESSERACT_SUPPORTED_MAJORS],
                     "tested_versions": list(const.TESSERACT_TESTED),
-                    "rule": const.TESSERACT_SUPPORTED_RULE,
+                    "note": (const.TESSERACT_SUPPORTED_RULE + ". " +
+                             const.TESSERACT_REFUSAL_NOTE),
                     "checked_at_runtime": True,
-                    "on_unsupported": "the read is refused with "
-                                      "tesseract_version_unsupported, naming the "
-                                      "version found and the range declared",
-                    "reported": "routing.chosen.tesseract names the binary, the "
-                                "tessdata and the version that was used",
+
                 },
             },
         },
         "model_resolution": {
-            "order": ["the path the caller passes", "OCR_TESSDATA or OCR_TESSERACT",
-                      "the copy the app ships beside the package",
-                      "the system install"],
-            "rule": "the copy the app ships wins over a system install: a machine "
+            "order": ["caller_path", "environment", "packaged_beside_package",
+                      "system_install"],
+            "note": "the copy the app ships wins over a system install: a machine "
                     "with an old system tesseract and no Arabic model must not read "
-                    "Arabic with the wrong thing",
-            "reported": "every run names the binary and the tessdata it used, in "
-                        "routing.chosen",
+                    "Arabic with the wrong thing. Every run names the binary and the "
+                    "tessdata it used, in routing.chosen",
         },
         "licence": dict(const.LICENCE),
         "providers": [dict(row) for row in const.PROVIDERS],
         "python_dependencies": {
-            "install": "pip install -r requirements.txt, which ships beside this "
-                       "manifest",
             "file": "requirements.txt",
             "packages": [dict(row) for row in const.PYTHON_DEPENDENCIES],
-            "rule": "none of these is bundled: without them the package cannot be "
-                    "imported, so an app installs them before it reads this manifest",
+            "note": "none of these is bundled: without them the package cannot be "
+                    "imported, so an app installs them before it reads this "
+                    "manifest, with pip install -r requirements.txt, which ships "
+                    "beside it",
         },
         "does_not_establish": [
             "that any character in the reading is right",
@@ -267,10 +356,12 @@ def manifest() -> dict:
                 const.MAX_PARALLEL, "workers", rule=const.MAX_PARALLEL_RULE),
         },
         "not_applicable": [dict(row) for row in NOT_APPLICABLE_MANIFEST]
-                          + [*[{"field": f"languages[{index}].obtain",
-               "reason": f"{row['name']} ships inside the package, so there is "
-                         f"nothing to download and obtain is null"}
-              for index, row in enumerate(const.LANGUAGES) if row.get("shipped")],],
+                          + [{"field": f"languages[{index}].obtain",
+                              "reason": f"{row['name']} ships inside the package, so "
+                                        f"there is nothing to download and obtain is "
+                                        f"null"}
+                             for index, row in enumerate(const.LANGUAGES)
+                             if row.get("shipped")],
         "entry": {"module": "ocr_engine", "factory": "create_engine"},
         "expiry_rule": "90 days or an engine version change, whichever comes first",
         "cost_rule": COST_RULE,
@@ -376,9 +467,7 @@ def _live_probe() -> dict:
 
     from .tesseract import Tesseract
 
-    probe = {"probed_at": datetime.datetime.now(datetime.timezone.utc).replace(
-                 microsecond=0).isoformat(),
-             "tesseract": None, "models": [], "pdfium": False, "ffmpeg": None,
+    probe = {"tesseract": None, "models": [], "pdfium": False, "ffmpeg": None,
              "problems": []}
     try:
         engine = Tesseract()
@@ -426,32 +515,33 @@ def capabilities(state, live: bool = False) -> dict:
             codecs={"video": "h264"},
             note="a ten-second clip sampled at the stated rate, every frame read "
                  "whole; auto mode costs what the image auto row costs per frame",
-            unit="ms per 10 s clip"),
+            unit="ms/10s"),
         measurements.cost_row(
             "cost.read.video_10s_band", operation="read", format="video",
             intent="language supplied, 2 fps, subtitle_band, one worker",
             codecs={"video": "h264"},
             note="the same clip read only in the bottom quarter of each frame",
-            unit="ms per 10 s clip"),
+            unit="ms/10s"),
         measurements.cost_row(
             "cost.read.video_10s_full_parallel", operation="read", format="video",
             intent="language supplied, 2 fps, full frame, two workers",
             codecs={"video": "h264"},
             note="the same frames, read two at a time; the result is unchanged",
-            unit="ms per 10 s clip"),
+            unit="ms/10s"),
         measurements.cost_row(
             "cost.read.video_10s_band_parallel", operation="read", format="video",
             intent="language supplied, 2 fps, subtitle_band, two workers",
             codecs={"video": "h264"},
             note="the same band frames, read two at a time",
-            unit="ms per 10 s clip"),
+            unit="ms/10s"),
     ]
     return {
         "contract_version": const.CONTRACT_VERSION,
         "engine": engine_id(),
         "version": version(),
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).replace(
-            microsecond=0).isoformat(),
+        # no timestamp: the live check compares two capability answers, and an answer
+        # that changes on every call cannot be compared with another one. When the
+        # catalogue was probed lives in measurements.json as catalogue.fetched_at.
         "live": bool(live),
         **({"live_probe": _live_probe()} if live else {}),
         "operations": [
@@ -464,11 +554,11 @@ def capabilities(state, live: bool = False) -> dict:
                 {"id": "full",
                  "purpose": dict(const.FRAME_REGIONS)["full"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s", "ms per 10 s clip", with_range=True)},
+                     "cost.read.video_10s", "ms/10s", with_range=True)},
                 {"id": "subtitle_band",
                  "purpose": dict(const.FRAME_REGIONS)["subtitle_band"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s_band", "ms per 10 s clip",
+                     "cost.read.video_10s_band", "ms/10s",
                      with_range=True)},
             ],
             "max_parallel": envelope.policy(
@@ -520,8 +610,7 @@ def capabilities(state, live: bool = False) -> dict:
         "cancellation": {"granularity": "page", "worst_case_ms": _worst_case()},
         "refresh_after": envelope.derived(
             90, "days", derived_from=["the envelope expiry rule"]),
-        "not_applicable": [dict(row) for row in NOT_APPLICABLE_CAPABILITIES]
-                          + [[]],
+        "not_applicable": [dict(row) for row in NOT_APPLICABLE_CAPABILITIES],
         "cost_rule": COST_RULE,
         "min_samples": min_samples(),
     }

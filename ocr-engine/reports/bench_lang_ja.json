@@ -1,0 +1,77 @@
+{
+ "language": "ja",
+ "script": "japanese",
+ "cost": {
+  "values": [
+   1039.4,
+   1067.0,
+   1099.7
+  ],
+  "n": 3,
+  "median": 1067.0,
+  "range": {
+   "low": 1039.4,
+   "high": 1099.7
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "japanese_1_clean.png",
+    "reference": "会議は木曜日の午前九時半からです",
+    "text": "会議は木曜日の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "japanese_1_small.png",
+    "reference": "会議は木曜日の午前九時半からです",
+    "text": "会議は木曜日の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "japanese_1_dark.png",
+    "reference": "会議は木曜日の午前九時半からです",
+    "text": "会議は木曜日の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "japanese_1_outlined.png",
+    "reference": "会議は木曜日の午前九時半からです",
+    "text": "会議は木曜日の午前九時半からでよす",
+    "status": "ok",
+    "cer": 0.0625
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0625
+  ],
+  "worst": 0.0625,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 1067.0,
+   "status": "ok",
+   "text": "会議は木曜日の午前九時半からです",
+   "errors": []
+  },
+  {
+   "ms": 1099.7,
+   "status": "ok",
+   "text": "会議は木曜日の午前九時半からです",
+   "errors": []
+  },
+  {
+   "ms": 1039.4,
+   "status": "ok",
+   "text": "会議は木曜日の午前九時半からです",
+   "errors": []
+  }
+ ]
+}

@@ -1,0 +1,303 @@
+{
+ "language": "es",
+ "reads_per_condition": 2,
+ "conditions": {
+  "clean": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "small": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dark": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "outlined": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 978.3,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 984.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 1211.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 1173.2,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 847.3,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 828.2,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 731.7,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 729.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56",
+   "reference": "Informe de la reunión\nEl subtítulo está listo para la revisión.\nLa reunión es el jueves a las nueve y media.\nTotal: 1.234,56"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 808.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 821.7,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 994.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 989.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 818.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 810.7,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 663.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 654.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor",
+   "reference": "Lista de tareas\nEl responsable es el equipo de plataforma.\nFecha 26/12/2026\nConfirma, por favor"
+  }
+ ],
+ "cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "raw_cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "ms_values": [
+  978.3,
+  984.5,
+  1211.0,
+  1173.2,
+  847.3,
+  828.2,
+  731.7,
+  729.6,
+  808.0,
+  821.7,
+  994.6,
+  989.6,
+  818.9,
+  810.7,
+  663.5,
+  654.0
+ ],
+ "n": 16
+}

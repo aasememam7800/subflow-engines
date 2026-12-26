@@ -6,12 +6,12 @@ and the capability answer change with it, which is what the conformance gate's
 """
 
 ID = "ocr"
-NAME = "OCR"
+NAME = "ocr"
 VERSION = "1.0.0"
 KIND = "reader"
 OPERATIONS = ("read",)
 
-CONTRACT_VERSION = "1.3"
+CONTRACT_VERSION = "1.4"
 MAX_FILE_MB = 8000
 MAX_IMAGE_PIXELS = 100_000_000
 MAX_PDF_PAGES = 2000
@@ -38,22 +38,19 @@ MAX_PARALLEL_RULE = (
     "two workers is the most this engine runs: each is a tesseract process with its "
     "own memory, and more of them buy nothing a two-core machine can use")
 DEFAULT_PARALLEL = 1
+# Purposes are codes, not prose: free text is allowed only in the fields the
+# contract names, and a purpose a consumer can key on has to be a value. What each
+# code means is in docs/ENGINE-NOTES.md, section 7.
 FRAME_REGIONS = (
-    ("subtitle_band", "reads only the bottom quarter, where burned-in subtitles "
-                      "sit: the three cues of a test clip come back exactly, and "
-                      "text outside that band is missed"),
-    ("full", "reads any text anywhere in the frame, and costs what a whole frame "
-             "costs: on a busy background it also reads noise as text, which is "
-             "what a wrong cue looks like"),
+    ("subtitle_band", "burned_in_subtitles_bottom_quarter"),
+    ("full", "any_text_in_frame"),
 )
 # The product decision: on-screen text, titles, signs and burned-in subtitles, so
 # the default reads the whole frame. The band stays as an explicit choice.
 DEFAULT_FRAME_REGION = "full"
-FRAME_REGION_DEFAULT_RULE = (
-    "the default is the full frame because the product reads on-screen text, "
-    "titles, signs and burned-in subtitles, and a band default misses every title "
-    "and sign in the video; the band is offered as an explicit choice for a clip "
-    "that carries only subtitles, and it is faster and quieter there")
+# a code rather than the paragraph it used to be: the paragraph is in
+# docs/ENGINE-NOTES.md section 7 with the rest of the reasoning
+FRAME_REGION_DEFAULT_RULE = "product_reads_on_screen_text_not_only_subtitles"
 MAX_VIDEO_SECONDS_RULE = (
     "half an hour, which is the frame budget at the stated rate; a longer file is "
     "refused with video_too_long rather than read in part")
@@ -70,10 +67,9 @@ LICENCE = {
 # Every Python package this engine imports and does not bundle. An app that
 # installs the engine has to install these first; requirements.txt ships beside it.
 PYTHON_DEPENDENCIES = [
-    {"package": "numpy", "module": "numpy", "why": "image analysis: ink, contrast, "
-                                                    "skew, text height"},
-    {"package": "Pillow", "module": "PIL", "why": "decoding and preparing images"},
-    {"package": "pypdfium2", "module": "pypdfium2", "why": "rendering PDF pages"},
+    {"package": "numpy", "module": "numpy", "why": "image_analysis"},
+    {"package": "Pillow", "module": "PIL", "why": "image_decoding"},
+    {"package": "pypdfium2", "module": "pypdfium2", "why": "pdf_rendering"},
 ]
 
 PROVIDERS = [
@@ -83,7 +79,7 @@ PROVIDERS = [
      "licence": "LGPL-2.1+", "planned": False,
      "note": "required for video input and external to the installer; a GPL build "
              "must never be bundled"},
-    {"id": "pdfium", "type": "bundled_library", "version": "to be pinned at build",
+    {"id": "pdfium", "type": "bundled_library", "version": "unpinned",
      "licence": "BSD-3-Clause",
      "note": "PDF pages; recorded in THIRD_PARTY_NOTICES.md"},
 ]
@@ -113,6 +109,11 @@ TESSERACT_SUPPORTED_RULE = (
 OPTIONAL_MODEL_SOURCE = ("the tessdata_best release of the same tesseract version, "
                          "downloaded by the app into the tessdata directory it "
                          "already resolves")
+OPTIONAL_MODEL_URL = "https://github.com/tesseract-ocr/tessdata_best"
+TESSERACT_REFUSAL_NOTE = (
+    "A version outside that range is refused with tesseract_version_unsupported, "
+    "naming the version found and the range declared, and every run reports the "
+    "binary, the tessdata and the version it used in routing.chosen")
 
 LANGUAGES = [
     {"tag": "ar", "name": "Arabic", "model": "ara+eng", "shipped": True,

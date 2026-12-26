@@ -20,7 +20,7 @@ def test_english_cues_are_recovered_with_timings(video_engine, video_en):
     assert result.engine["frames_read"] == 20
 
 
-def test_arabic_cues_are_recovered(video_en, video_ar):
+def test_arabic_cues_are_recovered(video_ar):
     from tests.helpers import require_langs
     require_langs("ara")
     engine = OcrEngine(OcrConfig(lang="ara+eng", band=("bottom", 0.30)))

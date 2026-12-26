@@ -1,0 +1,303 @@
+{
+ "language": "fr",
+ "reads_per_condition": 2,
+ "conditions": {
+  "clean": {
+   "cer": 0.0222,
+   "cer_values": [
+    0.0222,
+    0.0222,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0286,
+   "raw_values": [
+    0.0286,
+    0.0286,
+    0.0,
+    0.0
+   ]
+  },
+  "small": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dark": {
+   "cer": 0.0222,
+   "cer_values": [
+    0.0222,
+    0.0222,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0286,
+   "raw_values": [
+    0.0286,
+    0.0286,
+    0.0,
+    0.0
+   ]
+  },
+  "outlined": {
+   "cer": 0.0222,
+   "cer_values": [
+    0.0222,
+    0.0222,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0286,
+   "raw_values": [
+    0.0286,
+    0.0286,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 641.0,
+   "status": "ok",
+   "raw_cer": 0.0286,
+   "cer": 0.0222,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et der\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 618.4,
+   "status": "ok",
+   "raw_cer": 0.0286,
+   "cer": 0.0222,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et der\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 803.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 794.3,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 671.3,
+   "status": "ok",
+   "raw_cer": 0.0286,
+   "cer": 0.0222,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et der\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 642.1,
+   "status": "ok",
+   "raw_cer": 0.0286,
+   "cer": 0.0222,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et der\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 552.9,
+   "status": "ok",
+   "raw_cer": 0.0286,
+   "cer": 0.0222,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et des\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 548.4,
+   "status": "ok",
+   "raw_cer": 0.0286,
+   "cer": 0.0222,
+   "hypothesis": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et des\nTotal : 1 234,56",
+   "reference": "Rapport de réunion\nLe sous-titre français est prêt pour la révision.\nLa réunion est déplacée à jeudi, neuf heures et demie.\nTotal : 1 234,56"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 580.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 566.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 791.7,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 778.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 637.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 596.8,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 426.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 406.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer",
+   "reference": "Liste des tâches\nLe propriétaire est l'équipe plateforme.\nDate 26/12/2026\nMerci de confirmer"
+  }
+ ],
+ "cer_values": [
+  0.0222,
+  0.0222,
+  0.0,
+  0.0,
+  0.0222,
+  0.0222,
+  0.0222,
+  0.0222,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "raw_cer_values": [
+  0.0286,
+  0.0286,
+  0.0,
+  0.0,
+  0.0286,
+  0.0286,
+  0.0286,
+  0.0286,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "ms_values": [
+  641.0,
+  618.4,
+  803.6,
+  794.3,
+  671.3,
+  642.1,
+  552.9,
+  548.4,
+  580.9,
+  566.6,
+  791.7,
+  778.5,
+  637.0,
+  596.8,
+  426.0,
+  406.0
+ ],
+ "n": 16
+}

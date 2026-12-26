@@ -155,8 +155,12 @@ def main() -> int:
     # said 109.9 and 64.6, and nothing noticed because nothing rebuilt them
     for rid in _refresh_memory(records):
         written.append(rid)
-    document["generated_at"] = datetime.datetime.now().astimezone().strftime(
-        "%Y-%m-%dT%H:%M:%S%z")
+    # the instrument's own clock is a run time, and a run time in a shipped record
+    # makes the record irreproducible: contract 1.4 section 5 sends it to the console.
+    # The per-number recorded_at / measured_at timestamps are provenance and stay.
+    document.pop("generated_at", None)
+    print("generated_at (console only, not written): "
+          + datetime.datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%S%z"))
     TARGET.write_text(json.dumps(document, indent=1, ensure_ascii=False) + "\n",
                       encoding="utf-8")
     print(f"wrote {len(written)} records into {TARGET.relative_to(ROOT)}")

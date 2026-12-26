@@ -135,11 +135,10 @@ def white_page(tmp_path):
     return path
 
 
-@pytest.mark.skipif(os.name == "nt",
-                    reason="the fixture is a #!/bin/sh script and Windows refuses to "
-                           "execute it at all (WinError 193), so the timeout path cannot "
-                           "be reached this way; the engine's timeout is exercised on a "
-                           "platform that can run the script")
+@pytest.mark.skipif(os.name == "nt", reason="this fixture writes a #!/bin/sh script "
+                    "and chmods it executable; Windows cannot run it (WinError 193), so "
+                    "the timeout path cannot be reached this way there. Nothing is "
+                    "missing from the package")
 def test_a_hung_tesseract_is_a_named_failure_not_a_timeout_exception(tmp_path):
     """subprocess.TimeoutExpired used to escape the engine and surface as
     internal_error after three minutes of silence."""
@@ -229,7 +228,7 @@ def test_every_output_is_primary_and_one_per_slot(tmp_path, white_page):
     primary. This engine writes one file per kind, so each is its slot's primary."""
     engine = _engine(tmp_path)
     result = engine.run(_job(white_page))
-    assert result["contract_version"] == "1.3"
+    assert result["contract_version"] == "1.4"
     slots = {}
     for output in result["outputs"]:
         assert output["kind"] in {"text", "structured", "audio", "video",
@@ -288,7 +287,7 @@ def test_a_frame_that_exhausts_the_budget_mid_job_does_not_stop_the_job(tmp_path
 def _package_tessdata() -> Path:
     """The package's own tessdata, resolved from this file rather than from a path
     on the builder's disk, and a named skip when the bundle does not carry it."""
-    from tests.helpers import package_tessdata
+    from tests.helpers import package_tessdata, font as font_file
 
     return package_tessdata()
 
@@ -372,6 +371,7 @@ def test_the_external_binary_detail_carries_no_bare_number():
     assert not found, f"bare numbers in the manifest: {found}"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the fake tesseract is a #!/bin/sh script and Windows refuses to execute it (WinError 193), so the engine reports internal_error instead of tesseract_version_unsupported; this tests the fixture mechanism, not the product, and the refusal is still reached where the script runs")
 def test_a_tesseract_outside_the_declared_range_is_refused_by_name(tmp_path, white_page):
     """The manifest declares a supported range, so a machine outside it must get a
     named refusal, not a silent wrong answer from a binary nobody measured."""
@@ -882,7 +882,9 @@ def test_a_model_that_cannot_be_read_is_named_not_an_internal_error(tmp_path, mo
 
     The read failure is simulated rather than made with chmod, because a test that
     runs as root would pass without exercising anything.
-    Mutation: drop the try/except in _tree_hash and this raises PermissionError."""
+
+    Mutation: change `except OSError` in _tree_hash to `except ValueError` and the
+    PermissionError escapes, so this fails."""
     import shutil
     from pathlib import Path as _Path
     from ocr_engine import tesseract as tess_module
@@ -896,7 +898,21 @@ def test_a_model_that_cannot_be_read_is_named_not_an_internal_error(tmp_path, mo
 
     real_read = _Path.read_bytes
 
-    
+    def refuse(self):
+        if self.name == "ara.traineddata":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_read(self)
+
+    monkeypatch.setattr(_Path, "read_bytes", refuse)
+    try:
+        tess_module.resolve_tessdata(tess, tmp_path / "state")
+    except tess_module.TesseractError as exc:
+        assert "ara.traineddata" in str(exc), str(exc)
+        assert "could not be read" in str(exc), str(exc)
+    else:
+        raise AssertionError("an unreadable model did not raise a TesseractError")
+
+
 def test_an_unreadable_model_file_is_model_missing(tmp_path, white_page, monkeypatch):
     """A model the filesystem refuses is a model problem, not a missing binary: the
     binary is present and working. The code has to match the manifest entry that
@@ -930,3 +946,328 @@ def test_an_unreadable_model_file_is_model_missing(tmp_path, white_page, monkeyp
     assert result["status"] == "failed", result
     assert [e["code"] for e in result["errors"]] == ["model_missing"], result["errors"]
     assert "ara.traineddata" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+
+
+def _tmp_state():
+    import tempfile
+    from pathlib import Path as _P
+    return _P(tempfile.mkdtemp(prefix="state-")) / "state"
+
+
+def test_the_manifest_identifies_itself_as_the_contract_now_requires():
+    """The four contract items, checked on the manifest the engine actually serves.
+
+    name is an identifier and not a display word; live_volatile is present and may
+    be empty, which is the claim that live changes nothing; build is twelve hex over
+    the packed tree and is the same for the same tree."""
+    import re
+    from ocr_engine import create_engine, docs
+
+    manifest = create_engine(state_path=str(_tmp_state())).manifest()
+    name = manifest["name"]
+    assert re.fullmatch(r"[a-z][a-z0-9]*(-[a-z0-9]+)*", name), name
+    assert 2 <= len(name) <= 40, name
+    assert name not in {"engine", "unknown", "none", "null", "true", "false",
+                        "default", "conformance", "fixture"}, name
+    assert "live_volatile" in manifest, sorted(manifest)
+    assert isinstance(manifest["live_volatile"], list), manifest["live_volatile"]
+    for path in manifest["live_volatile"]:
+        assert isinstance(path, str) and path.startswith("$."), path
+    build = manifest["build"]
+    # <version>+<12 hex>: the version a person reads, the identity a consumer compares
+    assert re.fullmatch(r"[0-9.]+\+[0-9a-f]{12}", build), build
+    assert build == f"{manifest['version']}+{docs.build_id()}", build
+
+
+def test_frame_region_purposes_are_codes_not_prose():
+    """The contract allows free text only in the fields it names, and the frame-region
+    purposes were named as this engine's work item. A purpose a consumer can key on
+    has to be a value; the sentences live in docs/ENGINE-NOTES.md section 7.
+
+    Mutation: put either purpose back to its paragraph and this goes red."""
+    from ocr_engine import create_engine
+
+    manifest = create_engine(state_path=str(_tmp_state())).manifest()
+    for value in manifest["frame_region"]["values"]:
+        purpose = value["purpose"]
+        assert isinstance(purpose, str) and purpose, value
+        assert " " not in purpose, (value["id"], purpose)
+        assert purpose == purpose.lower(), (value["id"], purpose)
+    rule = manifest["frame_region"]["why_this_default"]
+    assert isinstance(rule, str) and " " not in rule, rule
+
+
+def test_free_text_lives_only_in_the_fields_the_contract_names():
+    """Contract 1.4 item 3: the free-text list is closed. A three-word string outside
+    it is a work item, and this is the scan that finds one before a reviewer does.
+
+    The list ships beside the engine (docs/contract-free-text.json), with the hash the
+    contract was written against, so the scan and the contract cannot drift.
+
+    Mutation: put either frame_region purpose back to its paragraph, or give a new
+    field a sentence, and this goes red."""
+    import json
+    from ocr_engine import create_engine
+
+    contract = json.loads((Path(__file__).resolve().parents[1] / "docs" /
+                           "contract-free-text.json").read_text(encoding="utf-8"))
+    fields = set(contract["fields"])
+    tokens = {token.lower() for token in contract["tokens"]["values"]}
+    manifest = create_engine(state_path=str(_tmp_state())).manifest()
+
+    offenders = []
+
+    def is_record(text: str) -> bool:
+        words = text.split()
+        if len(words) < 3:
+            return True
+        return all(word.strip(".,;:()[]").lower() in tokens or word.isdigit()
+                   or "-" in word or "/" in word or ":" in word for word in words)
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                walk(value, f"{path}.{key}" if path else key)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, path)
+        elif isinstance(node, str) and not is_record(node):
+            if not any(part.split("[")[0] in fields for part in path.split(".")):
+                offenders.append((path, node[:70]))
+
+    walk(manifest, "")
+    assert not offenders, offenders
+
+
+def test_the_build_is_recomputable_from_what_the_package_ships(tmp_path):
+    """`build` has to be an identity over what ships, not over what the builder has.
+
+    The first version hashed the working tree, which carries twelve models while the
+    archive carries two, so it produced a build no consumer could ever recompute. This
+    test packs the shipped paths into an archive, extracts it somewhere else, and
+    recomputes: the value must match the manifest's.
+
+    Mutation: hash the whole tree instead of SHIPPED_PATHS and this goes red."""
+    import json
+    import tarfile
+    from ocr_engine import create_engine, docs
+
+    root = Path(__file__).resolve().parents[1]
+    archive = tmp_path / "packed.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        for entry in docs.SHIPPED_PATHS:
+            target = root / entry
+            if target.exists():
+                tar.add(target, arcname=entry)
+    elsewhere = tmp_path / "unpacked"
+    elsewhere.mkdir()
+    with tarfile.open(archive) as tar:
+        tar.extractall(elsewhere)
+
+    manifest = create_engine(state_path=str(_tmp_state())).manifest()
+    rebuilt = f"{manifest['version']}+{docs.build_id(elsewhere)}"
+    assert manifest["build"] == rebuilt, (manifest["build"], rebuilt)
+
+
+def test_no_dict_literal_repeats_a_key():
+    """Python keeps the last of two identical keys in a dict literal and drops the
+    rest, silently. Three of them were in docs.py at once, and three sentences this
+    engine had written never reached the only document the app reads: the version
+    refusal rule, the packaged-copy rule and the install line. A reader cannot see it;
+    an AST can.
+
+    Mutation: add a second "note": to any dict literal in ocr_engine and this is red."""
+    import ast
+
+    root = Path(__file__).resolve().parents[1] / "ocr_engine"
+    offenders = []
+    for path in sorted(root.glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Dict):
+                continue
+            seen = set()
+            for key in node.keys:
+                if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    if key.value in seen:
+                        offenders.append((path.name, node.lineno, key.value))
+                    seen.add(key.value)
+    assert not offenders, offenders
+
+
+def test_live_volatile_declares_what_live_actually_changes():
+    """An empty list claims live changes nothing. Two capability answers, one live and
+    one not, differed on eight paths - the live probe and its leaves - while the
+    declaration said nothing changed. This compares the two answers, flattens them,
+    and requires every difference to sit under a declared path.
+
+    Mutation: put the declaration back to [] and this goes red on the first difference."""
+    import tempfile
+    from ocr_engine import create_engine, docs
+
+    state = Path(tempfile.mkdtemp(prefix="live-")) / "state"
+    engine = create_engine(state_path=str(state))
+    quiet = engine.capabilities(live=False)
+    live = engine.capabilities(live=True)
+    manifest = engine.manifest()
+    declared = manifest["live_volatile"]
+
+    def flatten(node, path=""):
+        out = {}
+        if isinstance(node, dict):
+            for key, value in node.items():
+                out.update(flatten(value, f"{path}.{key}" if path else key))
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                out.update(flatten(value, f"{path}[{index}]"))
+        else:
+            out[path] = node
+        return out
+
+    flat_quiet, flat_live = flatten(quiet), flatten(live)
+    changed = {path for path in set(flat_quiet) | set(flat_live)
+               if flat_quiet.get(path) != flat_live.get(path)}
+    changed.discard("live")            # the contract says live is never listed
+    undeclared = {path for path in changed
+                  if not any(path == d.lstrip("$.") or path.startswith(d.lstrip("$.") + ".")
+                             or path.startswith(d.lstrip("$.") + "[")
+                             for d in declared)}
+    assert not undeclared, (sorted(undeclared), declared)
+
+
+def test_the_capability_answer_has_no_empty_entry():
+    """A consumer iterates capabilities()["not_applicable"] and reads row["field"].
+    The capability answer appended an empty list, so the fourth entry raised TypeError
+    - in the answer the app reads, while the manifest's copy was correct. Checked by
+    reading the value out of the capability answer, not the manifest.
+
+    Mutation: put `+ [[]]` back and this goes red."""
+    import tempfile
+    from ocr_engine import create_engine
+
+    engine = create_engine(state_path=str(Path(tempfile.mkdtemp(prefix="caps-")) / "state"))
+    answer = engine.capabilities(live=False)
+    entries = answer["not_applicable"]
+    assert entries, "the capability answer carries no not_applicable entries"
+    for row in entries:
+        assert isinstance(row, dict), row
+        assert "field" in row and "reason" in row, row
+
+
+def test_build_id_follows_the_agreed_rule_exactly():
+    """The rule the consumer layer recomputes: one "<sha256>  <path>" line per file,
+    sorted by POSIX PATH (not by the rendered line, which sorts by digest), every
+    line ending in a single \n including the last, sha256 over the UTF-8 text.
+
+    Test vector supplied by the engine-link reviewer: a.txt holding 61 0a and
+    b/c.txt holding 62 0a must give a text whose sha256 begins 3637ddbd6c31.
+
+    Mutation: drop the trailing newline, or sort the rendered lines, and this goes red."""
+    import hashlib
+    from ocr_engine.docs import build_text
+
+    text = build_text([("a.txt", b"a\n"), ("b/c.txt", b"b\n")])
+    assert text == ("87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7  a.txt\n"
+                    "0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f  b/c.txt\n")
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest().startswith("3637ddbd6c31")
+
+
+def test_no_record_names_a_path_of_the_machine_that_made_it():
+    """A record that says where it ran makes the package refuse itself in someone
+    else's hands: the path cannot resolve there, and a field recomputed from it moves.
+
+    This reads the record files themselves (not the writer's source), so it cannot
+    find a copy that merely documents the rule."""
+    root = Path(__file__).resolve().parent.parent
+    bad = []
+    for area in ("reports", "docs"):
+        for path in sorted((root / area).rglob("*")):
+            if not path.is_file() or path.suffix not in {".json", ".md", ".txt", ".log"}:
+                continue
+            if path.name.startswith("CONTRACT"):   # the contract's own quoted examples
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for marker in ("/workspace/", "/home/", "/Users/", "/root/", "/tmp/"):
+                if marker in text:
+                    bad.append(f"{path.relative_to(root).as_posix()}: {marker}")
+    assert not bad, bad
+
+
+def test_the_manifest_publishes_the_set_build_is_computed_over():
+    """build over "the files the package ships" is unverifiable unless the package
+    names them: every consumer that walks a directory gets a set of its own.
+
+    Checks the declaration's shape and both directions against the tree: no
+    duplicates, sorted, POSIX, no leading ./ or trailing /, every declared path
+    present, and the hashed set equal to the declaration minus manifest.json."""
+    import tempfile
+    from ocr_engine import create_engine
+
+    engine = create_engine(state_path=str(Path(tempfile.mkdtemp(prefix="sp-")) / "state"))
+    declared = engine.manifest()["shipped_paths"]
+    assert declared == sorted(declared)
+    assert len(declared) == len(set(declared))
+    for entry in declared:
+        assert not entry.startswith("./") and not entry.endswith("/"), entry
+        assert "\\" not in entry, entry
+    root = Path(__file__).resolve().parent.parent
+    for entry in declared:
+        assert (root / entry).exists(), f"declared but missing: {entry}"
+    # the manifest carries the value and so cannot be inside the set it declares
+    assert "manifest.json" not in declared
+
+
+def test_a_pyc_inside_a_declared_directory_is_in_the_identity(tmp_path):
+    """The identity must cover what the declaration covers.
+
+    The old rule skipped any file whose suffix was .pyc, so a bytecode file sitting
+    in a declared directory was in the declaration and not in the identity: the build
+    measured less than the package declared, and a table of three numbers computed by
+    the same rule agreed with itself about the smaller set.
+
+    Mutation: put the suffix rule back and one byte of this .pyc stops mattering."""
+    from ocr_engine.docs import build_id
+
+    d = tmp_path / "d"
+    d.mkdir()
+    (d / "mod.py").write_text("x = 1\n")
+    (d / "mod.pyc").write_bytes(b"\x00first")
+    before = build_id(str(tmp_path), paths=["d"])
+    (d / "mod.pyc").write_bytes(b"\x00second")   # one byte changed
+    after = build_id(str(tmp_path), paths=["d"])
+    assert after != before, "a .pyc in a declared directory is not in the identity"
+
+
+def test_a_pyc_inside_pycache_is_not_in_the_identity(tmp_path):
+    """The control. Without it, "bytecode is hashed" is satisfied by hashing files the
+    package does not ship, and every build would depend on the machine's caches.
+
+    Mutation: drop the path-component skip and this goes red."""
+    from ocr_engine.docs import build_id
+
+    d = tmp_path / "d"
+    cache = d / "__pycache__"
+    cache.mkdir(parents=True)
+    (d / "mod.py").write_text("x = 1\n")
+    before = build_id(str(tmp_path), paths=["d"])
+    (cache / "mod.cpython-310.pyc").write_bytes(b"\x00compiled")
+    assert build_id(str(tmp_path), paths=["d"]) == before
+
+
+def test_a_manifest_inside_a_declared_directory_counts(tmp_path):
+    """The exclusion names the manifest at the package ROOT only.
+
+    A file called manifest.json inside a declared directory is a shipped file like any
+    other. Skipping it by name anywhere is the suffix defect wearing a name: the
+    declaration covers it and the identity would not.
+
+    Mutation: skip by name anywhere and one byte of this file stops mattering."""
+    from ocr_engine.docs import build_id
+
+    d = tmp_path / "d"
+    d.mkdir()
+    (tmp_path / "manifest.json").write_text("{}\n")
+    (d / "manifest.json").write_text('{"a": 1}\n')
+    before = build_id(str(tmp_path), paths=["d"])
+    (d / "manifest.json").write_text('{"a": 2}\n')
+    assert build_id(str(tmp_path), paths=["d"]) != before

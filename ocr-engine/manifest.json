@@ -1,156 +1,174 @@
 {
- "contract_version": "1.3",
+ "contract_version": "1.4",
  "id": "ocr",
- "name": "OCR",
+ "name": "ocr",
  "version": "1.0.0",
+ "build": "1.0.0+c847c6aeef25",
+ "shipped_paths": [
+  "AUDIT.md",
+  "CONTRACT.md",
+  "DESIGN.md",
+  "LICENSE",
+  "THIRD_PARTY_NOTICES.md",
+  "docs",
+  "live-rule.md",
+  "ocr_engine",
+  "requirements.txt",
+  "tessdata/ara.traineddata",
+  "tessdata/configs",
+  "tessdata/eng.traineddata"
+ ],
+ "live_volatile": [
+  "$.live_probe"
+ ],
  "kind": "reader",
  "error_codes": {
   "errors": [
    {
     "code": "bad_job",
-    "means": "the job is not shaped as the contract says"
+    "note": "the job is not shaped as the contract says"
    },
    {
     "code": "bad_option",
-    "means": "an option was given a value it cannot take"
+    "note": "an option was given a value it cannot take"
    },
    {
     "code": "cancelled",
-    "means": "the caller cancelled the job"
+    "note": "the caller cancelled the job"
    },
    {
     "code": "input_too_large",
-    "means": "the file is over the declared size limit"
+    "note": "the file is over the declared size limit"
    },
    {
     "code": "unsupported_input",
-    "means": "the file is not a format this engine reads"
+    "note": "the file is not a format this engine reads"
    },
    {
     "code": "unsupported_language",
-    "means": "the language tag is not one this engine declares"
+    "note": "the language tag is not one this engine declares"
    },
    {
     "code": "tesseract_missing",
-    "means": "no tesseract binary was found"
+    "note": "no tesseract binary was found"
    },
    {
     "code": "tesseract_version_unsupported",
-    "means": "the binary is outside the measured range"
+    "note": "the binary is outside the measured range"
    },
    {
     "code": "tesseract_failed",
-    "means": "the binary failed and named nothing more specific"
+    "note": "the binary failed and named nothing more specific"
    },
    {
     "code": "model_missing",
-    "means": "a model file or the output configs are not in the tessdata"
+    "note": "a model file or the output configs are not in the tessdata"
    },
    {
     "code": "language_not_loaded",
-    "means": "the model is there and the binary would not load it, or the model the caller asked for is not there"
+    "note": "the model is there and the binary would not load it, or the model the caller asked for is not there"
    },
    {
     "code": "no_text_read",
-    "means": "the page carried ink and the reading holds fewer than two characters"
+    "note": "the page carried ink and the reading holds fewer than two characters"
    },
    {
     "code": "no_text_found",
-    "means": "nothing was recognised and no ink was found"
+    "note": "nothing was recognised and no ink was found"
    },
    {
     "code": "low_confidence_reading",
-    "means": "text came back below the confidence floor"
+    "note": "text came back below the confidence floor"
    },
    {
     "code": "frames_missing",
-    "means": "two or more frames the duration called for were not read"
+    "note": "two or more frames the duration called for were not read"
    },
    {
     "code": "frames_short_by_one",
-    "means": "one frame was short: a rounding difference, accepted and reported"
+    "note": "one frame was short: a rounding difference, accepted and reported"
    },
    {
     "code": "video_length_unknown",
-    "means": "the clip's length could not be read"
+    "note": "the clip's length could not be read"
    },
    {
     "code": "video_too_long",
-    "means": "the clip is longer than one job may read"
+    "note": "the clip is longer than one job may read"
    },
    {
     "code": "video_undecodable",
-    "means": "the container or stream could not be decoded"
+    "note": "the container or stream could not be decoded"
    },
    {
     "code": "no_video_stream",
-    "means": "the file holds no video stream"
+    "note": "the file holds no video stream"
    },
    {
     "code": "ffmpeg_missing",
-    "means": "no ffmpeg or ffprobe was found"
+    "note": "no ffmpeg or ffprobe was found"
    },
    {
     "code": "pdf_unreadable",
-    "means": "the PDF could not be opened"
+    "note": "the PDF could not be opened"
    },
    {
     "code": "pdf_too_long",
-    "means": "the PDF has more pages than one job may read"
+    "note": "the PDF has more pages than one job may read"
    },
    {
     "code": "pdf_renderer_missing",
-    "means": "pypdfium2 is not installed"
+    "note": "pypdfium2 is not installed"
    },
    {
     "code": "pdf_pages_failed",
-    "means": "some pages could not be rendered"
+    "note": "some pages could not be rendered"
    },
    {
     "code": "output_exists",
-    "means": "an output would overwrite an existing file"
+    "note": "an output would overwrite an existing file"
    },
    {
     "code": "output_would_overwrite_input",
-    "means": "an output path is the input path"
+    "note": "an output path is the input path"
    },
    {
     "code": "readback_failed",
-    "means": "what was written does not match what the read said it would write"
+    "note": "what was written does not match what the read said it would write"
    },
    {
     "code": "state_recreated",
-    "means": "the state store was missing and a new one was made"
+    "note": "the state store was missing and a new one was made"
    },
    {
     "code": "internal_error",
-    "means": "a defect in this engine, not in the input"
+    "note": "a defect in this engine, not in the input"
    }
   ],
   "warnings": [
    {
     "code": "language_detected",
-    "means": "no language was declared and one was guessed"
+    "note": "no language was declared and one was guessed"
    },
    {
     "code": "numerals_repaired",
-    "means": "a Latin-digit repair changed a reading"
+    "note": "a Latin-digit repair changed a reading"
    },
    {
     "code": "numerals_unreliable",
-    "means": "the language's numerals are a declared limit"
+    "note": "the language's numerals are a declared limit"
    },
    {
     "code": "multi_frame_image",
-    "means": "the image held several frames and one was read"
+    "note": "the image held several frames and one was read"
    },
    {
     "code": "read_from_unprepared_page",
-    "means": "preparation made the page worse and it was re-read as it arrived"
+    "note": "preparation made the page worse and it was re-read as it arrived"
    },
    {
     "code": "lines_below_confidence",
-    "means": "some lines were dropped below the confidence floor"
+    "note": "some lines were dropped below the confidence floor"
    }
   ]
  },
@@ -247,7 +265,7 @@
     {
      "code": "numerals_unreliable",
      "sample_ref": "file:measurements.json#quality.numerals.ar",
-     "requirement": "a repair may be enabled for this language only after a measured figure shows it improves accuracy; until then the language is flagged, never repaired"
+     "note": "a repair may be enabled for this language only after a measured figure shows it improves accuracy; until then the language is flagged, never repaired"
     }
    ]
   },
@@ -273,7 +291,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -290,7 +309,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -307,7 +327,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -324,7 +345,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -341,7 +363,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -358,7 +381,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -375,7 +399,8 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "source": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://github.com/tesseract-ocr/tessdata_best",
+    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
    },
    "offered_for": [
     "image",
@@ -390,10 +415,10 @@
   "values": [
    {
     "id": "full",
-    "purpose": "reads any text anywhere in the frame, and costs what a whole frame costs: on a busy background it also reads noise as text, which is what a wrong cue looks like",
+    "purpose": "any_text_in_frame",
     "cost": {
      "value": 17594.3,
-     "unit": "ms per 10 s clip",
+     "unit": "ms/10s",
      "basis": "measured",
      "measured_at": "2026-12-26T06:48:36+0200",
      "expires_at": "2027-03-26",
@@ -409,10 +434,10 @@
    },
    {
     "id": "subtitle_band",
-    "purpose": "reads only the bottom quarter, where burned-in subtitles sit: the three cues of a test clip come back exactly, and text outside that band is missed",
+    "purpose": "burned_in_subtitles_bottom_quarter",
     "cost": {
      "value": 11168.7,
-     "unit": "ms per 10 s clip",
+     "unit": "ms/10s",
      "basis": "measured",
      "measured_at": "2026-12-26T06:47:21+0200",
      "expires_at": "2027-03-26",
@@ -427,7 +452,7 @@
     }
    }
   ],
-  "why_this_default": "the default is the full frame because the product reads on-screen text, titles, signs and burned-in subtitles, and a band default misses every title and sign in the video; the band is offered as an explicit choice for a clip that carries only subtitles, and it is faster and quieter there"
+  "why_this_default": "product_reads_on_screen_text_not_only_subtitles"
  },
  "resources": {
   "cpu_cores": {
@@ -456,7 +481,7 @@
   },
   "disk_mb_per_minute": {
    "value": 0,
-   "unit": "mb per minute",
+   "unit": "MB/min",
    "basis": "policy",
    "measured_at": null,
    "expires_at": "2027-03-26",
@@ -470,7 +495,7 @@
   "network": false,
   "gpu": false,
   "external_binaries": [
-   "tesseract 4.x or 5.x (measured: 4.1.1, 5.3.4)"
+   "tesseract_4_or_5"
   ],
   "external_binaries_detail": {
    "tesseract": {
@@ -482,22 +507,19 @@
      "4.1.1",
      "5.3.4"
     ],
-    "rule": "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured on this package. A 3.x or a 6.x binary has not been measured and is refused by name rather than trusted",
-    "checked_at_runtime": true,
-    "on_unsupported": "the read is refused with tesseract_version_unsupported, naming the version found and the range declared",
-    "reported": "routing.chosen.tesseract names the binary, the tessdata and the version that was used"
+    "note": "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured on this package. A 3.x or a 6.x binary has not been measured and is refused by name rather than trusted. A version outside that range is refused with tesseract_version_unsupported, naming the version found and the range declared, and every run reports the binary, the tessdata and the version it used in routing.chosen",
+    "checked_at_runtime": true
    }
   }
  },
  "model_resolution": {
   "order": [
-   "the path the caller passes",
-   "OCR_TESSDATA or OCR_TESSERACT",
-   "the copy the app ships beside the package",
-   "the system install"
+   "caller_path",
+   "environment",
+   "packaged_beside_package",
+   "system_install"
   ],
-  "rule": "the copy the app ships wins over a system install: a machine with an old system tesseract and no Arabic model must not read Arabic with the wrong thing",
-  "reported": "every run names the binary and the tessdata it used, in routing.chosen"
+  "note": "the copy the app ships wins over a system install: a machine with an old system tesseract and no Arabic model must not read Arabic with the wrong thing. Every run names the binary and the tessdata it used, in routing.chosen"
  },
  "licence": {
   "id": "proprietary",
@@ -524,32 +546,31 @@
   {
    "id": "pdfium",
    "type": "bundled_library",
-   "version": "to be pinned at build",
+   "version": "unpinned",
    "licence": "BSD-3-Clause",
    "note": "PDF pages; recorded in THIRD_PARTY_NOTICES.md"
   }
  ],
  "python_dependencies": {
-  "install": "pip install -r requirements.txt, which ships beside this manifest",
   "file": "requirements.txt",
   "packages": [
    {
     "package": "numpy",
     "module": "numpy",
-    "why": "image analysis: ink, contrast, skew, text height"
+    "why": "image_analysis"
    },
    {
     "package": "Pillow",
     "module": "PIL",
-    "why": "decoding and preparing images"
+    "why": "image_decoding"
    },
    {
     "package": "pypdfium2",
     "module": "pypdfium2",
-    "why": "rendering PDF pages"
+    "why": "pdf_rendering"
    }
   ],
-  "rule": "none of these is bundled: without them the package cannot be imported, so an app installs them before it reads this manifest"
+  "note": "none of these is bundled: without them the package cannot be imported, so an app installs them before it reads this manifest, with pip install -r requirements.txt, which ships beside it"
  },
  "does_not_establish": [
   "that any character in the reading is right",

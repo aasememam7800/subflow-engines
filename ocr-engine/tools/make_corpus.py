@@ -18,62 +18,54 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 _ROOT = Path(__file__).resolve().parent.parent
-
-# A font is a file the developer's machine happened to have, so a fixed path is a
-# statement about one machine. These are candidates in order: anything shipped with
-# the corpus first, then the usual Linux location, then the Windows and macOS ones.
-# The first that exists wins, and `font_path` names every candidate it tried when
-# none does, so a platform without them skips with a reason instead of failing with
-# "cannot open resource".
-_WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
-_LATIN_CANDIDATES = [
-    str(_ROOT / "fonts" / "DejaVuSans.ttf"),
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    str(_WINDOWS_FONTS / "arial.ttf"),
-    "/System/Library/Fonts/Supplemental/Arial.ttf",
-]
-_ARABIC_CANDIDATES = [
-    str(_ROOT / "fonts" / "NotoSansArabic-Regular.ttf"),
-    "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
-    # Arial carries Arabic glyphs, and it is the one font present on every
-    # Windows machine, so the Arabic fixtures can still be built there.
-    str(_WINDOWS_FONTS / "arial.ttf"),
-    "/System/Library/Fonts/Supplemental/Arial.ttf",
-]
-_CANDIDATES = {
-    "latin": _LATIN_CANDIDATES,
-    "arabic": _ARABIC_CANDIDATES,
-    "french": _LATIN_CANDIDATES,
-    "german": _LATIN_CANDIDATES,
-    "turkish": _LATIN_CANDIDATES,
-    "spanish": _LATIN_CANDIDATES,
-    # CJK fonts are shipped with the corpus so the tests do not depend on
-    # whatever the system happens to have installed.
+WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
+LATIN_CANDIDATES = [str(_ROOT / "fonts" / "DejaVuSans.ttf"),
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                    str(WINDOWS_FONTS / "arial.ttf"),
+                    "/System/Library/Fonts/Supplemental/Arial.ttf"]
+# Arial is the Arabic fallback on purpose: it carries Arabic glyphs and it is the one
+# font present on every Windows machine.
+ARABIC_CANDIDATES = [str(_ROOT / "fonts" / "NotoSansArabic-Regular.ttf"),
+                     "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+                     str(WINDOWS_FONTS / "arial.ttf"),
+                     "/System/Library/Fonts/Supplemental/Arial.ttf"]
+CANDIDATES = {
+    "latin": LATIN_CANDIDATES, "arabic": ARABIC_CANDIDATES,
+    "french": LATIN_CANDIDATES, "german": LATIN_CANDIDATES,
+    "turkish": LATIN_CANDIDATES, "spanish": LATIN_CANDIDATES,
     "japanese": [str(_ROOT / "fonts" / "NotoSansJP-Regular.otf")],
     "korean": [str(_ROOT / "fonts" / "NotoSansKR-Regular.ttf")],
     "chinese": [str(_ROOT / "fonts" / "NotoSansSC-Regular.otf")],
 }
 
 
-def _first_existing(candidates) -> str:
+def _first_existing(candidates):
     for candidate in candidates:
-        if candidate and Path(candidate).exists():
+        if Path(candidate).exists():
             return candidate
     return ""
 
 
-FONTS = {script: _first_existing(candidates) for script, candidates in _CANDIDATES.items()}
+FONTS = {script: _first_existing(candidates)
+         for script, candidates in CANDIDATES.items()}
 
 
-def font_path(script: str) -> str:
-    """The font for a script, or a refusal that names every place that was tried."""
-    found = FONTS.get(script) or _first_existing(_CANDIDATES.get(script, []))
-    if not found:
-        tried = ", ".join(_CANDIDATES.get(script, []))
-        raise FileNotFoundError(
-            f"no {script} font on this machine; looked for {tried}. The corpus "
-            f"fixtures need one, and none of those paths exists here")
-    return found
+def font_path(script):
+    """The font for this script, or a named failure listing every path tried.
+
+    A fixed path is a statement about one machine: the Linux paths made this builder
+    fail on Windows with "cannot open resource", which arrived as forty errors in a
+    suite run rather than one message saying which font was missing."""
+    chosen = FONTS.get(script)
+    if chosen:
+        return chosen
+    raise FileNotFoundError(
+        f"no font for {script}: the corpus fixtures need one and none of these exists "
+        f"here: " + ", ".join(CANDIDATES.get(script, [])))
+
+
+def missing_fonts():
+    return sorted(script for script, path in FONTS.items() if not path)
 
 TEXTS = {
     "latin": [

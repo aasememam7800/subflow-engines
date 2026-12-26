@@ -59,13 +59,11 @@ def require_langs(*names: str) -> None:
                     f"https://github.com/tesseract-ocr/tessdata_fast")
 
 
-def font(script: str = "latin") -> str:
-    """A font file for this script, or a named skip.
+def font(script: str = "latin"):
+    """A font path for a test that renders text, or a named skip.
 
-    The fixtures need a real font to draw text into an image. A fixed path is a
-    statement about one machine, so this asks the corpus builder's resolver and
-    skips with the list of places tried rather than failing with "cannot open
-    resource" on a platform that keeps its fonts somewhere else."""
+    A fixed path is a statement about one machine; a skip that lists the places tried
+    is worth more than "cannot open resource"."""
     from tools.make_corpus import font_path
 
     try:

@@ -1,0 +1,303 @@
+{
+ "language": "de",
+ "reads_per_condition": 2,
+ "conditions": {
+  "clean": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "small": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dark": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "outlined": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 975.1,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 961.3,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 1059.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 1066.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1010.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 893.7,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 889.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 870.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56",
+   "reference": "Wochenbericht\nDer Untertitel ist fertig für die Prüfung.\nDie Besprechung ist am Donnerstag um halb zehn.\nSumme: 1.234,56"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 715.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 728.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 1011.8,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 995.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 737.4,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 716.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 750.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 732.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "hypothesis": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen",
+   "reference": "Tagesliste\nVerantwortlich ist das Plattformteam.\nDatum 26.12.2026\nBitte bestätigen"
+  }
+ ],
+ "cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "raw_cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "ms_values": [
+  975.1,
+  961.3,
+  1059.9,
+  1066.5,
+  1010.5,
+  893.7,
+  889.5,
+  870.5,
+  715.5,
+  728.5,
+  1011.8,
+  995.9,
+  737.4,
+  716.6,
+  750.5,
+  732.5
+ ],
+ "n": 16
+}

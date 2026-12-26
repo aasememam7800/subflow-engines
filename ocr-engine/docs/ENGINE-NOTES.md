@@ -115,3 +115,59 @@ starts a job the machine cannot hold, where too high only wastes a slot. The
 records are now rebuilt from `reports/memory.json` on every quality-records run
 rather than left at whatever they said the first time, which is why they had
 drifted.
+
+## 7. Frame-region purposes are codes, and what each one means
+
+The contract allows free text only in the fields it names, so the two purposes
+and the default rule are values a consumer can key on. The prose that used to sit
+in the manifest is here instead.
+
+| code | means |
+| --- | --- |
+| `any_text_in_frame` | reads text anywhere in the frame, at the cost of a whole frame: on a busy background it also reads noise as text, which is what a wrong cue looks like |
+| `burned_in_subtitles_bottom_quarter` | reads only the bottom quarter, where burned-in subtitles sit: the three cues of a test clip come back exactly, and text outside that band is missed |
+| `product_reads_on_screen_text_not_only_subtitles` (the default rule) | the default region is the full frame because the product reads on-screen text, titles, signs and burned-in subtitles; a band default misses every title and sign in the video, and the band stays available as an explicit choice for a clip that carries only subtitles, where it is faster and quieter |
+
+## 8. `build`, and what it identifies
+
+`build` is twelve hex characters of the sha256 over a sorted
+`<sha256>  <path>` list of every shipped file, hashed again, excluding
+`__pycache__`, `*.pyc`, `.git` and `manifest.json` itself so the value can be
+computed before the manifest is written. No timestamps, no absolute paths, no
+counters: the same tree packs to the same build, and two archives whose contents
+differ always get different builds. `version` stays the product version a person
+reads; `build` is what a consumer compares to know exactly what it is holding.
+
+`live_volatile` is empty for this engine, and empty is a claim: every number in
+the manifest is baked at pack time, nothing is refreshed at runtime, and a
+consumer that sees the same `build` can be sure it is looking at the same
+manifest.
+
+## 9. Contract 1.4, and the four things it changed here
+
+- `contract_version` is `"1.4"` in the manifest and in every run result. The 1.3.6
+  gate refuses a 1.4 package on membership (c02) by design: it judges contract 1.3
+  and does not describe this one. That failure is not a defect, and it is the only
+  check that fails on this package under 1.3.6.
+- `name` is `ocr`: lowercase, an identifier, never rendered by the app. The words a
+  person reads belong to the app, keyed by this value.
+- `live_volatile` is `[]`, and empty is a claim: nothing in the manifest changes
+  between a live and a non-live answer, because every number is baked at pack time
+  and no field is refreshed at runtime. The capability answer carries no timestamp
+  either: it used to carry `generated_at`, and two calls a second apart returned two
+  different answers, which is exactly what a comparison-based live check cannot
+  have. When the catalogue was probed is recorded in `measurements.json` as
+  `catalogue.fetched_at`, which is a record, not an answer.
+- `build` is `<version>+<12 hex>` over the shipped files, written in the manifest of
+  each pack and not repeated here, because a hash copied into prose goes stale on the
+  next cut - this section carried one for a single round before it was wrong:
+  recomputable from the archive, and it changes whenever a shipped file does.
+  `version` is the label a person reads; `build` is the identity a consumer compares.
+
+The free-text list is closed. The manifest carries 79 strings of three or more
+words, and every one of them is in a field on that list (`verification_rule`,
+`cost_rule`, `expiry_rule`, `does_not_establish`, `note`, `reason`, `sample`,
+`derived_from`, `detail`, `basis`). Everything else is a code or a value: the error
+and warning meanings are `note`, the language limits and model sources are `note`
+with a `url`, the model-resolution order is four codes, the dependency reasons are
+codes, and the frame-region purposes are codes with their sentences in section 7.

@@ -1,0 +1,100 @@
+{
+ "cases": [
+  {
+   "expected": "١٢٣٤",
+   "font": "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+   "first": "1١",
+   "after_repair": "1١",
+   "repairs": [],
+   "missing_glyphs": [],
+   "cer": {
+    "no_repair_as_written": 1.0,
+    "repair_as_written": 1.0,
+    "no_repair_by_value": 0.75,
+    "repair_by_value": 0.75
+   }
+  },
+  {
+   "expected": "١٢٣٤ جنيهًا",
+   "font": "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+   "first": "ا جنيهًا",
+   "after_repair": "ا جنيهًا",
+   "repairs": [],
+   "missing_glyphs": [],
+   "cer": {
+    "no_repair_as_written": 0.3636,
+    "repair_as_written": 0.3636,
+    "no_repair_by_value": 0.4,
+    "repair_by_value": 0.4
+   }
+  },
+  {
+   "expected": "المبلغ ١٢٣٤ جنيهًا مصريًا",
+   "font": "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+   "first": "المبلغ 1116 جنيهًا مصريًا",
+   "after_repair": "المبلغ 1116 جنيهًا مصريًا",
+   "repairs": [],
+   "missing_glyphs": [],
+   "cer": {
+    "no_repair_as_written": 0.16,
+    "repair_as_written": 0.16,
+    "no_repair_by_value": 0.1304,
+    "repair_by_value": 0.1304
+   }
+  },
+  {
+   "expected": "1500",
+   "font": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+   "first": "1500",
+   "after_repair": "1500",
+   "repairs": [],
+   "missing_glyphs": [],
+   "cer": {
+    "no_repair_as_written": 0.0,
+    "repair_as_written": 0.0,
+    "no_repair_by_value": 0.0,
+    "repair_by_value": 0.0
+   }
+  },
+  {
+   "expected": "2026-12-26",
+   "font": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+   "first": "2026-12-6",
+   "after_repair": "2026-12-6",
+   "repairs": [],
+   "missing_glyphs": [],
+   "cer": {
+    "no_repair_as_written": 0.1,
+    "repair_as_written": 0.1,
+    "no_repair_by_value": 0.1,
+    "repair_by_value": 0.1
+   }
+  },
+  {
+   "expected": "المبلغ 1500 جنيهًا مصريًا",
+   "font": "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+   "first": "المبلغ 1500 جنيهًا مصريًا",
+   "after_repair": "المبلغ 1500 جنيهًا مصريًا",
+   "repairs": [],
+   "missing_glyphs": [],
+   "cer": {
+    "no_repair_as_written": 0.0,
+    "repair_as_written": 0.0,
+    "no_repair_by_value": 0.0,
+    "repair_by_value": 0.0
+   }
+  }
+ ],
+ "page": [
+  {
+   "repair_numerals": false,
+   "text": "تقرير الاجتماع الأسبوعي\nمدرسة اللغة العربية في القاهرة\nالأسئلة والأجوبة مكتوبة هنا\nهذه كلمة مشكّلة: مُحَمَّد\nالمبلغ 1116 جنيهًا مصريًا",
+   "repairs": []
+  },
+  {
+   "repair_numerals": true,
+   "text": "تقرير الاجتماع الأسبوعي\nمدرسة اللغة العربية في القاهرة\nالأسئلة والأجوبة مكتوبة هنا\nهذه كلمة مشكّلة: مُحَمَّد\nالمبلغ 1116 جنيهًا مصريًا",
+   "repairs": []
+  }
+ ]
+}

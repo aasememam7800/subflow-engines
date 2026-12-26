@@ -1,7 +1,8 @@
 from PIL import Image, ImageDraw, ImageFont
 
-from ocr_engine.pipeline import OcrConfig, Reader as OcrEngine
 from tests.helpers import font as font_file
+
+from ocr_engine.pipeline import OcrConfig, Reader as OcrEngine
 
 
 def _page(text: str) -> Image.Image:

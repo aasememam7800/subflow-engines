@@ -1,0 +1,11 @@
+{
+  "peak_rss_mb": 109.9,
+  "single_image_mb": 64.6,
+  "video_2fps_2workers_mb": 109.9,
+  "measured_at": "2026-12-26T11:17:21+0200",
+  "sample": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process",
+  "source": "tools/measure_memory.py, this machine",
+  "method": "VmHWM from /proc/self/status: this process's own peak. ru_maxrss survives fork and exec, so it reports a large parent's peak (measured: 64.6 MB under a small parent, 229.3 MB under one holding 220 MB) and is only the fallback where /proc is absent",
+  "python": "3.10.12",
+  "platform": "Linux"
+}

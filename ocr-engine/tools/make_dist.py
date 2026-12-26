@@ -23,11 +23,75 @@ VERSION = "1.0.0"
 SKIP = {"__pycache__", ".cache", ".pytest_cache", ".git", "build", "dist"}
 
 
+def _declared_paths() -> list:
+    """The declaration the manifest publishes, read from the code that writes it."""
+    import json
+    return json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["shipped_paths"]
+
+
 def _tar(name: str, entries: list[str]) -> Path:
+    """Pack the entries into a reproducible archive.
+
+    Sorted paths, mtime 0, uid and gid 0, no owner names, and a gzip header with no
+    timestamp: the same content gives the same bytes, so the hash we forward is the
+    hash the reviewer gets. Before this, the content was identical and the container
+    hash moved on every pack, which made every signature a moving target.
+    """
+    import gzip
+    import tarfile
+
     DIST.mkdir(parents=True, exist_ok=True)
     path = DIST / name
-    excludes = [arg for item in SKIP for arg in ("--exclude", item)]
-    subprocess.run(["tar", "czf", str(path), *excludes, *entries], cwd=ROOT, check=True)
+    files = []
+    for entry in entries:
+        target = ROOT / entry
+        if target.is_dir():
+            files.extend(p for p in target.rglob("*") if p.is_file())
+        elif target.is_file():
+            files.append(target)
+    stray_bytecode = [p.relative_to(ROOT).as_posix() for p in files
+                      if p.suffix == ".pyc"
+                      and not (set(p.relative_to(ROOT).parts)
+                               & {"__pycache__", ".git"})]
+    if stray_bytecode:
+        # a .pyc outside the directories the identity skips is a file the package
+        # ships, so it is hashed like any other. Dropping it here by suffix would
+        # make the archive carry a smaller set than the identity measured, which is
+        # the defect this check exists to refuse rather than paper over
+        raise SystemExit("bytecode outside __pycache__ in the packed set, so the "
+                         "archive and its identity would disagree about what ships: "
+                         + ", ".join(sorted(stray_bytecode)[:10]))
+    kept = [p for p in files
+            if not (set(p.relative_to(ROOT).parts) & SKIP)
+            and p.name != name]
+    # a file the packer drops is a file the identity counted, unless it is outside
+    # the declared set anyway: refuse rather than let the archive carry a smaller set
+    declared = _declared_paths()
+    dropped = [p.relative_to(ROOT).as_posix() for p in files
+               if p not in kept and p.name != name
+               and any(p.relative_to(ROOT).as_posix() == d
+                       or p.relative_to(ROOT).as_posix().startswith(d + "/")
+                       for d in declared)
+               and not (set(p.relative_to(ROOT).parts) & {"__pycache__", ".git"})]
+    if dropped:
+        raise SystemExit("the packer would drop files inside the declared set, so the "
+                         "archive would carry less than the identity measured: "
+                         + ", ".join(sorted(dropped)[:10]))
+    kept.sort(key=lambda p: p.relative_to(ROOT).as_posix())
+
+    def clean(info: tarfile.TarInfo) -> tarfile.TarInfo:
+        info.mtime = 0
+        info.uid = info.gid = 0
+        info.uname = info.gname = ""
+        info.mode = 0o644 if info.isreg() else 0o755
+        return info
+
+    with open(path, "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+            with tarfile.open(fileobj=gz, mode="w", format=tarfile.GNU_FORMAT) as tar:
+                for item in kept:
+                    tar.add(item, arcname=item.relative_to(ROOT).as_posix(),
+                            filter=clean)
     return path
 
 
@@ -115,6 +179,36 @@ def _stage_corpus() -> None:
                         .replace(".cache/corpus", "corpus"), encoding="utf-8")
 
 
+def _archive_is_covered(archive: Path) -> None:
+    """The archive carries exactly what the manifest declares, both directions.
+
+    A consumer recomputes build over shipped_paths; if the archive holds a file the
+    declaration does not name, the recomputation is over a different set than the
+    pack. If it names a path the archive does not hold, the declaration is decoration.
+    manifest.json is the one file that ships and cannot be in the hash: a file cannot
+    contain its own digest."""
+    import json
+    import tarfile
+
+    declared = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["shipped_paths"]
+    with tarfile.open(archive) as tar:
+        names = [m.name for m in tar.getmembers() if m.isfile()]
+    problems = []
+    for name in names:
+        if name == "manifest.json":
+            continue
+        if not any(name == d or name.startswith(d + "/") for d in declared):
+            problems.append(f"in the archive, not declared: {name}")
+    for d in declared:
+        if not any(name == d or name.startswith(d + "/") for name in names):
+            problems.append(f"declared, not in the archive: {d}")
+    if problems:
+        raise SystemExit("the archive and its shipped_paths disagree, so build names a "
+                         "set nobody can recompute:\n" + "\n".join(problems[:20]))
+    print(f"shipped_paths: {len(declared)} declared, {len(names)} files in the archive, "
+          "both directions agree")
+
+
 def main() -> int:
     _manifest_matches_code()
     _measurements_match_the_measurement()
@@ -132,14 +226,19 @@ def main() -> int:
     # and a reviewer who has the pages can re-run the matrix without a rendering step
     full = _tar(f"ocr-engine-{VERSION}-dev.tar.gz",
                 ["ocr_engine", *models, "tests", "tools", "reports", "corpus",
-                 "manifest.json", "AUDIT.md", "docs", "requirements.txt"])
+                 "manifest.json", "AUDIT.md", "docs", "requirements.txt",
+                 # the dev archive is the shipped set plus the inputs needed to
+                 # re-measure it, so it carries every declared shipped path: a dev
+                 # extraction without DESIGN.md computes a build over a smaller set
+                 "DESIGN.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CONTRACT.md", "live-rule.md"])
     # written under a temporary name and renamed only once the smoke test passes: a
     # failed smoke used to leave an unshippable archive on disk under the name
     # somebody would pick up next
     pending = _tar(f".ocr-engine-{VERSION}-shipped.tar.gz.pending",
                    ["ocr_engine", *models, "manifest.json", "requirements.txt",
                     "DESIGN.md", "AUDIT.md", "docs", "LICENSE",
-                    "THIRD_PARTY_NOTICES.md"])
+                    "THIRD_PARTY_NOTICES.md", "CONTRACT.md", "live-rule.md"])
+    _archive_is_covered(pending)
     smoke = subprocess.run([sys.executable, str(ROOT / "tools" / "smoke_clean_extract.py"),
                             str(pending)], cwd=ROOT, capture_output=True, text=True)
     print("smoke:", (smoke.stdout or "").strip().splitlines()[-1] if smoke.stdout else "")

@@ -1,0 +1,101 @@
+{
+  "named": {
+    "value": 342,
+    "low": 197,
+    "high": 1179,
+    "tolerance": 491,
+    "samples": 80
+  },
+  "per_language": {
+    "latin": {
+      "value": 419,
+      "low": 317,
+      "high": 581,
+      "tolerance": 132,
+      "samples": 12
+    },
+    "arabic": {
+      "value": 271,
+      "low": 207,
+      "high": 513,
+      "tolerance": 153,
+      "samples": 12
+    },
+    "french": {
+      "value": 241,
+      "low": 224,
+      "high": 300,
+      "tolerance": 38,
+      "samples": 8
+    },
+    "german": {
+      "value": 338,
+      "low": 293,
+      "high": 478,
+      "tolerance": 92,
+      "samples": 8
+    },
+    "turkish": {
+      "value": 249,
+      "low": 197,
+      "high": 308,
+      "tolerance": 55,
+      "samples": 8
+    },
+    "spanish": {
+      "value": 395,
+      "low": 326,
+      "high": 483,
+      "tolerance": 78,
+      "samples": 8
+    },
+    "japanese": {
+      "value": 676,
+      "low": 451,
+      "high": 826,
+      "tolerance": 187,
+      "samples": 8
+    },
+    "korean": {
+      "value": 311,
+      "low": 224,
+      "high": 342,
+      "tolerance": 59,
+      "samples": 8
+    },
+    "chinese": {
+      "value": 569,
+      "low": 391,
+      "high": 1179,
+      "tolerance": 394,
+      "samples": 8
+    }
+  },
+  "auto": {
+    "value": 2056,
+    "low": 1310,
+    "high": 5376,
+    "tolerance": 2033,
+    "samples": 20
+  },
+  "calibration": {
+    "value": 2859,
+    "low": 2832,
+    "high": 2879,
+    "tolerance": 23,
+    "samples": 3
+  },
+  "video_10s": {
+    "value": 4699,
+    "low": 4640,
+    "high": 4767,
+    "tolerance": 63,
+    "samples": 3
+  },
+  "video_minute": {
+    "value": 28.2,
+    "low": 27.8,
+    "high": 28.6,
+    "tolerance": 0.4
+  }
+}

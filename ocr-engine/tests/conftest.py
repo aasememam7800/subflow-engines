@@ -27,7 +27,13 @@ AR_CUES = [(0.5, 3.5, "مرحبا بكم في الفيديو"),
 @pytest.fixture(scope="session")
 def corpus_dir() -> Path:
     if not (CORPUS / "manifest.json").exists():
-        from tools.make_corpus import build
+        from tools.make_corpus import build, missing_fonts
+        missing = missing_fonts()
+        if missing:
+            pytest.skip("cannot build the corpus here: no font for "
+                        + ", ".join(missing) + ". The dev archive carries the built "
+                        "pages at corpus/, so extract that rather than building; on "
+                        "Windows the font directory is tried after the shipped one")
         build(CORPUS)
     return CORPUS
 
@@ -71,8 +77,24 @@ def video_en() -> Path:
 
 @pytest.fixture(scope="session")
 def video_ar() -> Path:
-    from tools.make_video import build
-    path = CACHE / "video_ar.mp4"
-    if not path.exists():
-        build(path, AR_CUES, script="arabic")
-    return path
+    """The Arabic video, loaded from a committed asset, never drawn here.
+
+    Drawing it needs Pillow built with libraqm, which the Windows runner does not
+    have, so the fixture used to raise at setup there and the Arabic test never ran
+    on the platform the product ships to. The asset was rendered once on a machine
+    with raqm; tests/assets/video_ar.json records the cues, the parameters, what
+    rendered it and the mp4's sha256, and this fixture checks that digest, so the
+    asset's integrity rests on the package rather than on a message. No fallback to
+    drawing: a fallback would put the dependency back on the machine running the test."""
+    asset = Path(__file__).resolve().parent / "assets" / "video_ar.mp4"
+    if not asset.exists():
+        pytest.skip(f"the pre-rendered Arabic video is missing from {asset}; it is "
+                    f"committed, so a checkout without it is an incomplete checkout")
+    import hashlib
+    import json as _json
+    record = _json.loads((asset.parent / "video_ar.json").read_text(encoding="utf-8"))
+    digest = hashlib.sha256(asset.read_bytes()).hexdigest()
+    assert digest == record["sha256"], (
+        f"tests/assets/video_ar.mp4 hashes {digest} and video_ar.json records "
+        f"{record['sha256']}: the asset is not the one the record describes")
+    return asset
