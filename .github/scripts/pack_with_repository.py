@@ -96,10 +96,20 @@ def main(argv) -> int:
 
         inventory_path = os.path.join(root, "INVENTORY.sha256")
         with open(inventory_path, encoding="utf-8") as handle:
-            listed = [row.split("  ", 1)[1].strip() for row in handle if row.strip()]
+            header = []
+            listed = []
+            for row in handle:
+                if not row.strip():
+                    continue
+                if row.lstrip().startswith("#") or "  " not in row:
+                    header.append(row.rstrip("\n"))
+                    continue
+                listed.append(row.split("  ", 1)[1].strip())
         if "PROVENANCE.json" not in listed:
             listed.append("PROVENANCE.json")
         with open(inventory_path, "w", encoding="utf-8") as handle:
+            for row in header:
+                handle.write(row + "\n")
             handle.write(inventory(root, listed))
 
         out = os.path.abspath(args.out)
