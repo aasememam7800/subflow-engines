@@ -827,6 +827,33 @@ jobs:
             Write-Output "run probe exit: $LASTEXITCODE"
           } finally { Pop-Location }
 
+      - name: Which of the three conditions behind "the file was replaced" fired
+        # Instrumentation, not a pass criterion. The layer reports one code and
+        # one sentence for three different findings - a stat that failed, a size
+        # that disagrees with the bytes read, and an identity pair that moved -
+        # so this prints the numbers instead of the verdict, and then says
+        # whether the name settled or kept changing.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          if (-not $root -or -not (Test-Path $root)) {
+            Write-Output 'no extraction root, so no read window can be measured'
+            exit 0
+          }
+          $env:ENGINE_LINK_ENGINES = (@(
+            (Join-Path $root 'formats-engine'),
+            (Join-Path $root 'tts-engine'),
+            (Join-Path $root 'ocr-engine')
+          ) -join [IO.Path]::PathSeparator)
+          $media = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/ocr-probe-fixtures/video.mp4'
+          Push-Location (Join-Path $root 'engine-link')
+          try {
+            python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_read_window.py') --media $media
+            Write-Output "read window exit: $LASTEXITCODE (not a pass criterion)"
+          } finally { Pop-Location }
+
       - name: Does the lock exclude, or only look like it does - and can the check fail
         # A verdict, not a stopwatch: while one process holds the state lock a
         # second must be refused, and with nothing holding it the same process

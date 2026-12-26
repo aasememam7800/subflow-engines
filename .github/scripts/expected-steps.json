@@ -40,6 +40,7 @@
     "Install what the engines under test declare",
     "Put a pinned FFmpeg on PATH",
     "Extract the engines cold, into a fresh directory",
+    "Say which gate this is, by archive hash and by its own version",
     "Run the conformance gate against the engines in this repository",
     "Prove the containment rules on this platform",
     "The one variant that does not answer as expected here, by field",
@@ -58,7 +59,9 @@
     "Why each engine did or did not load, in the layer's own words",
     "What the file index looks like here, on a synthetic file and on a real one",
     "Route one real job, and print the identity the layer recorded beside the numbers on its output",
+    "Which of the three conditions behind \"the file was replaced\" fired",
     "Does the lock exclude, or only look like it does - and can the check fail",
+    "Every step this job was supposed to run actually ran",
     "One contention round on a cleaned tree, before any repetition"
   ],
   "ocr-engine": [
