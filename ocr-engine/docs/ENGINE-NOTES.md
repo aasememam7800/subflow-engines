@@ -171,26 +171,3 @@ words, and every one of them is in a field on that list (`verification_rule`,
 and warning meanings are `note`, the language limits and model sources are `note`
 with a `url`, the model-resolution order is four codes, the dependency reasons are
 codes, and the frame-region purposes are codes with their sentences in section 7.
-
-## 10. Windows facts that are recorded rather than fixed
-
-Five differences the Windows runner and the reviewer established. None is fixed here;
-each is written down so the next person meets it as a known shape rather than as a
-mystery.
-
-- `os.replace` fails on Windows when another process holds the destination open, so a
-  reader holding `outputs.json` blocks the next write where POSIX would succeed.
-- There is no long-path prefix, so a deep state directory plus a long job id can pass
-  260 characters and fail.
-- A `job_id` of `CON`, `NUL` or `COM1` writes to a device instead of a file; it is not
-  guarded.
-- The overwrite guard uses `os.path.exists`, so `OUT.JSON` and `out.json` are one file
-  on Windows and two on POSIX.
-- `TemporaryDirectory` without `ignore_cleanup_errors` raises on Windows cleanup when a
-  killed child still holds a handle, which the cancel path can reach.
-
-One difference that is fixed rather than recorded: a redirected stdout is not a
-console. A Windows console writes UTF-8 through `WriteConsoleW`, but a pipe uses the
-ANSI code page, and the CLI died with `UnicodeEncodeError` writing an Arabic payload
-to a pipe while the same command on POSIX was fine. It now writes UTF-8 bytes to
-`sys.stdout.buffer`, and `tests/test_cli.py` pins it under a forced cp1252.

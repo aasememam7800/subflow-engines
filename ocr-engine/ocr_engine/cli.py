@@ -102,13 +102,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "doctor":
         engine = OcrEngine(_config(args))
-        text = json.dumps(engine.describe(), indent=2, ensure_ascii=False) + "\n"
-        buffer = getattr(sys.stdout, "buffer", None)
-        if buffer is not None:
-            buffer.write(text.encode("utf-8"))
-            buffer.flush()
-        else:
-            sys.stdout.write(text)
+        print(json.dumps(engine.describe(), indent=2, ensure_ascii=False))
         return 0
 
     engine = OcrEngine(_config(args))
@@ -151,14 +145,5 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out).write_text(payload, encoding="utf-8")
         print(f"wrote {args.out} ({len(payload)} bytes)", file=sys.stderr)
     else:
-        # bytes, not text: a Windows console is UTF-8 through WriteConsoleW, but a
-        # redirected or piped stdout uses the ANSI code page, and a payload carrying
-        # Arabic died with UnicodeEncodeError and wrote zero bytes where a POSIX pipe
-        # was fine. The product's output path cannot depend on the code page.
-        buffer = getattr(sys.stdout, "buffer", None)
-        if buffer is not None:
-            buffer.write(payload.encode("utf-8"))
-            buffer.flush()
-        else:
-            sys.stdout.write(payload)
+        sys.stdout.write(payload)
     return 0
