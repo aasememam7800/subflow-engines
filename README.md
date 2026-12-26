@@ -138,7 +138,8 @@ Nothing here is inferred from a green elsewhere.
 | the layer against the three packages | 1 failed, 243 passed, 4 skipped - the corpus dev-tree red is gone | formats/tts/ocr shipped archives | [51991042641](https://github.com/aasememam7800/subflow-engines/actions/runs/51991042641), [51998776815](https://github.com/aasememam7800/subflow-engines/actions/runs/51998776815) |
 | the run summary | names every required job and every failure | - | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239) |
 | gate 1.4.6 self-test | green in every run that reached it | 1.4.6 | 51993016239, 51998776815 |
-| gate 1.4.5 self-test | **unreliable**: red, green, red, green across runs - its `c19d` case reads a wall clock | 1.4.5, frozen | 51984630469, 51993016239, 51998776815, 52002089274, 52004055706 |
+| gate 1.4.5 self-test | **unreliable**: red, green, red, green, red across runs - its `c19d` case reads a wall clock. Now labelled: the step prints `selftest verdict: FLAKED` and a `##[warning]` naming the case, and the gate still runs | 1.4.5, frozen | 51984630469, 51993016239, 51998776815, 52002089274, 52004055706, [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782) |
+| the self-test labeller's own tests | **ran on the runner for the first time**: "Ran 7 tests in 0.000s / OK", and the FLAKED branch printed a real verdict | labeller at 90bc382 | [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782) |
 
 Not this repository's to fix, and named so nobody waits for them here: the TTS engine's
 `c19_live_volatile` finding, the `c19d` case in the frozen 1.4.5 cut, and the missing
@@ -155,6 +156,17 @@ named follow-up, not done here: if the self-test can emit one JSON record per ca
 finding - the labeller becomes a field read and the whole class of "the column moved"
 disappears, along with the padding rule and the glued-token fixtures. Worth weighing before
 anyone changes that table's formatting.
+
+Two follow-ups from the same hour, both about the same class of mistake:
+
+- **Put `working-directory` on every step, including the ones that want the repository
+  root.** A step that sets none inherits an ambient default nobody wrote down, which is how
+  `../.github/scripts` was correct in one step and wrong in the next.
+- **The labeller was two steps in two directories** - one unpacked the gate and changed into
+  it, another stayed at the root, and the same relative idea had to be right in both. The
+  label call now uses `$env:GITHUB_WORKSPACE`, which makes it one absolute path; the
+  follow-up is to move it into the step that already has the gate unpacked, so there is one
+  process and one directory and the class of error goes away instead of being documented.
 
 ## Rules this workflow follows
 
