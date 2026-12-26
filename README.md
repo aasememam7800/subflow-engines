@@ -89,13 +89,17 @@ What this does **not** establish:
 - It is **one run on one build**. The runner's FFmpeg is `9.1-essentials_build` from
   gyan.dev, which is not the build the shipped tables were measured on, so the cost rows
   the engines publish here are another machine's numbers.
-- The gate's **own self-test** passed on this run - "result: every check was seen to
-  fail on its own variant", `c19d-timestamp-drifts-between-calls` included ("2 findings,
-  the named one present") - but the same case was **red** two runs earlier on the same
-  gate. It reads a wall clock, and CPython 3.11 on Windows ticks about every 15.6 ms, so
-  it is timing-dependent: it passes when the clock happens to tick and fails when it
-  does not. A self-test case that is a coin flip is a finding about the gate, not a
-  green about the platform, and it is not fixed by having passed here.
+- The gate's self-test case **`c19d-timestamp-drifts-between-calls` is UNRELIABLE, not
+  passing and not failing.** It reads a wall clock, and CPython 3.11 on Windows ticks
+  about every 15.6 ms, so the two probes it compares are sometimes identical and
+  sometimes not: it was red on run 51984630469 and green twice on run 51993016239 with
+  nothing in the gate changed. Read neither verdict as information about the gate. A
+  case whose whole point is that a timestamp drifts between two calls should advance a
+  fake clock between those calls rather than wait for the real one, which would make it
+  fail when the behaviour is wrong and pass when it is right on every platform - that
+  fix belongs to the gate's author, and until it lands this row is a coin flip and the
+  self-test's "every check was seen to fail" claim rests on 30-odd cases and not on
+  this one.
 - The **`conformance-gate-1.4.5` job** was still pointing the gate at the folders in
   this repository rather than at `packages/`, so its `c21_build_identity` finding on OCR
   was `corpus/arabic_0_*.png` - the development tree again, in the one place the fix had
@@ -105,6 +109,56 @@ What this does **not** establish:
 - TTS r34 is a **refused cut** and OCR r37 has **no mutation-table run**. A green gate
   over those bytes is consistency, not a signature; `packages/EXPECTED.json` says so on
   every run.
+
+## Rules this workflow follows
+
+Written down because each one was learned by getting it wrong first, and the next
+person to add a step will not think of any of them.
+
+- **The subject is the shipped artefact, not the tree.** The gate and the layer judge
+  `packages/<engine>` - the archive a user would get - extracted into a fresh directory
+  by the job. The tree in this repository is a development copy: for OCR it is the only
+  copy that has tests at all, which is exactly why a check handed the tree answers a
+  question about a subject nobody ships. A subject whose manifest does not cover what is
+  at its root is a dev tree, and the step says so by name ("no verdict was produced")
+  instead of letting the checks produce findings about it. The refusal is a row.
+  **The finding was the subject, not the layer:** the layer's build-identity check went
+  from red to green on the same code when it was handed the shipped OCR package instead
+  of the dev tree, and every `c21_build_identity` line in this repository's history was
+  the harness asking about the wrong tree.
+- **The archive hash is the identity, and a stale subject is a red row.**
+  `packages/EXPECTED.json` records each engine's archive, its sha256, its build string
+  and the status of that cut. The extraction steps compare the digest, then the
+  package's own manifest build string, and print both beside the cut's status. It
+  proves the subject is the one this repository says it is, not that the cut is good;
+  that stays with the builder's signature.
+- **A path relative to a working directory is checked against that directory in the same
+  commit.** A step with `working-directory: conformance` that says
+  `sys.path.insert(0, 'engine-link')` is looking for `conformance/engine-link`. That cost
+  a run: "ModuleNotFoundError: No module named 'engine_link'" from a step that was
+  correct on the machine it was written on and wrong on the runner, where the working
+  directory is the only thing that differs.
+- **A value defined in one step does not exist in the next.** Steps are separate
+  processes, so a version set or a path is re-read where it is used, and an empty value
+  fails with its own sentence ("no contract set reached this step") rather than being
+  passed to a tool that answers with its argument parser.
+- **A check that reads the clock is a coin flip, and a coin flip is worse than a red.**
+  Two cases here were built on elapsed time: the gate's `c19d-timestamp-drifts-between-calls`,
+  which compares two probes and passes only when the platform's clock happens to tick
+  between them, and an OCR cancellation test whose 15 s bound sat above the 11.4 s
+  uncancelled read, so it could not tell a cancelled run from a slow one. Inject the
+  clock and advance it, or assert the engine's own stop detail instead of a duration.
+  A case that has to be re-run until it goes green teaches everyone to re-run until
+  green, which is the habit that lets a real red through.
+- **A section replacement must name the headings it removes and confirm each one
+  survives.** Replacing a range of a document by index is a deletion with a diff that
+  reads like an edit: rewriting the CI section took the slice from one heading to the
+  next, the rules section sat between them, and it went - silently, past review, because
+  the diff looked like a section rewrite. The invariant is the same as the report job's:
+  enumerate what must still be present and fail if it is not.
+- **A green that does not name its build is not a result.** Every Windows number here is
+  quoted with the commit and the build it came from, and every row of the run summary
+  names the engine it is about.
 
 ## Running a piece on your own Windows machine
 
