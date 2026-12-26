@@ -731,6 +731,32 @@ jobs:
             Write-Output 'no file the layer wrote is left under the extraction root, so only the synthetic cases above'
           }
 
+      - name: Route one real job, and print the identity the layer recorded beside the numbers on its output
+        # Always: the suite reports a verdict about a file it produced; this
+        # prints the values that verdict is made of - status, name_check, the
+        # lock mechanism that actually ran, and stat against fstat on every
+        # file the run wrote, before anything cleans up.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          if (-not $root -or -not (Test-Path $root)) {
+            Write-Output 'no extraction root, so no job can be routed'
+            exit 0
+          }
+          $env:ENGINE_LINK_ENGINES = (@(
+            (Join-Path $root 'formats-engine'),
+            (Join-Path $root 'tts-engine'),
+            (Join-Path $root 'ocr-engine')
+          ) -join [IO.Path]::PathSeparator)
+          $media = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/ocr-probe-fixtures/video.mp4'
+          Push-Location (Join-Path $root 'engine-link')
+          try {
+            python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_run_probe.py') --media $media
+            Write-Output "run probe exit: $LASTEXITCODE"
+          } finally { Pop-Location }
+
       - name: The two contention tests, eight times each
         # Always: a contention failure is the finding this repetition exists for,
         # and a red suite above must not be the reason nobody sees it.
