@@ -28,7 +28,7 @@ import os
 from . import __version__
 from .catalog import Catalog
 
-CONTRACT_VERSION = "1.0"
+CONTRACT_VERSION = "1.1"
 ENGINE_ID = "formats-engine"
 ENGINE_NAME = "Formats compatibility engine"
 ENGINE_KIND = "formats"
@@ -187,6 +187,59 @@ def measurements_doc(audit: dict | None) -> dict:
         }
     return {"schema": "formats-engine/measurements/1", "generated_at": generated,
             "records": records}
+
+
+# A number the reader can check against the artefact itself needs no
+# envelope. Everything else does.
+BARE_NUMBER_FIELDS = ("size_bytes",)
+
+
+class ContractViolation(RuntimeError):
+    """A document this engine was about to hand out breaks the contract."""
+
+
+def check_document(document, name: str, path: str = "", problems=None) -> list:
+    """Assert the document's shape at the moment it is built.
+
+    A test that walked every document once is only as good as the paths the
+    tests took. This runs on the real object the caller is about to receive,
+    so a shape regression fails here rather than in whatever the app does
+    next.
+    """
+
+    if problems is None:
+        problems = []
+    if isinstance(document, dict):
+        if set(document) in (set(ENVELOPE_KEYS), set(SAMPLES_KEYS)):
+            missing = [key for key in ENVELOPE_KEYS if key not in document]
+            if missing:
+                problems.append(f"{name}:{path}: envelope missing {missing}")
+            elif document.get("basis") not in BASES:
+                problems.append(f"{name}:{path}: basis {document.get('basis')!r}")
+            return problems
+        if "schema" in document and document["schema"] != CONTRACT_VERSION:
+            if path not in EXEMPT_PATHS:
+                problems.append(f"{name}:{path}: schema-bearing dict off the "
+                                f"registered list")
+            return problems
+        for key, value in document.items():
+            child = f"{path}.{key}" if path else key
+            check_document(value, name, child, problems)
+        return problems
+    if isinstance(document, list):
+        for index, item in enumerate(document):
+            check_document(item, name, f"{path}[{index}]", problems)
+        return problems
+    if isinstance(document, (int, float)) and not isinstance(document, bool):
+        if path.split(".")[-1].replace("[0]", "") not in BARE_NUMBER_FIELDS:
+            problems.append(f"{name}:{path}: bare number {document!r}")
+    return problems
+
+
+def assert_document(document, name: str) -> None:
+    problems = check_document(document, name)
+    if problems:
+        raise ContractViolation("; ".join(problems[:5]))
 
 
 def sample_ref(file: str, pointer: str, at: str | None) -> str:
@@ -540,6 +593,13 @@ def _cost(row: dict, generated_at: str | None, runs: list | None = None) -> dict
         "samples": {**measured(count, "runs", generated_at, sample, "audit rows",
                                ref=ref), "values": seconds},
     }
+
+
+def _checked(document: dict, name: str) -> dict:
+    """Assert the shape now, on the object the caller is about to receive."""
+
+    assert_document(document, name)
+    return document
 
 
 def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None) -> dict:

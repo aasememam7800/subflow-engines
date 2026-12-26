@@ -167,9 +167,12 @@ the vocabulary of `decide()` and of `report.decision`.
 
 | code | meaning |
 | --- | --- |
-| `cancelled` | the job was cancelled before it finished; the process is terminated, then killed if it has not exited within `CANCEL_GRACE_SECONDS` (5 s), and the file it was writing is removed |
+| `cancelled` | the job was cancelled before it finished: status is `cancelled`, the process is terminated and killed if it has not exited within `CANCEL_GRACE_SECONDS` (5 s), the half-written file is deleted rather than left behind, and the detail is "the job was cancelled" with no path |
 | `run_failed` | FFmpeg exited non-zero, wrote no bytes, or wrote a file that does not read back |
 | `timed_out` | the job passed the caller's time limit |
+| `bad_job` | the job could not be read: not a mapping, no input path, an unknown operation or intent, or a convert with no target. The result is a failed job, never an exception |
+| `progress_callback_failed` | the caller's progress callback raised; the job still ran and its result stands, and this error carries what was raised |
+| `partial_left_behind` | a cancelled or failed job could not delete the file it was writing, and names it |
 
 ## Where a measured number comes from
 

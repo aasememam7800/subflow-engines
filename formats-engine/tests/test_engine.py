@@ -1696,6 +1696,113 @@ class StateLocationTests(unittest.TestCase):
         self.assertTrue(records["row-1"]["at"])
 
 
+class NonAsciiMetadataTests(unittest.TestCase):
+    """The locale must not decide whether a conversion works.
+
+    FFmpeg writes UTF-8 to stderr. Decoding it with the process locale raises
+    on a byte the locale cannot map - 0x81 under cp1252 - and stderr is read
+    on every successful run, so this is the main path, not an error path.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-arabic-")
+
+    def test_a_file_with_an_arabic_title_converts_and_verifies(self):
+        source = os.path.join(self.tmp, "in.mp3")
+        title = "\u0623\u063a\u0646\u064a\u0629 \u0627\u0644\u0635\u0628\u0627\u062d"
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=2",
+                        "-metadata", "title=" + title, source], check=True)
+        with open(source, "rb") as handle:
+            raw = handle.read()
+        self.assertTrue(any(byte > 0x7F for byte in raw),
+                        "the source has no non-ASCII byte to trip a locale")
+        out = tempfile.mkdtemp(prefix="formats-engine-arabic-out-")
+        result = self.engine.run({
+            "job_id": "arabic-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": out,
+        })
+        self.assertEqual(result["status"], "ok", result["errors"])
+        self.assertTrue(result["outputs"][0]["verified"])
+
+
+class MeasurementRecordTests(unittest.TestCase):
+    """Bookkeeping must not fail a conversion, lose a row, or grow forever."""
+
+    def setUp(self):
+        self.state = tempfile.mkdtemp(prefix="formats-engine-store-")
+        self.engine = Engine.load(state_dir=self.state)
+        self.out = tempfile.mkdtemp(prefix="formats-engine-store-out-")
+        self.source = os.path.join(self.out, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        self.source], check=True)
+        self.paths = self.engine.paths
+
+    def _run(self, job_id, out_dir):
+        return self.engine.run({
+            "job_id": job_id, "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": out_dir,
+        })
+
+    def test_concurrent_runs_keep_every_row(self):
+        errors = []
+
+        def call(index):
+            out = os.path.join(self.out, "t%d" % index)
+            os.makedirs(out, exist_ok=True)
+            try:
+                self._run("par-%02d" % index, out)
+            except BaseException as exc:      # noqa: BLE001
+                errors.append(repr(exc))
+
+        threads = [threading.Thread(target=call, args=(i,)) for i in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(errors, [])
+        with open(self.paths["measurements"], encoding="utf-8") as handle:
+            records = json.load(handle)["records"]
+        kept = [key for key in records if key.startswith("par-")]
+        self.assertEqual(len(kept), 8, sorted(records))
+
+    def test_an_unwritable_store_does_not_fail_the_conversion(self):
+        directory = os.path.dirname(self.paths["measurements"])
+        os.chmod(directory, 0o555)
+        try:
+            result = self._run("readonly-1", self.out)
+        finally:
+            os.chmod(directory, 0o755)
+        self.assertEqual(result["status"], "ok")
+        self.assertTrue(os.path.exists(result["outputs"][0]["path"]))
+
+    def test_the_store_is_capped(self):
+        payload = {"schema": "formats-engine/measurements/1", "records": {}}
+        for index in range(501):
+            payload["records"]["old-%04d" % index] = {
+                "at": "2026-01-01T00:00:%02d+00:00" % (index % 60)}
+        with open(self.paths["measurements"], "w", encoding="utf-8") as handle:
+            json.dump(payload, handle)
+        self._run("cap-1", self.out)
+        with open(self.paths["measurements"], encoding="utf-8") as handle:
+            records = json.load(handle)["records"]
+        self.assertLessEqual(len(records), 500, len(records))
+        self.assertIn("cap-1", records)
+
+    def test_a_stored_row_names_the_file_without_its_full_path(self):
+        self._run("path-1", self.out)
+        with open(self.paths["measurements"], encoding="utf-8") as handle:
+            row = json.load(handle)["records"]["path-1"]
+        self.assertNotIn(os.sep, row["target"], row["target"])
+        self.assertFalse(os.path.isabs(row["target"]))
+
 class CancellationBoundTests(unittest.TestCase):
     """A cancelled run returns inside its stated bound, with a dead process."""
 
@@ -1754,6 +1861,52 @@ class CancellationBoundTests(unittest.TestCase):
         self.assertEqual(result["status"], "cancelled")
         self.assertTrue(stopper.called, "cancellation did not go through _stop")
         self.assertFalse(os.path.exists(target))
+
+    def test_a_silent_child_is_cancelled(self):
+        """No progress line is exactly when a person presses Cancel.
+
+        The body runs under its own watchdog: with the defect back it hangs
+        rather than failing an assertion, and a verdict that arrives with the
+        job timeout is a test that gets skipped for being slow.
+        """
+
+        outcome = {}
+
+        def body():
+            try:
+                outcome["value"] = self._silent_child()
+            except BaseException as exc:      # noqa: BLE001
+                outcome["error"] = exc
+
+        worker = threading.Thread(target=body, daemon=True)
+        worker.start()
+        worker.join(timeout=15.0)
+        self.assertFalse(worker.is_alive(),
+                         "cancelling a silent child did not return within 15 s")
+        if "error" in outcome:
+            raise outcome["error"]
+        result, elapsed, target = outcome["value"]
+        self.assertEqual(result["status"], "cancelled")
+        self.assertLess(elapsed, 8.0, "a silent child was not stopped")
+        self.assertFalse(os.path.exists(target))
+
+    def _silent_child(self):
+        tmp = tempfile.mkdtemp(prefix="formats-engine-silent-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=3",
+                        source], check=True)
+        target = os.path.join(tmp, "silent.flac")
+        started = time.monotonic()
+        result = self.engine.run(
+            {"job_id": "silent-1", "operation": "convert",
+             "inputs": [{"kind": "media", "path": source}],
+             "options": {"intent": "audio", "target_format": "flac"},
+             "outputs_dir": tmp},
+            cancel=lambda: True, timeout=1.0,
+        )
+        elapsed = time.monotonic() - started
+        return result, elapsed, target
 
     def test_the_stated_bound_is_the_one_the_code_uses(self):
         envelope = self.engine.capabilities()["cancellation"]["worst_case_ms"]
@@ -2055,10 +2208,14 @@ class SharedContractTests(unittest.TestCase):
         self.assertEqual(result["outputs"], [])
         self.assertIsNotNone(result["metrics"]["wall_clock_seconds"]["value"])
 
-    def test_a_job_with_no_target_is_a_programming_error(self):
-        with self.assertRaises(ValueError):
-            self.engine.run({"operation": "convert",
-                             "inputs": [{"kind": "media", "path": self.source}]})
+    def test_a_job_with_no_target_is_a_failed_job_not_an_exception(self):
+        # R8: nothing escapes as an exception. A malformed job comes back as a
+        # failed result with a named code.
+        result = self.engine.run({"operation": "convert",
+                                  "inputs": [{"kind": "media",
+                                              "path": self.source}]})
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["errors"][0]["code"], "bad_job")
 
     def test_the_run_error_vocabulary_matches_the_document(self):
         self.assertEqual(set(RUN_ERROR_CODES), documented_run_error_codes())

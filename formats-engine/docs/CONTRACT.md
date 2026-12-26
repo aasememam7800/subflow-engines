@@ -170,8 +170,10 @@ Progress event, passed to the run callback:
 Cancellation: pass a `threading.Event` (or any callable) as `cancel` to
 `run`. The engine sends terminate, waits up to `CANCEL_GRACE_SECONDS` (5 s)
 for the process to exit, kills and reaps it if it has not, removes the file it
-was writing, and returns `status: "cancelled"` with the error code
-`cancelled`. The bound is real for a process that ignores terminate, and a
+was writing, deletes it rather than leaving a partial file, and returns
+`status: "cancelled"` with the error code `cancelled` and the detail "the job
+was cancelled". The check does not depend on FFmpeg printing progress: a
+watchdog stops the process whether or not a line ever arrives. The bound is real for a process that ignores terminate, and a
 test proves it.
 
 On Windows there is no graceful phase: `terminate()` is `TerminateProcess`,

@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from typing import Any
 
@@ -34,7 +35,11 @@ DECISION_SCHEMA = "formats-engine/decision/1"
 ERROR_CANCELLED = "cancelled"
 ERROR_RUN_FAILED = "run_failed"
 ERROR_TIMED_OUT = "timed_out"
-RUN_ERROR_CODES = (ERROR_CANCELLED, ERROR_RUN_FAILED, ERROR_TIMED_OUT)
+ERROR_BAD_JOB = "bad_job"
+ERROR_PROGRESS_CALLBACK = "progress_callback_failed"
+ERROR_PARTIAL_LEFT = "partial_left_behind"
+RUN_ERROR_CODES = (ERROR_CANCELLED, ERROR_RUN_FAILED, ERROR_TIMED_OUT,
+                   ERROR_BAD_JOB, ERROR_PROGRESS_CALLBACK, ERROR_PARTIAL_LEFT)
 
 SUBSCRIBE_EXTENSIONS = {"srt", "ass", "ssa", "vtt", "webvtt", "ttml", "dfxp",
                         "sub", "sbv", "lrc", "scc", "mcc", "jacosub", "microdvd"}
@@ -72,24 +77,58 @@ def _seed(paths: dict) -> None:
                        "records": {}}, handle, indent=2, sort_keys=True)
 
 
+RECORD_LOCK = threading.Lock()
+RECORD_KEEP = 500
+
+
 def _measurement_record(paths: dict, job_id: str, record: dict) -> None:
-    """Keep one dated row per successful run, so its numbers can be followed."""
+    """Keep one dated row per successful run, so its numbers can be followed.
+
+    Bookkeeping never fails a conversion: the output file is already written
+    and correct by the time this runs, and a store that is read-only, full, or
+    held open by a scanner must not turn a good job into an exception. It also
+    never loses a row: concurrent runs serialise on one lock and write through
+    a uniquely named temporary file. The file keeps the most recent rows and
+    records the output by name, not by the absolute path of a person's file.
+    """
 
     target = paths.get("measurements")
     if not target:
         return
-    payload = {"schema": "formats-engine/measurements/1", "records": {}}
-    if os.path.exists(target):
-        try:
-            with open(target, "r", encoding="utf-8") as handle:
-                payload = json.load(handle)
-        except (OSError, ValueError):
+    row = dict(record)
+    row["target"] = os.path.basename(row.get("target") or "")
+    try:
+        with RECORD_LOCK:
             payload = {"schema": "formats-engine/measurements/1", "records": {}}
-    payload.setdefault("records", {})[job_id] = record
-    tmp = target + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, sort_keys=True)
-    os.replace(tmp, target)
+            if os.path.exists(target):
+                try:
+                    with open(target, "r", encoding="utf-8") as handle:
+                        payload = json.load(handle)
+                except (OSError, ValueError):
+                    payload = {"schema": "formats-engine/measurements/1",
+                               "records": {}}
+            records = payload.setdefault("records", {})
+            records[job_id] = row
+            if len(records) > RECORD_KEEP:
+                keep = sorted(records.items(),
+                              key=lambda item: item[1].get("at") or "")[-RECORD_KEEP:]
+                payload["records"] = dict(keep)
+            directory = os.path.dirname(target) or "."
+            handle, tmp = tempfile.mkstemp(prefix=".measurements-", dir=directory)
+            try:
+                with os.fdopen(handle, "w", encoding="utf-8") as out:
+                    json.dump(payload, out, indent=1, sort_keys=True)
+                os.replace(tmp, target)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+    except Exception:
+        # A store that cannot be written is worth knowing about, but not at
+        # the price of the file the person asked for.
+        return
 
 
 class EngineUnavailable(RuntimeError):
@@ -259,13 +298,16 @@ class Engine:
     def manifest(self) -> dict:
         """What this engine is, in the shape all three engines share."""
 
-        return contract.manifest(self.catalog, self.audit_payload)
+        return contract._checked(
+            contract.manifest(self.catalog, self.audit_payload), "manifest")
 
     def capabilities(self, store: str | None = None) -> dict:
         """What this engine can do, and what each answer costs when measured."""
 
-        return contract.capabilities(self.catalog, self.audit_payload,
-                                     store or self.state_dir)
+        return contract._checked(
+            contract.capabilities(self.catalog, self.audit_payload,
+                                  store or self.state_dir),
+            "capabilities")
 
     def run(
         self,
@@ -286,7 +328,10 @@ class Engine:
         leaving a half-written one behind.
         """
 
-        request = _normalise_job(job)
+        try:
+            request = _normalise_job(job)
+        except ValueError as exc:
+            return _malformed_job(job, exc)
         started_at = contract._now()
         started = time.monotonic()
         source = request["inputs"][0]["path"]
@@ -312,7 +357,7 @@ class Engine:
                     "one probe", "this run")
             result["warnings"] = list(decision["warnings"])
             _explain_missing_cost(result)
-            return result
+            return contract._checked(result, "run")
 
         if not decision["ok"]:
             result["status"] = "failed"
@@ -330,46 +375,122 @@ class Engine:
         # A run's own numbers are rows in the app's store, which is where the
         # app can look them up later.
         run_ref = f"state:records.{request['job_id']}"
+        # Written to a part file and renamed on success, so an app crash, a
+        # scanner or a sharing violation can never leave a truncated file
+        # under the real name looking finished.
+        # The extension stays last, so FFmpeg still infers the muxer from it.
+        stem, extension = os.path.splitext(target)
+        part = stem + ".part" + extension
         argv = list(decision["command"])
-        argv = argv[:-1] + ["-progress", "pipe:1", "-nostats", argv[-1]]
+        argv = argv[:-1] + ["-progress", "pipe:1", "-nostats", part]
         events = 0
         last_done = None
         cancelled = False
         timed_out = False
-        with tempfile.TemporaryFile(mode="w+") as stderr_file:
+        # FFmpeg writes UTF-8. Decoding it with the process locale raises on a
+        # byte the locale cannot map - a title tag in Arabic is enough - and
+        # stderr is read on every run, not only on failure. So the encoding is
+        # named and bad bytes are replaced rather than raised.
+        with tempfile.TemporaryFile(mode="w+", encoding="utf-8",
+                                    errors="replace") as stderr_file:
             try:
                 process = subprocess.Popen(
                     argv, stdout=subprocess.PIPE, stderr=stderr_file,
-                    text=True, bufsize=1,
+                    text=True, encoding="utf-8", errors="replace", bufsize=1,
                 )
             except OSError as exc:
                 result["status"] = "failed"
                 result["errors"] = [{"code": ERROR_RUN_FAILED,
                                      "detail": str(exc)}]
                 return result
-            for line in process.stdout:
-                if _is_cancelled(cancel):
-                    cancelled = True
-                    _stop(process)
-                    break
-                if timeout is not None and time.monotonic() - started > timeout:
-                    timed_out = True
-                    _stop(process)
-                    break
-                if not line.startswith("out_time_us="):
-                    continue
+            # A watchdog, so cancel and timeout are honoured even when the
+            # child prints nothing: a blocked read on a UNC path, a locked
+            # file or a scanner holding the output is exactly when a person
+            # presses Cancel, and exactly when no progress line arrives.
+            stopped = threading.Event()
+            state = {"cancelled": False, "timed_out": False}
+
+            def still_running() -> bool:
+                poll = getattr(process, "poll", None)
+                if poll is None:
+                    return True
                 try:
-                    done_us = int(line.split("=", 1)[1])
-                except ValueError:
-                    continue
-                events += 1
-                last_done = done_us
-                if progress is not None:
-                    progress(contract.progress_event(
-                        request["job_id"], "encode", done_us, total_us))
-            if process.stdout is not None:
-                process.stdout.close()
-            process.wait()
+                    return poll() is None
+                except Exception:
+                    return True
+
+            def watchdog() -> None:
+                while not stopped.wait(0.05):
+                    if not still_running():
+                        return
+                    if _is_cancelled(cancel):
+                        state["cancelled"] = True
+                        _stop(process)
+                        return
+                    if timeout is not None and time.monotonic() - started > timeout:
+                        state["timed_out"] = True
+                        _stop(process)
+                        return
+
+            callback_error = [None]
+            guard = threading.Thread(target=watchdog, name="formats-engine-stop",
+                                     daemon=True)
+
+            def reader() -> None:
+                try:
+                    for line in process.stdout:
+                        if not line.startswith("out_time_us="):
+                            continue
+                        try:
+                            done_us = int(line.split("=", 1)[1])
+                        except ValueError:
+                            continue
+                        nonlocal events, last_done
+                        events += 1
+                        last_done = done_us
+                        if progress is not None:
+                            try:
+                                progress(contract.progress_event(
+                                    request["job_id"], "encode", done_us, total_us))
+                            except BaseException as exc:   # noqa: BLE001
+                                # A callback that raises - a window closed
+                                # mid-conversion - must not kill the reader: a
+                                # dead reader fills the pipe and hangs the job,
+                                # and nothing says why.
+                                if callback_error[0] is None:
+                                    callback_error[0] = exc
+                        # A job can finish inside one watchdog interval, so the
+                        # callback's answer is read here too.
+                        if _is_cancelled(cancel) and not state["cancelled"]:
+                            state["cancelled"] = True
+                            _stop(process)
+                            return
+                except (ValueError, OSError):
+                    return
+
+            guard.start()
+            lines = threading.Thread(target=reader, name="formats-engine-read",
+                                     daemon=True)
+            lines.start()
+            while still_running() and not (state["cancelled"] or state["timed_out"]):
+                time.sleep(0.02)
+            stopped.set()
+            guard.join(timeout=1.0)
+            if state["cancelled"] or state["timed_out"]:
+                lines.join(timeout=0.2)
+            else:
+                lines.join(timeout=2.0)
+            try:
+                if process.stdout is not None:
+                    process.stdout.close()
+            except OSError:
+                pass
+            try:
+                process.wait(timeout=contract.CANCEL_GRACE_SECONDS)
+            except subprocess.TimeoutExpired:
+                _stop(process)
+            cancelled = state["cancelled"]
+            timed_out = state["timed_out"]
             stderr_file.seek(0)
             error_text = stderr_file.read()
 
@@ -379,8 +500,13 @@ class Engine:
             f"output {os.path.basename(target)} written by this job", "this run",
             ref=run_ref)
 
+        if callback_error[0] is not None:
+            result["errors"].append({
+                "code": ERROR_PROGRESS_CALLBACK,
+                "detail": f"the progress callback raised: {callback_error[0]!r}",
+            })
         if cancelled or timed_out:
-            _remove_partial(target)
+            _remove_partial(part, result)
             result["status"] = "cancelled" if cancelled else "failed"
             result["errors"] = [{
                 "code": ERROR_CANCELLED if cancelled else ERROR_TIMED_OUT,
@@ -392,7 +518,7 @@ class Engine:
             return result
 
         if process.returncode != 0:
-            _remove_partial(target)
+            _remove_partial(part, result)
             result["status"] = "failed"
             result["errors"] = [{
                 "code": ERROR_RUN_FAILED,
@@ -402,7 +528,7 @@ class Engine:
             _explain_missing_cost(result)
             return result
 
-        if not os.path.exists(target) or os.path.getsize(target) == 0:
+        if not os.path.exists(part) or os.path.getsize(part) == 0:
             result["status"] = "failed"
             result["errors"] = [{
                 "code": ERROR_RUN_FAILED,
@@ -412,6 +538,15 @@ class Engine:
             _explain_missing_cost(result)
             return result
 
+        try:
+            os.replace(part, target)
+        except OSError as exc:
+            _remove_partial(part, result)
+            result["status"] = "failed"
+            result["errors"] = [{"code": ERROR_RUN_FAILED,
+                                 "detail": "the output could not be moved into "
+                                           f"place: {exc}"}]
+            return contract._checked(result, "run")
         written = probe_file(target, self.catalog.binaries, self.catalog)
         size = os.path.getsize(target)
         extension = os.path.splitext(target)[1].lstrip(".").lower()
@@ -495,6 +630,14 @@ class Engine:
         started_at = contract._now()
         started = time.monotonic()
         workdir = tempfile.mkdtemp(prefix="formats-engine-cost-")
+        try:
+            return self._measure_cost_in(workdir, muxer, intent, timeout, started,
+                                         started_at)
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+    def _measure_cost_in(self, workdir: str, muxer: str, intent: str,
+                         timeout: float, started: float, started_at: str) -> dict:
         # One reading is not a measurement of a variable cost, so a
         # re-measurement takes the number of ok runs the contract asks for.
         ok_runs = []
@@ -631,6 +774,39 @@ def decide(
     )
 
 
+def _malformed_job(job, exc: Exception) -> dict:
+    """A job the engine cannot read is a failed job, not an exception.
+
+    R8: nothing may escape the contract as an exception. The app gets a result
+    it can render, with a named code and the detail saying what was wrong.
+    """
+
+    job = job if isinstance(job, dict) else {}
+    request = {
+        "job_id": job.get("job_id"),
+        "engine": contract.ENGINE_ID,
+        "operation": job.get("operation") if isinstance(job.get("operation"), str)
+        else "probe",
+        "inputs": [],
+        "options": {"intent": None, "target_format": None,
+                    "target_path": None, "deep": False},
+        "outputs_dir": ".",
+    }
+    decision = {"ok": False, "refusal": ERROR_BAD_JOB, "detail": str(exc),
+                "warnings": [], "command": None}
+    result = contract.run_result(request, decision, contract.routing(
+        contract.ENGINE_ID, False, "the job could not be read", None))
+    result["errors"] = [{"code": ERROR_BAD_JOB, "detail": str(exc)}]
+    result["not_applicable"] = [
+        contract.not_applicable("metrics.wall_clock_seconds",
+                                "a job that never ran has no wall time"),
+        contract.not_applicable("metrics.media_seconds",
+                                "a job that never ran read no media"),
+        contract.not_applicable("metrics.speed", "a job that never ran has no speed"),
+    ]
+    return contract._checked(result, "run")
+
+
 def _normalise_job(job: dict) -> dict:
     """Check a job against the contract's job shape and fill what is optional."""
 
@@ -699,9 +875,16 @@ def _stop(process) -> None:
     process.terminate()
     try:
         process.wait(timeout=contract.CANCEL_GRACE_SECONDS)
+        return
     except subprocess.TimeoutExpired:
+        pass
+    try:
         process.kill()
-        process.wait()
+        # Bounded too: a process that cannot be reaped must not hang the run
+        # that is trying to cancel it.
+        process.wait(timeout=contract.CANCEL_GRACE_SECONDS)
+    except (subprocess.TimeoutExpired, OSError):
+        return
 
 
 def _is_cancelled(cancel) -> bool:
@@ -713,14 +896,24 @@ def _is_cancelled(cancel) -> bool:
     return bool(cancel()) if callable(cancel) else bool(cancel)
 
 
-def _remove_partial(path: str | None) -> None:
-    """A cancelled or failed job leaves no half-written file behind."""
+def _remove_partial(path: str | None, result: dict | None = None) -> None:
+    """A cancelled or failed job leaves no half-written file behind.
 
-    if path and os.path.exists(path):
-        try:
-            os.remove(path)
-        except OSError:
-            pass
+    A failed delete is said out loud rather than swallowed: on Windows a
+    scanner or the app's own preview handle can hold the file, and a leftover
+    under a name that looks like a result is worse than an error.
+    """
+
+    if not path or not os.path.exists(path):
+        return
+    try:
+        os.remove(path)
+    except OSError as exc:
+        if result is not None:
+            result.setdefault("errors", []).append({
+                "code": ERROR_PARTIAL_LEFT,
+                "detail": f"{path} could not be removed: {exc}",
+            })
 
 
 def _tail(text: str, lines: int = 3) -> str:
