@@ -34,6 +34,18 @@ ARABIC_USER = "عاصم"
 sys.path.insert(0, PACKAGE_ROOT)
 
 
+def manifest_stamp() -> str:
+    """Which manifest this reading came from: the path and its own hash."""
+    import hashlib
+    path = os.path.join(PACKAGE_ROOT, "manifest.json")
+    try:
+        with open(path, "rb") as handle:
+            digest = hashlib.sha256(handle.read()).hexdigest()
+    except OSError as exc:
+        return f"manifest.json could not be read: {exc}"
+    return f"manifest {path!r} sha256 {digest}"
+
+
 def line(case: str, outcome: str) -> None:
     print(f"{case}: {outcome}", flush=True)
 
@@ -242,6 +254,7 @@ def main() -> int:
     line("probe", f"python {sys.version.split()[0]} on {sys.platform}")
     line("probe", "OCR_TESSDATA set: " + str("OCR_TESSDATA" in os.environ))
     line("probe", "package root has a space: " + str(" " in PACKAGE_ROOT))
+    line("probe", manifest_stamp())
     case_discovery()
     case_plain()
     case_arabic_user()

@@ -37,6 +37,18 @@ ARABIC_USER = "عاصم"
 sys.path.insert(0, PACKAGE_ROOT)
 
 
+def manifest_stamp() -> str:
+    """Which manifest this reading came from: the path and its own hash."""
+    import hashlib
+    path = os.path.join(PACKAGE_ROOT, "manifest.json")
+    try:
+        with open(path, "rb") as handle:
+            digest = hashlib.sha256(handle.read()).hexdigest()
+    except OSError as exc:
+        return f"manifest.json could not be read: {exc}"
+    return f"manifest {path!r} sha256 {digest}"
+
+
 def line(case: str, outcome: str) -> None:
     print(f"{case}: {outcome}", flush=True)
 
@@ -282,6 +294,7 @@ def main() -> int:
     line("probe", f"package root {PACKAGE_ROOT!r} has a space: {' ' in PACKAGE_ROOT}")
     line("probe", f"python {sys.version.split()[0]} on {sys.platform}")
     line("probe", "ffmpeg " + repr(shutil.which("ffmpeg")))
+    line("probe", manifest_stamp())
     before = set(files_of(PACKAGE_ROOT))
     state = tempfile.mkdtemp(prefix="tts-probe-")
     try:
