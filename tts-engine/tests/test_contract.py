@@ -34,7 +34,7 @@ def walk_numbers(node, path="$"):
 
 def test_manifest_shape_and_numbers():
     manifest = contract.Engine(state_path="/tmp/never-written.json").manifest()
-    assert manifest["contract_version"] == "1.1"
+    assert manifest["contract_version"] == "1.3"
     assert manifest["id"] == "tts" and manifest["kind"] == "tts"
     assert [l["tag"] for l in manifest["languages"]] == [t for t, _ in contract.PROVEN_LANGUAGES]
     for key in ("operations", "accepts", "produces", "voices", "resources", "licence",

@@ -45,6 +45,21 @@ class NoUsableAudio(RuntimeError):
     """No cue produced speech a person could hear, so nothing is published."""
 
 
+class VideoTooShort(RuntimeError):
+    """The picture cannot hold the dub, so the run stops before it speaks.
+
+    `estimate_ms` is a lower bound, not a guess at the middle: it is the fastest
+    this engine will ever speak the text (MAX_CPS), so a picture that clears it
+    can still work and is never refused for a slow-looking estimate.
+    """
+
+    def __init__(self, video_ms: int, estimate_ms: int, detail: str):
+        super().__init__(detail)
+        self.video_ms = video_ms
+        self.estimate_ms = estimate_ms
+        self.detail = detail
+
+
 # A cue that had text must come back as speech a person could have said. These
 # bounds turn a provider that returns quietly with nothing usable into a failed
 # cue instead of a success.
@@ -79,6 +94,9 @@ PROGRESS_STAGES = ("starting", "language", "synthesizing", "writing", "verifying
 STAGING_DIR = ".staging"
 LOCK_NAME = ".lock"
 STALE_LOCK_S = 6 * 3600
+# How often the run looks up to see whether a cancel arrived while a request was
+# in flight. This is the resolution of the published cancellation bound.
+CANCEL_POLL_S = 0.05
 
 
 def new_run_id() -> str:
@@ -86,27 +104,60 @@ def new_run_id() -> str:
     return time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
 
 
+def _pid_alive(pid: int) -> Optional[bool]:
+    """Whether a process exists: True, False, or None when it cannot be told."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        # os.kill(pid, 0) terminates a process on Windows, so ask the kernel.
+        try:
+            import ctypes
+            handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED
+            if handle:
+                ctypes.windll.kernel32.CloseHandle(handle)
+                return True
+            return False
+        except Exception:
+            return None
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True          # it exists; another user's process
+    except OSError:
+        return None
+
+
+def _lock_holder(path: str):
+    """The pid written into a lock file, or None when it cannot be read."""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            return int((fh.read().split() or ["0"])[0]) or None
+    except (OSError, ValueError):
+        return None
+
+
 def _lock_is_stale(path: str) -> bool:
+    """Whether the lock can be taken because its holder is gone.
+
+    Liveness decides, not age: a crash mid-run would otherwise refuse that
+    directory for six hours. Age is the backstop for the one case the probe
+    cannot answer, and it is reported rather than waited on.
+    """
+    pid = _lock_holder(path)
+    if pid is not None:
+        alive = _pid_alive(pid)
+        if alive is False:
+            return True
+        if alive is True:
+            return False
     try:
         age = time.time() - os.path.getmtime(path)
     except OSError:
         return False
-    try:
-        with open(path, "r", encoding="utf-8") as fh:
-            pid = int((fh.read().split() or ["0"])[0])
-    except (OSError, ValueError):
-        return age > STALE_LOCK_S
-    if os.name == "nt":
-        # os.kill(pid, 0) terminates a process on Windows, so liveness is judged
-        # by age there rather than by signalling the holder.
-        return age > STALE_LOCK_S
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    except OSError:
-        return False
-    return False
+    return age > STALE_LOCK_S
 
 
 @contextlib.contextmanager
@@ -136,10 +187,15 @@ def output_lock(out_dir: str):
                     holder = fh.read().strip()
             except OSError:
                 pass
+            pid = _lock_holder(path)
+            probed = _pid_alive(pid) if pid else None
+            why = ("its holder is alive" if probed else
+                   "its holder could not be probed, so the lock is kept as a backstop"
+                   if probed is None else "its holder is gone")
             raise OutputBusy(
                 f"the output directory {out_dir} is in use by another run "
-                f"({holder or 'holder unknown'}); give each run its own directory, or "
-                f"wait for the other to finish")
+                f"({holder or 'holder unknown'}; {why}); give each run its own directory, "
+                f"or wait for the other to finish")
     if handle is None:
         raise OutputBusy(f"could not lock the output directory {out_dir}")
     with os.fdopen(handle, "w", encoding="utf-8") as fh:
@@ -256,6 +312,8 @@ class DubOptions:
     max_cues: int = MAX_CUES
     max_input_bytes: int = MAX_INPUT_BYTES
     max_track_ms: int = MAX_TRACK_MS
+    video_ms: Optional[int] = None   # the picture the dub has to fit, when there is one
+    pad_video: bool = False          # hold the last frame instead of refusing
     sync: SyncOptions = field(default_factory=SyncOptions)
 
 
@@ -345,6 +403,26 @@ async def _synthesize_all(provider: TTSProvider, voice: str, jobs: List[tuple],
 
     workers = [asyncio.ensure_future(worker())
                for _ in range(max(1, min(int(max_parallel), total)))]
+    stopped_by_caller = {"value": False}
+
+    async def watch_for_cancel() -> None:
+        """Notice a cancel while a request is in flight, not only between cues.
+
+        A provider request can be in flight for its whole timeout. Waiting for
+        it would make the caller's cancel as slow as the provider, so the watcher
+        cancels the workers, which interrupts the request in flight.
+        """
+        if cancel is None:
+            return
+        while True:
+            if cancel():
+                stopped_by_caller["value"] = True
+                for task in workers:
+                    task.cancel()
+                return
+            await asyncio.sleep(CANCEL_POLL_S)
+
+    watcher = asyncio.ensure_future(watch_for_cancel())
     try:
         await asyncio.gather(*workers)
     except BaseException:
@@ -352,7 +430,12 @@ async def _synthesize_all(provider: TTSProvider, voice: str, jobs: List[tuple],
         for task in workers:
             task.cancel()
         await asyncio.gather(*workers, return_exceptions=True)
+        if stopped_by_caller["value"]:
+            raise RunCancelled("cancelled while a request was in flight") from None
         raise
+    finally:
+        watcher.cancel()
+        await asyncio.gather(watcher, return_exceptions=True)
     if cooldown.trips:
         notes.append(
             f"the provider refused {cooldown.trips} request(s) as rate limiting; the run "
@@ -446,7 +529,6 @@ async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
     """Dub one subtitle file. Either the whole run lands, or nothing does."""
     opts.out_dir = os.path.abspath(opts.out_dir)
     job_id = opts.job_id or new_run_id()
-    _emit(progress, job_id, "starting", 0, 1, "reading the subtitles")
 
     size = os.path.getsize(srt_path)
     if size > opts.max_input_bytes:
@@ -470,6 +552,30 @@ async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
                          f"{opts.max_track_ms} ms limit for one run")
     if opts.total_ms is not None and opts.total_ms < subtitle_end:
         raise ValueError(f"total_ms {opts.total_ms} is shorter than the subtitles ({subtitle_end} ms)")
+
+    if opts.video_ms and not opts.pad_video and opts.total_ms is None:
+        # With a picture, the picture sets the length: the speech has to fit
+        # inside it, and the sync engine's own overflow report says whether it
+        # could. A run with no picture keeps its own tail.
+        opts.total_ms = opts.video_ms
+
+    if opts.video_ms and not opts.pad_video:
+        # The shortest the dub could possibly be: the subtitle timeline, or the
+        # text at the fastest rate this engine will speak it. A lower bound, so
+        # an estimate that looks too big never refuses a picture that fits.
+        speakable = "".join(c.text for c in cues if c.text.strip())
+        chars = len("".join(speakable.split()))
+        fastest_ms = int(round(chars * 1000.0 / MAX_CPS))
+        estimate = max(subtitle_end, fastest_ms)
+        if estimate > opts.video_ms:
+            raise VideoTooShort(
+                opts.video_ms, estimate,
+                f"the video is {opts.video_ms / 1000:.1f} s and the dub cannot be shorter "
+                f"than about {estimate / 1000:.1f} s (an estimate, not a measurement: the "
+                f"subtitle timeline, or {chars} characters at the fastest rate this engine "
+                f"will speak, {MAX_CPS:g} characters per second). Nothing was synthesized. "
+                f"Supply a longer picture, or ask for the last frame to be held "
+                f"(options.pad_video), which edits the picture and says so in the result")
 
     os.makedirs(opts.out_dir, exist_ok=True)
     namespace = run_namespace(srt_path, opts, cues)
@@ -635,7 +741,13 @@ async def _render_run(srt_path: str, opts: DubOptions, provider: TTSProvider, cu
     if opts.fmt == "mp3":
         _check_cancel(cancel, "encoding")
         mp3_path = os.path.join(staging, f"{opts.file_prefix}.mp3")
-        audio.encode_mp3(wav_path, mp3_path)
+        audio.set_cancel_check(cancel)
+        try:
+            audio.encode_mp3(wav_path, mp3_path)
+        except audio.ToolCancelled as exc:
+            raise RunCancelled(str(exc)) from None
+        finally:
+            audio.clear_cancel_check()
         files["mp3"] = final["mp3"] = os.path.join(opts.out_dir, f"{opts.file_prefix}.mp3")
 
     _check_cancel(cancel, "writing the report")

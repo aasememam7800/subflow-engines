@@ -19,7 +19,7 @@ from typing import Dict, List, Optional
 from . import audio
 from .subtitles import SubtitleFormatError
 from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, DubOptions, NoUsableAudio,
-                  OutputBusy, RunCancelled, dub_targets)
+                  OutputBusy, RunCancelled, VideoTooShort, dub_targets)
 from .providers import get_provider
 from .mux import mux_dub
 from .state import StateStore
@@ -27,7 +27,17 @@ from .sync import SyncOptions
 from .targets import Target, VoiceLanguageError
 from .verify import readback, verify_dir
 
-CONTRACT_VERSION = "1.1"
+CONTRACT_VERSION = "1.3"
+# The engine's own rule for a cancel, used only when no measurement is shipped.
+# Contract 1.2: the one primary format per kind. Another format of the same kind
+# in the same language is an alternate of it, never a second answer.
+PRIMARY_FORMAT = {"audio": None, "subtitles": "srt", "structured": "json",
+                  "text": "md", "video": "mp4"}
+# The report key that carries each kind's primary file, so an alternate can name
+# the primary's path rather than its format (contract 1.3).
+PRIMARY_KEY = {"subtitles": "srt", "structured": "report_json", "text": "report_md"}
+CANCEL_POLL_MS = 50
+CANCEL_UNWIND_MS = 150
 
 
 def contract_version_pair(value=CONTRACT_VERSION):
@@ -141,6 +151,141 @@ def _version_tuple(text: str):
 
 def _today() -> str:
     return _dt.date.today().isoformat()
+
+
+def disk_basis() -> dict:
+    """What a dub costs on disk, as a basis with a stated tolerance.
+
+    `published_mb_per_minute` covers the files a run leaves in place (wav, mp3,
+    the retimed subtitle, the word timings and the two report renderings) and
+    does not depend on cue count. `clips_kb_per_cue` is the per-cue audio, which
+    does. `with_clips_mb_per_minute` combines them at the cue density the
+    measurement used, and says so, so a reader knows which assumption is theirs
+    to change.
+    """
+    record = read_measurements()
+    art = (record.get("artefacts") or {}).get("disk-basis") or {}
+    values = art.get("values") or {}
+    at = art.get("recorded_at")
+    published = values.get("published_mb_per_minute")
+    per_cue = values.get("clip_kb_per_cue")
+    tolerance = values.get("tolerance_fraction") or 0.15
+    density = values.get("cues_per_minute")
+    if published is None or per_cue is None:
+        return {
+            "disk_mb_per_minute": policy(
+                4.1, "MB/min",
+                "no disk measurement is shipped with this build, so this is the figure "
+                "measured on 26 December 2026: published files only, mp3 192k, flat from 10 "
+                "to 40 minutes"),
+            "published_mb_per_minute": policy(
+                4.1, "MB/min",
+                "no disk measurement is shipped with this build, so this is the figure "
+                "measured on 26 December 2026: published files only, mp3 192k, flat from 10 "
+                "to 40 minutes"),
+            "clips_kb_per_cue": policy(
+                300, "KB per cue",
+                "no disk measurement is shipped with this build; clip size follows the "
+                "spoken text of each cue"),
+            "measured": False,
+        }
+    ref = "file:measurements.json#disk-basis"
+    with_clips = round(published + per_cue * density / 1000.0, 2) if density else None
+    published_envelope = dict(
+        measured(published, "MB/min",
+                 "published files only (wav, mp3, srt, words.vtt, two reports), mp3 "
+                 "192k, clips dropped, flat from 10 to 40 minutes", at=at, ref=ref),
+        tolerance=round(published * tolerance, 2),
+        condition="clips dropped; does not depend on cue count")
+    return {
+        # The single figure, for a reader or a gate that asks for one: it is the
+        # published-files number, which does not depend on cue count. The clip cost
+        # is a second figure, because one number cannot carry both.
+        "disk_mb_per_minute": dict(published_envelope),
+        "published_mb_per_minute": dict(published_envelope),
+        "clips_kb_per_cue": dict(
+            measured(per_cue, "KB per cue",
+                     "the per-cue clips, which follow the spoken text of each cue",
+                     at=at, ref=ref),
+            tolerance=round(per_cue * tolerance, 1),
+            condition="clips kept; multiply by your own cue count"),
+        "with_clips_mb_per_minute": dict(
+            derived(with_clips, "MB/min",
+                    [f"{published} MB/min published + {per_cue} KB per cue x {density} cues "
+                     f"per minute (the density this measurement used, not a promise about "
+                     f"yours)"]),
+            tolerance=round((with_clips or 0) * tolerance, 2),
+            condition=f"clips kept at {density} cues per minute"),
+        "measured": True,
+    }
+
+
+def cache_answer() -> dict:
+    """Where the engine keeps disposable data, and what happens if it goes.
+
+    The voice catalogue is a cache: the next live query rebuilds it. It lives
+    under the app's state root, in a directory named for what it holds, and never
+    inside the engine's own package, because an engine that writes into its own
+    install changes the code underneath a running app (and fails outright on a
+    read-only install).
+    """
+    return {
+        "kind": "disposable",
+        "path": "state/voice-cache/edge_voices.json",
+        "inside_package": False,
+        "safe_to_delete": ("at any time, including during a run: a run that finds no "
+                           "catalogue queries the service and rewrites it"),
+        "rebuilt_by": "the next live capability query or run",
+    }
+
+
+def cancellation_answer() -> dict:
+    """How fast a cancel takes effect, with the two cases named separately.
+
+    One number cannot describe both. A cancel that lands while a provider
+    request is in flight is noticed within one poll and interrupts the request;
+    a cancel that lands while an external tool is running kills the child
+    process. Each case is measured by `tools/measure_cancel.py` and shipped in
+    `measurements.json` under the `cancel-bounds` artefact, so a reader can
+    reproduce both. `worst_case_ms` is the slower of the two, because that is
+    the number an app has to plan for.
+    """
+    record = read_measurements()
+    art = (record.get("artefacts") or {}).get("cancel-bounds") or {}
+    values = art.get("values") or {}
+    synthesis = values.get("synthesis_ms")
+    step = values.get("step_ms")
+    at = art.get("recorded_at")
+    if synthesis is None or step is None:
+        return {
+            "granularity": "mid_unit",
+            "worst_case_ms": policy(
+                CANCEL_POLL_MS + CANCEL_UNWIND_MS, "ms",
+                "no cancel measurement is shipped with this build, so the number is the "
+                "engine's own rule: one poll (50 ms) to notice the cancel, plus the time to "
+                "kill the work in flight and unwind it"),
+            "measured": False,
+            "note": "run tools/measure_cancel.py to measure both cases and ship them",
+        }
+    ref = "file:measurements.json#cancel-bounds"
+    trials = values.get("trials")
+    return {
+        "granularity": "mid_unit",
+        "worst_case_ms": measured(
+            max(synthesis, step), "ms",
+            f"slowest of {trials} trials per case: a cancel during a provider request and a "
+            f"cancel during an ffmpeg step", at=at, ref=ref, values=[synthesis, step]),
+        "in_flight_request_ms": measured(
+            synthesis, "ms",
+            f"cancel to return while a provider request is in flight, {trials} trials",
+            at=at, ref=ref),
+        "external_tool_step_ms": measured(
+            step, "ms",
+            f"cancel to return while ffmpeg is encoding, {trials} trials", at=at, ref=ref),
+        "how": ("a cancel is polled every 50 ms; an in-flight request is interrupted by "
+                "cancelling its task, and an external tool's child process is killed"),
+        "measured": True,
+    }
 
 
 def measured(value, unit: str, sample: str, at: Optional[str] = None,
@@ -418,14 +563,7 @@ class Engine:
                if resources.get("ram_mb") is not None and resources.get("ram_at") else
                policy(70.7, "MB", "ceiling from the 20-minute peak RSS measured on "
                                   "26 December 2026; not re-measured here"))
-        disk = (measured(resources["disk_mb_per_minute"], "MB/min",
-                         "20-minute track: clips + WAV, 144.7 MB in total",
-                         at=resources["disk_at"],
-                         ref=("file:measurements.json#resources-disk_mb_per_minute-"
-                              f"{resources['disk_at']}"))
-                if resources.get("disk_mb_per_minute") is not None and resources.get("disk_at")
-                else policy(7.2, "MB/min", "from the measured 144.7 MB for a 20-minute "
-                                           "track; not re-measured here"))
+        disk = disk_basis()
         return {
             "contract_version": CONTRACT_VERSION,
             "id": ID,
@@ -433,7 +571,7 @@ class Engine:
             "version": VERSION,
             "kind": "tts",
             "operations": [{"id": "dub", "accepts": ["subtitles"],
-                            "produces": ["audio", "subtitles", "video", "report"]}],
+                            "produces": ["audio", "subtitles", "video", "structured", "text"]}],
             "accepts": [{"kind": "subtitles", "formats": ["srt", "vtt"],
                          "encodings": ["utf-8", "utf-16", "cp1256", "cp1252"],
                          "codecs": {"video": None, "audio": None, "subtitle": None},
@@ -443,7 +581,8 @@ class Engine:
             "produces": [{"kind": "audio", "formats": ["wav", "mp3"]},
                          {"kind": "subtitles", "formats": ["srt", "vtt"]},
                          {"kind": "video", "formats": ["mp4"]},
-                         {"kind": "report", "formats": ["json", "md"]}],
+                         {"kind": "structured", "formats": ["json"]},
+                         {"kind": "text", "formats": ["md"]}],
             "languages": languages,
             "voices": {
                 "total": measured(catalogue["voices"], "voices",
@@ -461,7 +600,14 @@ class Engine:
                 "cpu_cores": policy(1, "cores",
                                     "synthesis and rendering run sequentially in one process"),
                 "ram_mb": ram,
-                "disk_mb_per_minute": disk,
+                # One figure cannot describe disk use: the clips depend on how many
+                # cues a track has, and two tracks of one length can differ by 2x.
+                # So the manifest publishes a basis an app multiplies by its own
+                # cue count, not one track's number published as the engine's.
+                "disk": disk,
+                # the contract names this field at this level; it is the
+                # published-files figure, and the basis below says what it covers
+                "disk_mb_per_minute": dict(disk["published_mb_per_minute"]),
                 "network": "required",
                 "gpu": False,
             },
@@ -472,20 +618,13 @@ class Engine:
                                               "the engine sends at most max_parallel "
                                               "requests at once, default 4"),
                        "max_minutes": None},
-            "cancellation": {
-                "granularity": "between_units",
-                "worst_case_ms": policy(45000, "ms",
-                                        "a cancel is noticed between requests; the request in "
-                                        "flight is bounded by the provider timeout (40 s) plus "
-                                        "the time to unwind it. An in-flight ffmpeg step is "
-                                        "bounded by its own tool timeout and is not interruptible "
-                                        "mid-step"),
-            },
+            "cancellation": cancellation_answer(),
             "expiry_rule": EXPIRY_RULE,
             "cost_rule": COST_RULE,
             "min_samples": MIN_SAMPLES,
             "not_applicable": not_applicable(codecs=True),
             "scope_excluded": SCOPE_EXCLUDED,
+            "cache": cache_answer(),
             "entry": {"module": "tts_engine.contract", "factory": "engine"},
         }
 
@@ -635,12 +774,7 @@ class Engine:
             "state": self._state_answer(),
             "settings_state": {"configured": bool(stored),
                                "defaults": stored.get("defaults", {})},
-            "cancellation": {
-                "granularity": "between_units",
-                "worst_case_ms": policy(40000, "ms",
-                                        "cancel is checked between requests and a request "
-                                        "times out at 40 s"),
-            },
+            "cancellation": cancellation_answer(),
             "refresh_after": policy(24, "hours",
                                     "the app refreshes a capability answer daily"),
             "not_applicable": not_applicable(
@@ -787,8 +921,18 @@ class Engine:
             candidate = options.get("video") or ""
             if isinstance(candidate, str):
                 video_source = candidate
+        video_ms = None
         if video_source and not os.path.exists(video_source):
             return failed([error("input_missing", f"video not found: {video_source!r}")])
+        if video_source:
+            try:
+                video_ms = audio.probe_duration_ms(video_source)
+            except Exception as exc:
+                return failed([error("video_unreadable",
+                                     f"{video_source}: {type(exc).__name__}: {exc}")])
+            if not video_ms:
+                return failed([error("video_unreadable",
+                                     f"the length of {video_source} could not be read")])
 
         try:
             provider = self._provider(options.get("provider", self.provider_name))
@@ -827,6 +971,8 @@ class Engine:
                           total_ms=options.get("total_ms"),
                           allow_script_mismatch=bool(options.get("allow_script_mismatch", False)),
                           encoding=str(options.get("encoding") or ""),
+                          video_ms=video_ms,
+                          pad_video=bool(options.get("pad_video", False)),
                           max_cues=int(options.get("max_cues", MAX_CUES)),
                           max_input_bytes=int(options.get("max_input_bytes", MAX_INPUT_BYTES)),
                           job_id=job_id,
@@ -881,6 +1027,8 @@ class Engine:
             return result(job_id, operation, "cancelled", outputs=partial,
                           warnings=warnings + [f"cancelled: {exc}"],
                           errors=[error("cancelled", str(exc))], routing=routing)
+        except VideoTooShort as exc:
+            return failed([error("video_too_short", exc.detail)])
         except NoUsableAudio as exc:
             # every cue failed: the job failed, and the last good set stands
             return failed([error("no_usable_audio", str(exc))])
@@ -926,17 +1074,39 @@ class Engine:
                         "cues": report["totals"].get("srt_expected_cues")}
             for key, relative in report["files"].items():
                 path = os.path.join(report["out_dir"], relative)
+                # One canonical report per format: the JSON is the report the app
+                # reads, and the Markdown rendering is its own kind, so a consumer
+                # that wants "the report" has exactly one answer per format.
+                # Contract 1.2: a slot is (kind, language) and holds one file.
+                # `report` is not a file kind at all: the report travels inside
+                # this result. The JSON is the structured copy, the Markdown the
+                # text one, and there is exactly one of each per language.
                 kind = {"mp3": "audio", "wav": "audio", "srt": "subtitles",
-                        "words_vtt": "subtitles", "report_json": "report",
-                        "report_md": "report"}.get(key, "other")
+                        "words_vtt": "subtitles", "report_json": "structured",
+                        "report_md": "text"}.get(key, "other")
                 # verified means this file was read back and parsed just now
                 back = readback(path, kind, expected)
                 if not back["ok"]:
                     errors.append(error("readback", f"{language} {key}: {back['detail']}"))
+                fmt = os.path.splitext(path)[1].lstrip(".")
+                primary_fmt = (opts.fmt if kind == "audio"
+                               else PRIMARY_FORMAT.get(kind) or fmt)
+                primary_key = opts.fmt if kind == "audio" else PRIMARY_KEY.get(kind, "")
+                primary_path = (os.path.join(report["out_dir"],
+                                             report["files"].get(primary_key, ""))
+                                if primary_key else "")
                 outputs.append({"kind": kind, "path": path,
                                 "size_bytes": (os.path.getsize(path)
                                                if os.path.exists(path) else 0),
-                                "format": os.path.splitext(path)[1].lstrip("."),
+                                "format": fmt,
+                                # contract 1.2: a slot is (kind, language) and holds
+                                # one primary; another format in the same slot is an
+                                # alternate, so the app cannot mistake one for the other
+                                "primary": fmt == primary_fmt,
+                                # contract 1.3: an alternate names the path of its
+                                # slot's primary, and that path is in this run's outputs
+                                **({"alternate_of": primary_path}
+                                   if fmt != primary_fmt and primary_path else {}),
                                 "language": language, "voice": report["voice"],
                                 "verified": back["ok"], "readback": back["detail"]})
             if not check["ok"]:
@@ -947,11 +1117,30 @@ class Engine:
                 emit("writing", position, len(reports), f"{language}: carrying the dub onto the video")
                 stem = os.path.splitext(os.path.basename(report["files"]["wav"]))[0]
                 video_out = os.path.join(report["out_dir"], f"{stem}.mp4")
+                pad_ms = 0
+                if video_ms and report["totals"]["total_ms"] > video_ms:
+                    if not opts.pad_video:
+                        # the estimate said it would fit and it did not: a late
+                        # catch, with its own code, so the app can tell the two
+                        # cases apart in front of a person
+                        errors.append(error(
+                            "video_shorter_than_dub",
+                            f"{language}: the picture is {video_ms / 1000:.1f} s and the dub "
+                            f"measures {report['totals']['total_ms'] / 1000:.1f} s; the "
+                            f"estimate said it would fit"))
+                        continue
+                    pad_ms = report["totals"]["total_ms"] - video_ms
+                    warnings.append(
+                        f"{language}: the picture was padded by {pad_ms / 1000:.1f} s to carry "
+                        f"the dub (options.pad_video): the last frame is held, which edits the "
+                        f"picture")
                 try:
                     mux_dub(video_source, report["files"].get("mp3") or report["files"]["wav"],
                             video_out, mode=options.get("mux_mode", "replace"),
-                            original_gain_db=float(options.get("original_gain_db", -12.0)))
-                    back = readback(video_out, "video", {"duration_ms": report["totals"]["total_ms"]})
+                            original_gain_db=float(options.get("original_gain_db", -12.0)),
+                            pad_picture_ms=pad_ms)
+                    back = readback(video_out, "video",
+                                    {"duration_ms": report["totals"]["total_ms"]})
                 except Exception as exc:
                     errors.append(error("mux", f"{language}: {type(exc).__name__}: {exc}"))
                     continue
@@ -960,7 +1149,8 @@ class Engine:
                 outputs.append({"kind": "video", "path": video_out,
                                 "size_bytes": (os.path.getsize(video_out)
                                                if os.path.exists(video_out) else 0),
-                                "format": "mp4", "language": language, "voice": report["voice"],
+                                "format": "mp4", "primary": True,
+                                "language": language, "voice": report["voice"],
                                 "verified": back["ok"], "readback": back["detail"]})
         wall_ms = int((time.monotonic() - started) * 1000)
         day = measured_at[:10]
@@ -985,7 +1175,13 @@ class Engine:
                 "largest absolute onset offset in this run", at=day)
         status = "ok" if not errors and counts["failed"] == 0 else "failed"
 
-        samples = self._cost_samples(self.state.get())
+        # The state store is the app's file and it can be busy. A run that
+        # delivered must not raise because it could not record its own cost: the
+        # files are already published. So this happens once, inside the result,
+        # and a failure becomes a warning with a code instead of an exception.
+        stored = self.state.get()
+        samples = self._cost_samples(stored)
+        flat = [row for rows in samples.values() for row in rows]
         # Only an ok run measures a cost: a failed run's wall time covers work
         # that produced nothing usable, and would inflate the envelope.
         if counts["audio_ms"] > 0 and status == "ok":
@@ -1000,12 +1196,35 @@ class Engine:
                          "version": VERSION})
             samples[("dub", opts.fmt)] = same[-COST_SAMPLE_LIMIT:]
             flat = [row for rows in samples.values() for row in rows]
-            self.state.update({"cost_samples": flat})
-        costs = self._cost_entries(self.state.get())
-        self.state.update({"costs": costs,
-                           "last_run": {"job_id": job_id, "status": status,
-                                        "wall_ms": wall_ms, "audio_ms": counts["audio_ms"],
-                                        "at": measured_at}})
+        stored_after = dict(stored)
+        stored_after["cost_samples"] = flat
+        costs = self._cost_entries(stored_after)
+        try:
+            self.state.update({"cost_samples": flat, "costs": costs,
+                               "last_run": {"job_id": job_id, "status": status,
+                                            "wall_ms": wall_ms, "audio_ms": counts["audio_ms"],
+                                            "at": measured_at}})
+        except Exception as exc:
+            detail = f"{type(exc).__name__}: {exc}"
+            code = ("state_lock_timeout" if "state_lock_timeout" in detail else
+                    "state_unreadable" if "state_unreadable" in detail else "state_write")
+            warnings.append(
+                f"{code}: the run finished and its files are in place, but the cost of this "
+                f"run was not recorded in the state store ({detail})")
+        primaries = {}
+        for output in outputs:
+            if not output.get("primary"):
+                continue
+            slot = (output["kind"], output.get("language") or "")
+            if slot in primaries:
+                errors.append(error(
+                    "output_slot_duplicate",
+                    f"{slot[0]}/{slot[1] or '-'}: two primary files claim one slot "
+                    f"({primaries[slot]} and {output['path']}); contract 1.2 allows one "
+                    f"primary per (kind, language)"))
+            primaries[slot] = output["path"]
+        if errors:
+            status = "failed"
         entry = next((c for c in costs if c.get("format") == opts.fmt), None)
         if entry:
             routing["cost_state"] = entry["cost_state"]
@@ -1022,9 +1241,16 @@ class Engine:
                 path = os.path.join(report["out_dir"], relative)
                 if not os.path.exists(path):
                     continue
+                # One canonical report per format: the JSON is the report the app
+                # reads, and the Markdown rendering is its own kind, so a consumer
+                # that wants "the report" has exactly one answer per format.
+                # Contract 1.2: a slot is (kind, language) and holds one file.
+                # `report` is not a file kind at all: the report travels inside
+                # this result. The JSON is the structured copy, the Markdown the
+                # text one, and there is exactly one of each per language.
                 kind = {"mp3": "audio", "wav": "audio", "srt": "subtitles",
-                        "words_vtt": "subtitles", "report_json": "report",
-                        "report_md": "report"}.get(key, "other")
+                        "words_vtt": "subtitles", "report_json": "structured",
+                        "report_md": "text"}.get(key, "other")
                 outputs.append({"kind": kind, "path": path,
                                 "size_bytes": os.path.getsize(path),
                                 "format": os.path.splitext(path)[1].lstrip("."),

@@ -87,7 +87,7 @@ def run_in(root, code, tmp_path, extra_env=None):
 def test_the_cache_location_is_inside_the_state_directory(tmp_path):
     state = str(tmp_path / "state" / "engine-state.json")
     cache = cache_dir_beside_state(state)
-    assert cache == os.path.join(str(tmp_path / "state"), "cache")
+    assert cache == os.path.join(str(tmp_path / "state"), "voice-cache")
     assert PACKAGE not in os.path.abspath(cache)
     assert cache_dir_beside_state("") == ""
 
@@ -143,7 +143,7 @@ def test_the_engine_caches_the_catalogue_in_the_state_directory(tmp_path, fake_s
     engine = contract.Engine(state_path=state)
     caps = engine.capabilities(live=True)
     assert caps["languages"], caps
-    cache = os.path.join(str(tmp_path / "state"), "cache", "edge_voices.json")
+    cache = os.path.join(str(tmp_path / "state"), "voice-cache", "edge_voices.json")
     assert os.path.exists(cache), "the catalogue was not cached in the state directory"
     assert fake_service["n"] == 1
     # live still means probed now: the cache is a fallback, not a substitute

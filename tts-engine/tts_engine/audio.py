@@ -6,6 +6,7 @@ import shutil
 import re
 import subprocess
 import threading
+import time
 import wave
 from typing import Optional
 
@@ -72,18 +73,68 @@ def ffprobe_bin() -> str:
     return _tool("TTS_FFPROBE", "ffprobe")
 
 
+# How often a running tool step looks up to see whether the run was cancelled.
+TOOL_POLL_S = 0.1
+_CANCEL = threading.local()
+
+
+class ToolCancelled(RuntimeError):
+    """The caller asked the run to stop while an external tool was running."""
+
+
+def set_cancel_check(check) -> None:
+    """Give this thread's tool steps a way to see the run's cancel flag.
+
+    Per thread, because two runs in one process must not read each other's
+    cancel state.
+    """
+    _CANCEL.check = check
+
+
+def clear_cancel_check() -> None:
+    _CANCEL.check = None
+
+
+def _cancel_requested() -> bool:
+    check = getattr(_CANCEL, "check", None)
+    try:
+        return bool(check and check())
+    except Exception:
+        return False
+
+
 def _run(args: list, stdin: Optional[bytes] = None,
          timeout: Optional[float] = None) -> bytes:
+    """Run one tool, and stop it if the run is cancelled while it works.
+
+    `subprocess.run(timeout=...)` only ends a step when the step's own limit
+    expires, which for an encode is minutes: a cancel would wait out the whole
+    encode. The child is polled instead, so a cancel kills it and returns.
+    """
     limit = timeout or tool_timeout()
-    try:
-        proc = subprocess.run(args, input=stdin, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, timeout=limit)
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(f"{os.path.basename(str(args[0]))} exceeded its "
-                           f"{limit:g} s time limit and was killed")
+    name = os.path.basename(str(args[0]))
+    proc = subprocess.Popen(args,
+                            stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    deadline = time.monotonic() + limit
+    payload = stdin
+    while True:
+        try:
+            out, err = proc.communicate(input=payload, timeout=TOOL_POLL_S)
+            break
+        except subprocess.TimeoutExpired:
+            payload = None
+            if _cancel_requested():
+                proc.kill()
+                proc.communicate()
+                raise ToolCancelled(f"{name} was stopped: the run was cancelled")
+            if time.monotonic() > deadline:
+                proc.kill()
+                proc.communicate()
+                raise RuntimeError(f"{name} exceeded its {limit:g} s time limit and was killed")
     if proc.returncode != 0:
-        raise RuntimeError(f"{args[0]} failed ({proc.returncode}): {proc.stderr.decode('utf-8', 'replace')[-800:]}")
-    return proc.stdout
+        raise RuntimeError(f"{args[0]} failed ({proc.returncode}): {err.decode('utf-8', 'replace')[-800:]}")
+    return out
 
 
 def probe_duration_ms(path: str) -> int:

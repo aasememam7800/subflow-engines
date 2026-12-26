@@ -170,5 +170,5 @@ def test_the_manifest_is_shipped_and_reads_from_the_package():
     with open(path, encoding="utf-8") as fh:
         shipped = json.load(fh)
     assert shipped["id"] == "tts"
-    assert shipped["contract_version"] == "1.1"
+    assert shipped["contract_version"] == "1.3"
     assert shipped["operations"] and shipped["licence"]["id"] == "proprietary"

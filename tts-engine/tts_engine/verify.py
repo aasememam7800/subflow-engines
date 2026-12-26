@@ -145,7 +145,16 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
                 return {"ok": False,
                         "detail": f"the video runs {measured} ms, the dub says {want} ms"}
             return {"ok": True, "detail": f"decoded {measured} ms of video"}
-        if kind == "report":
+        if kind in ("report", "structured", "text"):
+            # contract 1.2: `report` is not a file kind; the JSON is `structured`
+            # and the Markdown rendering is `text`. The old name still reads.
+            if kind == "text" or (kind == "report" and not path.endswith(".json")):
+                with open(path, "r", encoding="utf-8") as fh:
+                    rendered = fh.read()
+                if not rendered.strip():
+                    return {"ok": False, "detail": "the rendered report is empty"}
+                return {"ok": True,
+                        "detail": f"read {len(rendered.splitlines())} lines of rendered report"}
             if path.endswith(".json"):
                 with open(path, "r", encoding="utf-8") as fh:
                     data = json.load(fh)

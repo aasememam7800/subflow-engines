@@ -1,8 +1,22 @@
-# Engine contract, version 1.1
+# Engine contract, version 1.3
 
 Every engine (tts, ocr, formats) presents the same four things to the app and
 keeps its own code to itself. The shapes below are the whole contract; an engine
 may add fields, never remove or rename one.
+
+Version 1.3 states that a document may carry fields the contract does not name
+(the gate validates the fields it names and accepts the rest), and names
+`alternate_of` as an optional output field: it carries the **path** of its slot's
+primary, only a non-primary may carry it, and that path is one of the run's
+outputs.
+
+Version 1.2 defines a **slot**: `(kind, language)` holds exactly one **primary**
+output, and any other file in that slot is `primary: false` with a format
+different from its primary's. Two files of one format in one slot is a failure.
+`report` is not a file kind at all: the report travels inside the run result, and
+the files a run leaves are `text` (the Markdown rendering) and `structured` (the
+JSON). A file output's kind is one of `text`, `structured`, `audio`, `video`,
+`subtitles`, `image`.
 
 Version 1.1 changed the shape of `inputs`, the meaning of `live` and the type of
 `state.files`, so the version string says 1.1: `inputs` is one list of
@@ -19,7 +33,7 @@ cold install publishes exactly the numbers this build was verified with.
 
 ```json
 {
-  "contract_version": "1.1",
+  "contract_version": "1.3",
   "id": "tts",
   "name": "Voices and subtitle synchronisation",
   "version": "0.4.0",
@@ -45,7 +59,15 @@ cold install publishes exactly the numbers this build was verified with.
   "voices": {"total": 309, "by_language": {"ar": 32}, "by_gender": {"Female": 150}},
   "resources": {"cpu_cores": {"value": 1, "basis": "derived", "...": "..."},
                 "ram_mb": {"value": 70, "basis": "measured", "...": "..."},
-                "disk_mb_per_minute": {"value": 3.0, "basis": "measured", "...": "..."},
+                "disk": {"published_mb_per_minute": {"value": 4.1, "unit": "MB/min",
+                          "basis": "measured", "tolerance": 0.62,
+                          "condition": "clips dropped; does not depend on cue count"},
+                          "clips_kb_per_cue": {"value": 297.5, "unit": "KB per cue",
+                          "basis": "measured", "tolerance": 44.6,
+                          "condition": "clips kept; multiply by your own cue count"},
+                          "with_clips_mb_per_minute": {"value": 8.56, "unit": "MB/min",
+                          "basis": "derived", "tolerance": 1.28,
+                          "condition": "clips kept at 15 cues per minute"}},
                 "external_binaries": [{"name": "ffmpeg", "min_version": "6.0"},
                                       {"name": "ffprobe", "min_version": "6.0"}],
                 "network": "required", "gpu": false},
@@ -58,7 +80,9 @@ cold install publishes exactly the numbers this build was verified with.
                           "note": "development use; swap the provider before shipping"}]},
   "providers": [{"id": "edge", "needs_key": false, "note": "network service"}],
   "cancellation": {"granularity": "between_units",
-                   "worst_case_ms": {"value": 40000, "basis": "derived", "...": "..."}},
+                   "worst_case_ms": {"value": 3.1, "basis": "measured", "...": "..."},
+                   "in_flight_request_ms": {"value": 2.1, "basis": "measured", "...": "..."},
+                   "external_tool_step_ms": {"value": 3.1, "basis": "measured", "...": "..."}},
   "expiry_rule": "90 days or an engine version change, whichever comes first",
   "not_applicable": {"pages": "TTS reads subtitle text, not document pages",
                      "images": "TTS does not read images"},
@@ -82,7 +106,17 @@ given, in the language of that text, and never translates. A job whose
 language. `streaming: false`: no partial audio leaves this engine; the app waits
 for the files.
 
-`resources.ram_mb` and `disk_mb_per_minute` are the measured working set and
+The numbers in the example above are **an example, not a declaration**: the
+manifest is the declaration, and a figure quoted from this document is a figure
+quoted from an example.
+
+Disk cost is published as a basis rather than one track's figure:
+`published_mb_per_minute` does not depend on cue count, `clips_kb_per_cue` does,
+and `with_clips_mb_per_minute` combines them at the density the measurement used
+and says so. An app planning storage multiplies by its own cue count and gets an
+answer that is honest for its content. Every entry carries a tolerance.
+
+`resources.ram_mb` and the disk entries are the measured working set and
 scratch per minute of output, not estimates. `licence.voices[].commercial` is the
 answer the app shows next to the provider choice.
 
@@ -90,7 +124,7 @@ answer the app shows next to the provider choice.
 
 ```python
 capabilities(live=True) -> {
-  "contract_version": "1.1", "engine": "tts", "version": "0.4.0",
+  "contract_version": "1.3", "engine": "tts", "version": "0.4.0",
   "generated_at": "2026-12-26T06:20:00Z",
   "operations": [{"id": "dub", "languages": ["ar", "en"]}],
   "languages": [{"tag": "ar", "name": "Arabic", "needs_key": false,
@@ -119,7 +153,9 @@ capabilities(live=True) -> {
   "settings_state": {"configured": true, "defaults": {"provider": "edge"}},
   "translates": false, "streaming": false,
   "cancellation": {"granularity": "between_units",
-                   "worst_case_ms": {"value": 40000, "basis": "derived", "...": "..."}},
+                   "worst_case_ms": {"value": 3.1, "basis": "measured", "...": "..."},
+                   "in_flight_request_ms": {"value": 2.1, "basis": "measured", "...": "..."},
+                   "external_tool_step_ms": {"value": 3.1, "basis": "measured", "...": "..."}},
   "refresh_after": {"value": 24, "unit": "hours", "basis": "derived", "...": "..."},
   "expiry_rule": "90 days or an engine version change, whichever comes first",
   "not_applicable": {"pages": "TTS reads subtitle text, not document pages"}
@@ -213,7 +249,11 @@ until the gate is rebuilt for 1.1, which is the correct outcome.
   `text_language_uncovered`, `run_failed`, `no_language`,
   `unsupported_operation`, `provider_unavailable`, `catalogue_unavailable`,
   `voice_language_mismatch`, `provider_failed`, `cancelled`, `bad_timestamp`,
-  `bad_encoding`, `output_busy`, `no_usable_audio`) and a readable detail.
+  `bad_encoding`, `output_busy`, `no_usable_audio`, `mux`, `video_unreadable`,
+  `video_too_short`, `video_shorter_than_dub`, `output_slot_duplicate`) and a
+  readable detail. A state store that cannot be written does not produce an
+  error: the delivery is complete, and the code appears as a warning instead
+  (`state_lock_timeout`, `state_unreadable`, `state_write`).
 - `outputs[].verified` is set only after that file has been read back and
   parsed: audio is decoded again and its length compared with the report,
   subtitles are parsed and their timeline checked, the report is parsed as JSON.
@@ -240,13 +280,16 @@ until the gate is rebuilt for 1.1, which is the correct outcome.
   multi-language job is not `done`. `job_id` is the job's own id, `done`/`total`
   count the units of that stage, and `fraction` is `done / total` in `[0, 1]`.
 - `cancel` is a callable returning true when the app wants the job to stop. It is
-  checked before each unit starts and again between paced requests; cancellation
-  returns `cancelled` with the outputs produced so far, and the run waits for
-  every worker it started before it returns, so no synthesis is still writing
-  when the app reads the result. A request already in flight is bounded by the
-  provider's own timeout (40 s for Edge) and the run unwinds it, so the worst
-  case from "cancel" to "returned" is 45 s; an in-flight ffmpeg step is bounded
-  by its own tool timeout and is not interruptible mid-step.
+  checked before each unit starts, polled every 50 ms while requests are in
+  flight, and polled every 100 ms while an external tool runs. A request in
+  flight is interrupted by cancelling its task, and a tool's child process is
+  killed, so both cases return quickly rather than waiting out a timeout.
+  Cancellation returns `cancelled` with the outputs produced so far, and the run
+  waits for every worker it started before it returns, so nothing is still
+  writing when the app reads the result. Two numbers are published, each with its
+  condition and each measured (`tools/measure_cancel.py`):
+  `in_flight_request_ms` for a cancel during a provider request, and
+  `external_tool_step_ms` for a cancel during an external tool step.
 
 ## 4. Numbers, expiry and re-measuring
 
@@ -353,8 +396,27 @@ explicit path argument, then `ENGINE_STATE_DIR`, then `INSTINCT_ENGINE_STATE`,
 which is accepted only because this build environment sets it and is nothing a
 user or a shipped app should use. The CLI takes `--state-dir`. **No engine chooses a location on the user's machine.** With
 neither supplied, `run()` returns `failed` with "no state path supplied: the app
-must set INSTINCT_ENGINE_STATE or pass a state path", and nothing is created
-anywhere.
+must set INSTINCT_ENGINE_STATE or pass a state path" (the exact detail is "no
+state path supplied: set ENGINE_STATE_DIR (or pass a state path; the CLI takes
+--state-dir). The engine does not choose a location on the user's machine."),
+and nothing is created anywhere.
+
+The state directory holds three things, and nothing else: `engine-state.json`
+(the store), `engine-state.json.lock` (the cross-process lock a read-modify-write
+takes), and `voice-cache/edge_voices.json` (the voice catalogue, disposable and
+safe to delete at any time, including during a run). The cache is never written
+inside the engine's own package: an engine that writes into its own install
+changes the code underneath a running app, and fails outright when the install is
+read-only. The manifest declares it under `cache`.
+
+A state file that cannot be parsed is **quarantined**: it is moved to
+`engine-state.json.corrupt-<timestamp>`, the engine starts clean, and the result
+carries `state_quarantined` as its first warning. A state file that exists but
+cannot be **read** is a different thing: nothing is moved and nothing is written
+over it, the run proceeds, and the result carries `state_unreadable` as its first
+warning, because the contents may be perfectly good and the read may fail for a
+moment (a Windows sharing violation from a backup agent lasts a few hundred
+milliseconds, so the read is retried four times before it is called unreadable).
 
 ```json
 {"schema": 1, "engines": {"tts": {"defaults": {}, "costs": {}, "last_run": {}}}}

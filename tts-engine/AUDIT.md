@@ -687,3 +687,43 @@ good dub in that directory. The two tests that asserted the old behaviour
 (`test_every_cue_failing_is_a_failure_not_a_silent_success`,
 `test_a_provider_that_keeps_refusing_fails_loudly`) were rewritten to assert the
 new one; both still fail loudly, and now they also leave the directory alone.
+
+## 5. The r3 round
+
+Layer 3 (the in-house reviewer's pre-flight) and layer 3 driving found these on
+r2. Each is a target, and each has a test.
+
+| id | finding | what the reviewer measured | fix | test |
+| --- | --- | --- | --- | --- |
+| G1 | the run publishes a complete set and then raises | a held state lock: 15 files published, then `RuntimeError state_lock_timeout` at 20.2 s, no result | one state write inside the result, one lock acquisition, failure becomes a warning code (`state_lock_timeout`, `state_unreadable`, `state_write`); status stays `ok` because the delivery is complete | `test_a_busy_state_store_does_not_take_the_delivery_with_it` |
+| G2 | the cancellation bound was published as 45000, 40000, and neither matched the code | a cancel during an encode waited out the encoder's tool limit | the child process is killed on cancel; two measured numbers published with their conditions; the contract sentence corrected, because an in-flight request is interrupted now | `test_cancellation_returns_only_after_every_worker_has_stopped`, `tools/measure_cancel.py` |
+| G3 | `mux` was emitted but not documented | an app branching on the published list had no branch for it | documented with the rest | `test_every_documented_error_code_has_a_row` |
+| G4 | an unreadable state file was quarantined as corrupt | a file present and unreadable was moved aside, taking its measurements with it | unreadable is its own case: nothing moved, nothing written over it, retried four times first (a Windows sharing violation lasts milliseconds), reported as `state_unreadable` | `test_an_unreadable_state_file_is_reported_and_never_moved` |
+| G5 | a cue that is only a sound description was spoken | `[موسيقى]` and `[تصفيق]` were synthesized, so the voice said "music" over the music | a bracket-only cue is dropped like a tag-only cue, and a description followed by speech speaks the speech only | `test_a_sound_description_is_never_spoken` |
+| G6 | Windows lock staleness was judged by age alone | a crash left that directory refusing for six hours | liveness is probed (OpenProcess on Windows, `os.kill(pid, 0)` elsewhere); age is the backstop for when the probe cannot answer, and that path says so in the refusal | `test_a_lock_whose_holder_is_gone_is_taken` |
+| G7 | a video shorter than the dub cut the speech after the whole synthesis was spent | a 3 s clip with a long line: full synthesis, then a truncated video | the run refuses before synthesis with `video_too_short`, carrying the picture's length and a lower-bound estimate and the word "estimate"; padding is opt-in (`options.pad_video`) and the result says the picture was edited; a late catch has its own code, `video_shorter_than_dub` | `test_a_picture_too_short_for_the_text_refuses_before_synthesis`, `test_padding_the_picture_is_opt_in_and_the_result_says_so`, `test_a_run_caught_late_has_its_own_code` |
+| G8 | `starting` was emitted twice | a progress bar reset to 0% after the language was known | one `starting`, from the entry point that owns the job | `test_one_starting_event_per_run` |
+| G9 | the disk figure was one track's number published as the engine's | 3.9 MB/min published, flat at 10 and 40 minutes; clips vary with cue density | a basis: published MB per minute (4.1 measured, flat 10-40 min), clip KB per cue (297.5 measured), and a derived figure at a stated cue density, each with a tolerance and a condition | `test_the_disk_cost_is_published_as_a_basis_with_its_conditions` |
+
+The estimate behind the pre-synthesis refusal is a **lower bound**, not a guess at
+the middle: it is the larger of the subtitle timeline and the text at 24 characters
+per second, the fastest rate this engine will ever speak. That is the whole reason
+the refusal is safe. A lower bound can refuse a picture that is genuinely too short,
+and it can never refuse one that fits: if the bound clears the picture, the speech
+may still overflow it, and that case is caught after synthesis with its own code.
+The next person to touch this number will be tempted to raise it to an average rate
+because it "looks too pessimistic". Raising it turns a safe refusal into a false
+one, and the failure lands on someone whose clip was long enough.
+
+Contract 1.2 changed the output shape in the same round: a slot is
+`(kind, language)` with exactly one `primary` file, other files in the slot are
+alternates with a different format, and `report` is not a file kind, so the
+Markdown rendering is `text` and the JSON is `structured`. The engine enforces
+the slot rule rather than only declaring it (`output_slot_duplicate`).
+
+Two behaviour changes came out of this round and are worth naming in front of a
+person. A run in which every cue failed used to publish a silent track; it now
+raises `NoUsableAudio` and publishes nothing, because the silent track replaced
+the last good dub in that directory. And a cue that is only a sound description
+is no longer spoken: the line is dropped the way a styling-only cue already was,
+so a listener no longer hears the voice say "music" over the music.

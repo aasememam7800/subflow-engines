@@ -138,6 +138,71 @@
           19.7
         ]
       }
+    },
+    "cancel-bounds": {
+      "kind": "cancellation_measurement",
+      "recorded_at": "2026-12-26",
+      "version": "0.4.0",
+      "evidence": "10 trials per case; a cancel raised 250 ms into a run, measured to the moment the run returned",
+      "how_to_reproduce": "python3 tools/measure_cancel.py 3",
+      "values": {
+        "synthesis_ms": 2.1,
+        "step_ms": 3.1,
+        "trials": 10,
+        "synthesis_samples": [
+          2.1,
+          0.4,
+          0.3,
+          0.6,
+          0.4,
+          0.3,
+          0.3,
+          0.4,
+          0.3,
+          0.3
+        ],
+        "step_samples": [
+          0.8,
+          2.2,
+          3.1,
+          2.8,
+          2.4,
+          2.3,
+          2.5,
+          2.0,
+          2.5,
+          2.3
+        ],
+        "cancel_after_ms": 250
+      }
+    },
+    "disk-basis": {
+      "kind": "resource_measurement",
+      "recorded_at": "2026-12-26",
+      "version": "0.4.0",
+      "evidence": "published MB per minute of audio and clip KB per cue, measured at 10 minutes and 40 minutes, 15 cues per minute, clips kept and dropped",
+      "how_to_reproduce": "python3 tools/measure_resources.py",
+      "values": {
+        "published_mb_per_minute": 4.1,
+        "published_samples": [
+          4.1,
+          4.1,
+          4.1,
+          4.1
+        ],
+        "clip_kb_per_cue": 297.5,
+        "clip_samples": [
+          292.4,
+          297.5
+        ],
+        "ram_mb": 54.6,
+        "tolerance_fraction": 0.15,
+        "lengths_minutes": [
+          10,
+          40
+        ],
+        "cues_per_minute": 15
+      }
     }
   }
 }

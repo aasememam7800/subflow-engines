@@ -21,17 +21,32 @@ def _remove_partial(path: str) -> None:
         pass
 
 
-def cache_dir_beside_state(state_path: str) -> str:
-    """Where the voice catalogue may be cached: inside the app's state directory.
+PACKAGE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-    Never beside the engine's own code. A run that writes next to its own
-    package adds a file to the install, which is state in the wrong place, and
-    it fails outright when the package directory is read-only, as it is for a
-    wheel in site-packages or a container with the code mounted read-only.
+
+def cache_dir_beside_state(state_path: str) -> str:
+    """Where the voice catalogue may be cached: a named directory under state.
+
+    Never anywhere inside the engine's own package. A run that writes into its
+    own install changes the code underneath a running app: the layer that loads
+    engines fingerprints each package and refuses one that changed, and a
+    read-only install (a wheel in site-packages, a container with the code
+    mounted) fails outright. If the state root would put the cache inside the
+    package, the engine keeps no cache rather than writing there.
     """
     if not state_path:
         return ""
-    return os.path.join(os.path.dirname(os.path.abspath(state_path)), "cache")
+    candidate = os.path.join(os.path.dirname(os.path.abspath(state_path)), "voice-cache")
+    if _inside_package(candidate):
+        return ""
+    return candidate
+
+
+def _inside_package(path: str) -> bool:
+    try:
+        return os.path.commonpath([os.path.abspath(path), PACKAGE_DIR]) == PACKAGE_DIR
+    except ValueError:
+        return False
 
 
 class EdgeProvider(TTSProvider):

@@ -17,6 +17,9 @@ _MARKUP_TAG = re.compile(
     re.IGNORECASE)
 
 ENCODINGS = ("utf-8-sig", "cp1256", "cp1252")
+# A sound description, not speech: [موسيقى], [تصفيق], (music), ♪. Speaking one
+# makes the voice say "music" over the music, which is worse than silence.
+_SOUND_DESCRIPTION = re.compile(r"\[[^\]]*\]|【[^】]*】|♪+")
 # A subtitle track longer than 99 hours is not a subtitle file.
 MAX_HOURS = 99
 
@@ -185,6 +188,20 @@ def sanitize_cues(cues: List[Cue]) -> Tuple[List[Cue], List[str]]:
         if not _MARKUP_TAG.sub("", _MARKUP_ASS.sub("", text)).strip():
             warnings.append(f"cue {cue.index}: only styling, nothing to speak")
             continue
+        without_description = " ".join(_SOUND_DESCRIPTION.sub(" ", text).split())
+        # What is left once a description is removed, ignoring punctuation only
+        # for the emptiness test: a line of "..." is not speech either.
+        speakable = without_description.strip(" .,!?؟…-\u060c\u061b")
+        if not speakable:
+            warnings.append(f"cue {cue.index}: a sound description ({text.strip()[:40]}), "
+                            f"not speech, dropped")
+            continue
+        if without_description != " ".join(text.split()):
+            # a description followed by real speech: speak the speech only, and
+            # keep the cue's own punctuation as written
+            warnings.append(f"cue {cue.index}: sound description removed from the spoken "
+                            f"text ({text.strip()[:40]})")
+            text = without_description
         start, end = cue.start_ms, max(cue.end_ms, cue.start_ms)
         if out and start < out[-1].end_ms:
             warnings.append(f"cue {cue.index}: started {out[-1].end_ms - start} ms inside "

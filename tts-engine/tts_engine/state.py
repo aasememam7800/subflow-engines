@@ -33,6 +33,10 @@ SCHEMA = 1
 # How long to wait for another process to finish its write before giving up.
 LOCK_TIMEOUT_S = 10.0
 LOCK_POLL_S = 0.05
+# A read that fails is retried this many times, this far apart, before it counts
+# as unreadable. A Windows sharing violation clears in milliseconds.
+READ_ATTEMPTS = 4
+READ_RETRY_S = 0.1
 
 
 # The neutral variable an app or a person should use.
@@ -78,8 +82,12 @@ class StateStore:
         else:
             self.path, self.source = "", ""
         self.engine_id = engine_id
-        # Files moved aside this process because they could not be read.
+        # Files moved aside this process because they parsed as garbage.
         self.quarantined: List[str] = []
+        # Set when the file exists but could not be read at all. That is a
+        # different thing from corruption: nothing is moved, and nothing is
+        # written over it, because the contents may be perfectly good.
+        self.unreadable: str = ""
 
     # -- quarantine -------------------------------------------------------
     def _quarantine(self, why: str) -> str:
@@ -107,11 +115,27 @@ class StateStore:
             return {"schema": SCHEMA, "engines": {}}
         if not os.path.exists(self.path):
             return {"schema": SCHEMA, "engines": {}}
+        raw = None
+        for attempt in range(READ_ATTEMPTS):
+            try:
+                with open(self.path, "r", encoding="utf-8") as fh:
+                    raw = fh.read()
+                break
+            except OSError as exc:
+                # A sharing violation from a backup or antivirus agent lasts a
+                # few hundred milliseconds. Retry before calling it unreadable,
+                # and never move a file the engine could not read: it may be
+                # perfectly good, and it is not ours to discard.
+                self.unreadable = f"{type(exc).__name__}: {exc}"
+                if attempt + 1 < READ_ATTEMPTS:
+                    time.sleep(READ_RETRY_S)
+        if raw is None:
+            return {"schema": SCHEMA, "engines": {}}
+        self.unreadable = ""
         try:
-            with open(self.path, "r", encoding="utf-8") as fh:
-                data = json.load(fh)
-        except (OSError, ValueError) as exc:
-            self._quarantine(f"{type(exc).__name__}: {exc}")
+            data = json.loads(raw)
+        except ValueError as exc:
+            self._quarantine(f"not JSON: {exc}")
             return {"schema": SCHEMA, "engines": {}}
         if not isinstance(data, dict) or data.get("schema") != SCHEMA:
             self._quarantine("not a schema 1 engine state file")
@@ -120,13 +144,19 @@ class StateStore:
         return data
 
     def take_quarantine_note(self) -> str:
-        """The one-line warning about anything quarantined, or '' if nothing was."""
+        """The one-line warning about the state file, or '' when nothing happened."""
+        if self.unreadable:
+            note = (f"state_unreadable: {self.path} could not be read "
+                    f"({self.unreadable}); nothing was moved and this run records no "
+                    f"measurements, so the file keeps whatever it holds")
+            self.unreadable = ""
+            return note
         if not self.quarantined:
             return ""
         moved = ", ".join(self.quarantined)
-        note = (f"the state file could not be read and was moved aside to {moved}; "
-                f"the engine started from empty state, so earlier measurements are not "
-                f"carried in this run")
+        note = (f"state_quarantined: the state file was not valid JSON or not schema "
+                f"{SCHEMA}, so it was moved aside to {moved}; the engine started from empty "
+                f"state, and earlier measurements are not carried in this run")
         self.quarantined = []
         return note
 
@@ -145,8 +175,9 @@ class StateStore:
             probe.close()
         except OSError as exc:
             return f"{where} cannot be written: {exc.strerror or exc}"
-        if os.path.exists(self.path) and not os.access(self.path, os.W_OK):
-            return f"{where} is not writable"
+        # A file that exists but cannot be written is not a refusal: the run can
+        # still deliver, and the write path reports its own failure as a warning
+        # instead of taking the delivery down with it.
         return ""
 
     # -- cross-process lock ----------------------------------------------
@@ -209,6 +240,11 @@ class StateStore:
             # Read inside the lock: a value another process wrote between our
             # read and our write must not be overwritten by a stale copy.
             data = self._read()
+            if self.unreadable:
+                raise RuntimeError(
+                    f"state_unreadable: {self.path} could not be read "
+                    f"({self.unreadable}); writing would replace a file whose contents "
+                    f"could not be seen")
             current = dict(data["engines"].get(self.engine_id) or {})
             current.update(values)
             data["engines"][self.engine_id] = current

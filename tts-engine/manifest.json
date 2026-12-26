@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.1",
+  "contract_version": "1.3",
   "id": "tts",
   "name": "Voices and subtitle synchronisation",
   "version": "0.4.0",
@@ -14,7 +14,8 @@
         "audio",
         "subtitles",
         "video",
-        "report"
+        "structured",
+        "text"
       ]
     }
   ],
@@ -140,9 +141,14 @@
       ]
     },
     {
-      "kind": "report",
+      "kind": "structured",
       "formats": [
-        "json",
+        "json"
+      ]
+    },
+    {
+      "kind": "text",
+      "formats": [
         "md"
       ]
     }
@@ -1313,17 +1319,80 @@
       "source": "linux-ci",
       "derived_from": null
     },
+    "disk": {
+      "disk_mb_per_minute": {
+        "value": 4.1,
+        "unit": "MB/min",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
+        "sample_ref": "file:measurements.json#disk-basis",
+        "source": "linux-ci",
+        "derived_from": null,
+        "tolerance": 0.61,
+        "condition": "clips dropped; does not depend on cue count"
+      },
+      "published_mb_per_minute": {
+        "value": 4.1,
+        "unit": "MB/min",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
+        "sample_ref": "file:measurements.json#disk-basis",
+        "source": "linux-ci",
+        "derived_from": null,
+        "tolerance": 0.61,
+        "condition": "clips dropped; does not depend on cue count"
+      },
+      "clips_kb_per_cue": {
+        "value": 297.5,
+        "unit": "KB per cue",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "the per-cue clips, which follow the spoken text of each cue",
+        "sample_ref": "file:measurements.json#disk-basis",
+        "source": "linux-ci",
+        "derived_from": null,
+        "tolerance": 44.6,
+        "condition": "clips kept; multiply by your own cue count"
+      },
+      "with_clips_mb_per_minute": {
+        "value": 8.56,
+        "unit": "MB/min",
+        "basis": "derived",
+        "measured_at": null,
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": null,
+        "sample_ref": null,
+        "source": null,
+        "derived_from": [
+          "4.1 MB/min published + 297.5 KB per cue x 15 cues per minute (the density this measurement used, not a promise about yours)"
+        ],
+        "tolerance": 1.28,
+        "condition": "clips kept at 15 cues per minute"
+      },
+      "measured": true
+    },
     "disk_mb_per_minute": {
-      "value": 7.2,
+      "value": 4.1,
       "unit": "MB/min",
       "basis": "measured",
       "measured_at": "2026-12-26",
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
-      "sample": "20-minute track: clips + WAV, 144.7 MB in total",
-      "sample_ref": "file:measurements.json#resources-disk_mb_per_minute-2026-12-26",
+      "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
+      "sample_ref": "file:measurements.json#disk-basis",
       "source": "linux-ci",
-      "derived_from": null
+      "derived_from": null,
+      "tolerance": 0.61,
+      "condition": "clips dropped; does not depend on cue count"
     },
     "network": "required",
     "gpu": false
@@ -1368,21 +1437,49 @@
     "max_minutes": null
   },
   "cancellation": {
-    "granularity": "between_units",
+    "granularity": "mid_unit",
     "worst_case_ms": {
-      "value": 45000,
+      "value": 3.1,
       "unit": "ms",
-      "basis": "policy",
+      "basis": "measured",
       "measured_at": "2026-12-26",
-      "expires_at": null,
+      "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
-      "sample": null,
-      "sample_ref": null,
-      "source": null,
-      "derived_from": [
-        "a cancel is noticed between requests; the request in flight is bounded by the provider timeout (40 s) plus the time to unwind it. An in-flight ffmpeg step is bounded by its own tool timeout and is not interruptible mid-step"
+      "sample": "slowest of 10 trials per case: a cancel during a provider request and a cancel during an ffmpeg step",
+      "sample_ref": "file:measurements.json#cancel-bounds",
+      "source": "linux-ci",
+      "derived_from": null,
+      "values": [
+        2.1,
+        3.1
       ]
-    }
+    },
+    "in_flight_request_ms": {
+      "value": 2.1,
+      "unit": "ms",
+      "basis": "measured",
+      "measured_at": "2026-12-26",
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": "cancel to return while a provider request is in flight, 10 trials",
+      "sample_ref": "file:measurements.json#cancel-bounds",
+      "source": "linux-ci",
+      "derived_from": null
+    },
+    "external_tool_step_ms": {
+      "value": 3.1,
+      "unit": "ms",
+      "basis": "measured",
+      "measured_at": "2026-12-26",
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": "cancel to return while ffmpeg is encoding, 10 trials",
+      "sample_ref": "file:measurements.json#cancel-bounds",
+      "source": "linux-ci",
+      "derived_from": null
+    },
+    "how": "a cancel is polled every 50 ms; an in-flight request is interrupted by cancelling its task, and an external tool's child process is killed",
+    "measured": true
   },
   "expiry_rule": "90 days or an engine version change, whichever comes first",
   "cost_rule": "one cost envelope per operation and format: the value is the median of the last five ok runs, its range is the min and max of that same sample set, and the tolerance is half the range. A run whose measured cost falls outside the range widened by the tolerance triggers a refresh. An expired envelope is never used as a number: cost_state is unknown and the dispatcher routes on capability until an ok run measures it again.",
@@ -1428,6 +1525,13 @@
       "reason": "TTS reads subtitle files only, not document formats: a docx fails with 'no cues parsed'"
     }
   ],
+  "cache": {
+    "kind": "disposable",
+    "path": "state/voice-cache/edge_voices.json",
+    "inside_package": false,
+    "safe_to_delete": "at any time, including during a run: a run that finds no catalogue queries the service and rewrites it",
+    "rebuilt_by": "the next live capability query or run"
+  },
   "entry": {
     "module": "tts_engine.contract",
     "factory": "engine"

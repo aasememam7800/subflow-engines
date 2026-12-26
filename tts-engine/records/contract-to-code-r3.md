@@ -1,4 +1,4 @@
-# Contract to code, r2 (26 December 2026)
+# Contract to code, r3 (26 December 2026)
 
 One row per normative sentence of `CONTRACT.md`, the line that implements it, and
 whether the two agree. The line numbers are this archive's own: a reader holding the
@@ -37,7 +37,20 @@ archive can open each one.
 | 29 | 6. State | A read-modify-write runs under a lock other processes honour | `tts_engine/state.py:154` | agree | `update` at tts_engine/state.py:204; a lock held past the deadline is a named `state_lock_timeout` |
 | 30 | 6. State | A corrupt state file is quarantined, not refused | `tts_engine/state.py:85` | agree | r2: moved to `<state>.corrupt-<timestamp>`, the engine starts clean, and `run()` puts the move first in `warnings` |
 | 31 | 6. State | No state path is a named refusal, never an invented location | `tts_engine/state.py:44` | agree | gate c13; the code is at tts_engine/contract.py:760 |
-| 32 | 5. Routing | The dispatcher routes on capability and usable cost | `tts_engine/contract.py:1352` | agree | gate c11 |
+| 32 | 5. Routing | The dispatcher routes on capability and usable cost | `tts_engine/dispatch.py` `dispatch()` | agree | gate c11 |
+
+| 33 | 1.2 slots | A slot is (kind, language) and holds exactly one primary file | `tts_engine/contract.py` outputs loop (`primary`, `alternate_of`) and the `output_slot_duplicate` guard | agree | `test_every_output_declares_one_primary_per_slot` |
+| 34 | 1.2 slots | A second file in a slot is an alternate with a different format | same loop | agree | the same test asserts the alternate's format differs from the primary's |
+| 35 | 1.2 kinds | `report` is not a file kind; the files are `text` and `structured` | `tts_engine/contract.py` kind map and `produces` | agree | the test asserts every output kind is one of the six |
+| 36 | 3. Run | A picture that cannot hold the dub is refused before synthesis, with both numbers and the word estimate | `tts_engine/dub.py` `VideoTooShort` and the check in `dub_file` | agree | `test_a_picture_too_short_for_the_text_refuses_before_synthesis` |
+| 37 | 3. Run | Padding the picture is opt-in and the result says it happened | `tts_engine/mux.py` `pad_picture_ms`, and the warning in `tts_engine/contract.py` | agree | `test_padding_the_picture_is_opt_in_and_the_result_says_so` |
+| 38 | 3. Run | A late catch has its own code, separate from a readback failure | `tts_engine/contract.py` `video_shorter_than_dub` | agree | `test_a_run_caught_late_has_its_own_code` |
+| 39 | 3. Run | One `starting` event per job, from the entry point that owns it | `tts_engine/contract.py` `emit("starting"`, `tts_engine/api.py` | agree | `test_one_starting_event_per_run` |
+| 40 | 4. Numbers | Disk cost is a basis with tolerances, not one track's figure | `tts_engine/contract.py` `disk_basis()` | agree | `test_the_disk_cost_is_published_as_a_basis_with_its_conditions` |
+| 41 | 4. Numbers | The cancel bound is two measured numbers, each with its condition | `tts_engine/contract.py` `cancellation_answer()` | agree | `tools/measure_cancel.py`, and the capabilities test reads both entries |
+| 42 | 6. State | The state directory holds the store, its lock and a disposable cache, and nothing else | `tts_engine/state.py`, `tts_engine/providers/edge.py` `cache_dir_beside_state` | agree | `test_a_state_directory_is_written_inside_and_nothing_else`, `test_the_cache_location_is_inside_the_state_directory` |
+| 43 | 6. State | An unreadable state file is reported, never moved or overwritten | `tts_engine/state.py` `_read` and `update` | agree | `test_an_unreadable_state_file_is_reported_and_never_moved` |
+| 44 | 6. State | A state write that fails is a warning, never an exception after the files are published | `tts_engine/contract.py` state write block | agree | `test_a_busy_state_store_does_not_take_the_delivery_with_it` |
 
 ## What the table found
 
@@ -47,6 +60,10 @@ archive can open each one.
   shared a clip namespace, which is true, and never wrote over each other's published
   files, which was false. The engine now refuses the second run by name and the sentence
   says so.
-- The `cancel` row is the one where the code is weaker than the sentence: the 45 s bound
-  holds only while the provider honours its own timeout. That is why the provider timeout
-  belongs to the adapter and is not a value a caller can set to zero.
+- The `cancel` row was the weakest in r2: the published bound was a policy number that
+  described neither case. In r3 both cases are measured (a request in flight, and an
+  external tool step) and the child process is killed, so the sentence and the code agree
+  and a reader can reproduce both numbers with `tools/measure_cancel.py`.
+- r3 added the 1.2 rows: slots and primaries, the file kinds, the video refusal, the
+  padding opt-in, the disk basis, the two cancel numbers, and the state rules that came
+  out of the layer-3 findings.
