@@ -145,6 +145,38 @@ def _pid_alive(pid: int) -> Optional[bool]:
         return None
 
 
+def _process_start_time(pid: int):
+    """When the process holding this pid started, in epoch seconds, or None.
+
+    Windows reuses process ids far sooner than POSIX does, so a lock file naming a
+    pid that is alive again is not evidence that the run that wrote it is still
+    running. Comparing the process's own start time with the lock file's tells the
+    two apart; POSIX does not need it, so it answers None there.
+    """
+    if os.name != "nt":
+        return None
+    try:                                        # pragma: no cover - Windows only
+        import ctypes
+        from ctypes import wintypes
+
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+        if not handle:
+            return None
+        try:
+            created, exited, kernel, user = (wintypes.FILETIME() for _ in range(4))
+            ok = ctypes.windll.kernel32.GetProcessTimes(
+                handle, ctypes.byref(created), ctypes.byref(exited),
+                ctypes.byref(kernel), ctypes.byref(user))
+            if not ok:
+                return None
+            ticks = (created.dwHighDateTime << 32) | created.dwLowDateTime
+            return ticks / 1e7 - 11644473600.0   # FILETIME epoch -> unix epoch
+        finally:
+            ctypes.windll.kernel32.CloseHandle(handle)
+    except Exception:
+        return None
+
+
 def _lock_holder(path: str):
     """The pid written into a lock file, or None when it cannot be read."""
     try:
@@ -167,6 +199,16 @@ def _lock_is_stale(path: str) -> bool:
         if alive is False:
             return True
         if alive is True:
+            # On Windows a pid can be alive again as a different process. If this
+            # process started after the lock file was written, it cannot be the run
+            # that wrote it, so the lock is stale rather than held.
+            started = _process_start_time(pid)
+            try:
+                written = os.path.getmtime(path)
+            except OSError:
+                written = None
+            if started is not None and written is not None and started > written + 1.0:
+                return True
             return False
     try:
         age = time.time() - os.path.getmtime(path)
@@ -213,7 +255,7 @@ def output_lock(out_dir: str):
                 f"or wait for the other to finish")
     if handle is None:
         raise OutputBusy(f"could not lock the output directory {out_dir}")
-    with os.fdopen(handle, "w", encoding="utf-8") as fh:
+    with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"{os.getpid()} {time.time():.0f}\n")
     try:
         yield path
@@ -811,13 +853,13 @@ async def _render_run(srt_path: str, opts: DubOptions, provider: TTSProvider, cu
     _emit(progress, job_id, STAGE_WRITING, 0, 1, "subtitles and word timings")
 
     srt_out = os.path.join(staging, f"{opts.file_prefix}.srt")
-    with open(srt_out, "w", encoding="utf-8") as fh:
+    with open(srt_out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(subtitles.write_srt(retimed_cues(plans, opts.sync.min_gap_ms), opts.wrap))
     files["srt"] = final["srt"]
 
     word_map = {p.cue.index: p.words for p in plans if p.words}
     vtt_out = os.path.join(staging, f"{opts.file_prefix}.words.vtt")
-    with open(vtt_out, "w", encoding="utf-8") as fh:
+    with open(vtt_out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(subtitles.write_karaoke_vtt(retimed_cues(plans, opts.sync.min_gap_ms), word_map))
     files["words_vtt"] = final["words_vtt"]
 
@@ -879,10 +921,10 @@ async def _render_run(srt_path: str, opts: DubOptions, provider: TTSProvider, cu
     on_disk = dict(report)
     on_disk["files"] = {k: os.path.relpath(v, opts.out_dir) for k, v in report["files"].items()}
     staged_report = os.path.join(staging, os.path.basename(final["report_json"]))
-    with open(staged_report, "w", encoding="utf-8") as fh:
+    with open(staged_report, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(on_disk, fh, ensure_ascii=False, indent=2)
     with open(os.path.join(staging, os.path.basename(final["report_md"])), "w",
-              encoding="utf-8") as fh:
+              encoding="utf-8", newline="\n") as fh:
         fh.write(_report_markdown(report))
     return report
 

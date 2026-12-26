@@ -777,3 +777,30 @@ The cancellation number is published as what it is: a stated detection bound (th
 50 ms and 100 ms poll intervals) plus a measured return (54.3 ms worst of ten
 trials on this machine), and `worst_case_ms` is their sum, 154.3 ms. A single
 measured figure would be only the unwound part of a wait that starts earlier.
+
+### Windows: what a real machine found, and what it changed (26 December 2026)
+
+The engine was written on Linux and the suite ran on Windows for the first time on
+26 December. Eight of 259 failed and five behaviours that matter passed: the picture
+muxes with both streams at 10.000000 s and the sync holds at the end, the Arabic
+user-name state lands inside the path given, a cancelled run leaves an empty outputs
+directory and the next run publishes the full set, a 16 s picture runs with no
+padding claimed, and a 3 s picture is refused by name with the arithmetic and pads
+only when asked. Nothing appears beside the package on either platform.
+
+| # | what Windows found | why Linux could not see it | what changed | test |
+| --- | --- | --- | --- | --- |
+| W1 | the same job wrote subtitle and report files with a CR on every line: dub_en.srt 194 bytes against 183, dub_en.words.vtt 461 against 451 | text mode translates a newline to CRLF on Windows and to LF on Linux, so the bytes differed while the text did not | every text write in `dub.py` passes `newline="\n"`, so the bytes are the same on both platforms and a digest over the outputs means something across machines | `test_subtitle_and_report_bytes_carry_no_platform_line_ending` asserts on the bytes, not the text |
+| W2 | a lock file naming a dead pid was treated as held: `FileExistsError` on `.lock`, then `output_busy` with "its holder is alive" for a pid that had exited | Windows reuses process ids far sooner than POSIX, so a probe that only asks "does this pid exist" answers yes for an unrelated process | `_process_start_time` reads the process's own start time on Windows and `_lock_is_stale` treats a lock as stale when that process started after the lock file was written; POSIX needs none of it and answers None | the existing stale-lock tests, plus the Windows run |
+| W3 | `ModuleNotFoundError: fcntl` at two tests, `resource` at two more, so those tests could not even load | both modules are POSIX-only and were imported where they were used | `tts_engine/mem.py` measures peak RSS with `resource` on POSIX and `GetProcessMemoryInfo` on Windows, and the two memory probes import it; the two tests that hold a POSIX flock say so with `pytest.importorskip` | `test_ten_minute_dub_stays_inside_a_small_memory_budget`, the verify memory probe, and the two flock tests skip by name on Windows |
+| W4 | `PermissionError` writing `state.json`: "the voice catalogue could not be recorded in the state store" | `os.replace` fails while another handle holds the destination open, and Windows refuses the replace rather than waiting; the reader in this engine is another process polling the same file | the state write retries the replace on `PermissionError` for the same attempts and interval the read path already retries a sharing violation | the state tests, plus the Windows run |
+| W5 | `test_contract_v11` expected a state path under `/tmp`, which Windows rewrites to `C:\tmp\...` | the expectation was written as a POSIX path and compared with an absolute one | the test builds the store path under `tmp_path` and compares against `os.path.abspath` of it | `test_state_files_names_the_store_before_it_is_written` |
+| W6 | a probe ffmpeg "did not answer -version": the fake binary was a `#!/bin/sh` script | Windows cannot execute a shell script as a program, so the fake was never a program at all | `_fake_tool` writes a `.cmd` on Windows and a shell script elsewhere | `test_preflight_honours_the_env_override_and_refuses_an_old_binary` |
+
+One thing that is NOT a defect: the probe printed a different manifest hash on the
+runner because the Windows checkout had rewritten line endings, so it hashed the
+checkout rather than the archive. The runner added a `.gitattributes` with `* -text`;
+the manifest is unchanged for it. The same checkout had converted the probe's own
+input subtitle to CRLF, so whether the engine or the input supplied the CR is answered
+by the next Windows run: the parser already normalises CRLF and CR to LF on read
+(`subtitles.py`), and the writers now fix their own line endings either way.

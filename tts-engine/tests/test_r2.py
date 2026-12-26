@@ -179,10 +179,25 @@ def test_cancellation_returns_only_after_every_worker_has_stopped(tmp_path):
 
 
 # 4. Preflight ignored TTS_FFMPEG/TTS_FFPROBE and never checked the version.
+def _fake_tool(tmp_path, name, body):
+    """A stand-in binary the engine can actually execute on this platform.
+
+    A `#!/bin/sh` script is not runnable on Windows, which is why the suite failed
+    there with "did not answer -version": the fake was never a program. A .cmd on
+    Windows and a shell script elsewhere are both programs.
+    """
+    if os.name == "nt":
+        path = tmp_path / f"{name}.cmd"
+        path.write_text("@echo off\n" + body, encoding="utf-8")
+    else:
+        path = tmp_path / name
+        path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        path.chmod(0o755)
+    return path
+
+
 def test_preflight_honours_the_env_override_and_refuses_an_old_binary(tmp_path, monkeypatch):
-    fake = tmp_path / "ffmpeg"
-    fake.write_text("#!/bin/sh\necho 'ffmpeg version 1.0-fake'\n", encoding="utf-8")
-    fake.chmod(0o755)
+    fake = _fake_tool(tmp_path, "ffmpeg", "echo 'ffmpeg version 1.0-fake'\n")
     monkeypatch.setenv("TTS_FFMPEG", str(fake))
     engine = contract.Engine(state_path=str(tmp_path / "state.json"))
     problems = engine.check_binaries()
@@ -190,16 +205,12 @@ def test_preflight_honours_the_env_override_and_refuses_an_old_binary(tmp_path, 
     assert not any("was not found" in p for p in problems), \
         f"the override was ignored and PATH was searched instead: {problems}"
 
-    modern = tmp_path / "ffmpeg-new"
-    modern.write_text("#!/bin/sh\necho 'ffmpeg version 7.1.1-static'\n", encoding="utf-8")
-    modern.chmod(0o755)
+    modern = _fake_tool(tmp_path, "ffmpeg-new", "echo 'ffmpeg version 7.1.1-static'\n")
     monkeypatch.setenv("TTS_FFMPEG", str(modern))
     monkeypatch.setenv("TTS_FFPROBE", str(modern))
     assert engine.check_binaries() == []
 
-    silent = tmp_path / "ffmpeg-mute"
-    silent.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-    silent.chmod(0o755)
+    silent = _fake_tool(tmp_path, "ffmpeg-mute", "exit 1\n")
     monkeypatch.setenv("TTS_FFMPEG", str(silent))
     problems = engine.check_binaries()
     assert any("did not answer -version" in p for p in problems), problems
@@ -527,7 +538,9 @@ def test_two_processes_cannot_lose_one_anothers_state_update(tmp_path):
 
 
 def test_a_state_lock_held_by_another_process_is_a_named_failure(tmp_path):
-    import fcntl
+    # holding the lock from this side needs a POSIX flock; the store's own lock is
+    # portable (msvcrt on Windows) and the rest of the suite exercises it there
+    fcntl = pytest.importorskip("fcntl", reason="this test holds a POSIX flock")
 
     state_path = str(tmp_path / "state.json")
     store = state.StateStore(state_path)

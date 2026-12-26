@@ -153,10 +153,15 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
     assert disk["clips_kb_per_cue"]["unit"] == "KB per cue"
     assert "cues per minute" in disk["with_clips_mb_per_minute"]["condition"]
 
-    # one number, one name: no two keys among the resource figures carry the same
-    # value in the same unit. This is the check that found 4.1 MB/min printed three
-    # times; it is scoped to resources because two languages that each carry 2 voices
-    # are two measurements, not one number under two names.
+    # One number, one name, in two parts. First: no two keys among the resource
+    # figures carry the same value in the same unit - the check that found 4.1 MB/min
+    # printed three times. Second: each unit carries exactly the keys listed below, so
+    # a NEW name for a DIFFERENT number in a known unit fails too; the first part
+    # alone could not see that, which is what the reviewer demonstrated by adding one.
+    # What neither part covers: a duplicate elsewhere in the manifest, and two keys
+    # that agree today and drift apart tomorrow - the first part would fire then.
+    # Scoped to resources because two languages that each carry 2 voices are two
+    # measurements, not one number under two names.
     shipped = json.load(open(os.path.join(ROOT, "manifest.json"), encoding="utf-8"))
     seen = {}
 
@@ -175,6 +180,30 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
 
     walk(shipped["resources"], "resources")
 
+    expected = {
+        "cores": {"cpu_cores"},
+        "MB": {"ram_mb"},
+        "MB/min": {"disk_mb_per_minute", "with_clips_mb_per_minute"},
+        "KB per second of speech": {"clips_kb_per_second", "clips_kb_per_second_mp3"},
+        "KB per cue": {"clips_kb_per_cue", "clips_kb_per_cue_mp3"},
+    }
+    units = {}
+
+    def collect(node, name):
+        if isinstance(node, dict):
+            value, unit = node.get("value"), node.get("unit")
+            if isinstance(value, (int, float)) and isinstance(unit, str):
+                units.setdefault(unit, set()).add(name)
+                return
+            for k, v in node.items():
+                collect(v, k)
+        elif isinstance(node, list):
+            for v in node:
+                collect(v, name)
+
+    collect(shipped["resources"], "resources")
+    assert units == expected, units
+
     # a per-cue figure means nothing without a cue length, so the length is stated in
     # the entry's own sentence and the same cost is published per second of speech
     per_cue = disk["clips_kb_per_cue"]
@@ -189,6 +218,30 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
     mp3 = disk["clips_kb_per_second_mp3"]
     assert mp3["basis"] == "derived" and mp3["value"] == 24.0
     assert "2.11 s" in disk["clips_kb_per_cue_mp3"]["condition"]
+
+
+def test_subtitle_and_report_bytes_carry_no_platform_line_ending(tmp_path):
+    """The same job must produce the same bytes on Windows and on Linux.
+
+    Text mode translates a newline to CRLF on Windows, so a subtitle written in text
+    mode is a different file there for the same cues - 194 bytes against 183 - and a
+    digest over the outputs means nothing across machines. Asserted on the bytes,
+    because the text is identical either way and only the bytes show it.
+    """
+    src = _srt(tmp_path)
+    result = contract.Engine(state_path=str(tmp_path / "state.json")).run(
+        _job(src, tmp_path / "out"))
+    assert result["status"] == "ok", result["errors"]
+    checked = 0
+    for out in result["outputs"]:
+        if out["format"] not in ("srt", "vtt", "md", "json"):
+            continue
+        with open(out["path"], "rb") as fh:
+            data = fh.read()
+        assert b"\r" not in data, (
+            f"{out['kind']} {out['format']} carries a CR: {os.path.basename(out['path'])}")
+        checked += 1
+    assert checked >= 3, f"only {checked} text outputs were checked"
 
 
 def test_every_output_declares_one_primary_per_slot(tmp_path):
@@ -237,8 +290,8 @@ def test_a_busy_state_store_does_not_take_the_delivery_with_it(tmp_path, monkeyp
     state_path = str(tmp_path / "state.json")
     state.StateStore(state_path).update({"seed": 1})
     monkeypatch.setattr(state, "LOCK_TIMEOUT_S", 0.2)
+    fcntl = pytest.importorskip("fcntl", reason="this test holds a POSIX flock")
     holder = open(state_path + ".lock", "a+b")
-    import fcntl
     fcntl.flock(holder.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     try:
         result = contract.Engine(state_path=state_path).run(_job(src, tmp_path / "out"))

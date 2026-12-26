@@ -255,7 +255,18 @@ class StateStore:
                 with os.fdopen(fd, "w", encoding="utf-8") as fh:
                     json.dump(data, fh, ensure_ascii=False, indent=2)
                     fh.write("\n")
-                os.replace(tmp, self.path)
+                # A reader polling this file holds it open for a moment, and Windows
+                # refuses to replace a file that is open: the same transient failure
+                # the read path already retries for. Retried here for the same reason,
+                # then raised with the same name if it never clears.
+                for attempt in range(READ_ATTEMPTS):
+                    try:
+                        os.replace(tmp, self.path)
+                        break
+                    except PermissionError:
+                        if attempt == READ_ATTEMPTS - 1:
+                            raise
+                        time.sleep(READ_RETRY_S)
             finally:
                 if os.path.exists(tmp):
                     os.remove(tmp)

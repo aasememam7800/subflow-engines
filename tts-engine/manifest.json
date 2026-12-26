@@ -1477,7 +1477,7 @@
       "measured_at": "2026-12-26",
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
-      "sample": "slowest of 10 trials per case, measured from the cancel being visible to the run returning",
+      "sample": "slowest of 10 trials per case, measured from the cancel being visible to the run returning; this is the maximum of the two case figures below (in_flight_request_ms and external_tool_step_ms), so when the external tool is the slower case this number and external_tool_step_ms are one measurement, not two that happen to agree",
       "sample_ref": "file:measurements.json#artefacts.cancel-bounds",
       "source": "linux-ci",
       "derived_from": null,

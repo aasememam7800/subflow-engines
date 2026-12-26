@@ -111,9 +111,12 @@ def test_state_files_is_a_mapping_from_name_to_path(tmp_path):
         assert os.path.isabs(path)
 
 
-def test_state_files_names_the_store_before_it_is_written():
-    caps = contract.Engine(state_path="/tmp/never-written.json").capabilities(live=False)
-    assert caps["state"]["files"] == {"never-written.json": "/tmp/never-written.json"}
+def test_state_files_names_the_store_before_it_is_written(tmp_path):
+    # the store's own absolute path, so the expectation is the same shape on any
+    # platform: /tmp/... is not a Windows path and abspath rewrites it there
+    never = str(tmp_path / "never-written.json")
+    caps = contract.Engine(state_path=never).capabilities(live=False)
+    assert caps["state"]["files"] == {"never-written.json": os.path.abspath(never)}
 
 
 def test_state_files_is_empty_when_no_store_is_named():

@@ -234,10 +234,11 @@ def test_total_shorter_than_the_subtitles_is_rejected(tmp_path):
 
 # D9 -------------------------------------------------------------------------
 MEMORY_SCRIPT = textwrap.dedent("""
-    import asyncio, os, resource, sys, tempfile
+    import asyncio, os, sys, tempfile
     sys.path.insert(0, %r)
     from tts_engine.dub import DubOptions, dub_file
     from tts_engine.providers.tone import ToneProvider
+    from tts_engine.mem import peak_rss_kb
 
     def srt(n, dur_ms=6000):
         out = []
@@ -256,7 +257,7 @@ MEMORY_SCRIPT = textwrap.dedent("""
     opts = DubOptions(voice="tone-ar", out_dir=os.path.join(d, "out"), provider="tone",
                       fmt="wav", keep_clips=False, max_parallel=1, allow_script_mismatch=True)
     asyncio.run(dub_file(src, opts, ToneProvider()))
-    print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    print(peak_rss_kb())
 """)
 
 

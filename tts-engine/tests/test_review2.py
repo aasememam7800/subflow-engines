@@ -118,10 +118,11 @@ def test_verify_memory_is_flat_on_a_ten_minute_track(tmp_path):
     asyncio.run(dub_file(str(src), opts, ToneProvider()))
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    code = ("import sys, resource; sys.path.insert(0, sys.argv[1]);"
+    code = ("import sys; sys.path.insert(0, sys.argv[1]);"
+            "from tts_engine.mem import peak_rss_kb;"
             "from tts_engine.verify import verify_dir;"
             "r = verify_dir(sys.argv[2]);"
-            "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, r['ok'])")
+            "print(peak_rss_kb(), r['ok'])")
     proc = subprocess.run([sys.executable, "-c", code, root, opts.out_dir],
                           capture_output=True, text=True, timeout=300)
     assert proc.returncode == 0, proc.stderr[-2000:]

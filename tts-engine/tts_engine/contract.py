@@ -343,7 +343,10 @@ def cancellation_answer() -> dict:
         "measured_return_ms": measured(
             max(synthesis, step), "ms",
             f"slowest of {trials} trials per case, measured from the cancel being visible to "
-            f"the run returning", at=at, ref=ref, values=[synthesis, step]),
+            f"the run returning; this is the maximum of the two case figures below "
+            f"(in_flight_request_ms and external_tool_step_ms), so when the external tool is "
+            f"the slower case this number and external_tool_step_ms are one measurement, not "
+            f"two that happen to agree", at=at, ref=ref, values=[synthesis, step]),
         "worst_case_ms": derived(
             worst, "ms",
             [f"{detection} ms detection bound + {max(synthesis, step)} ms measured return"]),
