@@ -806,6 +806,16 @@ jobs:
         # prints the values that verdict is made of - status, name_check, the
         # lock mechanism that actually ran, and stat against fstat on every
         # file the run wrote, before anything cleans up.
+        #
+        # The four diagnostics below this one and the two in the formats job all
+        # say "nothing to measure" and exit 0 when their input is missing. That
+        # is only safe because the step that produces the input is in the SAME
+        # job and is required, so the job cannot be green on their silence. Move
+        # an extraction into another job, or make it continue-on-error, and that
+        # guard is gone with nothing to say so: this paragraph is what says so.
+        # A step whose "nothing to do" is itself a normal steady state is the
+        # other kind, and must fail with a named reason - see the ocr-engine
+        # suite step.
         if: always()
         shell: pwsh
         run: |
