@@ -173,5 +173,65 @@ def test_the_manifest_is_shipped_and_reads_from_the_package():
     with open(path, encoding="utf-8") as fh:
         shipped = json.load(fh)
     assert shipped["id"] == "tts"
-    assert shipped["contract_version"] == "1.3"
+    assert shipped["contract_version"] == "1.4"
     assert shipped["operations"] and shipped["licence"]["id"] == "proprietary"
+
+
+def test_the_retired_display_name_is_not_in_anything_a_person_is_shown():
+    """Contract 1.4 retires the engine display name, so nobody may be shown it.
+
+    The CLI description was the last place it survived: a person running --help saw a
+    product name where the contract says a description of the work belongs. Asked of
+    the running program rather than of a source file, because the output is what a
+    person reads, and of every shipped document, because the next place it appears
+    will not be the place it was found.
+
+    The phrase does appear in `tools/mutation_check.py` and in
+    `records/mutation-table.json`, as the replacement text of the mutation that
+    proves this test and as the record of that mutation. Those are the instrument,
+    not output: the mutation's whole job is to put the phrase back, so a scan that
+    forbade it there would forbid the check itself.
+    """
+    import os
+    import subprocess
+    import sys
+
+    retired = "Voices and subtitle " + "synchronisation"
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    shown = subprocess.run([sys.executable, "-m", "tts_engine.cli", "--help"],
+                           cwd=root, capture_output=True, text=True)
+    assert shown.returncode == 0, shown.stderr
+    assert "usage:" in shown.stdout
+    assert retired not in shown.stdout, "the CLI still shows the retired display name"
+    found = []
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in {"__pycache__", ".pytest_cache", ".git", "out"}]
+        for name in files:
+            if not name.endswith(".md"):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                if retired in fh.read():
+                    found.append(os.path.relpath(path, root))
+    assert not found, found
+
+
+def test_a_shipped_record_carries_no_run_time(tmp_path):
+    """Contract 1.4 section 5: a run time is the instrument's clock, not provenance.
+
+    A top-level `generated_at` in a shipped record makes the record irreproducible
+    for no gain, so it is printed to the console and not shipped. A timestamp that
+    says when a number was measured is provenance, the contract asks for it in a
+    cost envelope, and it stays.
+    """
+    import json as _json
+    import os
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "measurements.json"), encoding="utf-8") as fh:
+        record = _json.load(fh)
+    assert "generated_at" not in record, "the shipped record carries a run time"
+    assert record["provenance"]["measured_on"], "provenance must still say when it was measured"
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    fresh = engine.measurements_record(engine.build_manifest())
+    assert "generated_at" not in fresh, "the code still stamps a run time into the record"

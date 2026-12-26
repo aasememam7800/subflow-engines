@@ -7,6 +7,8 @@ fix. Where a check could pass for the wrong reason (the pacing test, for one),
 the test also shows the unfixed behaviour failing.
 """
 import asyncio
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -18,6 +20,7 @@ import numpy as np
 import pytest
 
 from tts_engine import audio
+from tts_engine import contract
 from tts_engine.api import DubRequest, dub_async
 from tts_engine.dub import (MAX_CPS, DubOptions, NoUsableAudio, RunCancelled,
                             cue_audio_problem,
@@ -539,6 +542,28 @@ def test_the_policy_refuses_a_script_from_a_directory_the_walker_skips():
     assert "never ships" in offenders[0][1]
 
 
+def _refresh_manifest(root):
+    """Regenerate the manifest of a fixture copy after changing a shipped file.
+
+    The manifest carries `build`, which is a hash over the shipped files, so a fixture
+    that re-baselines its own copy invalidates the copied manifest. Refreshing it with
+    the package's own code is what the packer requires of any real tree, and a fixture
+    that skipped this would fail at the manifest check and never reach the rule it was
+    built to test.
+    """
+    import tempfile
+
+    state = os.path.join(tempfile.mkdtemp(), "state.json")
+    code = ("import json, os, sys; sys.path.insert(0, sys.argv[1]);"
+            "from tts_engine import contract;"
+            "m = contract.Engine(state_path=sys.argv[2]).build_manifest();"
+            "open(os.path.join(sys.argv[1], 'manifest.json'), 'w', encoding='utf-8')"
+            ".write(json.dumps(m, indent=2, ensure_ascii=False) + chr(10))")
+    done = subprocess.run([sys.executable, "-c", code, str(root), state],
+                          capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-2000:]
+
+
 def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path):
     # The end-to-end form: the packer is the thing that decides what ships, so
     # the refusal has to come from it, on a tree that really holds the file.
@@ -558,12 +583,16 @@ def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path)
     # policy: otherwise a mutation of the policy itself would be masked by the
     # baseline check noticing that a source file changed, and this test would go
     # red for a reason that says nothing about what it claims.
-    base = subprocess.run([sys.executable, str(copy / "tools" / "mutation_check.py"),
-                           "--write-baseline"], capture_output=True, text=True, cwd=str(copy))
-    assert base.returncode == 0, base.stderr[-2000:]
+    # Order matters now that the manifest carries `build`: the last change to a
+    # shipped file must come before the manifest is refreshed, or the packer refuses
+    # at the manifest check and the rule under test is never reached.
     evil = copy / ".cache" / "evil.sh"
     evil.parent.mkdir(parents=True, exist_ok=True)
     evil.write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+    base = subprocess.run([sys.executable, str(copy / "tools" / "mutation_check.py"),
+                           "--write-baseline"], capture_output=True, text=True, cwd=str(copy))
+    assert base.returncode == 0, base.stderr[-2000:]
+    _refresh_manifest(copy)
     done = subprocess.run(["sh", str(copy / "tools" / "pack.sh"), "--check"],
                           capture_output=True, text=True, cwd=str(copy))
     out = done.stderr + done.stdout
@@ -632,6 +661,89 @@ def test_the_licence_texts_named_are_the_ones_shipped():
     assert "LICENSES/" in third_party
 
 
+def test_the_packer_names_the_archive_root_the_policy_names(tmp_path):
+    """The seam a shell script cannot import: what pack.sh names the root versus the policy.
+
+    pack.sh cannot import a Python constant, so it asks the policy for the name. This
+    holds the two together by packing a real archive and reading its members, because
+    the failure it prevents is silent: a root the policy does not strip means every
+    path-specific rule stops matching, and the first symptom is the packer refusing a
+    file it ships itself.
+    """
+    import shutil
+    import subprocess
+    import zipfile
+
+    copy = tmp_path / "tts-engine"            # deliberately not the policy's name
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(
+        *sorted(set(archive_policy.PACKER_CLEANS) | {"out", ".git",
+                                                    ".mutation-in-progress.json"})))
+    base = subprocess.run([sys.executable, str(copy / "tools" / "mutation_check.py"),
+                           "--write-baseline"], capture_output=True, text=True, cwd=str(copy))
+    assert base.returncode == 0, base.stderr[-2000:]
+    _refresh_manifest(copy)
+    done = subprocess.run(["sh", str(copy / "tools" / "pack.sh"), "pack", "rootcheck"],
+                          capture_output=True, text=True, cwd=str(copy))
+    # Assert that packing happened, not merely that the exit code was 0. A packer that
+    # refuses earlier - a stale manifest, a measurements mismatch - makes this test red
+    # without ever reaching the root it is about, and a red for another reason reads as
+    # evidence either way. That masking happened the first time this test was reverted.
+    assert "packed:" in done.stdout, (
+        "the packer never reached packing, so this test is not about the archive root:\n"
+        + (done.stdout + done.stderr)[-2000:])
+    assert done.returncode == 0, (done.returncode, done.stdout[-2000:], done.stderr[-2000:])
+    made = sorted(tmp_path.glob("tts_engine_rootcheck_*.zip"))
+    assert len(made) == 1, made
+    with zipfile.ZipFile(made[0]) as zf:
+        names = [n for n in zf.namelist() if not n.endswith("/")]
+    assert names, "the archive is empty"
+    roots = {name.split("/")[0] for name in names}
+    assert roots == {archive_policy.ROOT_NAME}, (
+        f"the archive's root is {roots} and the policy names {archive_policy.ROOT_NAME!r}")
+    assert not archive_policy.check_paths(names), archive_policy.check_paths(names)
+
+
+def test_the_build_value_recomputes_from_the_archive(tmp_path):
+    """`build` must be recomputable by whoever holds the archive, not only by the tree.
+
+    `build_identity()` walks the tree with exclusions, so any file that exists in the
+    checkout and not in the archive would change the value and leave the archive's own
+    identity unrecomputable. OCR shipped exactly that: a build hashed over a working
+    tree carrying twelve models while the archive carried two. The answer here is
+    proved rather than reasoned - pack a real archive, extract it, recompute over the
+    extraction with the package's own function, and require the shipped manifest's
+    value.
+    """
+    import json as _json
+    import shutil
+    import subprocess
+    import zipfile
+
+    copy = tmp_path / "tts-engine"
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(
+        *sorted(set(archive_policy.PACKER_CLEANS) | {"out", ".git",
+                                                    ".mutation-in-progress.json"})))
+    done = subprocess.run(["sh", str(copy / "tools" / "pack.sh"), "pack", "buildcheck"],
+                          capture_output=True, text=True, cwd=str(copy))
+    assert "packed:" in done.stdout, (done.stdout + done.stderr)[-2000:]
+    made = sorted(tmp_path.glob("tts_engine_buildcheck_*.zip"))
+    assert len(made) == 1, made
+    unpacked = tmp_path / "unpacked"
+    with zipfile.ZipFile(made[0]) as zf:
+        zf.extractall(unpacked)
+    package = unpacked / archive_policy.ROOT_NAME
+    shipped = _json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+    code = ("import json, sys; sys.path.insert(0, sys.argv[1]);"
+            "from tts_engine import contract; print(contract.build_identity())")
+    recomputed = subprocess.run([sys.executable, "-c", code, str(package)],
+                                capture_output=True, text=True,
+                                env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    assert recomputed.returncode == 0, recomputed.stderr[-2000:]
+    assert recomputed.stdout.strip() == shipped["build"], (
+        f"the archive's own value is {recomputed.stdout.strip()} and its manifest says "
+        f"{shipped['build']}: the build cannot be recomputed from the archive")
+
+
 def test_the_archive_holds_only_those_kinds_of_file(tmp_path):
     # The archive is built here, from this tree, so the test asks the same
     # question on any machine: does what we would ship hold only these kinds of
@@ -641,8 +753,12 @@ def test_the_archive_holds_only_those_kinds_of_file(tmp_path):
 
     built = tmp_path / "tts_engine_check.zip"
     with zipfile.ZipFile(built, "w", zipfile.ZIP_DEFLATED) as zf:
+        # The root name is the policy's, not this checkout's directory name: a fixture
+        # that derives it from os.path.basename(ROOT) asks a different question from the
+        # one the packer answers, and a checkout named tts-engine would hide the
+        # difference until a real pack refused its own tool.
         for rel in archive_policy.walk_paths(ROOT):
-            zf.write(os.path.join(ROOT, rel), os.path.join(os.path.basename(ROOT), rel))
+            zf.write(os.path.join(ROOT, rel), os.path.join(archive_policy.ROOT_NAME, rel))
     with zipfile.ZipFile(built) as zf:
         names = [n for n in zf.namelist() if not n.endswith("/")]
     assert names, "the archive is empty"
@@ -651,3 +767,95 @@ def test_the_archive_holds_only_those_kinds_of_file(tmp_path):
     for name in names:
         assert "__pycache__" not in name and "/.cache/" not in name, name
         assert "_region_" not in name, name
+
+
+def test_the_build_identity_matches_the_published_vector(tmp_path):
+    """The vector the contract pins, so two components cannot disagree.
+
+    Two files, a.txt = b"a\n" and b/c.txt = b"b\n", one line per file ending in
+    a single \n, sorted by POSIX path. Sorting the rendered line instead sorts by
+    digest, and a missing trailing newline drops a byte: either gives a different
+    digest, and a consumer recomputing the identity from a package would name a
+    different build than the package names for itself.
+    """
+    (tmp_path / "b").mkdir()
+    (tmp_path / "a.txt").write_bytes(b"a\n")
+    (tmp_path / "b" / "c.txt").write_bytes(b"b\n")
+    # Handed in reverse order on purpose: the renderer sorts by path, and a renderer
+    # that kept the order it was given would put b/c.txt first.
+    text = contract.identity_text(str(tmp_path), paths=["b/c.txt", "a.txt"])
+    assert text == (
+        "87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7  a.txt\n"
+        "0263829989b6fd954f72baaf2fc64bc2e2f01d692d4de72986ea808f6e99813f  b/c.txt\n")
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == (
+        "3637ddbd6c3126b79c447d967b07e976783abea037e14e545bc9e1d10cf5a9b2")
+
+
+def test_the_manifest_declares_the_files_the_build_counts(tmp_path):
+    """`shipped_paths` is the set `build` is a digest of, so it has to be that set.
+
+    Checked against the tree, not against the function that produced it: every
+    declared path exists, and every file on disk is either declared, a cache, or
+    the manifest that carries the value. A consumer that recomputes from this list
+    must land on the package's own build, and it cannot do that if the list is
+    missing a file or names one that is not there.
+    """
+    declared = contract.Engine(
+        state_path=str(tmp_path / "state.json")).build_manifest()["shipped_paths"]
+    with open(os.path.join(ROOT, "manifest.json"), encoding="utf-8") as fh:
+        shipped_file = json.load(fh)["shipped_paths"]
+    assert shipped_file == declared, "the shipped manifest declares a different set from the code"
+    assert declared == sorted(declared), "not sorted ascending"
+    assert len(set(declared)) == len(declared), "duplicate path"
+    for rel in declared:
+        assert not rel.startswith("./") and not rel.startswith("/"), rel
+        assert not rel.endswith("/"), rel
+        assert "\\" not in rel, rel
+        assert os.path.isfile(os.path.join(ROOT, rel)), f"declared but absent: {rel}"
+    covered = set(declared)
+    for base, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in contract.NOT_SHIPPED_DIRS]
+        for name in files:
+            rel = os.path.relpath(os.path.join(base, name), ROOT).replace(os.sep, "/")
+            if rel == "manifest.json":
+                continue
+            # Excluded by directory, not by suffix: a .pyc outside __pycache__ is a
+            # file this package would ship, so it must be declared or reported rather
+            # than dropped from the check the way a suffix rule would drop it.
+            assert rel in covered, f"shipped but not declared: {rel}"
+    text = "".join(
+        hashlib.sha256(open(os.path.join(ROOT, rel), "rb").read()).hexdigest() + "  " + rel + "\n"
+        for rel in declared)
+    assert contract.build_identity() == contract.VERSION + "+" + \
+        hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def test_the_build_does_not_move_when_a_file_is_added_beside_the_package(tmp_path):
+    """The build names the package, not the directory it happens to sit in.
+
+    A consumer is told to trust `build` as the name of the bytes it has. If the value
+    came from walking the tree, unpacking the package next to anything else would
+    change it while the package was unchanged. Proved by adding a file the manifest
+    does not declare and requiring the value to stay.
+    """
+    import shutil
+
+    copy = tmp_path / "tts_engine"
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(
+        *sorted(set(archive_policy.PACKER_CLEANS) | {"out", ".git",
+                                                    ".mutation-in-progress.json"})))
+    before = contract.build_identity(str(copy))
+    (copy / "stray.txt").write_text("a file that is not part of the package\n", encoding="utf-8")
+    after = contract.build_identity(str(copy))
+    # The message is a fixed sentence rather than the two values: this assertion is
+    # the one the mutation table records, and a message carrying build values makes
+    # the shipped record different on every tree it runs in.
+    assert after == before, (
+        "a stray file moved the build: the identity is naming the directory rather "
+        "than the declared set")
+    assert before == contract.build_identity()
+    # The other half: regenerating must not adopt the extra file into the
+    # declaration, which would move the defect from the identity into the manifest
+    # and leave both looking correct.
+    assert contract.shipped_paths(str(copy)) == contract.shipped_paths(), (
+        "the declaration adopted a file that is not part of the package")

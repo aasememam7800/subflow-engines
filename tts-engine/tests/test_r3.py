@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 import threading
+import tempfile
 import time
 
 import numpy as np
@@ -149,9 +150,16 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
         assert entry["basis"] in ("measured", "derived"), (key, entry["basis"])
         assert entry["value"] > 0
         assert entry["tolerance"] > 0
-        assert entry["condition"], key
-    assert disk["clips_kb_per_cue"]["unit"] == "KB per cue"
-    assert "cues per minute" in disk["with_clips_mb_per_minute"]["condition"]
+        # The condition is structured now, not a sentence: what was counted, and over
+        # what. A reader can still reconstruct the number, which is the whole point of
+        # the split, and a prose field would be copy in an engine that ships to an
+        # Arabic interface.
+        assert entry["clips"] in ("kept", "dropped"), (key, entry.get("clips"))
+        assert entry["per"] in ("second-of-speech", "cue", "minute"), (key, entry.get("per"))
+        assert "condition" not in entry, key
+    assert disk["clips_kb_per_cue"]["unit"] == "KB/cue"
+    assert disk["clips_kb_per_cue"]["assumes_speech_seconds_per_cue"] > 0
+    assert disk["with_clips_mb_per_minute"]["cues_per_minute"] > 0
 
     # One number, one name, in two parts. First: no two keys among the resource
     # figures carry the same value in the same unit - the check that found 4.1 MB/min
@@ -184,8 +192,8 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
         "cores": {"cpu_cores"},
         "MB": {"ram_mb"},
         "MB/min": {"disk_mb_per_minute", "with_clips_mb_per_minute"},
-        "KB per second of speech": {"clips_kb_per_second", "clips_kb_per_second_mp3"},
-        "KB per cue": {"clips_kb_per_cue", "clips_kb_per_cue_mp3"},
+        "KB/s": {"clips_kb_per_second", "clips_kb_per_second_mp3"},
+        "KB/cue": {"clips_kb_per_cue", "clips_kb_per_cue_mp3"},
     }
     units = {}
 
@@ -208,16 +216,19 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
     # the entry's own sentence and the same cost is published per second of speech
     per_cue = disk["clips_kb_per_cue"]
     per_second = disk["clips_kb_per_second"]
-    assert "2.11 s" in per_cue["condition"], per_cue["condition"]
+    # The cue length is a field now, so a reader meets it as a number rather than
+    # parsing it out of a sentence.
+    assert per_cue["assumes_speech_seconds_per_cue"] == 2.11, per_cue
+    assert per_second["per"] == "second-of-speech" and "assumes_speech_seconds_per_cue" not in per_second
     assert "2.11 s" in per_cue["sample"], per_cue["sample"]
-    assert per_second["unit"] == "KB per second of speech"
+    assert per_second["unit"] == "KB/s"
     assert per_second["basis"] == "measured" and per_second["tolerance"] > 0
-    assert "no cue length assumed" in per_second["condition"], per_second["condition"]
+    assert per_second["per"] == "second-of-speech", per_second
     assert abs(per_second["value"] - per_cue["value"] / 2.11) <= 0.05, (
         per_second["value"], per_cue["value"])
     mp3 = disk["clips_kb_per_second_mp3"]
     assert mp3["basis"] == "derived" and mp3["value"] == 24.0
-    assert "2.11 s" in disk["clips_kb_per_cue_mp3"]["condition"]
+    assert disk["clips_kb_per_cue_mp3"]["assumes_speech_seconds_per_cue"] == 2.11
 
 
 def test_the_return_figure_says_it_is_the_maximum_of_its_cases(tmp_path):
@@ -281,6 +292,28 @@ def test_every_output_declares_one_primary_per_slot(tmp_path):
             assert output["alternate_of"] in paths, output.get("alternate_of")
 
 
+def _names_path(text, path):
+    """Does this message name this path, however the platform rendered it?
+
+    A message may render a path with escapes (C:\\Users\\...), and a plain substring
+    test then passes only on a platform whose separator needs no escaping. Both sides
+    are compared with escapes collapsed, so the assertion is about the path being
+    named rather than about the quoting.
+    """
+    def flat(value):
+        return str(value).replace("\\\\", "\\")
+    return flat(path) in flat(text)
+
+
+def test_the_path_comparison_survives_an_escaped_rendering():
+    # The Windows rendering, built here so the comparison is exercised on every
+    # platform rather than only where it used to fail.
+    escaped = ("the state path argument 'C:\\\\Users\\\\runneradmin\\\\engine-state.json' "
+               "is a directory, not a state file")
+    assert _names_path(escaped, r"C:\Users\runneradmin\engine-state.json")
+    assert not _names_path(escaped, r"C:\Users\runneradmin\other.json")
+
+
 def test_a_directory_where_the_state_file_belongs_is_refused_by_name(tmp_path):
     """The portable half of the unreadable-store case: refused, named, nothing moved.
 
@@ -298,7 +331,7 @@ def test_a_directory_where_the_state_file_belongs_is_refused_by_name(tmp_path):
     assert result["status"] == "failed", result["warnings"]
     assert result["errors"][0]["code"] == "state_path", result["errors"]
     detail = result["errors"][0]["detail"]
-    assert str(state_path) in detail and "is a directory" in detail, detail
+    assert _names_path(detail, state_path) and "is a directory" in detail, detail
     assert state_path.is_dir(), "the path was moved or replaced"
     assert not [n for n in os.listdir(str(store_dir)) if ".corrupt-" in n], \
         "a directory was quarantined as if it were a corrupt file"
@@ -642,6 +675,32 @@ def test_the_windows_measurement_returns_the_number_it_measured():
         mem.windows_peak_rss_kb(make_windll(has_psapi=False, has_k32=False))
 
 
+def test_the_manifest_declares_what_live_changes():
+    """live_volatile is required, and every entry is a path that exists in the answer.
+
+    The list is measured rather than guessed: it names the subtrees that differ between
+    capabilities(live=False) and capabilities(live=True) on this tree. `live` is not in
+    it, because it is the question rather than an answer, and an empty list would be a
+    claim that live changes nothing - which for this engine would be false.
+    """
+    engine = contract.Engine(state_path=os.path.join(tempfile.mkdtemp(), "state.json"))
+    manifest = engine.build_manifest()
+    volatile = manifest.get("live_volatile")
+    assert isinstance(volatile, list), volatile
+    assert volatile, "an empty list would claim live changes nothing"
+    assert "$.live" not in volatile and "live" not in volatile
+    answer = engine.capabilities(live=False)
+    # Determinism is what makes the declaration checkable: two answers with the same
+    # live permission must be identical, or "this path differs" cannot be told from
+    # "everything differs because a clock moved". This engine used to carry a
+    # generated_at timestamp here and does not any more.
+    assert engine.capabilities(live=False) == answer, "the answer is not deterministic"
+    for path in volatile:
+        assert path.startswith("$."), path
+        first = path.split(".")[1].split("[")[0]
+        assert first in answer, f"{path} names a field the answer does not carry"
+
+
 def test_the_measurement_record_says_where_it_came_from():
     """Numbers without a machine are numbers a reader cannot judge.
 
@@ -682,7 +741,16 @@ def test_every_emitted_error_code_is_documented():
         text = open(os.path.join(root, name), encoding="utf-8").read()
         emitted.update(re.findall(r'error\(\s*"([a-z_]+)"', text))
         emitted.update(re.findall(r'code = \("([a-z_]+)"', text))
-    contract_text = open(os.path.join(root, "CONTRACT.md"), encoding="utf-8").read()
+    # Both shipped documents are read together, and this is not a loosening: the
+    # contract document is the contract's text and carries no engine's vocabulary,
+    # by ruling, so in practice every code below is satisfied by ENGINE-NOTES.md,
+    # where this engine lists them. CONTRACT.md is read as well so that a code the
+    # contract states, or a contract that later grows a code section, counts too.
+    # The claim is unchanged: a code the app cannot find in a shipped document is a
+    # code it cannot branch on.
+    contract_text = "".join(
+        open(os.path.join(root, name), encoding="utf-8").read()
+        for name in ("CONTRACT.md", "ENGINE-NOTES.md"))
     documented = set(re.findall(r"`([a-z_]+)`", contract_text))
     missing = sorted(code for code in emitted if code not in documented)
     assert not missing, f"codes the code emits and the contract does not list: {missing}"

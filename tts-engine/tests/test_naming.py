@@ -51,7 +51,7 @@ def test_the_engine_identifies_itself_by_its_id_only():
     assert manifest["id"] == "tts"
     assert manifest["kind"] == "tts"
     assert manifest["entry"]["module"].startswith("tts_engine.")
-    assert manifest["contract_version"] == "1.3"
+    assert manifest["contract_version"] == "1.4"
     assert contract.ID == "tts"
 
 

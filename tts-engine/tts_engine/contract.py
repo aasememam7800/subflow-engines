@@ -30,7 +30,61 @@ from .targets import Target, VoiceLanguageError
 from . import subtitles as subtitles_mod
 from .verify import fingerprints_match, readback, track_fingerprint, verify_dir
 
-CONTRACT_VERSION = "1.3"
+CONTRACT_VERSION = "1.4"
+ENGINE_NAME = "tts"          # an identifier, not a label: the app owns the words
+
+
+def build_identity(root: str = None) -> str:
+    """`<version>+<12 hex>` over the files this package ships.
+
+    A release label is not an identity: this engine was 0.4.0 in r10 and in r15, so a
+    consumer holding `version` alone cannot tell two packages apart. The hash is over
+    one line per shipped file, `<sha256>  <path>`, sorted by POSIX path, so a file
+    moved from one path to another changes the build even when nothing inside it did.
+    The manifest is excluded because it carries this value, and caches are excluded
+    because they are not shipped. No timestamps, no absolute paths, no counters: the
+    same tree packs to the same build.
+    """
+    import hashlib
+
+    digest = hashlib.sha256(identity_text(root).encode("utf-8")).hexdigest()
+    return f"{VERSION}+{digest[:12]}"
+
+
+def identity_text(root: str = None, paths=None) -> str:
+    """The text a build value is a digest of: one `<sha256>  <path>` line per file.
+
+    Sorted by POSIX path, and every line ends with a single `\n` including the
+    last. Sorting the rendered line would sort by digest, which is a different
+    order and a different digest for the same tree; a consumer recomputing this
+    from a package has to land on the same text as the package, so the rule is
+    written here once and the test below pins it to a vector.
+    """
+    import hashlib
+
+    root = root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    lines = []
+    for rel in sorted(paths if paths is not None else shipped_paths(root)):
+        with open(os.path.join(root, rel), "rb") as fh:
+            lines.append(f"{hashlib.sha256(fh.read()).hexdigest()}  {rel}\n")
+    return "".join(lines)
+
+
+NOT_SHIPPED_DIRS = {"__pycache__", ".pytest_cache", ".git", "out"}
+
+
+def shipped_paths(root: str = None) -> list:
+    """The files this package ships, read from the declaration in `shipped`.
+
+    Declared, not discovered. A walk answers "what is in this directory now", which
+    is a different set the moment anything writes a file beside the package, and a
+    build value that names the directory rather than the package stops matching the
+    package while the package is unchanged. The declaration is the source; the
+    manifest publishes it and the build is a digest over it.
+    """
+    from .shipped import SHIPPED_PATHS
+
+    return list(SHIPPED_PATHS)
 VERIFICATION_RULE = (
     "each output was read back from disk and compared with what this run wrote: audio "
     "decoded and its length compared with the report within 250 ms, subtitles parsed and "
@@ -108,30 +162,21 @@ SCOPE_EXCLUDED = [
 
 # fields that exist in the document and are null there, each with the reason
 NOT_APPLICABLE = {
-    "limits.max_minutes": "no maximum track length is enforced: a job runs until it "
-                          "finishes or is cancelled",
-    "languages[].voices": "null when no voice catalogue has been fetched yet; a live "
-                          "query fills it",
+    "limits.max_minutes": "not-enforced",
+    "languages[].voices": "no-catalogue-yet",
 }
 
 
 CODEC_ENTRIES = {
-    "accepts[].codecs.video":
-        "the dub operation takes subtitle files; carrying a dub onto a video is a "
-        "CLI step outside the contract's run options",
-    "accepts[].codecs.audio":
-        "no audio input: this engine produces audio and never reads it",
-    "accepts[].codecs.subtitle":
-        "subtitle input arrives as a text file in one of accepts[].encodings, not as "
-        "a codec stream",
+    "accepts[].codecs.video": "cli-step",
+    "accepts[].codecs.audio": "output-only",
+    "accepts[].codecs.subtitle": "text-file",
 }
 
 
 COST_CODEC_ENTRIES = {
-    "costs[].codecs.video":
-        "a dub row converts subtitle text to audio; no video stream is involved",
-    "costs[].codecs.subtitle":
-        "the subtitle side is text in one of accepts[].encodings, not a codec stream",
+    "costs[].codecs.video": "no-video",
+    "costs[].codecs.subtitle": "text-file",
 }
 
 
@@ -162,9 +207,9 @@ ENGINE_LICENCE = {
 
 EXTERNAL_BINARIES = [
     {"name": "ffmpeg", "min_version": "6.0",
-     "install": "apt install ffmpeg (Debian/Ubuntu) or brew install ffmpeg (macOS)"},
+     "install": "apt-or-brew"},
     {"name": "ffprobe", "min_version": "6.0",
-     "install": "ships with ffmpeg: apt install ffmpeg (Debian/Ubuntu) or brew install ffmpeg (macOS)"},
+     "install": "with-ffmpeg"},
 ]
 
 
@@ -206,7 +251,7 @@ def disk_basis() -> dict:
                 "measured on 26 December 2026: published files only, mp3 192k, flat from 10 "
                 "to 40 minutes"),
             "clips_kb_per_cue": policy(
-                300, "KB per cue",
+                300, "KB/cue",
                 "no disk measurement is shipped with this build; clip size follows the "
                 "spoken text of each cue"),
             "measured": False,
@@ -224,7 +269,8 @@ def disk_basis() -> dict:
                  "published files only (wav, mp3, srt, words.vtt, two reports), mp3 "
                  "192k, clips dropped, flat from 10 to 40 minutes", at=at, ref=ref),
         tolerance=round(published * tolerance, 2),
-        condition="clips dropped; does not depend on cue count")
+        **clips_condition(clips="dropped", per="minute",
+                          cue_count_dependent=False))
     return {
         # The single figure, for a reader or a gate that asks for one: it is the
         # published-files number, which does not depend on cue count. The clip cost
@@ -234,48 +280,51 @@ def disk_basis() -> dict:
         # measurement that happened to agree.
         "published_mb_per_minute": dict(published_envelope),
         "clips_kb_per_second": dict(
-            measured(clip_per_second, "KB per second of speech",
+            measured(clip_per_second, "KB/s",
                      f"the per-cue clips as this engine's offline provider writes them "
                      f"({clip_format}), divided by the speech those cues carried",
                      at=at, ref=ref),
             tolerance=round(clip_per_second * tolerance, 1),
-            condition=(f"clips kept, {clip_format}; per second of speech, no cue length assumed")),
+            **clips_condition(clips="kept", codec="wav", sample_rate_hz=24000, channels=1,
+                              per="second-of-speech")),
         "clips_kb_per_second_mp3": dict(
-            derived(24.0, "KB per second of speech",
+            derived(24.0, "KB/s",
                     ["192 kbit/s is 24 KB per second of clip, and an mp3 clip covers exactly the "
                      "speech it carries"]),
             tolerance=round(24.0 * tolerance, 1),
-            condition="clips kept, mp3 clips at 192 kbit/s; per second of speech, no cue length assumed"),
+            **clips_condition(clips="kept", codec="mp3", bitrate_kbps=192,
+                              per="second-of-speech")),
         "clips_kb_per_cue": dict(
-            measured(per_cue, "KB per cue",
+            measured(per_cue, "KB/cue",
                      f"the per-cue clips as this engine's offline provider writes them "
                      f"({clip_format}), which follow the spoken text of each cue; this is "
                      f"the per-second figure times the {clip_seconds_per_cue:.2f} s of speech "
                      f"per cue this build measured, so the cue length is part of the number",
                      at=at, ref=ref),
             tolerance=round(per_cue * tolerance, 1),
-            condition=(f"clips kept, {clip_format}; assumes {clip_seconds_per_cue:.2f} s "
-                       f"of speech per cue, so use clips_kb_per_second when your cues are a "
-                       f"different length. A provider that returns mp3 clips writes a different "
-                       f"figure: see clips_kb_per_cue_mp3")),
+            **clips_condition(clips="kept", codec="wav", sample_rate_hz=24000, channels=1,
+                              per="cue",
+                              assumes_speech_seconds_per_cue=clip_seconds_per_cue,
+                              see="clips_kb_per_second")),
         # The same clip cost without the cue-length assumption: KB per second of
         # speech. A per-cue figure means nothing until someone states how long a
         # cue is, so the number that carries no assumption is published beside it.
         "clips_kb_per_cue_mp3": dict(
-            derived(round(clip_seconds_per_cue * 24.0, 1), "KB per cue",
+            derived(round(clip_seconds_per_cue * 24.0, 1), "KB/cue",
                     [f"192 kbit/s is 24 KB per second of clip, times the "
                      f"{clip_seconds_per_cue:.2f} s of speech per cue this build measured, "
                      f"so the cue length is part of the number"]),
             tolerance=round(clip_seconds_per_cue * 24.0 * tolerance, 1),
-            condition=(f"clips kept, mp3 clips at 192 kbit/s; assumes {clip_seconds_per_cue:.2f} s "
-                       f"of speech per cue, so use clips_kb_per_second_mp3 for any other length")),
+            **clips_condition(clips="kept", codec="mp3", bitrate_kbps=192, per="cue",
+                              assumes_speech_seconds_per_cue=clip_seconds_per_cue,
+                              see="clips_kb_per_second_mp3")),
         "with_clips_mb_per_minute": dict(
             derived(with_clips, "MB/min",
                     [f"{published} MB/min published + {per_cue} KB per cue x {density} cues "
                      f"per minute (the density this measurement used, not a promise about "
                      f"yours)"]),
             tolerance=round((with_clips or 0) * tolerance, 2),
-            condition=f"clips kept at {density} cues per minute"),
+            **clips_condition(clips="kept", per="minute", cues_per_minute=density)),
         "measured": True,
     }
 
@@ -293,9 +342,8 @@ def cache_answer() -> dict:
         "kind": "disposable",
         "path": "state/voice-cache/edge_voices.json",
         "inside_package": False,
-        "safe_to_delete": ("at any time, including during a run: a run that finds no "
-                           "catalogue queries the service and rewrites it"),
-        "rebuilt_by": "the next live capability query or run",
+        "safe_to_delete": "any-time",
+        "rebuilt_by": "next-live-query",
     }
 
 
@@ -357,10 +405,33 @@ def cancellation_answer() -> dict:
         "external_tool_step_ms": measured(
             step, "ms",
             f"cancel to return while ffmpeg is encoding, {trials} trials", at=at, ref=ref),
-        "how": ("a cancel is polled every 50 ms; an in-flight request is interrupted by "
-                "cancelling its task, and an external tool's child process is killed"),
+        "how": "polled-50ms",
         "measured": True,
     }
+
+
+def clips_condition(clips: str, per: str, codec: str = None,
+                    sample_rate_hz: int = None, channels: int = None,
+                    bitrate_kbps: int = None, cues_per_minute: int = None,
+                    assumes_speech_seconds_per_cue: float = None,
+                    cue_count_dependent: bool = None, see: str = None) -> dict:
+    """How a disk figure was obtained, as fields rather than as a sentence.
+
+    Contract 1.4 closes the free-text list, and "clips kept, wav, 24 kHz mono; per second
+    of speech" was four facts and a basis wearing a sentence. Split, a reader can still
+    reconstruct the number: which clips were counted, in what container at what rate and
+    channel count, over what unit, and what it assumed about cue length. A field that does
+    not apply is omitted rather than nulled, so the record stays a record.
+    """
+    parts = {"clips": clips, "per": per}
+    for key, value in (("codec", codec), ("sample_rate_hz", sample_rate_hz),
+                       ("channels", channels), ("bitrate_kbps", bitrate_kbps),
+                       ("cues_per_minute", cues_per_minute),
+                       ("assumes_speech_seconds_per_cue", assumes_speech_seconds_per_cue),
+                       ("cue_count_dependent", cue_count_dependent), ("see", see)):
+        if value is not None:
+            parts[key] = value
+    return parts
 
 
 def measured(value, unit: str, sample: str, at: Optional[str] = None,
@@ -455,8 +526,8 @@ def cost_entry(operation: str, fmt: str, wall_samples: List[dict],
                size_samples: List[dict]) -> dict:
     ref = (wall_samples[0].get("ref") if wall_samples else None) or \
         f"state/cost_samples/{operation}/{fmt}"
-    wall = cost_envelope(wall_samples, "ms per audio second", f"{operation} {fmt}", ref=ref)
-    size = cost_envelope(size_samples, "KB per audio second", f"{operation} {fmt}", ref=ref)
+    wall = cost_envelope(wall_samples, "ms/s", f"{operation} {fmt}", ref=ref)
+    size = cost_envelope(size_samples, "KB/s", f"{operation} {fmt}", ref=ref)
     tolerance = tolerance_of(wall)
     expired = envelope_expired(wall)
     enough = wall["samples"] >= COST_MIN_SAMPLES
@@ -473,7 +544,7 @@ def cost_entry(operation: str, fmt: str, wall_samples: List[dict],
                 f"that range by more than {tolerance['value']}")
     entry = {"operation": operation,
             "format": fmt,
-            "intent": "speak one subtitle track in one language, keeping its timings",
+            "intent": "dub-one-track",
             "codecs": {"video": None, "audio": fmt, "subtitle": None},
             "cost": wall,
             "secondary_costs": [size],
@@ -651,8 +722,20 @@ class Engine:
         return {
             "contract_version": CONTRACT_VERSION,
             "id": ID,
-            "name": "Voices and subtitle synchronisation",
+            "name": ENGINE_NAME,
             "version": VERSION,
+            "build": build_identity(),
+            # The set build is a digest of, published so a consumer can recompute
+            # the identity without walking a directory of its own.
+            "shipped_paths": shipped_paths(),
+            # What live changes. Measured, not guessed: these are the paths that differ
+            # between capabilities(live=False) and capabilities(live=True) on this tree.
+            # An empty list would be the claim that live changes nothing, which is false
+            # here - the catalogue probe moves the languages, the cost envelopes derived
+            # from it, and the timestamp. `live` itself is not listed: it is the question,
+            # not an answer.
+            "live_volatile": ["$.languages", "$.languages_note", "$.costs_not_measured",
+                              "$.operations", "$.not_applicable"],
             "kind": "tts",
             "operations": [{"id": "dub", "accepts": ["subtitles"],
                             "produces": ["audio", "subtitles", "video", "structured", "text"]}],
@@ -716,11 +799,9 @@ class Engine:
                                               "difference an encoder can add or lose"]),
                 "wav_ms": derived(1, "ms", ["a wav is sample-exact: the only slack is "
                                             "rounding"]),
-                "why": ("each format's own granularity: an mp3 frame carries 1152 samples, "
-                        "48 ms at 24 kHz, the smallest length difference an encoder can add "
-                        "or lose, while a wav is sample-exact and is held to 1 ms. One number "
-                        "for both would apply the looser of the two to the tighter one, "
-                        "which is how a 200 ms clipped word passes a check."),
+                # The per-format derived_from entries above carry the reason with the
+                # number it belongs to; this field names the rule rather than repeating it.
+                "why": "format-granularity",
             },
             "does_not_establish": DOES_NOT_ESTABLISH,
             "entry": {"module": "tts_engine.contract", "factory": "engine"},
@@ -785,7 +866,13 @@ class Engine:
                            "wall": [row.get("wall") for row in rows],
                            "size": [row.get("size") for row in rows]},
             }
-        return {"engine": ID, "version": VERSION, "generated_at": today,
+        # No top-level run time: contract 1.4 section 5 says a run time is the
+        # instrument's own clock and makes the record irreproducible, so it is not
+        # shipped. The date the record was produced goes to the console instead,
+        # where a reader can see it. `recorded_at` beside a number is provenance,
+        # not a run time, and stays.
+        print(f"measurements record written {today}")
+        return {"engine": ID, "version": VERSION,
                 "catalogue": catalogue, "artefacts": artefacts}
 
     def refresh_manifest(self, provider=None, target_dir: str = None) -> dict:
@@ -829,13 +916,11 @@ class Engine:
         languages = []
         languages_note = None
         if not grouped:
-            languages_note = ("no voice catalogue stored yet: the nine proven languages are "
-                              "listed from the manifest and every voice count is null until a "
-                              "live query fills them")
+            languages_note = "no-catalogue-yet"
             for tag, name in PROVEN_LANGUAGES:
                 languages.append({"tag": tag, "name": name, "needs_key": False,
                                   "proven": True, "voices": None,
-                                  "note": "voice count unknown: no catalogue stored"})
+                                  "note": "no-catalogue-yet"})
         for tag in sorted(grouped):
             rows = grouped[tag]
             languages.append({
@@ -853,7 +938,10 @@ class Engine:
             "contract_version": CONTRACT_VERSION,
             "engine": ID,
             "version": VERSION,
-            "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+            # No timestamp here. An answer that changes on every call cannot be compared
+            # with another answer, and comparing two answers is exactly what the live
+            # check does. When the catalogue was probed is recorded in measurements.json
+            # (catalogue.fetched_at), so nothing is lost by leaving the clock out.
             "live": bool(live),
             "translates": False,
             "streaming": False,

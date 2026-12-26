@@ -202,10 +202,22 @@ LABEL=${2:-}
 if [ -z "$LABEL" ]; then
     fail "a label is required so the name says which round this is: tools/pack.sh pack r11"
 fi
-cd "$(dirname "$ROOT")"
+# The archive's root directory is named by tools/archive_policy.py, not by whatever
+# this checkout happens to be called. A checkout named tts-engine used to produce an
+# archive whose members all began tts-engine/, and the policy strips only tts_engine/,
+# so the "a shell script may ship only from tools/" rule never matched and pack.sh
+# refused its own tool. One place names the root; this script asks it rather than
+# assuming it. test_the_packer_names_the_archive_root_the_policy_names holds the seam.
+ARCHIVE_ROOT=$(PYTHONDONTWRITEBYTECODE=1 python3 -B -c \
+    'import os, sys; sys.path.insert(0, os.path.join(sys.argv[1], "tools")); import archive_policy; print(archive_policy.ROOT_NAME)' \
+    "$ROOT")
+STAGE="$TMP/stage"
+mkdir -p "$STAGE/$ARCHIVE_ROOT"
+cp -a "$ROOT/." "$STAGE/$ARCHIVE_ROOT/"
+cd "$STAGE"
 TMPZIP="$TMP/engine.zip"
 rm -f "$TMPZIP"
-zip -qrX "$TMPZIP" "$(basename "$ROOT")"
+zip -qrX "$TMPZIP" "$ARCHIVE_ROOT"
 unzip -Z1 "$TMPZIP" > "$TMP/members.txt"
 if ! PYTHONDONTWRITEBYTECODE=1 python3 -B - "$ROOT" "$TMP/members.txt" <<'PY'
 import os

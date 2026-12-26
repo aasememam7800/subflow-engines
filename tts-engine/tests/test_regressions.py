@@ -283,6 +283,34 @@ def test_ten_minute_dub_stays_inside_a_small_memory_budget(request):
     assert peak_kb < 120_000, f"peak RSS {peak_kb} kB for a 10 minute track"
 
 
+def test_a_platform_without_proc_refuses_by_name(monkeypatch):
+    """No /proc, no number: the function refuses instead of reporting the parent's peak.
+
+    The fallback it used to have returned ru_maxrss, which survives fork and exec, so
+    on a POSIX without /proc the figure was the parent's - 419108 kB under a 400 MB
+    parent. A named refusal is a limit a reader can see.
+    """
+    if os.name == "nt":
+        pytest.skip("the Windows path uses GetProcessMemoryInfo and does not read /proc")
+    import builtins
+
+    from tts_engine import mem
+
+    real_open = builtins.open
+
+    def denied(file, *args, **kwargs):
+        if str(file) == "/proc/self/status":
+            raise OSError(2, "No such file or directory")
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", denied)
+    with pytest.raises(RuntimeError) as caught:
+        mem.peak_rss_kb()
+    message = str(caught.value)
+    assert "mem_unavailable" in message, message
+    assert "parent's peak" in message, message
+
+
 def test_the_memory_measurement_is_about_this_process_not_its_parent():
     """A child must report itself, not the parent it was forked from.
 
@@ -293,8 +321,9 @@ def test_the_memory_measurement_is_about_this_process_not_its_parent():
     runner's floor. VmHWM belongs to the current address space and starts again
     after exec, which is what this holds in place.
     """
-    if not os.path.exists("/proc/self/status"):
-        pytest.skip("no /proc/self/status: this platform has no per-address-space peak")
+    # No skip. On a platform where a peak belonging to this process cannot be
+    # measured the function refuses by name, and this test must go red and say so
+    # rather than report the claim as unproven in the same colour as proved.
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     code = ("import sys; sys.path.insert(0, sys.argv[1]);"
             "from tts_engine.mem import peak_rss_kb; print(peak_rss_kb())")
@@ -302,7 +331,9 @@ def test_the_memory_measurement_is_about_this_process_not_its_parent():
     def child_kb():
         done = subprocess.run([sys.executable, "-c", code, root],
                               capture_output=True, text=True, timeout=120)
-        assert done.returncode == 0, done.stderr[-2000:]
+        assert done.returncode == 0, (
+            "the child could not measure a peak belonging to this process:\n"
+            + done.stderr[-2000:])
         return int(done.stdout.strip())
 
     small = child_kb()

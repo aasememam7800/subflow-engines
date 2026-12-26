@@ -1,0 +1,64 @@
+# ENGINE-NOTES — the explanations that used to live in fields
+
+Contract 1.4 closes the list of fields that may carry free text, so the sentences that
+explained a value moved here. A field carries a record; this file carries the words a
+person needs once, in one place. Nothing here is rendered by the app.
+
+## External binaries
+
+| field | code | what it means |
+| --- | --- | --- |
+| `resources.external_binaries[].install` | `apt-or-brew` | `apt install ffmpeg` on Debian/Ubuntu, `brew install ffmpeg` on macOS |
+| `resources.external_binaries[].install` | `with-ffmpeg` | `ffprobe` ships inside the ffmpeg package; installing ffmpeg is enough |
+
+## Fields that do not apply
+
+| path | code | what it means |
+| --- | --- | --- |
+| `limits.max_minutes` | `not-enforced` | no maximum track length is enforced: a job runs until it finishes or is cancelled |
+| `languages[].voices` | `no-catalogue-yet` | null until a live query has fetched the catalogue |
+| `accepts[].codecs.video` | `cli-step` | the dub operation takes subtitle files; carrying a dub onto a video is a CLI step outside the run options |
+| `accepts[].codecs.audio` | `output-only` | no audio input: this engine produces audio and never reads it |
+| `accepts[].codecs.subtitle` | `text-file` | subtitle input arrives as a text file in one of `accepts[].encodings`, not as a codec stream |
+
+## Cache
+
+| field | code | what it means |
+| --- | --- | --- |
+| `cache.safe_to_delete` | `any-time` | safe at any time, including during a run: a run that finds no catalogue queries the service and rewrites the file |
+| `cache.rebuilt_by` | `next-live-query` | the next live capability query, or the next run |
+
+## Units
+
+`unit` is a token, not a sentence: `KB/s`, `KB/cue`, `MB/min`, `ms`. "KB per second of
+speech" was a sentence doing a token's job, and the qualifier it carried ("of speech",
+not of audio) is in the basis of the number it belongs to.
+
+## Measurement conditions
+
+The conditions that used to be one sentence per number are now fields on the number:
+`codec`, `sample_rate_hz`, `channels`, `basis`. Read them together: a figure without
+them is a figure about nothing in particular.
+
+---
+
+## The error codes this engine emits
+
+This engine's own list, kept in the package because a consumer branches on these
+strings. The shape above is contract 1.4's; only the vocabulary is this engine's.
+
+- `errors[]` holds `{code, detail}` objects, not strings: a stable code the app
+  can branch on (`readback`, `verify`, `binary_missing`, `input_missing`,
+  `inputs_malformed`, `options_malformed`, `job_malformed`, `state_path`,
+  `text_language_uncovered`, `run_failed`, `no_language`,
+  `unsupported_operation`, `provider_unavailable`, `catalogue_unavailable`,
+  `voice_language_mismatch`, `provider_failed`, `cancelled`, `bad_timestamp`,
+  `bad_encoding`, `output_busy`, `no_usable_audio`, `no_speakable_text`, `mux`,
+  `video_audio_mismatch`, `track_shorter_than_source`, `video_unreadable`,
+  `video_too_short`, `video_shorter_than_dub`, `output_slot_duplicate`) and a
+  readable detail. A state store that cannot be written does not produce an
+  error: the delivery is complete, and the code appears as a warning instead
+  (`state_lock_timeout`, `state_unreadable`, `state_write`).
+
+`test_every_emitted_error_code_is_documented` requires every code the code can emit
+to appear in this file, so this appendix cannot be dropped while the codes exist.

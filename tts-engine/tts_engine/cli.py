@@ -130,7 +130,12 @@ async def _dub(args) -> int:
 
 def main(argv=None) -> int:
     _safe_console()
-    parser = argparse.ArgumentParser(prog="tts_engine", description="Voices and subtitle synchronisation")
+    # No product name here: the contract retires engine display names, and this is
+    # the one place a person is shown words about the engine rather than about the
+    # job. A description says what the tool does; `prog` stays the executable name.
+    parser = argparse.ArgumentParser(
+        prog="tts_engine",
+        description="reads a subtitle file and writes the spoken track, subtitles and video")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("voices", help="list available voices")

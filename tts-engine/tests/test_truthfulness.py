@@ -282,10 +282,17 @@ def test_the_state_path_order_is_argument_then_neutral_then_build_environment(tm
     assert STATE_VAR in StateStore().problem()
 
 
-def test_the_contract_version_is_the_string_one_point_zero():
+def test_the_contract_version_is_the_string_in_force():
+    """Contract 1.4 in the manifest, in the capability answer and in every run result.
+
+    Literal rather than the constant, because a test that reads the constant passes
+    whatever the constant says and the bump is the thing being checked. 1.4 moves
+    forward and never back: a 1.4 package calling itself 1.3 would claim a shape it
+    does not have - an identifier name, live_volatile, build, a closed free-text list.
+    """
     engine = contract.Engine(state_path="/tmp/never-written.json")
-    assert engine.manifest()["contract_version"] == "1.3"
-    assert engine.capabilities(live=False)["contract_version"] == "1.3"
+    assert engine.manifest()["contract_version"] == "1.4"
+    assert engine.capabilities(live=False)["contract_version"] == "1.4"
     assert contract.contract_version_pair("1.1") == (1, 1)
     assert contract.contract_version_pair("1.10") > contract.contract_version_pair("1.9")
 
@@ -387,7 +394,7 @@ def test_a_damaged_output_comes_back_as_a_result_not_an_exception(tmp_path, monk
                          "outputs_dir": str(tmp_path / "out")})
     assert result["status"] == "failed"
     assert any("could not be verified" in e["detail"] for e in result["errors"]), result["errors"]
-    assert result["contract_version"] == "1.3"
+    assert result["contract_version"] == "1.4"
 
 
 def test_the_run_result_carries_version_not_applicable_and_routing(tmp_path):
@@ -399,7 +406,7 @@ def test_the_run_result_carries_version_not_applicable_and_routing(tmp_path):
                          "options": {"provider": "tone",
                                      "languages": [{"tag": "en", "voice": "tone-en"}]},
                          "outputs_dir": str(tmp_path / "out")})
-    assert result["contract_version"] == "1.3"
+    assert result["contract_version"] == "1.4"
     assert result["not_applicable"] == contract.not_applicable()
     routing = result["routing"]
     assert routing["engine"] == "tts" and routing["provider"] == "tone"

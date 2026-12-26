@@ -1,8 +1,101 @@
 {
-  "contract_version": "1.3",
+  "contract_version": "1.4",
   "id": "tts",
-  "name": "Voices and subtitle synchronisation",
+  "name": "tts",
   "version": "0.4.0",
+  "build": "0.4.0+e34d90f21d06",
+  "shipped_paths": [
+    "AUDIT.md",
+    "CONTRACT.md",
+    "ENGINE-NOTES.md",
+    "LICENSE",
+    "LICENSES/GPL-3.0.txt",
+    "LICENSES/LGPL-3.0.txt",
+    "LICENSES/README.md",
+    "LICENSES/aiohttp-LICENSE.txt",
+    "LICENSES/aiohttp-vendor-llhttp-LICENSE.txt",
+    "LICENSES/certifi-LICENSE.txt",
+    "LICENSES/edge-tts-LICENSE.txt",
+    "LICENSES/numpy-LICENSE.txt",
+    "LICENSES/tabulate-LICENSE.txt",
+    "LICENSES/typing_extensions-LICENSE.txt",
+    "README.md",
+    "THIRD_PARTY.md",
+    "contract-free-text.json",
+    "live-rule.md",
+    "measurements.json",
+    "records/contract-to-code-r3.md",
+    "records/gate-1.3.3-run.txt",
+    "records/matrix-2026-12-26.json",
+    "records/mutation-baseline.json",
+    "records/mutation-table.json",
+    "records/mutation-table.md",
+    "requirements-dev.txt",
+    "requirements.txt",
+    "samples/ar_demo.srt",
+    "samples/dialogue_ar.srt",
+    "samples/en_demo.srt",
+    "samples/stress_ar.srt",
+    "samples/tight_ar.srt",
+    "tests/conftest.py",
+    "tests/test_audio.py",
+    "tests/test_contract.py",
+    "tests/test_contract_v11.py",
+    "tests/test_e2e_tone.py",
+    "tests/test_edge_live.py",
+    "tests/test_languages.py",
+    "tests/test_licence.py",
+    "tests/test_naming.py",
+    "tests/test_r2.py",
+    "tests/test_r3.py",
+    "tests/test_records.py",
+    "tests/test_regressions.py",
+    "tests/test_review2.py",
+    "tests/test_review3.py",
+    "tests/test_review4.py",
+    "tests/test_review5.py",
+    "tests/test_subtitles.py",
+    "tests/test_sync.py",
+    "tests/test_truthfulness.py",
+    "tools/archive_policy.py",
+    "tools/free_text_scan.py",
+    "tools/matrix_run.py",
+    "tools/matrix_samples.py",
+    "tools/measure_cancel.py",
+    "tools/measure_resources.py",
+    "tools/mutation_check.py",
+    "tools/pack.sh",
+    "tts_engine/__init__.py",
+    "tts_engine/__main__.py",
+    "tts_engine/api.py",
+    "tts_engine/audio.py",
+    "tts_engine/cli.py",
+    "tts_engine/contract.py",
+    "tts_engine/dispatch.py",
+    "tts_engine/dub.py",
+    "tts_engine/language_check.py",
+    "tts_engine/mem.py",
+    "tts_engine/models.py",
+    "tts_engine/mux.py",
+    "tts_engine/provenance.py",
+    "tts_engine/providers/__init__.py",
+    "tts_engine/providers/base.py",
+    "tts_engine/providers/edge.py",
+    "tts_engine/providers/tone.py",
+    "tts_engine/shipped.py",
+    "tts_engine/state.py",
+    "tts_engine/subtitles.py",
+    "tts_engine/sync.py",
+    "tts_engine/targets.py",
+    "tts_engine/verify.py"
+  ],
+  "live_volatile": [
+    "$.languages",
+    "$.languages_note",
+    "$.costs_not_measured",
+    "$.operations",
+    "$.not_applicable"
+  ],
   "kind": "tts",
   "operations": [
     {
@@ -1285,12 +1378,12 @@
       {
         "name": "ffmpeg",
         "min_version": "6.0",
-        "install": "apt install ffmpeg (Debian/Ubuntu) or brew install ffmpeg (macOS)"
+        "install": "apt-or-brew"
       },
       {
         "name": "ffprobe",
         "min_version": "6.0",
-        "install": "ships with ffmpeg: apt install ffmpeg (Debian/Ubuntu) or brew install ffmpeg (macOS)"
+        "install": "with-ffmpeg"
       }
     ],
     "cpu_cores": {
@@ -1322,7 +1415,7 @@
     "disk": {
       "clips_kb_per_second": {
         "value": 141.0,
-        "unit": "KB per second of speech",
+        "unit": "KB/s",
         "basis": "measured",
         "measured_at": "2026-12-26",
         "expires_at": "2027-03-26",
@@ -1332,11 +1425,15 @@
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 21.1,
-        "condition": "clips kept, wav, 24 kHz mono; per second of speech, no cue length assumed"
+        "clips": "kept",
+        "per": "second-of-speech",
+        "codec": "wav",
+        "sample_rate_hz": 24000,
+        "channels": 1
       },
       "clips_kb_per_second_mp3": {
         "value": 24.0,
-        "unit": "KB per second of speech",
+        "unit": "KB/s",
         "basis": "derived",
         "measured_at": null,
         "expires_at": "2027-03-26",
@@ -1348,11 +1445,14 @@
           "192 kbit/s is 24 KB per second of clip, and an mp3 clip covers exactly the speech it carries"
         ],
         "tolerance": 3.6,
-        "condition": "clips kept, mp3 clips at 192 kbit/s; per second of speech, no cue length assumed"
+        "clips": "kept",
+        "per": "second-of-speech",
+        "codec": "mp3",
+        "bitrate_kbps": 192
       },
       "clips_kb_per_cue": {
         "value": 297.5,
-        "unit": "KB per cue",
+        "unit": "KB/cue",
         "basis": "measured",
         "measured_at": "2026-12-26",
         "expires_at": "2027-03-26",
@@ -1362,11 +1462,17 @@
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 44.6,
-        "condition": "clips kept, wav, 24 kHz mono; assumes 2.11 s of speech per cue, so use clips_kb_per_second when your cues are a different length. A provider that returns mp3 clips writes a different figure: see clips_kb_per_cue_mp3"
+        "clips": "kept",
+        "per": "cue",
+        "codec": "wav",
+        "sample_rate_hz": 24000,
+        "channels": 1,
+        "assumes_speech_seconds_per_cue": 2.11,
+        "see": "clips_kb_per_second"
       },
       "clips_kb_per_cue_mp3": {
         "value": 50.6,
-        "unit": "KB per cue",
+        "unit": "KB/cue",
         "basis": "derived",
         "measured_at": null,
         "expires_at": "2027-03-26",
@@ -1378,7 +1484,12 @@
           "192 kbit/s is 24 KB per second of clip, times the 2.11 s of speech per cue this build measured, so the cue length is part of the number"
         ],
         "tolerance": 7.6,
-        "condition": "clips kept, mp3 clips at 192 kbit/s; assumes 2.11 s of speech per cue, so use clips_kb_per_second_mp3 for any other length"
+        "clips": "kept",
+        "per": "cue",
+        "codec": "mp3",
+        "bitrate_kbps": 192,
+        "assumes_speech_seconds_per_cue": 2.11,
+        "see": "clips_kb_per_second_mp3"
       },
       "with_clips_mb_per_minute": {
         "value": 8.56,
@@ -1394,7 +1505,9 @@
           "4.1 MB/min published + 297.5 KB per cue x 15 cues per minute (the density this measurement used, not a promise about yours)"
         ],
         "tolerance": 1.28,
-        "condition": "clips kept at 15 cues per minute"
+        "clips": "kept",
+        "per": "minute",
+        "cues_per_minute": 15
       },
       "measured": true
     },
@@ -1410,7 +1523,9 @@
       "source": "linux-ci",
       "derived_from": null,
       "tolerance": 0.61,
-      "condition": "clips dropped; does not depend on cue count"
+      "clips": "dropped",
+      "per": "minute",
+      "cue_count_dependent": false
     },
     "network": "required",
     "gpu": false
@@ -1524,7 +1639,7 @@
       "source": "linux-ci",
       "derived_from": null
     },
-    "how": "a cancel is polled every 50 ms; an in-flight request is interrupted by cancelling its task, and an external tool's child process is killed",
+    "how": "polled-50ms",
     "measured": true
   },
   "expiry_rule": "90 days or an engine version change, whichever comes first",
@@ -1544,10 +1659,10 @@
     ]
   },
   "not_applicable": {
-    "limits.max_minutes": "no maximum track length is enforced: a job runs until it finishes or is cancelled",
-    "accepts[].codecs.video": "the dub operation takes subtitle files; carrying a dub onto a video is a CLI step outside the contract's run options",
-    "accepts[].codecs.audio": "no audio input: this engine produces audio and never reads it",
-    "accepts[].codecs.subtitle": "subtitle input arrives as a text file in one of accepts[].encodings, not as a codec stream"
+    "limits.max_minutes": "not-enforced",
+    "accepts[].codecs.video": "cli-step",
+    "accepts[].codecs.audio": "output-only",
+    "accepts[].codecs.subtitle": "text-file"
   },
   "scope_excluded": [
     {
@@ -1575,8 +1690,8 @@
     "kind": "disposable",
     "path": "state/voice-cache/edge_voices.json",
     "inside_package": false,
-    "safe_to_delete": "at any time, including during a run: a run that finds no catalogue queries the service and rewrites it",
-    "rebuilt_by": "the next live capability query or run"
+    "safe_to_delete": "any-time",
+    "rebuilt_by": "next-live-query"
   },
   "verification_rule": "each output was read back from disk and compared with what this run wrote: audio decoded and its length compared with the report within 250 ms, subtitles parsed and their timeline checked against the cue count the report claims, the JSON report parsed with its required keys present, the rendered report read and non-empty, the video decoded and its length compared with the dub within 1000 ms. outputs[].checks names which of those held for that file, and outputs[].verified is true only when they all did.",
   "audio_length_tolerance": {
@@ -1608,7 +1723,7 @@
         "a wav is sample-exact: the only slack is rounding"
       ]
     },
-    "why": "each format's own granularity: an mp3 frame carries 1152 samples, 48 ms at 24 kHz, the smallest length difference an encoder can add or lose, while a wav is sample-exact and is held to 1 ms. One number for both would apply the looser of the two to the tighter one, which is how a 200 ms clipped word passes a check."
+    "why": "format-granularity"
   },
   "does_not_establish": [
     "that the audio matches the text it was given, or that any word was spoken correctly",

@@ -538,6 +538,75 @@ not honoured on every filesystem either, so the property that makes those tests 
 comparing the package's file set before and after a verified run. The two read-only tests
 themselves remain POSIX-only and are called not-proven where they skip, not passed.
 
+### Contract 1.4 (26 December 2026)
+
+`contract_version` is `"1.4"` in the manifest and in every run result. The number moves
+forward and never back: a reader that knows only 1.3 would not know that `name` is an
+identifier, that `live_volatile` and `build` exist, or that the free-text list is closed, so a
+1.4 package calling itself 1.3 would claim a shape it does not have. Consequence to expect
+rather than chase: gate 1.3.6 refuses a 1.4 package on membership by design, so a red 1.3.6
+run on this package is not a defect. The 1.4 gate signs it.
+
+**`name` is `tts`**, an identifier rather than a label, because the app owns the words and the
+interface is Arabic. A package that carries a human-readable name carries copy in the wrong
+language, which is the thing the closed list forbids.
+
+**`live_volatile`** is required and is not empty here: `$.languages`, `$.languages_note`,
+`$.costs_not_measured`, `$.operations`, `$.not_applicable`. It was measured, not guessed - the
+list is what actually differs between `capabilities(live=False)` and `capabilities(live=True)`
+on this tree. The capability answer no longer carries a `generated_at` timestamp: an answer
+that changes on every call cannot be compared with another answer, and comparing two answers
+is what the live check does. When the catalogue was probed is in `measurements.json` as
+`catalogue.fetched_at`. `test_the_manifest_declares_what_live_changes` holds the declaration
+and asserts two `live=False` answers are identical.
+
+**`build`** is `<version>+<12 hex>` over the shipped files - one line per file,
+`<sha256>  <path>`, sorted by POSIX path, excluding `__pycache__`, `*.pyc`, `.git`,
+`.pytest_cache`, `out` and `manifest.json` itself, so it can be computed before the manifest
+is written. `version` stays the release label; a consumer reads `build` to know what it has and
+`contract_version` for compatibility. It is a tree walk with exclusions, so the packer enforces
+that the tree and the manifest agree at pack time, and
+`test_the_build_value_recomputes_from_the_archive` proves the stronger property: pack a real
+archive, extract it, recompute over the extraction, and require the shipped value. That is the
+OCR failure - a build hashed over a working tree carrying files the archive did not - caught
+before it can happen here.
+
+A consequence that bites anyone editing a fixture: the manifest now depends on the tree, so the
+order is last change to a shipped file, then re-baseline, then regenerate the manifest. The
+baseline file is itself shipped, so re-baselining after the manifest leaves the manifest stale
+and the packer refuses at the manifest check.
+
+**The free-text list is closed.** `contract-free-text.json` ships here, version 1.1, 16 fields,
+sha256 `9ade02b8699c41894b734c004cc6dd855c54a412cc14d7dd6bacd25423e868bc`, which is the hash the
+contract cites. `tools/free_text_scan.py` walks the manifest, the capability answer and a real
+run result and reports any string of three or more words outside those fields whose tokens are
+not units, codes or qualifiers. It found 33, then 0 after the conversions below. Its own limit,
+recorded because a counter that reports 157 and means 33 will be believed at 157: the first run
+counted identifiers, paths and values as words, and the rule "a string with no space is not a
+sentence" took it from 157 to 33.
+
+What the 33 became, by the rule that a string stays only if the app never renders it and it
+records something a code cannot carry without losing what a reader needs:
+
+    unit        7  tokens: KB/s, KB/cue, ms/s, MB/min ("of speech" moved into the number's basis)
+    condition   6  structured: clips, per, codec, sample_rate_hz, channels, bitrate_kbps,
+                   cues_per_minute, assumes_speech_seconds_per_cue, see
+    not_applicable and the codec entries  6  codes: not-enforced, cli-step, output-only,
+                   text-file, no-catalogue-yet, no-video
+    install     2  codes: apt-or-brew, with-ffmpeg
+    how, why, intent, voices, safe_to_delete, rebuilt_by, languages_note  8  codes
+    copyright, licence  2  the two lines that joined the closed list, because a licence must be
+                   reproduced verbatim and cannot be localized or shortened
+
+Every code has its sentence in `ENGINE-NOTES.md`, one table per group, which is where a person
+reads it once instead of meeting it in a field. `audio_length_tolerance.why` became
+`format-granularity` because the reason was already carried by each format's own
+`derived_from`; deleting a field that was repeating the record is better than finding words for
+it. The structured `condition` split kept a field for each fact, and one of them (`per`) had to
+be named carefully: `basis` is already the envelope's own field saying measured, derived or
+policy, and reusing that name would have overwritten it - the defect the contract names, caught
+by the test that checks the three allowed values.
+
 ## 13. Behaviour changes accepted as deliberate
 
 These were reported to the product owner and accepted. Read them as decisions,
@@ -817,7 +886,7 @@ that took the measurement and where it came from, the engine version, and the da
 artefact from another machine is evidence about that machine, and a package that says
 nothing about where its numbers came from implies they are universal.
 
-    measurements.json sha256 5467b800432ee6ef0f2a3f4a23400fe537b77bf7d6a5f87c8f73826562ee2ba7
+    measurements.json sha256 b0da05213a55d53708f8a3dd2a8b2f861cac2dd9e5c9bbde41d53bc718fdc93b
     measured on            e2b.local, Linux 6.1.190+, x86_64, CPython 3.10.12
 
 `tools/pack.sh` recomputes that hash from the file being shipped and refuses to pack if
@@ -825,6 +894,16 @@ it differs from the value recorded here, so a swapped record is visible at pack 
 also refuses a record with no provenance block, and prints both machines when the record
 was taken somewhere other than the machine recorded above - a rebuild on new hardware is
 legitimate, but it should be a decision rather than an accident.
+
+### Two small deaths in the measuring tool (26 December 2026)
+
+`tools/measure_resources.py` took a reading before the run and then `max(before, after)`. With a
+high-water mark the second reading can only be the larger, so the max was dead logic that read to the
+next person as if it were subtracting a baseline. It is deleted, not commented out.
+
+And the fallback described in the section above is now a refusal rather than a wrong number, for the
+same reason the max went: a line that looks like it does something is worse than no line, because
+somebody will trust it.
 
 ### If two places compute the same fact, the second one calls the first (26 December 2026)
 
@@ -890,10 +969,16 @@ of the 15% tolerance the record states, and the elapsed figures never moved. Wha
 basis. The record now reports a figure measured by the engine's own function rather than by a copy of
 it.
 
-One limit of the figure is recorded rather than left to be discovered: this is Linux evidence. Where
-/proc/self/status is absent the function falls back to getrusage and returns the parent's peak again,
-and the regression test skips on such a platform rather than failing there. Fixing the fallback is a
-later cut, because it is an engine change and the engine review is running on this code.
+The fallback is gone, and the figure now refuses rather than lying on a platform it cannot measure.
+`peak_rss_kb()` reads VmHWM on Linux, `GetProcessMemoryInfo` on Windows, and where neither is
+available - a POSIX without /proc/self/status - it raises `mem_unavailable` naming the reason and
+saying that `ru_maxrss` is not used because it would report the parent's peak. The regression test no
+longer skips there: it fails, because a claim that cannot be checked on a platform is not a claim
+proven there, and a skip reports it in the same colour as a pass. `test_a_platform_without_proc_refuses_by_name`
+holds the refusal itself, by denying the read and requiring the named error rather than a number.
+
+So the figure is evidence about the platforms that can measure it, and on any other platform the
+engine says so by name instead of publishing a number about a different process.
 
 The first correction of this section was incomplete, and the reviewer of the shipped r14 found
 it: `tools/measure_resources.py` still took its own `getrusage` reading, so the tool that
@@ -1033,3 +1118,44 @@ guard said "the holder is this process" and kept the lock. A second, correct che
 top of a wrong first one produced a confident wrong answer instead of a doubtful one.
 The rule: ask the primitive that answers the question you actually have - is it still
 RUNNING, not does it still EXIST - and add guards only for a failure you have seen.
+
+## 18. Two records that were true where they were made
+
+Two defects this round are the same shape as everything else here, one layer out
+from the code: a record or a check that was correct in the place it was written
+and false everywhere it was read.
+
+**The record that named its own machine.** `records/mutation-table.json` shipped a
+field `ran_in` holding the absolute path of the tree the table ran in. The table is
+meant to be reproduced, and its own header says so, so the reviewer unzips the
+archive and runs it. That run rewrites the record with a new path, the manifest's
+build value then recomputes to something else, and `pack.sh --check` refuses the
+package as not being what its code generates. The package was fine where it was
+made and refused itself in the reviewer's hands, after the reviewer had done exactly
+what the record asked. The record now carries `"ran_in": "<package root>"` and the
+run prints the absolute path to the console, where a reader can see it and no
+shipped byte depends on it. `test_the_mutation_record_names_no_path_of_this_machine`
+holds both halves: the record says `<package root>`, and the writer still writes that
+marker.
+
+The rule, for the next person writing a record: a shipped record may name what is
+true everywhere it will be read. A path, a hostname, a pid, a run time or a temp
+directory in a shipped file makes the artefact reproducible only on one machine, and
+the failure shows up as the package refusing its own manifest rather than as a
+missing fact.
+
+**The test that read the table's copy of the string.** The first version of the test
+above searched `tools/mutation_check.py` as text for `"ran_in": "<package root>"`. The
+mutation table's own entry for that claim quotes that exact line, so the search found
+the quoted copy inside the table and stayed green while the real `json.dump` call went
+back to writing the machine's path. The mutation went green, which is how the mistake
+was caught before it shipped: M25 was the one entry that would not go red. The test now
+parses the writer with `ast`, finds the `json.dump` call whose first argument is a dict
+with key `ran_in`, and requires its value to be the constant. A quoted copy in the same
+file is not a call node and cannot satisfy it.
+
+That is the M21 shape again: a check that points at a copy of the thing instead of at
+the thing. It is worth stating as a rule because it keeps recurring. When a test asserts
+on source text, the mutation table that proves the test is itself source text, and any
+entry that quotes the asserted line will satisfy a substring search. Either assert on
+the parsed structure, or assert on the artefact the code produces.

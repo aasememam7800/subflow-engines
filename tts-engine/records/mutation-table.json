@@ -1,6 +1,6 @@
 {
-  "ran_in": "/workspace/tts_engine",
-  "summary": "25 entries: 23 red, 1 declared gap, 1 control green",
+  "ran_in": "<package root>",
+  "summary": "31 entries: 29 red, 1 declared gap, 1 control green",
   "rows": [
     {
       "id": "M01",
@@ -68,8 +68,8 @@
       "new": "                  )",
       "verdict": "red",
       "observed": "RuntimeError: mem_unavailable: neither psapi.GetProcessMemoryInfo nor kernel32.K32GetProcessMemoryInfo is available, so peak memory cannot be measured on this machine",
-      "size_before": 5655,
-      "size_after": 5616,
+      "size_before": 6549,
+      "size_after": 6510,
       "size_equal": false
     },
     {
@@ -82,8 +82,8 @@
       "new": "    return int(value)",
       "verdict": "red",
       "observed": "assert 524288 == 512",
-      "size_before": 5655,
-      "size_after": 5647,
+      "size_before": 6549,
+      "size_after": 6541,
       "size_equal": false
     },
     {
@@ -96,8 +96,8 @@
       "new": "    return 0",
       "verdict": "red",
       "observed": "assert 0 == 524288",
-      "size_before": 5655,
-      "size_after": 5616,
+      "size_before": 6549,
+      "size_after": 6510,
       "size_equal": false
     },
     {
@@ -135,12 +135,12 @@
       "file": "tts_engine/contract.py",
       "test": "tests/test_r3.py::test_the_disk_cost_is_published_as_a_basis_with_its_conditions",
       "expect": "red",
-      "old": "            measured(clip_per_second, \"KB per second of speech\",",
-      "new": "            measured(clip_per_second, \"KB per second\",",
+      "old": "            measured(clip_per_second, \"KB/s\",",
+      "new": "            measured(clip_per_second, \"KB\",",
       "verdict": "red",
-      "observed": "AssertionError: assert 'KB per second' == 'KB per second of speech'",
-      "size_before": 94281,
-      "size_after": 94271,
+      "observed": "AssertionError: assert 'KB' == 'KB/s'",
+      "size_before": 98060,
+      "size_after": 98058,
       "size_equal": false
     },
     {
@@ -153,8 +153,8 @@
       "new": "        \"with_clips_mb_per_min\": dict(",
       "verdict": "red",
       "observed": "KeyError: 'with_clips_mb_per_minute'",
-      "size_before": 94281,
-      "size_after": 94278,
+      "size_before": 98060,
+      "size_after": 98057,
       "size_equal": false
     },
     {
@@ -167,8 +167,8 @@
       "new": "    return policy(round(spread * fraction, 1), envelope[\"unit\"],",
       "verdict": "red",
       "observed": "AssertionError: {'value': 27.5, 'unit': 'ms per audio second', 'basis': 'policy', 'measured_at': '2026-12-26', ...}",
-      "size_before": 94281,
-      "size_after": 94281,
+      "size_before": 98060,
+      "size_after": 98060,
       "size_equal": true
     },
     {
@@ -223,8 +223,8 @@
       "new": "            f\"the run returning; \"",
       "verdict": "red",
       "observed": "AssertionError: slowest of 10 trials per case, measured from the cancel being visible to the run returning; (in_flight_request_ms and external_tool_step_ms), so when the external tool is the slower case this number and external_tool_step_ms",
-      "size_before": 94281,
-      "size_after": 94231,
+      "size_before": 98060,
+      "size_after": 98010,
       "size_equal": false
     },
     {
@@ -237,8 +237,8 @@
       "new": "        published_disk = disk[\"published_mb_per_minute\"]",
       "verdict": "red",
       "observed": "AssertionError: the figure is published twice",
-      "size_before": 94281,
-      "size_after": 94277,
+      "size_before": 98060,
+      "size_after": 98056,
       "size_equal": false
     },
     {
@@ -251,8 +251,8 @@
       "new": "        pass",
       "verdict": "red",
       "observed": "AssertionError: []",
-      "size_before": 94281,
-      "size_after": 94169,
+      "size_before": 98060,
+      "size_after": 97948,
       "size_equal": false
     },
     {
@@ -265,8 +265,8 @@
       "new": "",
       "verdict": "red",
       "observed": "AssertionError: assert None is <class 'ctypes.c_void_p'>",
-      "size_before": 5655,
-      "size_after": 5598,
+      "size_before": 6549,
+      "size_after": 6492,
       "size_equal": false
     },
     {
@@ -279,8 +279,8 @@
       "new": "",
       "verdict": "red",
       "observed": "AssertionError: None",
-      "size_before": 5655,
-      "size_after": 5575,
+      "size_before": 6549,
+      "size_after": 6469,
       "size_equal": false
     },
     {
@@ -293,8 +293,8 @@
       "new": "                    return 0",
       "verdict": "red",
       "observed": "AssertionError: peak RSS 0 kB is not a plausible measurement",
-      "size_before": 5655,
-      "size_after": 5611,
+      "size_before": 6549,
+      "size_after": 6505,
       "size_equal": false
     },
     {
@@ -307,8 +307,8 @@
       "new": "        if True:",
       "verdict": "red",
       "observed": "AssertionError: assert not True",
-      "size_before": 5455,
-      "size_after": 5435,
+      "size_before": 5851,
+      "size_after": 5831,
       "size_equal": false
     },
     {
@@ -321,8 +321,8 @@
       "new": "        if False:\n            found.append((path, reason))",
       "verdict": "red",
       "observed": "AssertionError: the packer accepted a tree holding .cache/evil.sh (exit 0); the policy did not refuse it:",
-      "size_before": 5455,
-      "size_after": 5454,
+      "size_before": 5851,
+      "size_after": 5850,
       "size_equal": false
     },
     {
@@ -334,9 +334,93 @@
       "old": "        with open(\"/proc/self/status\", \"r\", encoding=\"ascii\") as fh:\n            for line in fh:\n                if line.startswith(\"VmHWM:\"):\n                    return int(line.split()[1])          # already in kB",
       "new": "        pass",
       "verdict": "red",
-      "observed": "AssertionError: the child of a 200 MB parent reported 262736 kB against 57872 kB from a small parent: the measurement is reading the parent's peak, not this process",
-      "size_before": 5655,
-      "size_after": 5452,
+      "observed": "AssertionError: the child could not measure a peak belonging to this process:",
+      "size_before": 6549,
+      "size_after": 6346,
+      "size_equal": false
+    },
+    {
+      "id": "M25",
+      "claim": "the shipped mutation record names no path of this machine, so the build\n                      value still recomputes from a fresh extraction",
+      "file": "tools/mutation_check.py",
+      "test": "tests/test_records.py::test_the_mutation_record_names_no_path_of_this_machine",
+      "expect": "red",
+      "old": "        json.dump({\"ran_in\": \"<package root>\", \"summary\": summary, \"rows\": rows}, fh,\n                  indent=2)",
+      "new": "        json.dump({\"ran_in\": ROOT, \"summary\": summary, \"rows\": rows}, fh,\n                  indent=2)",
+      "verdict": "red",
+      "observed": "AssertionError: the writer puts this machine's path back the next time the table runs",
+      "size_before": 23871,
+      "size_after": 23859,
+      "size_equal": false
+    },
+    {
+      "id": "M26",
+      "claim": "the build identity is sorted by path, not by digest, so a consumer recomputes the value the package names",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_build_identity_matches_the_published_vector",
+      "expect": "red",
+      "old": "    for rel in sorted(paths if paths is not None else shipped_paths(root)):",
+      "new": "    for rel in (paths if paths is not None else shipped_paths(root)):",
+      "verdict": "red",
+      "observed": "AssertionError: assert '0263829989b6...25c7  a.txt\\n' == '87428fc52280...3f  b/c.txt\\n'",
+      "size_before": 98060,
+      "size_after": 98054,
+      "size_equal": false
+    },
+    {
+      "id": "M27",
+      "claim": "the manifest declares every file the build counts, and only those",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_manifest_declares_the_files_the_build_counts",
+      "expect": "red",
+      "old": "            \"shipped_paths\": shipped_paths(),",
+      "new": "            \"shipped_paths\": shipped_paths()[:-1],",
+      "verdict": "red",
+      "observed": "AssertionError: the shipped manifest declares a different set from the code",
+      "size_before": 98060,
+      "size_after": 98065,
+      "size_equal": false
+    },
+    {
+      "id": "M28",
+      "claim": "no shipped file carries the retired engine display name",
+      "file": "tts_engine/cli.py",
+      "test": "tests/test_contract_v11.py::test_the_retired_display_name_is_not_in_anything_a_person_is_shown",
+      "expect": "red",
+      "old": "        description=\"reads a subtitle file and writes the spoken track, subtitles and video\")",
+      "new": "        description=\"Voices and subtitle synchronisation\")",
+      "verdict": "red",
+      "observed": "AssertionError: the CLI still shows the retired display name",
+      "size_before": 10239,
+      "size_after": 10204,
+      "size_equal": false
+    },
+    {
+      "id": "M29",
+      "claim": "a shipped record carries no run time",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_contract_v11.py::test_a_shipped_record_carries_no_run_time",
+      "expect": "red",
+      "old": "        return {\"engine\": ID, \"version\": VERSION,",
+      "new": "        return {\"engine\": ID, \"version\": VERSION, \"generated_at\": today,",
+      "verdict": "red",
+      "observed": "AssertionError: the code still stamps a run time into the record",
+      "size_before": 98060,
+      "size_after": 98083,
+      "size_equal": false
+    },
+    {
+      "id": "M30",
+      "claim": "the build names the declared set, not the directory it sits in",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_build_does_not_move_when_a_file_is_added_beside_the_package",
+      "expect": "red",
+      "old": "    return list(SHIPPED_PATHS)",
+      "new": "    import os as _os\n    root = root or \".\"\n    return sorted(list(SHIPPED_PATHS) + [n for n in _os.listdir(root)\n                    if _os.path.isfile(_os.path.join(root, n))\n                    and n not in SHIPPED_PATHS])",
+      "verdict": "red",
+      "observed": "AssertionError: a stray file moved the build: the identity is naming the directory rather than the declared set",
+      "size_before": 98060,
+      "size_after": 98255,
       "size_equal": false
     },
     {

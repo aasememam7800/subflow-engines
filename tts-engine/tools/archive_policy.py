@@ -82,8 +82,12 @@ def refusal(rel):
         if part in NEVER_SHIPPED:
             return f"lives under {part}/, a directory that never ships"
     name = parts[-1]
-    if name.endswith((".pyc", ".pyo")):
-        return "a compiled file"
+    # Bytecode is excluded by the directory it lives in (__pycache__, above), not by
+    # its suffix: a .pyc outside __pycache__ is a file this package would ship, and a
+    # suffix rule would drop it from the archive while the build still counted it.
+    if name.endswith((".pyc", ".pyo")) and "__pycache__" not in parts[:-1]:
+        return ("a compiled file outside __pycache__, which is a file we do not ship "
+                "and must not be dropped silently")
     if name in ALLOWED_NAMES:
         return None
     suffix = os.path.splitext(name)[1]

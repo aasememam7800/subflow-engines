@@ -103,8 +103,8 @@ TABLE = [
      "new": "    if False:"},
     {"id": "M09", "claim": "the clip cost is published per second of speech, not per cue only",
      "file": "tts_engine/contract.py", "test": DISK_TEST, "expect": "red",
-     "old": '            measured(clip_per_second, "KB per second of speech",',
-     "new": '            measured(clip_per_second, "KB per second",'},
+     "old": '            measured(clip_per_second, "KB/s",',
+     "new": '            measured(clip_per_second, "KB",'},
     {"id": "M10", "claim": "each unit carries exactly the keys the manifest declares",
      "file": "tts_engine/contract.py", "test": DISK_TEST, "expect": "red",
      "old": '        "with_clips_mb_per_minute": dict(',
@@ -177,7 +177,50 @@ TABLE = [
             '                if line.startswith("VmHWM:"):\n'
             '                    return int(line.split()[1])          # already in kB',
      "new": '        pass'},
-    # --- the control: a comment changes no behaviour and must stay green
+    {"id": "M25", "claim": "the shipped mutation record names no path of this machine, so the build\n                      value still recomputes from a fresh extraction",
+     "file": "tools/mutation_check.py",
+     "test": "tests/test_records.py::test_the_mutation_record_names_no_path_of_this_machine",
+     "expect": "red",
+     "old": '        json.dump({"ran_in": "<package root>", "summary": summary, "rows": rows}, fh,\n'
+            '                  indent=2)',
+     "new": '        json.dump({"ran_in": ROOT, "summary": summary, "rows": rows}, fh,\n'
+            '                  indent=2)'},
+    {"id": "M26", "claim": "the build identity is sorted by path, not by digest, so a consumer"
+                           " recomputes the value the package names",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_build_identity_matches_the_published_vector",
+     "expect": "red",
+     "old": '    for rel in sorted(paths if paths is not None else shipped_paths(root)):',
+     "new": '    for rel in (paths if paths is not None else shipped_paths(root)):'},
+    {"id": "M27", "claim": "the manifest declares every file the build counts, and only those",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_manifest_declares_the_files_the_build_counts",
+     "expect": "red",
+     "old": '            "shipped_paths": shipped_paths(),',
+     "new": '            "shipped_paths": shipped_paths()[:-1],'},
+    {"id": "M28", "claim": "no shipped file carries the retired engine display name",
+     "file": "tts_engine/cli.py",
+     "test": "tests/test_contract_v11.py::test_the_retired_display_name_is_not_in_anything_a_person_is_shown",
+     "expect": "red",
+     "old": '        description="reads a subtitle file and writes the spoken track, subtitles and video")',
+     "new": '        description="Voices and subtitle synchronisation")'},
+    {"id": "M29", "claim": "a shipped record carries no run time",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_contract_v11.py::test_a_shipped_record_carries_no_run_time",
+     "expect": "red",
+     "old": '        return {"engine": ID, "version": VERSION,',
+     "new": '        return {"engine": ID, "version": VERSION, "generated_at": today,'},
+    {"id": "M30", "claim": "the build names the declared set, not the directory it sits in",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_build_does_not_move_when_a_file_is_added_beside_the_package",
+     "expect": "red",
+     "old": '    return list(SHIPPED_PATHS)',
+     "new": '    import os as _os\n'
+            '    root = root or "."\n'
+            '    return sorted(list(SHIPPED_PATHS) + [n for n in _os.listdir(root)\n'
+            '                    if _os.path.isfile(_os.path.join(root, n))\n'
+            '                    and n not in SHIPPED_PATHS])'},
+# --- the control: a comment changes no behaviour and must stay green
     {"id": "C00", "claim": "inert control: a comment inside the same function changes nothing",
      "file": "tts_engine/dub.py", "test": LOCK_TEST, "expect": "green",
      "old": "    handle = api.open_process(pid)",
@@ -352,7 +395,12 @@ def main() -> int:
                f"{'' if gaps == 1 else 's'}, {greens} control green")
     os.makedirs(os.path.dirname(args.json), exist_ok=True)
     with open(args.json, "w", encoding="utf-8") as fh:
-        json.dump({"ran_in": ROOT, "summary": summary, "rows": rows}, fh, indent=2)
+        # The record is shipped, so it must not carry this machine's path: the manifest
+        # build value recomputes from the archive, and a path baked into a shipped file
+        # would make it recompute only in the tree that wrote it. The run prints the
+        # absolute path instead, where a reader of the console can see it.
+        json.dump({"ran_in": "<package root>", "summary": summary, "rows": rows}, fh,
+                  indent=2)
     lines = ["# Mutation table", "",
              "One mutation per claim, each naming the test that must go red. Every entry was",
              "run from a fresh extraction of the archive, with `__pycache__` cleared and",
@@ -374,7 +422,8 @@ def main() -> int:
     for row in rows:
         print(f"{row['id']}  {row['verdict']:<8} size {row['size_before']}->{row['size_after']}"
               f"{' SAME' if row.get('size_equal') else ''}  {row['observed'][:100]}")
-    print("\n" + summary)
+    print("\nroot:", ROOT)
+    print(summary)
     print("verdict:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

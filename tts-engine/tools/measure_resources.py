@@ -60,14 +60,13 @@ def measure(minutes: int, keep_clips: bool) -> dict:
     out = os.path.join(work, "out")
     # The engine's own measurement, not a second one written here: a tool that
     # measures with its own call can carry a defect the engine has already fixed,
-    # and this one did. ru_maxrss is inherited across fork and exec, so a `before`
-    # reading taken that way is the parent's peak, and max(before, after) then
-    # reports the harness no matter what the run did.
-    before = peak_rss_kb()
+    # and this one did. There is no max(before, after) any more: the reading is a
+    # high-water mark for this process, so a second reading can only be larger, and
+    # a max would read to the next person as if it were subtracting a baseline.
     opts = dub.DubOptions(voice="tone-en", out_dir=out, provider="tone", max_parallel=4,
                           keep_clips=keep_clips, fmt="mp3", job_id="disk")
     report = asyncio.run(dub.dub_file(src, opts, ToneProvider()))
-    peak = max(before, peak_rss_kb())
+    peak = peak_rss_kb()
     published = 0
     clips = 0
     for base, _dirs, files in os.walk(out):

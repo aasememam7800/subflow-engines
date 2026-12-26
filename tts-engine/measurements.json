@@ -1,7 +1,6 @@
 {
   "engine": "tts",
   "version": "0.4.0",
-  "generated_at": "2026-12-26",
   "catalogue": {
     "provider": "edge",
     "fetched_at": "2026-12-26",

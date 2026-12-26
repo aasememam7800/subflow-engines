@@ -103,6 +103,13 @@ def peak_rss_kb() -> int:
 
     The Windows path stays as it is: GetProcessMemoryInfo is a real API about this
     process, not an inherited counter.
+
+    Where neither is available - a POSIX without /proc/self/status - this refuses
+    with a named reason instead of falling back to getrusage. The old fallback
+    returned the parent's peak, which is a number that looks like a measurement and
+    is about a different process: on a machine holding 400 MB it reported 419108 kB.
+    A named refusal is a limit somebody can see; a wrong number is a limit nobody
+    finds until they run it somewhere else.
     """
     if os.name == "nt":                       # pragma: no cover - Windows only
         import ctypes
@@ -113,8 +120,14 @@ def peak_rss_kb() -> int:
             for line in fh:
                 if line.startswith("VmHWM:"):
                     return int(line.split()[1])          # already in kB
-    except OSError:
-        pass                                   # no /proc: fall through to getrusage
+    except OSError as exc:
+        raise RuntimeError(
+            "mem_unavailable: /proc/self/status cannot be read on this platform, so a "
+            f"peak that belongs to this process cannot be measured ({exc}); getrusage's "
+            "ru_maxrss is not used as a fallback because it survives fork and exec and "
+            "would report the parent's peak") from exc
 
-    import resource                            # POSIX
-    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    raise RuntimeError(
+        "mem_unavailable: /proc/self/status has no VmHWM line, so a peak that belongs "
+        "to this process cannot be measured; getrusage's ru_maxrss is not used as a "
+        "fallback because it survives fork and exec and would report the parent's peak")
