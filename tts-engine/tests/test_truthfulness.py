@@ -55,7 +55,8 @@ def test_the_numbers_that_were_mislabelled_are_policy_now():
     caps = engine.capabilities(live=False)
     assert caps["refresh_after"]["basis"] == "policy"
     # r3: the cancel bounds are measured now, and each case names its condition
-    assert caps["cancellation"]["worst_case_ms"]["basis"] == "measured"
+    # r3: the worst case is a stated detection bound plus a measured return
+    assert caps["cancellation"]["worst_case_ms"]["basis"] == "derived"
     assert caps["cancellation"]["in_flight_request_ms"]["basis"] == "measured"
     assert caps["cancellation"]["external_tool_step_ms"]["basis"] == "measured"
     assert caps["min_samples"]["basis"] == "policy"

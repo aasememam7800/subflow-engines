@@ -79,6 +79,8 @@ def measure(minutes: int, keep_clips: bool) -> dict:
         "keep_clips": keep_clips,
         "published_mb_per_minute": round(published / 1e6 / minutes_of_audio, 2),
         "clip_kb_per_cue": round(clips / 1024.0 / cue_count, 1),
+        "clip_seconds_per_cue": round(
+            sum(c["speech_ms"] for c in report["cues"]) / 1000.0 / cue_count, 2),
         "ram_mb": round(peak / 1024.0, 1),
     }
 
@@ -95,6 +97,7 @@ def main() -> int:
         "published_mb_per_minute": max(published),
         "published_samples": published,
         "clip_kb_per_cue": max(per_cue),
+        "clip_seconds_per_cue": max(r["clip_seconds_per_cue"] for r in rows),
         "clip_samples": per_cue,
         "ram_mb": ram,
         "tolerance_fraction": 0.15,

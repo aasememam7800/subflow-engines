@@ -19,6 +19,7 @@ import asyncio
 import json
 import os
 import sys
+import threading
 import time
 
 import numpy as np
@@ -34,7 +35,7 @@ dub = importlib.import_module("tts_engine.dub")  # the package exports a functio
 from tts_engine.providers.tone import ToneProvider  # noqa: E402
 from tts_engine.targets import Target  # noqa: E402
 
-TRIALS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+TRIALS = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 CANCEL_AFTER_S = 0.25
 
 
@@ -62,15 +63,16 @@ def _srt(path: str, cues: int = 6) -> str:
 def measure_synthesis(work: str) -> float:
     """A cancel that lands while a one-second request is in flight."""
     src = _srt(os.path.join(work, "synth.srt"))
-    clock = {"cancelled_at": None}
-    flip_at = time.monotonic() + CANCEL_AFTER_S
+    clock = {"cancelled_at": None, "flag": False}
+
+    def flip():
+        clock["cancelled_at"] = time.monotonic()
+        clock["flag"] = True
+
+    threading.Timer(CANCEL_AFTER_S, flip).start()
 
     def cancel():
-        if time.monotonic() >= flip_at:
-            if clock["cancelled_at"] is None:
-                clock["cancelled_at"] = time.monotonic()
-            return True
-        return False
+        return clock["flag"]
 
     async def run():
         opts = dub.DubOptions(voice="tone-en", out_dir=os.path.join(work, "out-synth"),
@@ -96,15 +98,16 @@ def measure_step(work: str) -> float:
     wav = os.path.join(work, "long.wav")
     audio.write_wav(wav, pcm, sr)
     mp3 = os.path.join(work, "long.mp3")
-    clock = {"cancelled_at": None}
-    flip_at = time.monotonic() + CANCEL_AFTER_S
+    clock = {"cancelled_at": None, "flag": False}
+
+    def flip():
+        clock["cancelled_at"] = time.monotonic()
+        clock["flag"] = True
+
+    threading.Timer(CANCEL_AFTER_S, flip).start()
 
     def cancel():
-        if time.monotonic() >= flip_at:
-            if clock["cancelled_at"] is None:
-                clock["cancelled_at"] = time.monotonic()
-            return True
-        return False
+        return clock["flag"]
 
     audio.set_cancel_check(cancel)
     try:
@@ -129,7 +132,10 @@ def main() -> int:
         step.append(round(measure_step(work), 1))
     values = {"synthesis_ms": max(synthesis), "step_ms": max(step), "trials": TRIALS,
               "synthesis_samples": synthesis, "step_samples": step,
-              "cancel_after_ms": int(CANCEL_AFTER_S * 1000)}
+              "cancel_after_ms": int(CANCEL_AFTER_S * 1000),
+              # What the engine can promise without a measurement: how long until a
+              # cancel is noticed at all, which is each path's poll interval.
+              "detection_bound_ms": max(dub.CANCEL_POLL_S, audio.TOOL_POLL_S) * 1000}
 
     measurements_path = os.path.join(ROOT, "measurements.json")
     with open(measurements_path, encoding="utf-8") as fh:

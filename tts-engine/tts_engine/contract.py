@@ -18,8 +18,10 @@ from typing import Dict, List, Optional
 
 from . import audio
 from .subtitles import SubtitleFormatError
-from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, DubOptions, NoSpeakableText,
-                  NoUsableAudio, OutputBusy, RunCancelled, VideoTooShort, dub_targets)
+from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, PROGRESS_STAGES, DubOptions,
+                  NoSpeakableText, NoUsableAudio, OutputBusy, RunCancelled,
+                  STAGE_DONE, STAGE_MUXING, STAGE_STARTING, STAGE_VERIFYING,
+                  VideoTooShort, dub_targets)
 from .providers import get_provider
 from .mux import mux_dub
 from .state import StateStore
@@ -182,9 +184,11 @@ def disk_basis() -> dict:
     `published_mb_per_minute` covers the files a run leaves in place (wav, mp3,
     the retimed subtitle, the word timings and the two report renderings) and
     does not depend on cue count. `clips_kb_per_cue` is the per-cue audio, which
-    does. `with_clips_mb_per_minute` combines them at the cue density the
-    measurement used, and says so, so a reader knows which assumption is theirs
-    to change.
+    does, and so does its length: the clip cost is published first per second of
+    speech, `clips_kb_per_second`, which carries no cue-length assumption at all,
+    and only then per cue, whose entry names the cue length it assumes.
+    `with_clips_mb_per_minute` combines them at the cue density the measurement
+    used, and says so, so a reader knows which assumption is theirs to change.
     """
     record = read_measurements()
     art = (record.get("artefacts") or {}).get("disk-basis") or {}
@@ -214,6 +218,12 @@ def disk_basis() -> dict:
         }
     ref = "file:measurements.json#artefacts.disk-basis"
     with_clips = round(published + per_cue * density / 1000.0, 2) if density else None
+    clip_seconds_per_cue = values.get("clip_seconds_per_cue") or 0.0
+    # what the clip figure counts, so a reader can reproduce or dispute it: the
+    # format, the bit depth and how many files a cue leaves behind
+    clip_format = values.get("clip_format") or "wav, 24 kHz mono"
+    clip_per_second = values.get("clip_kb_per_second") or (
+        round(per_cue / clip_seconds_per_cue, 1) if clip_seconds_per_cue else per_cue)
     published_envelope = dict(
         measured(published, "MB/min",
                  "published files only (wav, mp3, srt, words.vtt, two reports), mp3 "
@@ -226,12 +236,42 @@ def disk_basis() -> dict:
         # is a second figure, because one number cannot carry both.
         "disk_mb_per_minute": dict(published_envelope),
         "published_mb_per_minute": dict(published_envelope),
+        "clips_kb_per_second": dict(
+            measured(clip_per_second, "KB per second of speech",
+                     f"the per-cue clips as this engine's offline provider writes them "
+                     f"({clip_format}), divided by the speech those cues carried",
+                     at=at, ref=ref),
+            tolerance=round(clip_per_second * tolerance, 1),
+            condition=(f"clips kept, {clip_format}; per second of speech, no cue length assumed")),
+        "clips_kb_per_second_mp3": dict(
+            derived(24.0, "KB per second of speech",
+                    ["192 kbit/s is 24 KB per second of clip, and an mp3 clip covers exactly the "
+                     "speech it carries"]),
+            tolerance=round(24.0 * tolerance, 1),
+            condition="clips kept, mp3 clips at 192 kbit/s; per second of speech, no cue length assumed"),
         "clips_kb_per_cue": dict(
             measured(per_cue, "KB per cue",
-                     "the per-cue clips, which follow the spoken text of each cue",
+                     f"the per-cue clips as this engine's offline provider writes them "
+                     f"({clip_format}), which follow the spoken text of each cue; this is "
+                     f"the per-second figure times the {clip_seconds_per_cue:.2f} s of speech "
+                     f"per cue this build measured, so the cue length is part of the number",
                      at=at, ref=ref),
             tolerance=round(per_cue * tolerance, 1),
-            condition="clips kept; multiply by your own cue count"),
+            condition=(f"clips kept, {clip_format}; assumes {clip_seconds_per_cue:.2f} s "
+                       f"of speech per cue, so use clips_kb_per_second when your cues are a "
+                       f"different length. A provider that returns mp3 clips writes a different "
+                       f"figure: see clips_kb_per_cue_mp3")),
+        # The same clip cost without the cue-length assumption: KB per second of
+        # speech. A per-cue figure means nothing until someone states how long a
+        # cue is, so the number that carries no assumption is published beside it.
+        "clips_kb_per_cue_mp3": dict(
+            derived(round(clip_seconds_per_cue * 24.0, 1), "KB per cue",
+                    [f"192 kbit/s is 24 KB per second of clip, times the "
+                     f"{clip_seconds_per_cue:.2f} s of speech per cue this build measured, "
+                     f"so the cue length is part of the number"]),
+            tolerance=round(clip_seconds_per_cue * 24.0 * tolerance, 1),
+            condition=(f"clips kept, mp3 clips at 192 kbit/s; assumes {clip_seconds_per_cue:.2f} s "
+                       f"of speech per cue, so use clips_kb_per_second_mp3 for any other length")),
         "with_clips_mb_per_minute": dict(
             derived(with_clips, "MB/min",
                     [f"{published} MB/min published + {per_cue} KB per cue x {density} cues "
@@ -292,12 +332,24 @@ def cancellation_answer() -> dict:
         }
     ref = "file:measurements.json#artefacts.cancel-bounds"
     trials = values.get("trials")
+    detection = values.get("detection_bound_ms") or 100
+    worst = round(detection + max(synthesis, step), 1)
     return {
         "granularity": "mid_unit",
-        "worst_case_ms": measured(
+        # Two promises, and they differ: how long until a cancel is noticed at all
+        # (a poll interval, a rule), and how long the work then takes to unwind
+        # (measured). Publishing only the measured part understates the wait.
+        "detection_bound_ms": policy(
+            detection, "ms",
+            "a cancel is polled every 50 ms while a provider request is in flight and every "
+            "100 ms while an external tool runs, so it is noticed within 100 ms"),
+        "measured_return_ms": measured(
             max(synthesis, step), "ms",
-            f"slowest of {trials} trials per case: a cancel during a provider request and a "
-            f"cancel during an ffmpeg step", at=at, ref=ref, values=[synthesis, step]),
+            f"slowest of {trials} trials per case, measured from the cancel being visible to "
+            f"the run returning", at=at, ref=ref, values=[synthesis, step]),
+        "worst_case_ms": derived(
+            worst, "ms",
+            [f"{detection} ms detection bound + {max(synthesis, step)} ms measured return"]),
         "in_flight_request_ms": measured(
             synthesis, "ms",
             f"cancel to return while a provider request is in flight, {trials} trials",
@@ -372,7 +424,11 @@ def tolerance_of(envelope: dict, fraction: float = TOLERANCE_FRACTION) -> dict:
     """Half the measured spread: how far a run may sit outside the range."""
     rng = envelope.get("range") or {"low": envelope["value"], "high": envelope["value"]}
     spread = float(rng["high"]) - float(rng["low"])
-    return policy(round(spread * fraction, 1), envelope["unit"],
+    # Two decimals, not one: the range is published to one, so half of it is exact
+    # at two. Rounding to one decimal made the published tolerance a stand-in for
+    # the number the refresh rule compares against, and a tolerance that sat a
+    # half-step above half the spread only passed the gate by its slack.
+    return policy(round(spread * fraction, 2), envelope["unit"],
                   f"shared contract rule: tolerance is {fraction:.0%} of the measured "
                   f"spread, here {spread} {envelope['unit']} ({rng['low']} to {rng['high']})")
 
@@ -916,6 +972,10 @@ class Engine:
                    "reason": "no cost measured for this job yet, so it routed on capability"}
 
         def emit(stage: str, done: int = 0, total: int = 1, detail: str = "") -> None:
+            if stage not in PROGRESS_STAGES:
+                # the same refusal dub._emit makes: one list, two entry points
+                raise ValueError(f"unknown progress stage {stage!r}: PROGRESS_STAGES "
+                                 f"names {', '.join(PROGRESS_STAGES)}")
             if progress is not None:
                 progress({"job_id": job_id, "stage": stage, "done": done, "total": total,
                           "fraction": (done / total) if total else 0.0, "detail": detail})
@@ -1027,7 +1087,7 @@ class Engine:
                 f"({', '.join(tag for tag, _ in PROVEN_LANGUAGES)}); it ran on catalogue "
                 f"support only, so placement and voice quality there are unmeasured")
 
-        emit("starting", 0, len(targets), "reading the voice catalogue")
+        emit(STAGE_STARTING, 0, len(targets), "reading the voice catalogue")
         try:
             voices = asyncio.run(provider.list_voices())
         except Exception as exc:
@@ -1103,7 +1163,7 @@ class Engine:
         placement_max: List[int] = []
         report_path = None
         for position, (language, report) in enumerate(reports.items()):
-            emit("verifying", position, len(reports), language)
+            emit(STAGE_VERIFYING, position, len(reports), language)
             try:
                 check = verify_dir(report["out_dir"])
             except (RuntimeError, OSError, ValueError) as exc:
@@ -1189,7 +1249,7 @@ class Engine:
             if report_path is None:
                 report_path = os.path.join(report["out_dir"], report["files"]["report_json"])
             if video_source:
-                emit("muxing", position, len(reports), f"{language}: carrying the dub onto the video")
+                emit(STAGE_MUXING, position, len(reports), f"{language}: carrying the dub onto the video")
                 stem = os.path.splitext(os.path.basename(report["files"]["wav"]))[0]
                 video_out = os.path.join(report["out_dir"], f"{stem}.mp4")
                 pad_ms = 0
@@ -1237,6 +1297,18 @@ class Engine:
                         "video_audio_mismatch",
                         f"{language}: the audio inside the video is not the dub that was "
                         f"muxed ({match['detail']})"))
+                # The delivered set includes the video: the report lists it, so a
+                # standalone verifier can re-check the same file the app will play.
+                try:
+                    report_file = os.path.join(report["out_dir"], report["files"]["report_json"])
+                    with open(report_file, "r", encoding="utf-8") as fh:
+                        delivered = json.load(fh)
+                    delivered.setdefault("files", {})["video"] = os.path.basename(video_out)
+                    with open(report_file, "w", encoding="utf-8") as fh:
+                        json.dump(delivered, fh, ensure_ascii=False, indent=2)
+                except Exception as exc:
+                    warnings.append(f"the report could not be updated with the video file "
+                                    f"name: {type(exc).__name__}: {exc}")
                 outputs.append({"kind": "video", "path": video_out,
                                 "size_bytes": (os.path.getsize(video_out)
                                                if os.path.exists(video_out) else 0),
@@ -1322,7 +1394,7 @@ class Engine:
         if entry:
             routing["cost_state"] = entry["cost_state"]
             routing["reason"] = f"{entry['cost_state']} cost for {opts.fmt}: {entry['note']}"
-        emit("done", len(reports), len(reports))
+        emit(STAGE_DONE, len(reports), len(reports))
         return result(job_id, operation, status, outputs=outputs, metrics=metrics,
                       warnings=warnings, errors=errors, report=report_path, routing=routing)
 

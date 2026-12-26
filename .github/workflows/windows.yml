@@ -259,6 +259,18 @@ jobs:
           python -m tts_engine dub --srt samples/ar_demo.srt --voice tone-ar --provider tone --out .ci-out --verify
           if ($LASTEXITCODE -ne 0) { Write-Error 'the dub command failed on Windows'; exit 1 }
 
+      - name: What the engine does on this machine, by case
+        # Always: these are the Windows answers for the picture, the Arabic
+        # paths, a cancel, the subtitle bytes and the padding rule, and a red
+        # step above must not be the reason nobody sees them.
+        if: always()
+        working-directory: tts-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ../.github/scripts/tts_windows_probe.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the tts windows probe failed'; exit 1 }
+
       - name: Upload the dub report
         if: always()
         uses: actions/upload-artifact@v4

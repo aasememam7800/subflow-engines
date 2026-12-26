@@ -146,41 +146,42 @@
       "evidence": "10 trials per case; a cancel raised 250 ms into a run, measured to the moment the run returned",
       "how_to_reproduce": "python3 tools/measure_cancel.py 3",
       "values": {
-        "synthesis_ms": 2.1,
-        "step_ms": 3.1,
+        "synthesis_ms": 2.5,
+        "step_ms": 54.3,
         "trials": 10,
         "synthesis_samples": [
           2.1,
-          0.4,
-          0.3,
-          0.6,
-          0.4,
-          0.3,
-          0.3,
-          0.4,
-          0.3,
-          0.3
+          1.8,
+          1.5,
+          1.7,
+          2.5,
+          1.8,
+          1.7,
+          1.6,
+          1.9,
+          1.5
         ],
         "step_samples": [
-          0.8,
-          2.2,
-          3.1,
-          2.8,
-          2.4,
-          2.3,
-          2.5,
-          2.0,
-          2.5,
-          2.3
+          52.0,
+          52.5,
+          52.2,
+          52.9,
+          52.8,
+          53.3,
+          53.3,
+          54.2,
+          54.3,
+          52.5
         ],
-        "cancel_after_ms": 250
+        "cancel_after_ms": 250,
+        "detection_bound_ms": 100.0
       }
     },
     "disk-basis": {
       "kind": "resource_measurement",
       "recorded_at": "2026-12-26",
       "version": "0.4.0",
-      "evidence": "published MB per minute of audio and clip KB per cue, measured at 10 minutes and 40 minutes, 15 cues per minute, clips kept and dropped",
+      "evidence": "published MB per minute of audio and clip cost measured at 10 minutes and 40 minutes, 15 cues per minute, clips kept and dropped; the clip cost is published per cue and per second of speech, because a per-cue figure depends on how long a cue is",
       "how_to_reproduce": "python3 tools/measure_resources.py",
       "values": {
         "published_mb_per_minute": 4.1,
@@ -191,17 +192,21 @@
           4.1
         ],
         "clip_kb_per_cue": 297.5,
+        "clip_seconds_per_cue": 2.11,
         "clip_samples": [
           292.4,
           297.5
         ],
-        "ram_mb": 54.6,
+        "ram_mb": 53.1,
         "tolerance_fraction": 0.15,
         "lengths_minutes": [
           10,
           40
         ],
-        "cues_per_minute": 15
+        "cues_per_minute": 15,
+        "clip_kb_per_second": 141.0,
+        "clip_files_per_cue": 3,
+        "clip_format": "wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy)"
       }
     }
   }

@@ -145,6 +145,26 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
         assert entry["condition"], key
     assert disk["clips_kb_per_cue"]["unit"] == "KB per cue"
     assert "cues per minute" in disk["with_clips_mb_per_minute"]["condition"]
+    # a per-cue figure means nothing without a cue length, so the length is stated
+    # in the condition and the same cost is published per second of speech
+    per_cue = disk["clips_kb_per_cue"]
+    per_second = disk["clips_kb_per_second"]
+    assert "2.11 s" in per_cue["condition"], per_cue["condition"]
+    assert per_second["unit"] == "KB per second of speech"
+    assert per_second["basis"] == "measured" and per_second["tolerance"] > 0
+    assert "no cue length assumed" in per_second["condition"], per_second["condition"]
+    # the two agree through the stated cue length, to the published rounding
+    assert abs(per_second["value"] - per_cue["value"] / 2.11) <= 0.05, (
+        per_second["value"], per_cue["value"])
+    # the figure that carries no assumption comes first, and the per-cue entry names
+    # its assumption in its own sentence rather than only in a condition
+    keys = list(disk.keys())
+    assert keys.index("clips_kb_per_second") < keys.index("clips_kb_per_cue"), keys
+    assert keys.index("clips_kb_per_second_mp3") < keys.index("clips_kb_per_cue_mp3"), keys
+    assert "2.11 s" in per_cue["sample"], per_cue["sample"]
+    mp3 = disk["clips_kb_per_second_mp3"]
+    assert mp3["basis"] == "derived" and mp3["value"] == 24.0
+    assert "2.11 s" in disk["clips_kb_per_cue_mp3"]["condition"]
 
 
 def test_every_output_declares_one_primary_per_slot(tmp_path):
@@ -400,3 +420,80 @@ def test_the_estimate_does_not_refuse_a_picture_the_engine_can_fit(tmp_path):
     chars = 432
     planning = MEASURED_FASTEST_CPS * 1.6
     assert chars * 1000.0 / planning < 16000, chars * 1000.0 / planning
+
+
+def test_a_vtt_whose_word_timings_moved_is_caught(tmp_path):
+    """The karaoke view highlights by these timings, so they are checked."""
+    import re as _re
+    from tts_engine import verify as verify_mod
+
+    src = _srt(tmp_path)
+    result = contract.Engine(state_path=str(tmp_path / "state.json")).run(
+        _job(src, tmp_path / "out"))
+    vtt = [o for o in result["outputs"] if o["format"] == "vtt"][0]["path"]
+    assert verify_mod.verify_dir(os.path.dirname(vtt))["ok"] is True
+    with open(vtt, encoding="utf-8") as fh:
+        text = fh.read()
+    moved = _re.sub(r"<(\d{2}):(\d{2}):(\d{2})\.(\d{3})>",
+                    lambda m: f"<{m.group(1)}:{m.group(2)}:{int(m.group(3)) + 1:02d}.{m.group(4)}>",
+                    text)
+    assert moved != text
+    with open(vtt, "w", encoding="utf-8") as fh:
+        fh.write(moved)
+    verdict = verify_mod.verify_dir(os.path.dirname(vtt))
+    assert verdict["ok"] is False, verdict["reasons"]
+
+
+def test_the_standalone_verifier_reaches_the_video(tmp_path):
+    """A post-hoc cut of the video must not come back ok from verify_dir."""
+    video = _video(tmp_path, 4.0)
+    src = _srt(tmp_path, FITS)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    job = _job(src, tmp_path / "out", pad_video=True)
+    job["inputs"].append({"kind": "video", "path": video})
+    result = engine.run(job)
+    assert result["status"] == "ok", result["errors"]
+    made = [o for o in result["outputs"] if o["kind"] == "video"][0]["path"]
+    from tts_engine import verify as verify_mod
+    assert verify_mod.verify_dir(os.path.dirname(made))["ok"] is True
+    cut = str(tmp_path / "cut.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", made, "-t", "1.0",
+                    "-c", "copy", cut], check=True)
+    os.replace(cut, made)
+    verdict = verify_mod.verify_dir(os.path.dirname(made))
+    assert verdict["ok"] is False, verdict["reasons"]
+
+
+def test_the_verifier_has_the_subtitle_timeline_as_a_second_reference(tmp_path):
+    """A bug that shortens the track and the report together is still caught."""
+    from tts_engine import verify as verify_mod
+
+    text = ("1\n00:00:00,300 --> 00:00:03,000\nfirst line here\n\n"
+            "2\n00:00:03,200 --> 00:00:06,000\nsecond line here\n\n"
+            "3\n00:00:06,200 --> 00:00:09,000\nthird line here\n")
+    src = _srt(tmp_path, text)
+    result = contract.Engine(state_path=str(tmp_path / "state.json")).run(
+        _job(src, tmp_path / "out"))
+    wav = [o for o in result["outputs"] if o["format"] == "wav"][0]["path"]
+    report_path = [o for o in result["outputs"] if o["kind"] == "structured"][0]["path"]
+    pcm = audio.decode_pcm(wav)
+    cut = int(len(pcm) * 0.77)
+    audio.write_wav(wav, pcm[:cut])
+    with open(report_path, encoding="utf-8") as fh:
+        report = json.load(fh)
+    report["totals"]["total_ms"] = int(round(cut * 1000 / audio.SR))
+    with open(report_path, "w", encoding="utf-8") as fh:
+        json.dump(report, fh)
+    verdict = verify_mod.verify_dir(os.path.dirname(wav))
+    assert verdict["ok"] is False, verdict["reasons"]
+
+
+def test_the_cancel_numbers_name_detection_and_return(tmp_path):
+    manifest = contract.Engine(state_path=str(tmp_path / "s.json")).build_manifest()
+    cancellation = manifest["cancellation"]
+    assert cancellation["detection_bound_ms"]["basis"] == "policy"
+    assert cancellation["measured_return_ms"]["basis"] == "measured"
+    assert cancellation["worst_case_ms"]["basis"] == "derived"
+    assert (cancellation["worst_case_ms"]["value"]
+            == round(cancellation["detection_bound_ms"]["value"]
+                     + cancellation["measured_return_ms"]["value"], 1))

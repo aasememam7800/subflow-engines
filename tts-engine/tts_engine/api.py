@@ -11,7 +11,8 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Union
 
-from .dub import DubOptions, RunCancelled, dub_targets
+from .dub import (PROGRESS_STAGES, STAGE_DONE, STAGE_VERIFYING, DubOptions,
+                  RunCancelled, dub_targets)
 from .providers import get_provider
 from .sync import SyncOptions
 from .targets import Target
@@ -103,6 +104,9 @@ def _options(request: DubRequest, provider_name: str) -> DubOptions:
 def _emit(progress, job_id: str, stage: str, done: int = 0, total: int = 1,
           detail: str = "") -> None:
     """One progress event, in the same shape the engine's own runs emit."""
+    if stage not in PROGRESS_STAGES:
+        raise ValueError(f"unknown progress stage {stage!r}: PROGRESS_STAGES names "
+                         f"{', '.join(PROGRESS_STAGES)}")
     if progress is None:
         return
     total = max(1, int(total))
@@ -125,10 +129,10 @@ async def dub_async(request: DubRequest, provider=None, cancel=None) -> DubResul
         return DubResult(outputs=partial, ok=False, cancelled=True, reason=str(exc))
     outputs = {}
     for position, (language, report) in enumerate(reports.items()):
-        _emit(request.progress, request.job_id or "job", "verifying", position,
+        _emit(request.progress, request.job_id or "job", STAGE_VERIFYING, position,
               len(reports), language)
         outputs[language] = _language_output(report, request.verify)
-    _emit(request.progress, request.job_id or "job", "done", len(reports), len(reports),
+    _emit(request.progress, request.job_id or "job", STAGE_DONE, len(reports), len(reports),
           f"{len(outputs)} language(s)")
     return DubResult(outputs=outputs, ok=all(o.ok for o in outputs.values()))
 

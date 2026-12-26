@@ -21,6 +21,7 @@ import importlib
 from tts_engine import contract, state, subtitles
 
 dub = importlib.import_module("tts_engine.dub")
+api = importlib.import_module("tts_engine.api")
 from tts_engine.providers import tone as tone_module
 from tts_engine.providers.base import Cancelled, ProviderError, TTSProvider
 from tts_engine.providers.tone import ToneProvider
@@ -262,8 +263,6 @@ def test_progress_events_follow_the_documented_shape(tmp_path):
     # the documented stage names, in the order the run goes through them
     documented = list(dub.PROGRESS_STAGES)
     assert set(stages) <= set(documented), sorted(set(stages) - set(documented))
-    assert documented == ["starting", "language", "synthesizing", "writing", "muxing",
-                          "verifying", "done"], documented
     # fraction never goes backwards within one language's run
     by_stage = {}
     for event in events:
@@ -276,6 +275,9 @@ def test_progress_events_follow_the_documented_shape(tmp_path):
         if stage not in first_seen:
             first_seen.append(stage)
     assert first_seen == sorted(first_seen, key=documented.index), first_seen
+    # an audio job carries no picture, so it is the whole list but `muxing`. The
+    # stage only a video reaches is proved by the video test below, not here.
+    assert first_seen == [s for s in documented if s != "muxing"], first_seen
 
 
 def test_cancelling_through_the_contract_returns_partial_outputs_and_a_code(tmp_path):
@@ -297,6 +299,23 @@ def test_cancelling_through_the_contract_returns_partial_outputs_and_a_code(tmp_
     assert result["status"] == "cancelled"
     assert result["errors"][0]["code"] == "cancelled"
     assert provider.in_flight == 0
+
+
+def test_an_unknown_stage_is_refused_by_name():
+    """A stage that is not in PROGRESS_STAGES is a typo, not a new stage."""
+    seen = []
+    with pytest.raises(ValueError) as caught:
+        dub._emit(seen.append, "job", "muxxing", 0, 1, "typo")
+    assert "muxxing" in str(caught.value) and "muxing" in str(caught.value)
+    assert seen == [], "an event was emitted for a stage the list does not name"
+    # and with no sink at all, which is how a typo would otherwise reach a run unseen
+    with pytest.raises(ValueError):
+        dub._emit(None, "job", "muxxing", 0, 1, "typo")
+    with pytest.raises(ValueError):
+        api._emit(None, "job", "synthesising", 0, 1, "typo")
+    # every name the list holds is accepted, and the constants are that list
+    assert (dub.STAGE_STARTING, dub.STAGE_MUXING, dub.STAGE_DONE) == (
+        "starting", "muxing", "done")
 
 
 # 7. Outputs were written straight to their final paths.
@@ -343,6 +362,39 @@ def test_video_input_is_muxed_and_read_back(tmp_path):
     assert os.path.exists(video["path"]) and video["size_bytes"] > 0
     assert video["readback"], "the video output carries no readback"
     assert "ms" in video["readback"]
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is needed to make a video")
+def test_a_video_job_emits_every_stage_in_the_documented_order(tmp_path):
+    """The order test on an audio job cannot see `muxing`; this one can."""
+    source_video = tmp_path / "order.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
+                    "-i", "color=c=navy:s=320x240:r=15:d=4",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+                    "-shortest", "-c:v", "libx264", "-c:a", "aac", str(source_video)],
+                   check=True)
+    src = _srt(tmp_path, text="\n\n".join(
+        f"{i}\n00:00:{i:02d},000 --> 00:00:{i + 1:02d},000\nline number {i}" for i in range(1, 4)))
+    events = []
+    result = contract.Engine(state_path=str(tmp_path / "state.json")).run({
+        "job_id": "order-video", "operation": "dub",
+        "inputs": [{"kind": "subtitles", "path": src},
+                   {"kind": "video", "path": str(source_video)}],
+        "options": {"provider": "tone", "languages": [{"tag": "en", "voice": "tone-en"}]},
+        "outputs_dir": str(tmp_path / "out")},
+        progress=events.append)
+    assert result["status"] == "ok", result
+    stages = [e["stage"] for e in events]
+    first_seen = []
+    for stage in stages:
+        if stage not in first_seen:
+            first_seen.append(stage)
+    assert first_seen == list(dub.PROGRESS_STAGES), first_seen
+    assert "muxing" in stages, stages
+    assert stages[-1] == "done"
+    # muxing follows verifying, which is what the picture job does: the dub is
+    # checked, then carried onto the video
+    assert stages.index("muxing") > stages.index("verifying"), stages
 
 
 # 9a. A voice for one language was accepted for text in another script.

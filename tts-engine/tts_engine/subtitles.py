@@ -20,6 +20,10 @@ ENCODINGS = ("utf-8-sig", "cp1256", "cp1252")
 # A sound description, not speech: [موسيقى], [تصفيق], (music), ♪. Speaking one
 # makes the voice say "music" over the music, which is worse than silence.
 _SOUND_DESCRIPTION = re.compile(r"\[[^\]]*\]|【[^】]*】|♪+")
+# A cue that is nothing but a parenthetical is a description as well ("(music)").
+# Parentheses inside a cue that also has speech are left alone: they may be
+# something a person says.
+_ONLY_PARENTHETICAL = re.compile(r"^\([^()]*\)$|^（[^（）]*）$")
 # A subtitle track longer than 99 hours is not a subtitle file.
 MAX_HOURS = 99
 
@@ -192,6 +196,8 @@ def sanitize_cues(cues: List[Cue]) -> Tuple[List[Cue], List[str]]:
         # What is left once a description is removed, ignoring punctuation only
         # for the emptiness test: a line of "..." is not speech either.
         speakable = without_description.strip(" .,!?؟…-\u060c\u061b")
+        if speakable and _ONLY_PARENTHETICAL.match(speakable):
+            speakable = ""
         if not speakable:
             warnings.append(f"cue {cue.index}: a sound description ({text.strip()[:40]}), "
                             f"not speech, dropped")

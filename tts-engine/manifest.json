@@ -1348,6 +1348,36 @@
         "tolerance": 0.61,
         "condition": "clips dropped; does not depend on cue count"
       },
+      "clips_kb_per_second": {
+        "value": 141.0,
+        "unit": "KB per second of speech",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "the per-cue clips as this engine's offline provider writes them (wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy)), divided by the speech those cues carried",
+        "sample_ref": "file:measurements.json#artefacts.disk-basis",
+        "source": "linux-ci",
+        "derived_from": null,
+        "tolerance": 21.1,
+        "condition": "clips kept, wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy); per second of speech, no cue length assumed"
+      },
+      "clips_kb_per_second_mp3": {
+        "value": 24.0,
+        "unit": "KB per second of speech",
+        "basis": "derived",
+        "measured_at": null,
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": null,
+        "sample_ref": null,
+        "source": null,
+        "derived_from": [
+          "192 kbit/s is 24 KB per second of clip, and an mp3 clip covers exactly the speech it carries"
+        ],
+        "tolerance": 3.6,
+        "condition": "clips kept, mp3 clips at 192 kbit/s; per second of speech, no cue length assumed"
+      },
       "clips_kb_per_cue": {
         "value": 297.5,
         "unit": "KB per cue",
@@ -1355,12 +1385,28 @@
         "measured_at": "2026-12-26",
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
-        "sample": "the per-cue clips, which follow the spoken text of each cue",
+        "sample": "the per-cue clips as this engine's offline provider writes them (wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy)), which follow the spoken text of each cue; this is the per-second figure times the 2.11 s of speech per cue this build measured, so the cue length is part of the number",
         "sample_ref": "file:measurements.json#artefacts.disk-basis",
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 44.6,
-        "condition": "clips kept; multiply by your own cue count"
+        "condition": "clips kept, wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy); assumes 2.11 s of speech per cue, so use clips_kb_per_second when your cues are a different length. A provider that returns mp3 clips writes a different figure: see clips_kb_per_cue_mp3"
+      },
+      "clips_kb_per_cue_mp3": {
+        "value": 50.6,
+        "unit": "KB per cue",
+        "basis": "derived",
+        "measured_at": null,
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": null,
+        "sample_ref": null,
+        "source": null,
+        "derived_from": [
+          "192 kbit/s is 24 KB per second of clip, times the 2.11 s of speech per cue this build measured, so the cue length is part of the number"
+        ],
+        "tolerance": 7.6,
+        "condition": "clips kept, mp3 clips at 192 kbit/s; assumes 2.11 s of speech per cue, so use clips_kb_per_second_mp3 for any other length"
       },
       "with_clips_mb_per_minute": {
         "value": 8.56,
@@ -1438,24 +1484,52 @@
   },
   "cancellation": {
     "granularity": "mid_unit",
-    "worst_case_ms": {
-      "value": 3.1,
+    "detection_bound_ms": {
+      "value": 100.0,
+      "unit": "ms",
+      "basis": "policy",
+      "measured_at": "2026-12-26",
+      "expires_at": null,
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "a cancel is polled every 50 ms while a provider request is in flight and every 100 ms while an external tool runs, so it is noticed within 100 ms"
+      ]
+    },
+    "measured_return_ms": {
+      "value": 54.3,
       "unit": "ms",
       "basis": "measured",
       "measured_at": "2026-12-26",
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
-      "sample": "slowest of 10 trials per case: a cancel during a provider request and a cancel during an ffmpeg step",
+      "sample": "slowest of 10 trials per case, measured from the cancel being visible to the run returning",
       "sample_ref": "file:measurements.json#artefacts.cancel-bounds",
       "source": "linux-ci",
       "derived_from": null,
       "values": [
-        2.1,
-        3.1
+        2.5,
+        54.3
+      ]
+    },
+    "worst_case_ms": {
+      "value": 154.3,
+      "unit": "ms",
+      "basis": "derived",
+      "measured_at": null,
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "100.0 ms detection bound + 54.3 ms measured return"
       ]
     },
     "in_flight_request_ms": {
-      "value": 2.1,
+      "value": 2.5,
       "unit": "ms",
       "basis": "measured",
       "measured_at": "2026-12-26",
@@ -1467,7 +1541,7 @@
       "derived_from": null
     },
     "external_tool_step_ms": {
-      "value": 3.1,
+      "value": 54.3,
       "unit": "ms",
       "basis": "measured",
       "measured_at": "2026-12-26",

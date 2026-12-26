@@ -62,9 +62,13 @@ cold install publishes exactly the numbers this build was verified with.
                 "disk": {"published_mb_per_minute": {"value": 4.1, "unit": "MB/min",
                           "basis": "measured", "tolerance": 0.62,
                           "condition": "clips dropped; does not depend on cue count"},
+                          "clips_kb_per_second": {"value": 141.0,
+                          "unit": "KB per second of speech", "basis": "measured",
+                          "tolerance": 21.1,
+                          "condition": "clips kept, wav 24 kHz mono; no cue length assumed"},
                           "clips_kb_per_cue": {"value": 297.5, "unit": "KB per cue",
                           "basis": "measured", "tolerance": 44.6,
-                          "condition": "clips kept; multiply by your own cue count"},
+                          "condition": "clips kept, wav 24 kHz mono; assumes 2.11 s per cue"},
                           "with_clips_mb_per_minute": {"value": 8.56, "unit": "MB/min",
                           "basis": "derived", "tolerance": 1.28,
                           "condition": "clips kept at 15 cues per minute"}},
@@ -110,11 +114,32 @@ The numbers in the example above are **an example, not a declaration**: the
 manifest is the declaration, and a figure quoted from this document is a figure
 quoted from an example.
 
-Disk cost is published as a basis rather than one track's figure:
+Disk cost is published as a basis rather than one track's figure, and the clip
+figure names the format it was measured in (wav clips, 24 kHz mono). A provider
+that returns mp3 clips writes a different number, published separately as
+`clips_kb_per_cue_mp3` and derived from the bitrate rather than measured:
 `published_mb_per_minute` does not depend on cue count, `clips_kb_per_cue` does,
 and `with_clips_mb_per_minute` combines them at the density the measurement used
-and says so. An app planning storage multiplies by its own cue count and gets an
-answer that is honest for its content. Every entry carries a tolerance.
+and says so. Every entry carries a tolerance.
+
+The clip cost is published first without an assumption: `clips_kb_per_second`
+(141.0 KB per second of speech, measured) and `clips_kb_per_second_mp3` (24.0 KB
+per second, derived from 192 kbit/s). A per-cue figure is only meaningful once a
+cue length is stated, so `clips_kb_per_cue` follows them, and its own sentence
+names the length it assumes - 2.11 s of speech per cue, the length this build
+measured - rather than leaving it in a condition a reader can skip. An app
+planning storage uses the per-second figure against its own speech duration, or
+the per-cue figure against its own cue count and length; the number a reader meets
+first is the one that needs nothing else to be true. The tolerance on a measured cost envelope is
+half the published range, carried at two decimals so the published tolerance is
+the number the refresh rule compares against rather than a rounded stand-in.
+
+The verifier (`verify` on a finished directory) reaches the same conclusions as
+the run: it opens every output the report lists, checks each word timing against
+the cue that carries it, re-fingerprints a delivered video's audio against the
+dub, and compares the track against the subtitle timeline - a second reference the
+run cannot edit, because the report and the files are written by the same code and
+a bug that shortens both would otherwise be invisible.
 
 `resources.ram_mb` and the disk entries are the measured working set and
 scratch per minute of output, not estimates. `licence.voices[].commercial` is the
@@ -289,8 +314,14 @@ until the gate is rebuilt for 1.1, which is the correct outcome.
 - `status` is `ok`, `failed` or `cancelled`. A job with any failed unit is
   `failed` even when other units succeeded; the outputs that exist are listed.
 - `progress(event)` receives `{"job_id", "stage", "done", "total", "fraction", "detail"}`
-  with stages `starting`, `language`, `synthesizing`, `writing`, `muxing`,
-  `verifying`, `done`. Those names are stable: the app branches on them, so a new stage is a
+  with stages `starting`, `language`, `synthesizing`, `writing`, `verifying`,
+  `muxing`, `done` - the order the run emits them, with `muxing` present only
+  when a picture is carried. The names live in one tuple (`PROGRESS_STAGES`), call
+  sites read their names out of it, and both emit paths (`dub._emit`, `api._emit`,
+  and the engine's own emit) refuse a stage that is not in it, so the list is the
+  source rather than a description of one: a typo fails the run by name instead of
+  reaching the app as a string no branch matches. Those names are stable: the app
+  branches on them, so a new stage is a
   contract change, not an implementation detail. `done` is emitted once, by the
   entry point that owns the whole job, after verification; one language of a
   multi-language job is not `done`. `job_id` is the job's own id, `done`/`total`
@@ -305,7 +336,10 @@ until the gate is rebuilt for 1.1, which is the correct outcome.
   writing when the app reads the result. Two numbers are published, each with its
   condition and each measured (`tools/measure_cancel.py`):
   `in_flight_request_ms` for a cancel during a provider request, and
-  `external_tool_step_ms` for a cancel during an external tool step.
+  `external_tool_step_ms` for a cancel during an external tool step. The wait a
+  caller plans for is `worst_case_ms`: the stated `detection_bound_ms` (the 50 ms
+  and 100 ms poll intervals) plus the measured `measured_return_ms`. Publishing
+  only the measured part would understate it.
 
 ## 4. Numbers, expiry and re-measuring
 

@@ -1,0 +1,47 @@
+1
+00:00:00,500 --> 00:00:02,700
+Line number 1 of the long dub for the cancel case.
+
+2
+00:00:03,000 --> 00:00:05,200
+Line number 2 of the long dub for the cancel case.
+
+3
+00:00:05,500 --> 00:00:07,700
+Line number 3 of the long dub for the cancel case.
+
+4
+00:00:08,000 --> 00:00:10,200
+Line number 4 of the long dub for the cancel case.
+
+5
+00:00:10,500 --> 00:00:12,700
+Line number 5 of the long dub for the cancel case.
+
+6
+00:00:13,000 --> 00:00:15,200
+Line number 6 of the long dub for the cancel case.
+
+7
+00:00:15,500 --> 00:00:17,700
+Line number 7 of the long dub for the cancel case.
+
+8
+00:00:18,000 --> 00:00:20,200
+Line number 8 of the long dub for the cancel case.
+
+9
+00:00:20,500 --> 00:00:22,700
+Line number 9 of the long dub for the cancel case.
+
+10
+00:00:23,000 --> 00:00:25,200
+Line number 10 of the long dub for the cancel case.
+
+11
+00:00:25,500 --> 00:00:27,700
+Line number 11 of the long dub for the cancel case.
+
+12
+00:00:28,000 --> 00:00:30,200
+Line number 12 of the long dub for the cancel case.

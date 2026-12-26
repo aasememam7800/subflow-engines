@@ -43,11 +43,22 @@ def main(argv):
                     notes = check.get("notes", [])
         ok = status == want
         print(f"c16 {mode}: expected {want}, got {status}")
-        for finding in findings[:4]:
-            print(f"    field={finding.get('field')} expected={finding.get('expected')!r} "
-                  f"found={finding.get('found')!r}")
+        for finding in findings[:6]:
+            print(f"    field={finding.get('field')}")
+            print(f"    path={finding.get('path')!r}")
+            print(f"    expected={finding.get('expected')!r}")
+            print(f"    found={finding.get('found')!r}")
         for note in notes[:2]:
             print(f"    note: {note}")
+        # a case that must fail has to fail for the right reason: the reason is
+        # the refusal code the check writes, not merely that something was red
+        if want == "fail" and status == "fail":
+            reasons = [f.get("found") or "" for f in findings]
+            if not any(str(reason).startswith("output_outside_workspace")
+                       for reason in reasons):
+                print(f"    WRONG REASON: failed, but no finding names "
+                      f"output_outside_workspace: {reasons!r}")
+                ok = False
         if not ok:
             wrong += 1
     print("containment: every case answered as expected" if not wrong

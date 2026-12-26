@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from typing import List, Optional
 
 import numpy as np
@@ -205,6 +206,14 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
         return {"ok": False, "detail": f"{type(exc).__name__}: {exc}"}
 
 
+_INLINE_STAMP = re.compile(r"<(\d{1,3}):(\d{2}):(\d{2})[.,](\d{3})>")
+
+
+def _inline_ms(stamp: tuple) -> int:
+    h, mi, sec, frac = (int(part) for part in stamp)
+    return ((h * 60 + mi) * 60 + sec) * 1000 + frac
+
+
 def track_fingerprint(path: str, window_ms: int = 100) -> dict:
     """A coarse fingerprint of a track's loudness over time.
 
@@ -369,20 +378,75 @@ def verify_dir(dub_dir: str) -> dict:
                            f"duration_matches_report_within_{tolerance}ms"]}
         elif key == "words_vtt":
             with open(path, "r", encoding="utf-8") as fh:
-                words = subtitles.parse_subtitles(fh.read())
+                vtt_text = fh.read()
+            words = subtitles.parse_subtitles(vtt_text)
+            # The karaoke view highlights words by these inline timestamps, so they
+            # are checked against the cue that carries them: a file whose timings
+            # all moved by a second used to pass on count and order alone.
+            stray = 0
+            total_words = 0
+            for cue in words:
+                for inline in _INLINE_STAMP.findall(cue.text):
+                    total_words += 1
+                    ms = _inline_ms(inline)
+                    if not (cue.start_ms - 100 <= ms <= cue.end_ms + 250):
+                        stray += 1
             same_count = (len(words) == len(retimed)) if retimed else bool(words)
             ordered = all(words[i].start_ms <= words[i + 1].start_ms
                           for i in range(len(words) - 1))
+            drift = max((abs(words[i].start_ms - retimed[i].start_ms)
+                         for i in range(min(len(words), len(retimed)))), default=0)
+            aligned = drift <= 500
             outputs_check[key] = {
-                "ok": bool(words) and same_count and ordered,
-                "detail": f"{len(words)} timed cues, {len(retimed)} in the subtitle",
-                "checks": ["parsed", "cue_count_matches_subtitle", "timings_in_order"]}
+                "ok": (bool(words) and same_count and ordered and aligned
+                       and stray == 0 and total_words > 0),
+                "detail": (f"{len(words)} timed cues, {len(retimed)} in the subtitle, largest "
+                           f"start difference {drift} ms, {stray} of {total_words} word "
+                           f"timings outside their cue"),
+                "checks": ["parsed", "cue_count_matches_subtitle", "timings_in_order",
+                           "starts_match_subtitle_within_500ms",
+                           "word_timings_inside_their_cue"]}
         elif key == "report_json":
             outputs_check[key] = {"ok": True, "detail": "parsed",
                                   "checks": ["json_parsed", "required_keys_present"]}
         else:
             outputs_check[key] = {"ok": True, "detail": "present",
                                   "checks": ["present", "non_empty"]}
+
+    # The report and the files are written by the same code, so a bug that shortens
+    # both consistently is invisible to a comparison between them. The subtitle
+    # timeline is the second reference: a track shorter than its own last cue is
+    # missing speech whatever the report says.
+    srt_last_end = max((c.end_ms for c in retimed), default=0)
+    frame_ms = int(round(1152 * 1000 / sr))
+    if srt_last_end:
+        outputs_check["track_vs_subtitle"] = {
+            "ok": measured_total + frame_ms >= srt_last_end,
+            "detail": (f"track {measured_total} ms, last subtitle cue ends {srt_last_end} ms"),
+            "checks": ["track_reaches_last_cue"]}
+
+    # A video in the delivered set is re-checked here, so the standalone verifier
+    # reaches the same conclusion as the run that made it.
+    video_name = (report.get("files") or {}).get("video")
+    if video_name:
+        video_path = _resolve(dub_dir, video_name)
+        dub_name = ((report.get("files") or {}).get("mp3")
+                    or (report.get("files") or {}).get("wav"))
+        dub_path = _resolve(dub_dir, dub_name) if dub_name else ""
+        if os.path.exists(video_path) and dub_path and os.path.exists(dub_path):
+            try:
+                match = fingerprints_match(track_fingerprint(dub_path),
+                                           track_fingerprint(video_path))
+            except Exception as exc:
+                match = {"match": False, "detail": f"not comparable: {exc}"}
+            video_ms = audio.probe_duration_ms(video_path)
+            outputs_check["video"] = {
+                "ok": bool(match["match"]),
+                "detail": f"{video_ms} ms, audio track: {match['detail']}",
+                "checks": ["decoded", "audio_track_matches_dub"]}
+        else:
+            outputs_check["video"] = {"ok": False, "detail": "missing or unreadable",
+                                      "checks": ["decoded"]}
 
     onset_abs = [abs(v) for v in onset_offsets]
     result = {

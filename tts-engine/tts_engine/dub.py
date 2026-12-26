@@ -99,8 +99,13 @@ MAX_TRACK_MS = 4 * 3600 * 1000
 # `done` is emitted once, by the entry point that owns the whole job (the
 # contract's run() and api.dub_async), after verification. One language of a
 # multi-language job is not "done".
-PROGRESS_STAGES = ("starting", "language", "synthesizing", "writing", "muxing",
-                   "verifying", "done")
+PROGRESS_STAGES = ("starting", "language", "synthesizing", "writing", "verifying",
+                   "muxing", "done")
+# The names call sites use are read out of that tuple, never typed beside it: a
+# literal that drifted from the list would be a stage the app cannot branch on,
+# and nothing downstream would notice.
+(STAGE_STARTING, STAGE_LANGUAGE, STAGE_SYNTHESIZING, STAGE_WRITING,
+ STAGE_VERIFYING, STAGE_MUXING, STAGE_DONE) = PROGRESS_STAGES
 STAGING_DIR = ".staging"
 LOCK_NAME = ".lock"
 STALE_LOCK_S = 6 * 3600
@@ -222,6 +227,12 @@ def output_lock(out_dir: str):
 def _emit(progress, job_id: str, stage: str, done: int = 0, total: int = 1,
           detail: str = "") -> None:
     """One progress event, in the one shape CONTRACT.md documents."""
+    if stage not in PROGRESS_STAGES:
+        # A stage the list does not name is a typo, not a new stage: it would reach
+        # the app as a string no branch matches, and a run with no progress sink
+        # would hide it. Refused here, for every caller, sink or no sink.
+        raise ValueError(f"unknown progress stage {stage!r}: PROGRESS_STAGES names "
+                         f"{', '.join(PROGRESS_STAGES)}")
     if progress is None:
         return
     total = max(1, int(total))
@@ -421,7 +432,7 @@ async def _synthesize_all(provider: TTSProvider, voice: str, jobs: List[tuple],
                 await cooldown.trip(getattr(provider, "rate_limit_backoff_s", 2.0))
         finally:
             done += 1
-            _emit(progress, job_id, "synthesizing", done, total, "cue %d" % index)
+            _emit(progress, job_id, STAGE_SYNTHESIZING, done, total, "cue %d" % index)
 
     async def worker() -> None:
         while True:
@@ -613,9 +624,11 @@ async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
                 f"the video is {opts.video_ms / 1000:.1f} s and the dub cannot be shorter "
                 f"than about {estimate / 1000:.1f} s (an estimate, not a measurement: the "
                 f"subtitle timeline, or {chars} characters at {planning_cps:.1f} characters "
-                f"per second, which is the fastest delivery measured on this build "
-                f"({MEASURED_FASTEST_CPS:g}) times the maximum compression "
-                f"({opts.sync.max_speed:g}x)). Nothing was synthesized. "
+                f"per second: the fastest delivery this build has measured "
+                f"({MEASURED_FASTEST_CPS:g} characters per second) times the maximum "
+                f"compression ({opts.sync.max_speed:g}x). A voice faster than that measured "
+                f"rate could still fit, so this is a planning figure, not a proof). "
+                f"Nothing was synthesized. "
                 f"Supply a longer picture, or ask for the last frame to be held "
                 f"(options.pad_video), which edits the picture and says so in the result")
 
@@ -712,11 +725,13 @@ async def _render_run(srt_path: str, opts: DubOptions, provider: TTSProvider, cu
         # A run that produced no usable speech is a failed run, not a silent
         # track published over the last good one.
         first = sorted(set(errors) | set(unusable))
-        raise NoUsableAudio(
-            f"no cue produced usable audio ({len(first)} of {len(cues)} cue(s) failed); "
-            f"nothing was published"
-            + (f"; first failure: cue {first[0]}: "
-               f"{errors.get(first[0]) or unusable.get(first[0])}" if first else ""))
+        if first:
+            detail = (f"{len(first)} of {len(cues)} cue(s) failed; first failure: cue "
+                      f"{first[0]}: {errors.get(first[0]) or unusable.get(first[0])}")
+        else:
+            detail = (f"{len(cues)} cue(s) produced nothing usable, and none of them "
+                      f"reported a failure")
+        raise NoUsableAudio(f"no cue produced usable audio ({detail}); nothing was published")
 
     last_end = max([p.placed_end_ms for p in plans if p.speech_ms] + [0])
     if opts.total_ms:
@@ -793,7 +808,7 @@ async def _render_run(srt_path: str, opts: DubOptions, provider: TTSProvider, cu
         files["mp3"] = final["mp3"] = os.path.join(opts.out_dir, f"{opts.file_prefix}.mp3")
 
     _check_cancel(cancel, "writing the report")
-    _emit(progress, job_id, "writing", 0, 1, "subtitles and word timings")
+    _emit(progress, job_id, STAGE_WRITING, 0, 1, "subtitles and word timings")
 
     srt_out = os.path.join(staging, f"{opts.file_prefix}.srt")
     with open(srt_out, "w", encoding="utf-8") as fh:
@@ -900,7 +915,7 @@ async def dub_targets(srt_path: str, targets, base_opts: DubOptions, provider,
         for position, target in enumerate(targets):
             if cancel is not None and cancel():
                 raise RunCancelled("cancelled before %s" % target.language)
-            _emit(progress, job_id, "language", position, len(targets), target.language)
+            _emit(progress, job_id, STAGE_LANGUAGE, position, len(targets), target.language)
             resolved = resolve_target(voices, target.language, target.voice)
             out_dir = (os.path.join(base_opts.out_dir, resolved.label())
                        if languages_dir else base_opts.out_dir)

@@ -704,6 +704,10 @@ r2. Each is a target, and each has a test.
 | G7 | a video shorter than the dub cut the speech after the whole synthesis was spent | a 3 s clip with a long line: full synthesis, then a truncated video | the run refuses before synthesis with `video_too_short`, carrying the picture's length and a lower-bound estimate and the word "estimate"; padding is opt-in (`options.pad_video`) and the result says the picture was edited; a late catch has its own code, `video_shorter_than_dub` | `test_a_picture_too_short_for_the_text_refuses_before_synthesis`, `test_padding_the_picture_is_opt_in_and_the_result_says_so`, `test_a_run_caught_late_has_its_own_code` |
 | G8 | `starting` was emitted twice | a progress bar reset to 0% after the language was known | one `starting`, from the entry point that owns the job | `test_one_starting_event_per_run` |
 | G9 | the disk figure was one track's number published as the engine's | 3.9 MB/min published, flat at 10 and 40 minutes; clips vary with cue density | a basis: published MB per minute (4.1 measured, flat 10-40 min), clip KB per cue (297.5 measured), and a derived figure at a stated cue density, each with a tolerance and a condition | `test_the_disk_cost_is_published_as_a_basis_with_its_conditions` |
+| G10 | the clip figure was per cue, a number whose meaning depended on an unstated cue length | 297.5 KB per cue implies about 2.1 s of speech per cue; a cue of 3.2 s measures about 471 KB | the per-cue condition states the assumed 2.11 s, and the same cost is published per second of speech: `clips_kb_per_second` 141.0 measured, `clips_kb_per_second_mp3` 24.0 derived | `test_the_disk_cost_is_published_as_a_basis_with_its_conditions` |
+| G11 | `PROGRESS_STAGES` was a description, not the source: emit sites passed literals and nothing checked them | the tuple appeared in its own definition, one AUDIT row and a subset assertion, so a typo in a literal for a stage only a video reaches was invisible | call sites read `STAGE_*` constants unpacked from the tuple, and `dub._emit`, `api._emit` and the engine's `emit` all raise on a stage the tuple does not name | `test_an_unknown_stage_is_refused_by_name`, `test_a_video_job_emits_every_stage_in_the_documented_order` |
+| G12 | the stage order was asserted only by an audio job, which never emits `muxing` | a video job emits `muxing` after `verifying`; no test reached it | the order test now asserts the audio sequence is the tuple minus `muxing`, and a video job asserts the full tuple with `muxing` after `verifying` | `test_a_video_job_emits_every_stage_in_the_documented_order` |
+| G13 | a measured cost tolerance was half the spread rounded to one decimal, so it sat a half-step above the arithmetic and passed the gate by its slack | 54.9 spread published a tolerance of 27.5 against a half-spread of 27.45, inside the gate's 0.051 by 0.001 | `tolerance_of` carries two decimals, which is exact for a one-decimal range: the published tolerance is the number the refresh rule compares against | `test_cost_entries_carry_range_expiry_and_tolerance` |
 
 The estimate behind the pre-synthesis refusal is **not a lower bound**, and the
 first version of this paragraph said it was. The reviewer showed why: a 22
@@ -755,3 +759,19 @@ and the comparison cannot see it. What it catches is a delivery that does not
 match its own claims: truncated audio, a report that will not parse, a subtitle
 count that moved. The external review of the OCR engine found the same shape in
 that codebase, which is why the negative is written down rather than assumed.
+
+## 7. The verifier's own references
+
+Layer 3 closed with one sentence worth keeping: the report and the files are
+written by the same code, so a comparison between them cannot see a bug that
+shortens both. Three references now sit beside it. The subtitle timeline the run
+was given (the cues actually spoken) bounds the delivered track from below. The
+muxed video's audio track is fingerprinted against the dub, so a file carrying the
+source language at the right length fails. And `verify` opens every output the
+report lists, including the mp3 and the karaoke timings, checking each word
+timestamp against the cue that carries it.
+
+The cancellation number is published as what it is: a stated detection bound (the
+50 ms and 100 ms poll intervals) plus a measured return (54.3 ms worst of ten
+trials on this machine), and `worst_case_ms` is their sum, 154.3 ms. A single
+measured figure would be only the unwound part of a wait that starts earlier.
