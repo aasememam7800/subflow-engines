@@ -80,6 +80,22 @@ passes on the shipped packages and always would have; **the finding was the subj
 The `c21` lines this repository produced before it stored the archives were the harness
 judging a development tree.
 
+Four verdicts in one evening were about what the gate was handed rather than about what
+the code does: OCR's `c21_build_identity` under both gates, the layer's build-identity
+check, and the 1.4.5 job's whole 54/3 verdict. Every one of them was found by changing
+one thing - the subject - and every one of them had been read as a finding about an
+engine. The 1.4.5 gate on the shipped archives is 55 pass / 2 fail: TTS's `c19` and formats'
+`c06`. **`c06` is the same finding as `c21`**: 1.4.5 has no `declared_absent()` and its
+`_judge_cost_row()` takes no capability argument, so it cannot see a row that declares
+itself unmeasured, and for a foreign table `costs[].cost` is `None` **by contract** with
+`cost_state: not_measured_here`. 1.4.6 added the exemption (its docstring: "a declared
+absence is not a measurement") and passes the same field on the same bytes. So the answer
+is that **1.4.6 is the gate to trust and 1.4.5 is frozen**; neither is changed here.
+The reason the older check was written that way is itself a package defect, and it is on
+the builder's list: `CONTRACT.md` never describes `not_measured_here` at all - the shape
+is in the code, in `STATUS.md` and in the gate's docstring, so a reader of the contract
+alone would write exactly the 1.4.5 check.
+
 The conformance job is red because that verdict is FAIL, and that is the
 required/optional split doing its job: a red verdict over one engine's one check fails
 the run. A red job whose reason is a named finding is a working gate, not a broken one.
