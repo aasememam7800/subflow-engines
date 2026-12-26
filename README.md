@@ -8,7 +8,7 @@ Nothing here is imported by the SubFlow app and nothing here is part of a
 SubFlow build. Each engine is its own piece: its own folder, its own tests, its
 own job. This repository is where they are tested, not where they are shipped.
 
-**Private.** It holds no secrets, no keys and no build output.
+Nothing here is secret: it holds no keys, no credentials and no build output.
 
 ## The pieces
 

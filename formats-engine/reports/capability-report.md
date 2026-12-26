@@ -8,7 +8,7 @@ Everything below was read out of the FFmpeg build named here, and the verified c
 | --- | --- |
 | ffmpeg | `/opt/instinct/media/bin/ffmpeg` |
 | version | 8.1.3-instinct |
-| generated | 2026-12-26T02:53:18+00:00 |
+| generated | 2026-12-26T03:06:03+00:00 |
 
 Libraries enabled in this build that matter for media: libaom, libass, libdav1d, libfreetype, libfribidi, libharfbuzz, libmp3lame, libopus, libvorbis, libvpx, libwebp, libx264, libx265.
 
