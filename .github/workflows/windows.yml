@@ -731,6 +731,18 @@ jobs:
           python ../.github/scripts/ocr_windows_probe.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr windows probe failed'; exit 1 }
 
+      - name: Does Arabic fail always here, or only when the path is not ASCII
+        # Always: one measurement, four calls, and it decides whether the OCR
+        # package has one Arabic defect or two. Nothing in the engine or the
+        # package is changed by it.
+        if: always()
+        working-directory: ocr-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ../.github/scripts/ocr_arabic_measurement.py
+          Write-Output "arabic measurement exit: $LASTEXITCODE"
+
       - name: Run the engine's own test suite
         working-directory: ocr-engine
         shell: pwsh
