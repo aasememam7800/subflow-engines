@@ -50,6 +50,18 @@ def main(argv: list[str]) -> int:
     else:
         suite = loader.discover("tests")
     result = unittest.TextTestRunner(verbosity=2).run(suite)
+    # The last line printed is a sentinel, and the step fails when it is missing.
+    # A suite that never reaches it did not finish, whatever its exit code says:
+    # the formats engine's own lock probe (api.py, _lock_is_stale) calls
+    # os.kill(pid, 0) as a liveness check, and on Windows os.kill terminates the
+    # process with the exit code set to the signal - so on 2026-12-26 the suite
+    # killed itself at test 139 of 201 with exit code 0, and the job was green
+    # with a log that stopped mid-line and no summary at all. A green step is not
+    # a finished suite, and the only way to tell them apart is to ask for a line
+    # that only a finished suite prints.
+    print(f"formats suite finished: ran {result.testsRun}, "
+          f"failures {len(result.failures)}, errors {len(result.errors)}, "
+          f"skipped {len(result.skipped)}", flush=True)
     return 0 if result.wasSuccessful() else 1
 
 
