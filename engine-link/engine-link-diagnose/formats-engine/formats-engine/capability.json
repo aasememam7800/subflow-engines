@@ -1,0 +1,7352 @@
+{
+ "schema": "formats-engine/capability/1",
+ "generated_at": "2026-12-26T05:37:49+00:00",
+ "build": {
+  "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
+  "ffprobe": "/opt/instinct/media/bin/ffprobe",
+  "version": "8.1.3-instinct",
+  "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma"
+ },
+ "counts": {
+  "demuxers": 360,
+  "muxers": 182,
+  "formats_both": 134,
+  "read_extensions": 320,
+  "write_extensions": 205,
+  "read_and_write_extensions": 188,
+  "audio_decoders": 222,
+  "audio_encoders": 77,
+  "video_decoders": 272,
+  "video_encoders": 99,
+  "subtitle_decoders": 22,
+  "subtitle_encoders": 11
+ },
+ "formats": [
+  {
+   "name": "3dostr",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "3DO STR",
+   "defaults": {}
+  },
+  {
+   "name": "3g2",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "3GP2 (3GPP2 file format)",
+   "defaults": {
+    "extensions": "3g2",
+    "video": "h263",
+    "audio": "amr_nb"
+   }
+  },
+  {
+   "name": "3gp",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "3GP (3GPP file format)",
+   "defaults": {
+    "extensions": "3gp",
+    "video": "h263",
+    "audio": "amr_nb"
+   }
+  },
+  {
+   "name": "4xm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "4X Technologies",
+   "defaults": {}
+  },
+  {
+   "name": "a64",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "a64 - video for Commodore 64",
+   "defaults": {
+    "extensions": "a64, A64",
+    "video": "a64_multi"
+   }
+  },
+  {
+   "name": "aa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Audible AA format files",
+   "defaults": {}
+  },
+  {
+   "name": "aac",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw ADTS AAC (Advanced Audio Coding)",
+   "defaults": {}
+  },
+  {
+   "name": "aax",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "CRI AAX",
+   "defaults": {}
+  },
+  {
+   "name": "ac3",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw AC-3",
+   "defaults": {
+    "extensions": "ac3",
+    "audio": "ac3"
+   }
+  },
+  {
+   "name": "ac4",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw AC-4",
+   "defaults": {
+    "extensions": "ac4",
+    "audio": "ac4"
+   }
+  },
+  {
+   "name": "ace",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "tri-Ace Audio Container",
+   "defaults": {}
+  },
+  {
+   "name": "acm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Interplay ACM",
+   "defaults": {}
+  },
+  {
+   "name": "act",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "ACT Voice file format",
+   "defaults": {}
+  },
+  {
+   "name": "adf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Artworx Data Format",
+   "defaults": {}
+  },
+  {
+   "name": "adp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "ADP",
+   "defaults": {}
+  },
+  {
+   "name": "ads",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sony PS2 ADS",
+   "defaults": {}
+  },
+  {
+   "name": "adts",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "ADTS AAC (Advanced Audio Coding)",
+   "defaults": {
+    "extensions": "aac,adts",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "adx",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "CRI ADX",
+   "defaults": {
+    "extensions": "adx",
+    "audio": "adpcm_adx"
+   }
+  },
+  {
+   "name": "aea",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MD STUDIO audio",
+   "defaults": {
+    "extensions": "aea",
+    "audio": "atrac1"
+   }
+  },
+  {
+   "name": "afc",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "AFC",
+   "defaults": {}
+  },
+  {
+   "name": "aiff",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Audio IFF",
+   "defaults": {
+    "extensions": "aif,aiff,afc,aifc",
+    "video": "png",
+    "audio": "pcm_s16be"
+   }
+  },
+  {
+   "name": "aix",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "CRI AIX",
+   "defaults": {}
+  },
+  {
+   "name": "alaw",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM A-law",
+   "defaults": {
+    "extensions": "al",
+    "audio": "pcm_alaw"
+   }
+  },
+  {
+   "name": "alias_pix",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Alias/Wavefront PIX image",
+   "defaults": {}
+  },
+  {
+   "name": "alp",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "LEGO Racers ALP",
+   "defaults": {
+    "extensions": "tun,pcm",
+    "audio": "adpcm_ima_alp"
+   }
+  },
+  {
+   "name": "amr",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "3GPP AMR",
+   "defaults": {
+    "extensions": "amr",
+    "audio": "amr_nb"
+   }
+  },
+  {
+   "name": "amrnb",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw AMR-NB",
+   "defaults": {}
+  },
+  {
+   "name": "amrwb",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw AMR-WB",
+   "defaults": {}
+  },
+  {
+   "name": "amv",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "AMV",
+   "defaults": {
+    "extensions": "amv",
+    "video": "amv",
+    "audio": "adpcm_ima_amv"
+   }
+  },
+  {
+   "name": "anm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Deluxe Paint Animation",
+   "defaults": {}
+  },
+  {
+   "name": "apac",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw APAC",
+   "defaults": {}
+  },
+  {
+   "name": "apc",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "CRYO APC",
+   "defaults": {}
+  },
+  {
+   "name": "ape",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Monkey's Audio",
+   "defaults": {}
+  },
+  {
+   "name": "apm",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Ubisoft Rayman 2 APM",
+   "defaults": {
+    "extensions": "apm",
+    "audio": "adpcm_ima_apm"
+   }
+  },
+  {
+   "name": "apng",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Animated Portable Network Graphics",
+   "defaults": {
+    "extensions": "apng",
+    "video": "apng"
+   }
+  },
+  {
+   "name": "aptx",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw aptX (Audio Processing Technology for Bluetooth)",
+   "defaults": {
+    "extensions": "aptx",
+    "audio": "aptx"
+   }
+  },
+  {
+   "name": "aptx_hd",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw aptX HD (Audio Processing Technology for Bluetooth)",
+   "defaults": {
+    "extensions": "aptxhd",
+    "audio": "aptx_hd"
+   }
+  },
+  {
+   "name": "apv",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "APV raw bitstream",
+   "defaults": {
+    "extensions": "apv",
+    "video": "apv"
+   }
+  },
+  {
+   "name": "aqtitle",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "AQTitle subtitles",
+   "defaults": {}
+  },
+  {
+   "name": "argo_asf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Argonaut Games ASF",
+   "defaults": {
+    "audio": "adpcm_argo"
+   }
+  },
+  {
+   "name": "argo_brp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Argonaut Games BRP",
+   "defaults": {}
+  },
+  {
+   "name": "argo_cvg",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Argonaut Games CVG",
+   "defaults": {
+    "extensions": "cvg",
+    "audio": "adpcm_psx"
+   }
+  },
+  {
+   "name": "asf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "ASF (Advanced / Active Streaming Format)",
+   "defaults": {
+    "extensions": "asf,wmv,wma",
+    "video": "msmpeg4v3",
+    "audio": "wmav2"
+   }
+  },
+  {
+   "name": "asf_o",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "ASF (Advanced / Active Streaming Format)",
+   "defaults": {}
+  },
+  {
+   "name": "asf_stream",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "ASF (Advanced / Active Streaming Format)",
+   "defaults": {
+    "extensions": "asf,wmv,wma",
+    "video": "msmpeg4v3",
+    "audio": "wmav2"
+   }
+  },
+  {
+   "name": "ass",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "SSA (SubStation Alpha) subtitle",
+   "defaults": {
+    "extensions": "ass,ssa",
+    "subtitle": "ass"
+   }
+  },
+  {
+   "name": "ast",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "AST (Audio Stream)",
+   "defaults": {
+    "extensions": "ast",
+    "audio": "pcm_s16be_planar"
+   }
+  },
+  {
+   "name": "au",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Sun AU",
+   "defaults": {
+    "extensions": "au",
+    "audio": "pcm_s16be"
+   }
+  },
+  {
+   "name": "av1",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "AV1 Annex B",
+   "defaults": {}
+  },
+  {
+   "name": "avi",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "AVI (Audio Video Interleaved)",
+   "defaults": {
+    "extensions": "avi",
+    "video": "mpeg4",
+    "audio": "mp3"
+   }
+  },
+  {
+   "name": "avif",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "AVIF",
+   "defaults": {
+    "extensions": "avif",
+    "video": "av1"
+   }
+  },
+  {
+   "name": "avm2",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "SWF (ShockWave Flash) (AVM2)",
+   "defaults": {
+    "video": "flv1",
+    "audio": "mp3"
+   }
+  },
+  {
+   "name": "avr",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "AVR (Audio Visual Research)",
+   "defaults": {}
+  },
+  {
+   "name": "avs",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Argonaut Games Creature Shock",
+   "defaults": {}
+  },
+  {
+   "name": "avs2",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw AVS2-P2/IEEE1857.4 video",
+   "defaults": {
+    "extensions": "avs,avs2",
+    "video": "avs2"
+   }
+  },
+  {
+   "name": "avs3",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "AVS3-P2/IEEE1857.10",
+   "defaults": {
+    "extensions": "avs3",
+    "video": "avs3"
+   }
+  },
+  {
+   "name": "bethsoftvid",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Bethesda Softworks VID",
+   "defaults": {}
+  },
+  {
+   "name": "bfi",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Brute Force & Ignorance",
+   "defaults": {}
+  },
+  {
+   "name": "bfstm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "BFSTM (Binary Cafe Stream)",
+   "defaults": {}
+  },
+  {
+   "name": "bin",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Binary text",
+   "defaults": {}
+  },
+  {
+   "name": "bink",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Bink",
+   "defaults": {}
+  },
+  {
+   "name": "binka",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Bink Audio",
+   "defaults": {}
+  },
+  {
+   "name": "bit",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "G.729 BIT file format",
+   "defaults": {
+    "extensions": "bit",
+    "audio": "g729"
+   }
+  },
+  {
+   "name": "bitpacked",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Bitpacked",
+   "defaults": {}
+  },
+  {
+   "name": "bmp_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped bmp sequence",
+   "defaults": {}
+  },
+  {
+   "name": "bmv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Discworld II BMV",
+   "defaults": {}
+  },
+  {
+   "name": "boa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Black Ops Audio",
+   "defaults": {}
+  },
+  {
+   "name": "bonk",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw Bonk",
+   "defaults": {}
+  },
+  {
+   "name": "brender_pix",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "BRender PIX image",
+   "defaults": {}
+  },
+  {
+   "name": "brstm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "BRSTM (Binary Revolution Stream)",
+   "defaults": {}
+  },
+  {
+   "name": "c93",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Interplay C93",
+   "defaults": {}
+  },
+  {
+   "name": "caf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Apple CAF (Core Audio Format)",
+   "defaults": {
+    "extensions": "caf",
+    "audio": "pcm_s16be"
+   }
+  },
+  {
+   "name": "cavsvideo",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw Chinese AVS (Audio Video Standard) video",
+   "defaults": {
+    "extensions": "cavs",
+    "video": "cavs"
+   }
+  },
+  {
+   "name": "cdg",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "CD Graphics",
+   "defaults": {}
+  },
+  {
+   "name": "cdxl",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Commodore CDXL video",
+   "defaults": {}
+  },
+  {
+   "name": "cine",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Phantom Cine",
+   "defaults": {}
+  },
+  {
+   "name": "codec2",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "codec2 .c2 muxer",
+   "defaults": {
+    "extensions": "c2",
+    "audio": "codec2"
+   }
+  },
+  {
+   "name": "codec2raw",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw codec2 muxer",
+   "defaults": {
+    "audio": "codec2"
+   }
+  },
+  {
+   "name": "concat",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Virtual concatenation script",
+   "defaults": {}
+  },
+  {
+   "name": "crc",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "CRC testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "cri_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped cri sequence",
+   "defaults": {}
+  },
+  {
+   "name": "dash",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "DASH Muxer",
+   "defaults": {
+    "extensions": "mpd",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "data",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw data",
+   "defaults": {}
+  },
+  {
+   "name": "daud",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "D-Cinema audio",
+   "defaults": {
+    "extensions": "302",
+    "audio": "pcm_s24daud"
+   }
+  },
+  {
+   "name": "dcstr",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sega DC STR",
+   "defaults": {}
+  },
+  {
+   "name": "dds_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped dds sequence",
+   "defaults": {}
+  },
+  {
+   "name": "derf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Xilam DERF",
+   "defaults": {}
+  },
+  {
+   "name": "dfa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Chronomaster DFA",
+   "defaults": {}
+  },
+  {
+   "name": "dfpwm",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw DFPWM1a",
+   "defaults": {
+    "extensions": "dfpwm",
+    "audio": "dfpwm"
+   }
+  },
+  {
+   "name": "dhav",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Video DAV",
+   "defaults": {}
+  },
+  {
+   "name": "dirac",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw Dirac",
+   "defaults": {
+    "extensions": "drc,vc2",
+    "video": "dirac"
+   }
+  },
+  {
+   "name": "dnxhd",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw DNxHD (SMPTE VC-3)",
+   "defaults": {
+    "extensions": "dnxhd,dnxhr",
+    "video": "dnxhd"
+   }
+  },
+  {
+   "name": "dpx_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped dpx sequence",
+   "defaults": {}
+  },
+  {
+   "name": "dsf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "DSD Stream File (DSF)",
+   "defaults": {}
+  },
+  {
+   "name": "dsicin",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Delphine Software International CIN",
+   "defaults": {}
+  },
+  {
+   "name": "dss",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Digital Speech Standard (DSS)",
+   "defaults": {}
+  },
+  {
+   "name": "dts",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw DTS",
+   "defaults": {
+    "extensions": "dts",
+    "audio": "dts"
+   }
+  },
+  {
+   "name": "dtshd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw DTS-HD",
+   "defaults": {}
+  },
+  {
+   "name": "dv",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "DV (Digital Video)",
+   "defaults": {
+    "extensions": "dv",
+    "video": "dvvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "dvbsub",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw dvbsub",
+   "defaults": {}
+  },
+  {
+   "name": "dvbtxt",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "dvbtxt",
+   "defaults": {}
+  },
+  {
+   "name": "dvd",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MPEG-2 PS (DVD VOB)",
+   "defaults": {
+    "extensions": "dvd",
+    "video": "mpeg2video",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "dxa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "DXA",
+   "defaults": {}
+  },
+  {
+   "name": "ea",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Electronic Arts Multimedia",
+   "defaults": {}
+  },
+  {
+   "name": "ea_cdata",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Electronic Arts cdata",
+   "defaults": {}
+  },
+  {
+   "name": "eac3",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw E-AC-3",
+   "defaults": {
+    "extensions": "eac3,ec3",
+    "audio": "eac3"
+   }
+  },
+  {
+   "name": "epaf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Ensoniq Paris Audio File",
+   "defaults": {}
+  },
+  {
+   "name": "evc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw EVC video",
+   "defaults": {
+    "extensions": "evc",
+    "video": "evc"
+   }
+  },
+  {
+   "name": "exr_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped exr sequence",
+   "defaults": {}
+  },
+  {
+   "name": "f32be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM 32-bit floating-point big-endian",
+   "defaults": {
+    "audio": "pcm_f32be"
+   }
+  },
+  {
+   "name": "f32le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM 32-bit floating-point little-endian",
+   "defaults": {
+    "audio": "pcm_f32le"
+   }
+  },
+  {
+   "name": "f4v",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "F4V Adobe Flash Video",
+   "defaults": {
+    "extensions": "f4v",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "f64be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM 64-bit floating-point big-endian",
+   "defaults": {
+    "audio": "pcm_f64be"
+   }
+  },
+  {
+   "name": "f64le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM 64-bit floating-point little-endian",
+   "defaults": {
+    "audio": "pcm_f64le"
+   }
+  },
+  {
+   "name": "fbdev",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": true,
+   "description": "Linux framebuffer",
+   "defaults": {}
+  },
+  {
+   "name": "ffmetadata",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "FFmpeg metadata in text",
+   "defaults": {
+    "extensions": "ffmeta"
+   }
+  },
+  {
+   "name": "fifo",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "FIFO queue pseudo-muxer",
+   "defaults": {}
+  },
+  {
+   "name": "film_cpk",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Sega FILM / CPK",
+   "defaults": {
+    "extensions": "cpk",
+    "video": "cinepak",
+    "audio": "pcm_s16be_planar"
+   }
+  },
+  {
+   "name": "filmstrip",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Adobe Filmstrip",
+   "defaults": {
+    "extensions": "flm",
+    "video": "rawvideo"
+   }
+  },
+  {
+   "name": "fits",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Flexible Image Transport System",
+   "defaults": {
+    "extensions": "fits",
+    "video": "fits"
+   }
+  },
+  {
+   "name": "flac",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw FLAC",
+   "defaults": {
+    "extensions": "flac",
+    "video": "png",
+    "audio": "flac"
+   }
+  },
+  {
+   "name": "flic",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "FLI/FLC/FLX animation",
+   "defaults": {}
+  },
+  {
+   "name": "flv",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "FLV (Flash Video)",
+   "defaults": {
+    "extensions": "flv",
+    "video": "flv1",
+    "audio": "mp3"
+   }
+  },
+  {
+   "name": "framecrc",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "framecrc testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "framehash",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Per-frame hash testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "framemd5",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Per-frame MD5 testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "frm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Megalux Frame",
+   "defaults": {}
+  },
+  {
+   "name": "fsb",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "FMOD Sample Bank",
+   "defaults": {}
+  },
+  {
+   "name": "fwse",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Capcom's MT Framework sound",
+   "defaults": {}
+  },
+  {
+   "name": "g722",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw G.722",
+   "defaults": {
+    "extensions": "g722",
+    "audio": "adpcm_g722"
+   }
+  },
+  {
+   "name": "g723_1",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw G.723.1",
+   "defaults": {
+    "extensions": "tco,rco",
+    "audio": "g723_1"
+   }
+  },
+  {
+   "name": "g726",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw big-endian G.726 (\"left-justified\")",
+   "defaults": {
+    "audio": "adpcm_g726"
+   }
+  },
+  {
+   "name": "g726le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw little-endian G.726 (\"right-justified\")",
+   "defaults": {
+    "audio": "adpcm_g726le"
+   }
+  },
+  {
+   "name": "g728",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw G.728",
+   "defaults": {}
+  },
+  {
+   "name": "g729",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "G.729 raw format demuxer",
+   "defaults": {}
+  },
+  {
+   "name": "gdv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Gremlin Digital Video",
+   "defaults": {}
+  },
+  {
+   "name": "gem_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped gem sequence",
+   "defaults": {}
+  },
+  {
+   "name": "genh",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "GENeric Header",
+   "defaults": {}
+  },
+  {
+   "name": "gif",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "CompuServe Graphics Interchange Format (GIF)",
+   "defaults": {
+    "extensions": "gif",
+    "video": "gif"
+   }
+  },
+  {
+   "name": "gif_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped gif sequence",
+   "defaults": {}
+  },
+  {
+   "name": "gsm",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw GSM",
+   "defaults": {
+    "extensions": "gsm",
+    "audio": "gsm"
+   }
+  },
+  {
+   "name": "gxf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "GXF (General eXchange Format)",
+   "defaults": {
+    "extensions": "gxf",
+    "video": "mpeg2video",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "h261",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw H.261",
+   "defaults": {
+    "extensions": "h261",
+    "video": "h261"
+   }
+  },
+  {
+   "name": "h263",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw H.263",
+   "defaults": {
+    "extensions": "h263",
+    "video": "h263"
+   }
+  },
+  {
+   "name": "h264",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw H.264 video",
+   "defaults": {
+    "extensions": "h264,264",
+    "video": "h264"
+   }
+  },
+  {
+   "name": "hash",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Hash testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "hca",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "CRI HCA",
+   "defaults": {}
+  },
+  {
+   "name": "hcom",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Macintosh HCOM",
+   "defaults": {}
+  },
+  {
+   "name": "hdr_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped hdr sequence",
+   "defaults": {}
+  },
+  {
+   "name": "hds",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "HDS Muxer",
+   "defaults": {
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "hevc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw HEVC video",
+   "defaults": {
+    "extensions": "hevc,h265,265",
+    "video": "hevc"
+   }
+  },
+  {
+   "name": "hls",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Apple HTTP Live Streaming",
+   "defaults": {
+    "extensions": "m3u8",
+    "video": "h264",
+    "audio": "aac",
+    "subtitle": "webvtt"
+   }
+  },
+  {
+   "name": "hnm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Cryo HNM v4",
+   "defaults": {}
+  },
+  {
+   "name": "hxvs",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "HXVF/HXVS IP camera format",
+   "defaults": {}
+  },
+  {
+   "name": "iamf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Raw Immersive Audio Model and Formats",
+   "defaults": {
+    "extensions": "iamf",
+    "audio": "opus"
+   }
+  },
+  {
+   "name": "ico",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Microsoft Windows ICO",
+   "defaults": {
+    "extensions": "ico",
+    "video": "bmp"
+   }
+  },
+  {
+   "name": "idcin",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "id Cinematic",
+   "defaults": {}
+  },
+  {
+   "name": "idf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "iCE Draw File",
+   "defaults": {}
+  },
+  {
+   "name": "iff",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "IFF (Interchange File Format)",
+   "defaults": {}
+  },
+  {
+   "name": "ifv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "IFV CCTV DVR",
+   "defaults": {}
+  },
+  {
+   "name": "ilbc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "iLBC storage",
+   "defaults": {
+    "extensions": "lbc",
+    "audio": "ilbc"
+   }
+  },
+  {
+   "name": "image2",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "image2 sequence",
+   "defaults": {
+    "extensions": "bmp,dpx,exr,jls,jpeg,jpg,jxs,jxl,ljpg,pam,pbm,pcx,pfm,pgm,pgmyuv,phm,png,ppm,sgi,tga,tif,tiff,jp2,j2c,j2k,xwd,sun,ras,rs,im1,im8,im24,sunras,vbn,xbm,xface,pix,y,avif,qoi,hdr,wbmp",
+    "video": "mjpeg"
+   }
+  },
+  {
+   "name": "image2pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "piped image2 sequence",
+   "defaults": {
+    "video": "mjpeg"
+   }
+  },
+  {
+   "name": "imf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "IMF (Interoperable Master Format)",
+   "defaults": {}
+  },
+  {
+   "name": "ingenient",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw Ingenient MJPEG",
+   "defaults": {}
+  },
+  {
+   "name": "ipmovie",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Interplay MVE",
+   "defaults": {}
+  },
+  {
+   "name": "ipod",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "iPod H.264 MP4 (MPEG-4 Part 14)",
+   "defaults": {
+    "extensions": "m4v,m4a,m4b",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "ipu",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw IPU Video",
+   "defaults": {}
+  },
+  {
+   "name": "ircam",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Berkeley/IRCAM/CARL Sound Format",
+   "defaults": {
+    "extensions": "sf,ircam",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "ismv",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "ISMV/ISMA (Smooth Streaming)",
+   "defaults": {
+    "extensions": "ismv,isma",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "iss",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Funcom ISS",
+   "defaults": {}
+  },
+  {
+   "name": "iv8",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "IndigoVision 8000 video",
+   "defaults": {}
+  },
+  {
+   "name": "ivf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "On2 IVF",
+   "defaults": {
+    "extensions": "ivf",
+    "video": "vp8"
+   }
+  },
+  {
+   "name": "ivr",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "IVR (Internet Video Recording)",
+   "defaults": {}
+  },
+  {
+   "name": "j2k_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped j2k sequence",
+   "defaults": {}
+  },
+  {
+   "name": "jacosub",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "JACOsub subtitle format",
+   "defaults": {
+    "extensions": "jss,js",
+    "subtitle": "jacosub"
+   }
+  },
+  {
+   "name": "jpeg_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped jpeg sequence",
+   "defaults": {}
+  },
+  {
+   "name": "jpegls_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped jpegls sequence",
+   "defaults": {}
+  },
+  {
+   "name": "jpegxl_anim",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Animated JPEG XL",
+   "defaults": {}
+  },
+  {
+   "name": "jpegxl_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped jpegxl sequence",
+   "defaults": {}
+  },
+  {
+   "name": "jpegxs_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped jpegxs sequence",
+   "defaults": {}
+  },
+  {
+   "name": "jv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Bitmap Brothers JV",
+   "defaults": {}
+  },
+  {
+   "name": "kux",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "KUX (YouKu)",
+   "defaults": {}
+  },
+  {
+   "name": "kvag",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Simon & Schuster Interactive VAG",
+   "defaults": {
+    "extensions": "vag",
+    "audio": "adpcm_ima_ssi"
+   }
+  },
+  {
+   "name": "laf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "LAF (Limitless Audio Format)",
+   "defaults": {}
+  },
+  {
+   "name": "latm",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "LOAS/LATM",
+   "defaults": {
+    "extensions": "latm,loas",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "lavfi",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": true,
+   "description": "Libavfilter virtual input device",
+   "defaults": {}
+  },
+  {
+   "name": "lc3",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "LC3 (Low Complexity Communication Codec)",
+   "defaults": {
+    "extensions": "lc3",
+    "audio": "lc3"
+   }
+  },
+  {
+   "name": "live_flv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "live RTMP FLV (Flash Video)",
+   "defaults": {}
+  },
+  {
+   "name": "lmlm4",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw lmlm4",
+   "defaults": {}
+  },
+  {
+   "name": "loas",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "LOAS AudioSyncStream",
+   "defaults": {}
+  },
+  {
+   "name": "lrc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "LRC lyrics",
+   "defaults": {
+    "extensions": "lrc",
+    "subtitle": "subrip"
+   }
+  },
+  {
+   "name": "luodat",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Video CCTV DAT",
+   "defaults": {}
+  },
+  {
+   "name": "lvf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "LVF",
+   "defaults": {}
+  },
+  {
+   "name": "lxf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "VR native stream (LXF)",
+   "defaults": {}
+  },
+  {
+   "name": "m4v",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw MPEG-4 video",
+   "defaults": {
+    "extensions": "m4v",
+    "video": "mpeg4"
+   }
+  },
+  {
+   "name": "matroska",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Matroska",
+   "defaults": {
+    "extensions": "mkv",
+    "video": "h264",
+    "audio": "vorbis",
+    "subtitle": "ass"
+   }
+  },
+  {
+   "name": "matroska",
+   "aliases": [
+    "webm"
+   ],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Matroska / WebM",
+   "defaults": {}
+  },
+  {
+   "name": "mca",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MCA Audio Format",
+   "defaults": {}
+  },
+  {
+   "name": "mcc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MacCaption",
+   "defaults": {
+    "extensions": "mcc",
+    "subtitle": "eia_608"
+   }
+  },
+  {
+   "name": "md5",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MD5 testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "mgsts",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Metal Gear Solid: The Twin Snakes",
+   "defaults": {}
+  },
+  {
+   "name": "microdvd",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MicroDVD subtitle format",
+   "defaults": {
+    "extensions": "sub",
+    "subtitle": "microdvd"
+   }
+  },
+  {
+   "name": "mjpeg",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw MJPEG video",
+   "defaults": {
+    "extensions": "mjpg,mjpeg",
+    "video": "mjpeg"
+   }
+  },
+  {
+   "name": "mjpeg_2000",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw MJPEG 2000 video",
+   "defaults": {}
+  },
+  {
+   "name": "mkvtimestamp_v2",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "extract pts as timecode v2 format, as defined by mkvtoolnix",
+   "defaults": {
+    "video": "rawvideo"
+   }
+  },
+  {
+   "name": "mlp",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw MLP",
+   "defaults": {
+    "extensions": "mlp",
+    "audio": "mlp"
+   }
+  },
+  {
+   "name": "mlv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Magic Lantern Video (MLV)",
+   "defaults": {}
+  },
+  {
+   "name": "mm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "American Laser Games MM",
+   "defaults": {}
+  },
+  {
+   "name": "mmf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Yamaha SMAF",
+   "defaults": {
+    "extensions": "mmf",
+    "audio": "adpcm_yamaha"
+   }
+  },
+  {
+   "name": "mods",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MobiClip MODS",
+   "defaults": {}
+  },
+  {
+   "name": "moflex",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MobiClip MOFLEX",
+   "defaults": {}
+  },
+  {
+   "name": "mov",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "QuickTime / MOV",
+   "defaults": {
+    "extensions": "mov",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "mov",
+   "aliases": [
+    "mp4",
+    "m4a",
+    "3gp",
+    "3g2",
+    "mj2"
+   ],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "QuickTime / MOV",
+   "defaults": {}
+  },
+  {
+   "name": "mp2",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MP2 (MPEG audio layer 2)",
+   "defaults": {
+    "extensions": "mp2,m2a,mpa",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "mp3",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MP3 (MPEG audio layer 3)",
+   "defaults": {
+    "extensions": "mp3",
+    "video": "png",
+    "audio": "mp3"
+   }
+  },
+  {
+   "name": "mp4",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MP4 (MPEG-4 Part 14)",
+   "defaults": {
+    "extensions": "mp4",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "mpc",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Musepack",
+   "defaults": {}
+  },
+  {
+   "name": "mpc8",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Musepack SV8",
+   "defaults": {}
+  },
+  {
+   "name": "mpeg",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MPEG-1 Systems / MPEG program stream",
+   "defaults": {
+    "extensions": "mpg,mpeg",
+    "video": "mpeg1video",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "mpeg1video",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "raw MPEG-1 video",
+   "defaults": {
+    "extensions": "mpg,mpeg,m1v",
+    "video": "mpeg1video"
+   }
+  },
+  {
+   "name": "mpeg2video",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "raw MPEG-2 video",
+   "defaults": {
+    "extensions": "m2v",
+    "video": "mpeg2video"
+   }
+  },
+  {
+   "name": "mpegts",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MPEG-TS (MPEG-2 Transport Stream)",
+   "defaults": {
+    "extensions": "ts,m2t,m2ts,mts",
+    "video": "mpeg2video",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "mpegtsraw",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw MPEG-TS (MPEG-2 Transport Stream)",
+   "defaults": {}
+  },
+  {
+   "name": "mpegvideo",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw MPEG video",
+   "defaults": {}
+  },
+  {
+   "name": "mpjpeg",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MIME multipart JPEG",
+   "defaults": {
+    "extensions": "mjpg",
+    "video": "mjpeg"
+   }
+  },
+  {
+   "name": "mpl2",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MPL2 subtitles",
+   "defaults": {}
+  },
+  {
+   "name": "mpsub",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MPlayer subtitles",
+   "defaults": {}
+  },
+  {
+   "name": "msf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sony PS3 MSF",
+   "defaults": {}
+  },
+  {
+   "name": "msnwctcp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MSN TCP Webcam stream",
+   "defaults": {}
+  },
+  {
+   "name": "msp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Microsoft Paint (MSP))",
+   "defaults": {}
+  },
+  {
+   "name": "mtaf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Konami PS2 MTAF",
+   "defaults": {}
+  },
+  {
+   "name": "mtv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MTV",
+   "defaults": {}
+  },
+  {
+   "name": "mulaw",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM mu-law",
+   "defaults": {
+    "extensions": "ul",
+    "audio": "pcm_mulaw"
+   }
+  },
+  {
+   "name": "musx",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Eurocom MUSX",
+   "defaults": {}
+  },
+  {
+   "name": "mv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Silicon Graphics Movie",
+   "defaults": {}
+  },
+  {
+   "name": "mvi",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Motion Pixels MVI",
+   "defaults": {}
+  },
+  {
+   "name": "mxf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "MXF (Material eXchange Format)",
+   "defaults": {
+    "extensions": "mxf",
+    "video": "mpeg2video",
+    "audio": "pcm_s16le",
+    "subtitle": "eia_608"
+   }
+  },
+  {
+   "name": "mxf_d10",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MXF (Material eXchange Format) D-10 Mapping",
+   "defaults": {
+    "video": "mpeg2video",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "mxf_opatom",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MXF (Material eXchange Format) Operational Pattern Atom",
+   "defaults": {
+    "extensions": "mxf",
+    "video": "dnxhd",
+    "audio": "pcm_s16le",
+    "subtitle": "eia_608"
+   }
+  },
+  {
+   "name": "mxg",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MxPEG clip",
+   "defaults": {}
+  },
+  {
+   "name": "nc",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "NC camera feed",
+   "defaults": {}
+  },
+  {
+   "name": "nistsphere",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "NIST SPeech HEader REsources",
+   "defaults": {}
+  },
+  {
+   "name": "nsp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Computerized Speech Lab NSP",
+   "defaults": {}
+  },
+  {
+   "name": "nsv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Nullsoft Streaming Video",
+   "defaults": {}
+  },
+  {
+   "name": "null",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "raw null video",
+   "defaults": {
+    "video": "wrapped_avframe",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "nut",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "NUT",
+   "defaults": {
+    "extensions": "nut",
+    "video": "mpeg4",
+    "audio": "vorbis"
+   }
+  },
+  {
+   "name": "nuv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "NuppelVideo",
+   "defaults": {}
+  },
+  {
+   "name": "obu",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "AV1 low overhead OBU",
+   "defaults": {
+    "extensions": "obu",
+    "video": "av1"
+   }
+  },
+  {
+   "name": "oga",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Ogg Audio",
+   "defaults": {
+    "extensions": "oga",
+    "audio": "flac"
+   }
+  },
+  {
+   "name": "ogg",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Ogg",
+   "defaults": {
+    "extensions": "ogg",
+    "video": "theora",
+    "audio": "vorbis"
+   }
+  },
+  {
+   "name": "ogv",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Ogg Video",
+   "defaults": {
+    "extensions": "ogv",
+    "video": "vp8",
+    "audio": "vorbis"
+   }
+  },
+  {
+   "name": "oma",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Sony OpenMG audio",
+   "defaults": {
+    "extensions": "oma",
+    "audio": "atrac3"
+   }
+  },
+  {
+   "name": "opus",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Ogg Opus",
+   "defaults": {
+    "extensions": "opus",
+    "audio": "opus"
+   }
+  },
+  {
+   "name": "osq",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw OSQ",
+   "defaults": {}
+  },
+  {
+   "name": "oss",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": true,
+   "description": "OSS (Open Sound System) playback",
+   "defaults": {}
+  },
+  {
+   "name": "paf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Amazing Studio Packed Animation File",
+   "defaults": {}
+  },
+  {
+   "name": "pam_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pam sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pbm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pbm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pcx_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pcx sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pdv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "PlayDate Video",
+   "defaults": {}
+  },
+  {
+   "name": "pfm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pfm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pgm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pgm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pgmyuv_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pgmyuv sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pgx_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pgx sequence",
+   "defaults": {}
+  },
+  {
+   "name": "phm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped phm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "photocd_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped photocd sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pictor_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped pictor sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pjs",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "PJS (Phoenix Japanimation Society) subtitles",
+   "defaults": {}
+  },
+  {
+   "name": "pmp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Playstation Portable PMP",
+   "defaults": {}
+  },
+  {
+   "name": "png_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped png sequence",
+   "defaults": {}
+  },
+  {
+   "name": "pp_bnk",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Pro Pinball Series Soundbank",
+   "defaults": {}
+  },
+  {
+   "name": "ppm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped ppm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "psd_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped psd sequence",
+   "defaults": {}
+  },
+  {
+   "name": "psp",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "PSP MP4 (MPEG-4 Part 14)",
+   "defaults": {
+    "extensions": "mp4,psp",
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "psxstr",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sony Playstation STR",
+   "defaults": {}
+  },
+  {
+   "name": "pva",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "TechnoTrend PVA",
+   "defaults": {}
+  },
+  {
+   "name": "pvf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "PVF (Portable Voice Format)",
+   "defaults": {}
+  },
+  {
+   "name": "qcp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "QCP",
+   "defaults": {}
+  },
+  {
+   "name": "qdraw_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped qdraw sequence",
+   "defaults": {}
+  },
+  {
+   "name": "qoa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "QOA",
+   "defaults": {}
+  },
+  {
+   "name": "qoi_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped qoi sequence",
+   "defaults": {}
+  },
+  {
+   "name": "r3d",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "REDCODE R3D",
+   "defaults": {}
+  },
+  {
+   "name": "rawvideo",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw video",
+   "defaults": {
+    "extensions": "yuv,rgb",
+    "video": "rawvideo"
+   }
+  },
+  {
+   "name": "rcwt",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "RCWT (Raw Captions With Time)",
+   "defaults": {
+    "subtitle": "eia_608"
+   }
+  },
+  {
+   "name": "realtext",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "RealText subtitle format",
+   "defaults": {}
+  },
+  {
+   "name": "redspark",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "RedSpark",
+   "defaults": {}
+  },
+  {
+   "name": "rka",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "RKA (RK Audio)",
+   "defaults": {}
+  },
+  {
+   "name": "rl2",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "RL2",
+   "defaults": {}
+  },
+  {
+   "name": "rm",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "RealMedia",
+   "defaults": {
+    "extensions": "rm,ra",
+    "video": "rv10",
+    "audio": "ac3"
+   }
+  },
+  {
+   "name": "roq",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw id RoQ",
+   "defaults": {
+    "extensions": "roq",
+    "video": "roq",
+    "audio": "roq_dpcm"
+   }
+  },
+  {
+   "name": "rpl",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "RPL / ARMovie",
+   "defaults": {}
+  },
+  {
+   "name": "rsd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "GameCube RSD",
+   "defaults": {}
+  },
+  {
+   "name": "rso",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Lego Mindstorms RSO",
+   "defaults": {
+    "extensions": "rso",
+    "audio": "pcm_u8"
+   }
+  },
+  {
+   "name": "rtp",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "RTP output",
+   "defaults": {
+    "video": "mpeg4",
+    "audio": "pcm_mulaw"
+   }
+  },
+  {
+   "name": "rtp_mpegts",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "RTP/mpegts output format",
+   "defaults": {
+    "video": "mpeg4",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "rtsp",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "RTSP output",
+   "defaults": {
+    "video": "mpeg4",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "s16be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 16-bit big-endian",
+   "defaults": {
+    "audio": "pcm_s16be"
+   }
+  },
+  {
+   "name": "s16le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 16-bit little-endian",
+   "defaults": {
+    "extensions": "sw",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "s24be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 24-bit big-endian",
+   "defaults": {
+    "audio": "pcm_s24be"
+   }
+  },
+  {
+   "name": "s24le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 24-bit little-endian",
+   "defaults": {
+    "audio": "pcm_s24le"
+   }
+  },
+  {
+   "name": "s32be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 32-bit big-endian",
+   "defaults": {
+    "audio": "pcm_s32be"
+   }
+  },
+  {
+   "name": "s32le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 32-bit little-endian",
+   "defaults": {
+    "audio": "pcm_s32le"
+   }
+  },
+  {
+   "name": "s337m",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SMPTE 337M",
+   "defaults": {}
+  },
+  {
+   "name": "s8",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM signed 8-bit",
+   "defaults": {
+    "extensions": "sb",
+    "audio": "pcm_s8"
+   }
+  },
+  {
+   "name": "sami",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SAMI subtitle format",
+   "defaults": {}
+  },
+  {
+   "name": "sap",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "SAP output",
+   "defaults": {
+    "video": "mpeg4",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "sbc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw SBC",
+   "defaults": {
+    "extensions": "sbc,msbc",
+    "audio": "sbc"
+   }
+  },
+  {
+   "name": "sbg",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SBaGen binaural beats script",
+   "defaults": {}
+  },
+  {
+   "name": "scc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Scenarist Closed Captions",
+   "defaults": {
+    "extensions": "scc",
+    "subtitle": "eia_608"
+   }
+  },
+  {
+   "name": "scd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Square Enix SCD",
+   "defaults": {}
+  },
+  {
+   "name": "sdns",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Xbox SDNS",
+   "defaults": {}
+  },
+  {
+   "name": "sdp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SDP",
+   "defaults": {}
+  },
+  {
+   "name": "sdr2",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SDR2",
+   "defaults": {}
+  },
+  {
+   "name": "sds",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MIDI Sample Dump Standard",
+   "defaults": {}
+  },
+  {
+   "name": "sdx",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sample Dump eXchange",
+   "defaults": {}
+  },
+  {
+   "name": "segment",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "segment",
+   "defaults": {}
+  },
+  {
+   "name": "ser",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SER (Simple uncompressed video format for astronomical capturing)",
+   "defaults": {}
+  },
+  {
+   "name": "sga",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Digital Pictures SGA",
+   "defaults": {}
+  },
+  {
+   "name": "sgi_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped sgi sequence",
+   "defaults": {}
+  },
+  {
+   "name": "shn",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw Shorten",
+   "defaults": {}
+  },
+  {
+   "name": "siff",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Beam Software SIFF",
+   "defaults": {}
+  },
+  {
+   "name": "simbiosis_imx",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Simbiosis Interactive IMX",
+   "defaults": {}
+  },
+  {
+   "name": "sln",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Asterisk raw pcm",
+   "defaults": {}
+  },
+  {
+   "name": "smjpeg",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Loki SDL MJPEG",
+   "defaults": {
+    "video": "mjpeg",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "smk",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Smacker",
+   "defaults": {}
+  },
+  {
+   "name": "smoothstreaming",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Smooth Streaming Muxer",
+   "defaults": {
+    "video": "h264",
+    "audio": "aac"
+   }
+  },
+  {
+   "name": "smush",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "LucasArts Smush",
+   "defaults": {}
+  },
+  {
+   "name": "sol",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sierra SOL",
+   "defaults": {}
+  },
+  {
+   "name": "sox",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "SoX (Sound eXchange) native",
+   "defaults": {
+    "extensions": "sox",
+    "audio": "pcm_s32le"
+   }
+  },
+  {
+   "name": "spdif",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "IEC 61937 (used on S/PDIF - IEC958)",
+   "defaults": {
+    "extensions": "spdif",
+    "audio": "ac3"
+   }
+  },
+  {
+   "name": "spx",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Ogg Speex",
+   "defaults": {
+    "extensions": "spx",
+    "audio": "speex"
+   }
+  },
+  {
+   "name": "srt",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "SubRip subtitle",
+   "defaults": {
+    "extensions": "srt",
+    "subtitle": "subrip"
+   }
+  },
+  {
+   "name": "stl",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Spruce subtitle format",
+   "defaults": {}
+  },
+  {
+   "name": "stream_segment",
+   "aliases": [
+    "ssegment"
+   ],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "streaming segment muxer",
+   "defaults": {}
+  },
+  {
+   "name": "streamhash",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Per-stream hash testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "subviewer",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SubViewer subtitle format",
+   "defaults": {}
+  },
+  {
+   "name": "subviewer1",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "SubViewer v1 subtitle format",
+   "defaults": {}
+  },
+  {
+   "name": "sunrast_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped sunrast sequence",
+   "defaults": {}
+  },
+  {
+   "name": "sup",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw HDMV Presentation Graphic Stream subtitles",
+   "defaults": {
+    "extensions": "sup",
+    "subtitle": "hdmv_pgs_subtitle"
+   }
+  },
+  {
+   "name": "svag",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Konami PS2 SVAG",
+   "defaults": {}
+  },
+  {
+   "name": "svcd",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MPEG-2 PS (SVCD)",
+   "defaults": {
+    "extensions": "vob",
+    "video": "mpeg2video",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "svg_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped svg sequence",
+   "defaults": {}
+  },
+  {
+   "name": "svs",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Square SVS",
+   "defaults": {}
+  },
+  {
+   "name": "swf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "SWF (ShockWave Flash)",
+   "defaults": {
+    "extensions": "swf",
+    "video": "flv1",
+    "audio": "mp3"
+   }
+  },
+  {
+   "name": "tak",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "raw TAK",
+   "defaults": {}
+  },
+  {
+   "name": "tedcaptions",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "TED Talks captions",
+   "defaults": {}
+  },
+  {
+   "name": "tee",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "Multiple muxer tee",
+   "defaults": {}
+  },
+  {
+   "name": "thp",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "THP",
+   "defaults": {}
+  },
+  {
+   "name": "tiertexseq",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Tiertex Limited SEQ",
+   "defaults": {}
+  },
+  {
+   "name": "tiff_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped tiff sequence",
+   "defaults": {}
+  },
+  {
+   "name": "tmv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "8088flex TMV",
+   "defaults": {}
+  },
+  {
+   "name": "truehd",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw TrueHD",
+   "defaults": {
+    "extensions": "thd",
+    "audio": "truehd"
+   }
+  },
+  {
+   "name": "tta",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "TTA (True Audio)",
+   "defaults": {
+    "extensions": "tta",
+    "audio": "tta"
+   }
+  },
+  {
+   "name": "ttml",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "TTML subtitle",
+   "defaults": {
+    "extensions": "ttml",
+    "subtitle": "ttml"
+   }
+  },
+  {
+   "name": "tty",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Tele-typewriter",
+   "defaults": {}
+  },
+  {
+   "name": "txd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Renderware TeXture Dictionary",
+   "defaults": {}
+  },
+  {
+   "name": "ty",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "TiVo TY Stream",
+   "defaults": {}
+  },
+  {
+   "name": "u16be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 16-bit big-endian",
+   "defaults": {
+    "audio": "pcm_u16be"
+   }
+  },
+  {
+   "name": "u16le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 16-bit little-endian",
+   "defaults": {
+    "extensions": "uw",
+    "audio": "pcm_u16le"
+   }
+  },
+  {
+   "name": "u24be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 24-bit big-endian",
+   "defaults": {
+    "audio": "pcm_u24be"
+   }
+  },
+  {
+   "name": "u24le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 24-bit little-endian",
+   "defaults": {
+    "audio": "pcm_u24le"
+   }
+  },
+  {
+   "name": "u32be",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 32-bit big-endian",
+   "defaults": {
+    "audio": "pcm_u32be"
+   }
+  },
+  {
+   "name": "u32le",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 32-bit little-endian",
+   "defaults": {
+    "audio": "pcm_u32le"
+   }
+  },
+  {
+   "name": "u8",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM unsigned 8-bit",
+   "defaults": {
+    "extensions": "ub",
+    "audio": "pcm_u8"
+   }
+  },
+  {
+   "name": "uncodedframecrc",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "uncoded framecrc testing",
+   "defaults": {
+    "video": "rawvideo",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "usm",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "CRI USM",
+   "defaults": {}
+  },
+  {
+   "name": "v210",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Uncompressed 4:2:2 10-bit",
+   "defaults": {}
+  },
+  {
+   "name": "v210x",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Uncompressed 4:2:2 10-bit",
+   "defaults": {}
+  },
+  {
+   "name": "vag",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sony PS2 VAG",
+   "defaults": {}
+  },
+  {
+   "name": "vbn_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped vbn sequence",
+   "defaults": {}
+  },
+  {
+   "name": "vc1",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw VC-1 video",
+   "defaults": {
+    "extensions": "vc1",
+    "video": "vc1"
+   }
+  },
+  {
+   "name": "vc1test",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "VC-1 test bitstream",
+   "defaults": {
+    "extensions": "rcv",
+    "video": "wmv3"
+   }
+  },
+  {
+   "name": "vcd",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MPEG-1 Systems / MPEG program stream (VCD)",
+   "defaults": {
+    "video": "mpeg1video",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "vidc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "PCM Archimedes VIDC",
+   "defaults": {
+    "audio": "pcm_vidc"
+   }
+  },
+  {
+   "name": "video4linux2",
+   "aliases": [
+    "v4l2"
+   ],
+   "demux": true,
+   "mux": true,
+   "device": true,
+   "description": "Video4Linux2 output device",
+   "defaults": {}
+  },
+  {
+   "name": "vividas",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Vividas VIV",
+   "defaults": {}
+  },
+  {
+   "name": "vivo",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Vivo",
+   "defaults": {}
+  },
+  {
+   "name": "vmd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sierra VMD",
+   "defaults": {}
+  },
+  {
+   "name": "vob",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "MPEG-2 PS (VOB)",
+   "defaults": {
+    "extensions": "vob",
+    "video": "mpeg2video",
+    "audio": "mp2"
+   }
+  },
+  {
+   "name": "vobsub",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "VobSub subtitle format",
+   "defaults": {}
+  },
+  {
+   "name": "voc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Creative Voice",
+   "defaults": {
+    "extensions": "voc",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "vpk",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sony PS2 VPK",
+   "defaults": {}
+  },
+  {
+   "name": "vplayer",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "VPlayer subtitles",
+   "defaults": {}
+  },
+  {
+   "name": "vqf",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Nippon Telegraph and Telephone Corporation (NTT) TwinVQ",
+   "defaults": {}
+  },
+  {
+   "name": "vvc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw H.266/VVC video",
+   "defaults": {
+    "extensions": "vvc,h266,266",
+    "video": "vvc"
+   }
+  },
+  {
+   "name": "w64",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Sony Wave64",
+   "defaults": {
+    "extensions": "w64",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "wady",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Marble WADY",
+   "defaults": {}
+  },
+  {
+   "name": "wav",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "WAV / WAVE (Waveform Audio)",
+   "defaults": {
+    "extensions": "wav",
+    "audio": "pcm_s16le"
+   }
+  },
+  {
+   "name": "wavarc",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Waveform Archiver",
+   "defaults": {}
+  },
+  {
+   "name": "wc3movie",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Wing Commander III movie",
+   "defaults": {}
+  },
+  {
+   "name": "webm",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "WebM",
+   "defaults": {
+    "extensions": "webm",
+    "video": "vp9",
+    "audio": "opus",
+    "subtitle": "webvtt"
+   }
+  },
+  {
+   "name": "webm_chunk",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "WebM Chunk Muxer",
+   "defaults": {
+    "extensions": "chk"
+   }
+  },
+  {
+   "name": "webm_dash_manifest",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "WebM DASH Manifest",
+   "defaults": {
+    "extensions": "xml"
+   }
+  },
+  {
+   "name": "webp",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "WebP",
+   "defaults": {
+    "extensions": "webp",
+    "video": "webp"
+   }
+  },
+  {
+   "name": "webp_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped webp sequence",
+   "defaults": {}
+  },
+  {
+   "name": "webvtt",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "WebVTT subtitle",
+   "defaults": {
+    "extensions": "vtt",
+    "subtitle": "webvtt"
+   }
+  },
+  {
+   "name": "whip",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "WHIP(WebRTC-HTTP ingestion protocol) muxer",
+   "defaults": {
+    "video": "h264",
+    "audio": "opus"
+   }
+  },
+  {
+   "name": "wsaud",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Westwood Studios audio",
+   "defaults": {
+    "extensions": "aud",
+    "audio": "adpcm_ima_ws"
+   }
+  },
+  {
+   "name": "wsd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Wideband Single-bit Data (WSD)",
+   "defaults": {}
+  },
+  {
+   "name": "wsvqa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Westwood Studios VQA",
+   "defaults": {}
+  },
+  {
+   "name": "wtv",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "Windows Television (WTV)",
+   "defaults": {
+    "extensions": "wtv",
+    "video": "mpeg2video",
+    "audio": "ac3"
+   }
+  },
+  {
+   "name": "wv",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "raw WavPack",
+   "defaults": {
+    "extensions": "wv",
+    "audio": "wavpack"
+   }
+  },
+  {
+   "name": "wve",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Psion 3 audio",
+   "defaults": {}
+  },
+  {
+   "name": "xa",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Maxis XA",
+   "defaults": {}
+  },
+  {
+   "name": "xbin",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "eXtended BINary text (XBIN)",
+   "defaults": {}
+  },
+  {
+   "name": "xbm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped xbm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "xmd",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Konami XMD",
+   "defaults": {}
+  },
+  {
+   "name": "xmv",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Microsoft XMV",
+   "defaults": {}
+  },
+  {
+   "name": "xpm_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped xpm sequence",
+   "defaults": {}
+  },
+  {
+   "name": "xvag",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Sony PS3 XVAG",
+   "defaults": {}
+  },
+  {
+   "name": "xwd_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped xwd sequence",
+   "defaults": {}
+  },
+  {
+   "name": "xwma",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Microsoft xWMA",
+   "defaults": {}
+  },
+  {
+   "name": "yop",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Psygnosis YOP",
+   "defaults": {}
+  },
+  {
+   "name": "yuv4mpegpipe",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "YUV4MPEG pipe",
+   "defaults": {
+    "extensions": "y4m",
+    "video": "wrapped_avframe"
+   }
+  }
+ ],
+ "extensions": {
+  "read": {
+   "264": [
+    "h264",
+    "hxvs"
+   ],
+   "265": [
+    "hevc",
+    "hxvs"
+   ],
+   "266": [
+    "vvc"
+   ],
+   "302": [
+    "daud"
+   ],
+   "3g2": [
+    "mov"
+   ],
+   "3gp": [
+    "mov"
+   ],
+   "722": [
+    "g722"
+   ],
+   "aa": [
+    "aa"
+   ],
+   "aa3": [
+    "oma"
+   ],
+   "aac": [
+    "aac"
+   ],
+   "aax": [
+    "aax"
+   ],
+   "ac3": [
+    "ac3"
+   ],
+   "ac4": [
+    "ac4"
+   ],
+   "acm": [
+    "acm"
+   ],
+   "adf": [
+    "adf"
+   ],
+   "adp": [
+    "adp",
+    "derf"
+   ],
+   "ads": [
+    "ads"
+   ],
+   "adx": [
+    "adx"
+   ],
+   "aea": [
+    "aea"
+   ],
+   "afc": [
+    "afc",
+    "aiff"
+   ],
+   "aif": [
+    "aiff"
+   ],
+   "aifc": [
+    "aiff"
+   ],
+   "aiff": [
+    "aiff"
+   ],
+   "aix": [
+    "aix"
+   ],
+   "al": [
+    "alaw"
+   ],
+   "amr": [
+    "amr"
+   ],
+   "ans": [
+    "tty"
+   ],
+   "apc": [
+    "apac"
+   ],
+   "ape": [
+    "ape"
+   ],
+   "apl": [
+    "ape"
+   ],
+   "apm": [
+    "apm"
+   ],
+   "apng": [
+    "apng"
+   ],
+   "aptx": [
+    "aptx"
+   ],
+   "aptxhd": [
+    "aptx_hd"
+   ],
+   "apv": [
+    "apv"
+   ],
+   "aqt": [
+    "aqtitle"
+   ],
+   "art": [
+    "tty"
+   ],
+   "asc": [
+    "tty"
+   ],
+   "asf": [
+    "asf"
+   ],
+   "ass": [
+    "ass"
+   ],
+   "ast": [
+    "ast"
+   ],
+   "au": [
+    "au"
+   ],
+   "aud": [
+    "wsaud"
+   ],
+   "avc": [
+    "h264"
+   ],
+   "avi": [
+    "avi"
+   ],
+   "avif": [
+    "image2",
+    "mov"
+   ],
+   "avr": [
+    "avr"
+   ],
+   "avs": [
+    "avs2",
+    "cavsvideo"
+   ],
+   "avs2": [
+    "avs2"
+   ],
+   "avs3": [
+    "avs3"
+   ],
+   "bcstm": [
+    "bfstm"
+   ],
+   "bfstm": [
+    "bfstm"
+   ],
+   "binka": [
+    "binka"
+   ],
+   "bit": [
+    "bit"
+   ],
+   "bitpacked": [
+    "bitpacked"
+   ],
+   "bmp": [
+    "image2"
+   ],
+   "bmv": [
+    "bmv"
+   ],
+   "bonk": [
+    "bonk"
+   ],
+   "brstm": [
+    "brstm"
+   ],
+   "c2": [
+    "codec2"
+   ],
+   "caf": [
+    "caf"
+   ],
+   "cavs": [
+    "cavsvideo"
+   ],
+   "cdata": [
+    "ea_cdata"
+   ],
+   "cdg": [
+    "cdg"
+   ],
+   "cdxl": [
+    "cdxl"
+   ],
+   "cgi": [
+    "ingenient"
+   ],
+   "cif": [
+    "rawvideo"
+   ],
+   "cpk": [
+    "film_cpk"
+   ],
+   "cvg": [
+    "argo_cvg"
+   ],
+   "dat": [
+    "luodat"
+   ],
+   "daud": [
+    "daud"
+   ],
+   "dav": [
+    "dhav"
+   ],
+   "dfpwm": [
+    "dfpwm"
+   ],
+   "dif": [
+    "dv"
+   ],
+   "diz": [
+    "tty"
+   ],
+   "dnxhd": [
+    "dnxhd"
+   ],
+   "dnxhr": [
+    "dnxhd"
+   ],
+   "dpx": [
+    "image2"
+   ],
+   "drc": [
+    "dirac"
+   ],
+   "dss": [
+    "dss"
+   ],
+   "dtk": [
+    "adp"
+   ],
+   "dts": [
+    "dts"
+   ],
+   "dtshd": [
+    "dtshd"
+   ],
+   "dv": [
+    "dv"
+   ],
+   "eac3": [
+    "eac3"
+   ],
+   "ec3": [
+    "eac3"
+   ],
+   "evc": [
+    "evc"
+   ],
+   "exr": [
+    "image2"
+   ],
+   "f4v": [
+    "mov"
+   ],
+   "fap": [
+    "epaf"
+   ],
+   "ffmeta": [
+    "ffmetadata"
+   ],
+   "fits": [
+    "fits"
+   ],
+   "flac": [
+    "flac"
+   ],
+   "flm": [
+    "filmstrip"
+   ],
+   "flv": [
+    "flv",
+    "live_flv"
+   ],
+   "fsb": [
+    "fsb"
+   ],
+   "fwse": [
+    "fwse"
+   ],
+   "g722": [
+    "g722"
+   ],
+   "g723_1": [
+    "g723_1"
+   ],
+   "g728": [
+    "g728"
+   ],
+   "g729": [
+    "g729"
+   ],
+   "genh": [
+    "genh"
+   ],
+   "gif": [
+    "gif"
+   ],
+   "gsm": [
+    "gsm"
+   ],
+   "gxf": [
+    "gxf"
+   ],
+   "h261": [
+    "h261"
+   ],
+   "h263": [
+    "h263"
+   ],
+   "h264": [
+    "h264"
+   ],
+   "h265": [
+    "hevc"
+   ],
+   "h266": [
+    "vvc"
+   ],
+   "h26l": [
+    "h264"
+   ],
+   "hca": [
+    "hca"
+   ],
+   "hdr": [
+    "image2"
+   ],
+   "heic": [
+    "mov"
+   ],
+   "heif": [
+    "mov"
+   ],
+   "hevc": [
+    "hevc"
+   ],
+   "iamf": [
+    "iamf"
+   ],
+   "ice": [
+    "tty"
+   ],
+   "ico": [
+    "ico"
+   ],
+   "idf": [
+    "idf"
+   ],
+   "idx": [
+    "vobsub"
+   ],
+   "ifv": [
+    "ifv"
+   ],
+   "im1": [
+    "image2"
+   ],
+   "im24": [
+    "image2"
+   ],
+   "im8": [
+    "image2"
+   ],
+   "imx": [
+    "simbiosis_imx"
+   ],
+   "ipu": [
+    "ipu"
+   ],
+   "ircam": [
+    "ircam"
+   ],
+   "ism": [
+    "mov"
+   ],
+   "isma": [
+    "mov"
+   ],
+   "ismv": [
+    "mov"
+   ],
+   "ivf": [
+    "ivf"
+   ],
+   "ivr": [
+    "ivr"
+   ],
+   "j2c": [
+    "image2"
+   ],
+   "j2k": [
+    "image2",
+    "mjpeg_2000"
+   ],
+   "jls": [
+    "image2"
+   ],
+   "jp2": [
+    "image2"
+   ],
+   "jpeg": [
+    "image2"
+   ],
+   "jpg": [
+    "image2"
+   ],
+   "js": [
+    "jacosub"
+   ],
+   "jss": [
+    "jacosub"
+   ],
+   "jxl": [
+    "image2",
+    "jpegxl_anim"
+   ],
+   "jxs": [
+    "image2"
+   ],
+   "kux": [
+    "kux"
+   ],
+   "laf": [
+    "laf"
+   ],
+   "lbc": [
+    "ilbc"
+   ],
+   "lc3": [
+    "lc3"
+   ],
+   "ljpg": [
+    "image2"
+   ],
+   "lrc": [
+    "lrc"
+   ],
+   "lvf": [
+    "lvf"
+   ],
+   "m2a": [
+    "mp3"
+   ],
+   "m2t": [
+    "mpegts"
+   ],
+   "m2ts": [
+    "mpegts"
+   ],
+   "m3u8": [
+    "hls"
+   ],
+   "m4a": [
+    "mov"
+   ],
+   "m4b": [
+    "mov"
+   ],
+   "m4v": [
+    "m4v"
+   ],
+   "mac": [
+    "ape"
+   ],
+   "mca": [
+    "mca"
+   ],
+   "mcc": [
+    "mcc"
+   ],
+   "mj2": [
+    "mov"
+   ],
+   "mjpeg": [
+    "mjpeg"
+   ],
+   "mjpg": [
+    "mjpeg",
+    "mpjpeg",
+    "smjpeg"
+   ],
+   "mk3d": [
+    "matroska"
+   ],
+   "mka": [
+    "matroska"
+   ],
+   "mks": [
+    "matroska"
+   ],
+   "mkv": [
+    "matroska"
+   ],
+   "mlp": [
+    "mlp"
+   ],
+   "mmf": [
+    "mmf"
+   ],
+   "mods": [
+    "mods"
+   ],
+   "moflex": [
+    "moflex"
+   ],
+   "mov": [
+    "mov"
+   ],
+   "mp2": [
+    "mp3"
+   ],
+   "mp3": [
+    "mp3"
+   ],
+   "mp4": [
+    "mov"
+   ],
+   "mpa": [
+    "mp3"
+   ],
+   "mpc": [
+    "mpc"
+   ],
+   "mpd": [
+    "dash"
+   ],
+   "mpeg": [
+    "mpeg"
+   ],
+   "mpg": [
+    "mpeg"
+   ],
+   "mpl2": [
+    "mpl2"
+   ],
+   "mpo": [
+    "mjpeg"
+   ],
+   "msbc": [
+    "sbc"
+   ],
+   "msf": [
+    "msf"
+   ],
+   "mtaf": [
+    "mtaf"
+   ],
+   "mts": [
+    "mpegts"
+   ],
+   "musx": [
+    "musx"
+   ],
+   "mvi": [
+    "mvi"
+   ],
+   "mxf": [
+    "mxf"
+   ],
+   "mxg": [
+    "mxg"
+   ],
+   "nfo": [
+    "tty"
+   ],
+   "nist": [
+    "nistsphere"
+   ],
+   "nsp": [
+    "nsp"
+   ],
+   "nut": [
+    "nut"
+   ],
+   "obu": [
+    "av1",
+    "obu"
+   ],
+   "ogg": [
+    "ogg"
+   ],
+   "oma": [
+    "oma"
+   ],
+   "omg": [
+    "oma"
+   ],
+   "osq": [
+    "osq"
+   ],
+   "paf": [
+    "epaf"
+   ],
+   "pam": [
+    "image2"
+   ],
+   "pbm": [
+    "image2"
+   ],
+   "pcm": [
+    "alp"
+   ],
+   "pcx": [
+    "image2"
+   ],
+   "pdv": [
+    "pdv"
+   ],
+   "pfm": [
+    "image2"
+   ],
+   "pgm": [
+    "image2"
+   ],
+   "pgmyuv": [
+    "image2"
+   ],
+   "phm": [
+    "image2"
+   ],
+   "pix": [
+    "image2"
+   ],
+   "pjs": [
+    "pjs"
+   ],
+   "png": [
+    "image2"
+   ],
+   "ppm": [
+    "image2"
+   ],
+   "psp": [
+    "mov"
+   ],
+   "pvf": [
+    "pvf"
+   ],
+   "qcif": [
+    "rawvideo"
+   ],
+   "qoa": [
+    "qoa"
+   ],
+   "qoi": [
+    "image2"
+   ],
+   "ra": [
+    "rm"
+   ],
+   "ras": [
+    "image2"
+   ],
+   "rco": [
+    "g723_1"
+   ],
+   "rcv": [
+    "vc1test"
+   ],
+   "rgb": [
+    "rawvideo"
+   ],
+   "rka": [
+    "rka"
+   ],
+   "rm": [
+    "rm"
+   ],
+   "roq": [
+    "roq"
+   ],
+   "rs": [
+    "image2"
+   ],
+   "rsd": [
+    "redspark",
+    "rsd"
+   ],
+   "rso": [
+    "rso"
+   ],
+   "rt": [
+    "realtext"
+   ],
+   "sami": [
+    "sami"
+   ],
+   "sb": [
+    "s8"
+   ],
+   "sbc": [
+    "sbc"
+   ],
+   "sbg": [
+    "sbg"
+   ],
+   "scc": [
+    "scc"
+   ],
+   "sdns": [
+    "sdns"
+   ],
+   "sdr2": [
+    "sdr2"
+   ],
+   "sds": [
+    "sds"
+   ],
+   "sdx": [
+    "sdx"
+   ],
+   "ser": [
+    "ser"
+   ],
+   "sf": [
+    "ircam"
+   ],
+   "sga": [
+    "sga"
+   ],
+   "sgi": [
+    "image2"
+   ],
+   "shn": [
+    "shn"
+   ],
+   "sln": [
+    "sln"
+   ],
+   "smi": [
+    "sami"
+   ],
+   "son": [
+    "siff"
+   ],
+   "sox": [
+    "sox"
+   ],
+   "spdif": [
+    "spdif"
+   ],
+   "sph": [
+    "nistsphere"
+   ],
+   "srt": [
+    "srt"
+   ],
+   "ss2": [
+    "ads"
+   ],
+   "ssa": [
+    "ass"
+   ],
+   "stl": [
+    "stl"
+   ],
+   "str": [
+    "3dostr",
+    "dcstr"
+   ],
+   "sub": [
+    "microdvd",
+    "mpsub",
+    "subviewer",
+    "subviewer1"
+   ],
+   "sun": [
+    "image2"
+   ],
+   "sunras": [
+    "image2"
+   ],
+   "sup": [
+    "sup"
+   ],
+   "svag": [
+    "svag"
+   ],
+   "svs": [
+    "svs"
+   ],
+   "sw": [
+    "s16le"
+   ],
+   "swf": [
+    "swf"
+   ],
+   "tak": [
+    "tak"
+   ],
+   "tco": [
+    "g723_1"
+   ],
+   "tga": [
+    "image2"
+   ],
+   "thd": [
+    "truehd"
+   ],
+   "tif": [
+    "image2"
+   ],
+   "tiff": [
+    "image2"
+   ],
+   "ts": [
+    "mpegts"
+   ],
+   "tta": [
+    "tta"
+   ],
+   "tun": [
+    "alp"
+   ],
+   "txt": [
+    "mpl2",
+    "tty",
+    "vplayer"
+   ],
+   "ty": [
+    "ty"
+   ],
+   "ty+": [
+    "ty"
+   ],
+   "ub": [
+    "u8"
+   ],
+   "ul": [
+    "mulaw"
+   ],
+   "usm": [
+    "usm"
+   ],
+   "uw": [
+    "u16le"
+   ],
+   "v": [
+    "nc"
+   ],
+   "v210": [
+    "v210"
+   ],
+   "vag": [
+    "kvag",
+    "vag"
+   ],
+   "vb": [
+    "siff"
+   ],
+   "vbn": [
+    "image2"
+   ],
+   "vc1": [
+    "vc1"
+   ],
+   "vc2": [
+    "dirac"
+   ],
+   "viv": [
+    "vivo"
+   ],
+   "voc": [
+    "voc"
+   ],
+   "vpk": [
+    "vpk"
+   ],
+   "vqe": [
+    "vqf"
+   ],
+   "vqf": [
+    "vqf"
+   ],
+   "vql": [
+    "vqf"
+   ],
+   "vt": [
+    "tty"
+   ],
+   "vtt": [
+    "webvtt"
+   ],
+   "vvc": [
+    "vvc"
+   ],
+   "w64": [
+    "w64"
+   ],
+   "wa": [
+    "wavarc"
+   ],
+   "wav": [
+    "wav"
+   ],
+   "way": [
+    "wady"
+   ],
+   "wbmp": [
+    "image2"
+   ],
+   "webm": [
+    "matroska"
+   ],
+   "webvtt": [
+    "webvtt"
+   ],
+   "wma": [
+    "asf"
+   ],
+   "wmv": [
+    "asf"
+   ],
+   "wsd": [
+    "wsd"
+   ],
+   "wtv": [
+    "wtv"
+   ],
+   "wv": [
+    "wv"
+   ],
+   "xbm": [
+    "image2"
+   ],
+   "xface": [
+    "image2"
+   ],
+   "xl": [
+    "cdxl"
+   ],
+   "xmd": [
+    "xmd"
+   ],
+   "xml": [
+    "webm_dash_manifest"
+   ],
+   "xmv": [
+    "xmv"
+   ],
+   "xvag": [
+    "xvag"
+   ],
+   "xwd": [
+    "image2"
+   ],
+   "y": [
+    "image2"
+   ],
+   "y4m": [
+    "yuv4mpegpipe"
+   ],
+   "yop": [
+    "yop"
+   ],
+   "yuv": [
+    "rawvideo"
+   ],
+   "yuv10": [
+    "v210x"
+   ]
+  },
+  "write": {
+   "264": [
+    "h264"
+   ],
+   "265": [
+    "hevc"
+   ],
+   "266": [
+    "vvc"
+   ],
+   "302": [
+    "daud"
+   ],
+   "3g2": [
+    "3g2"
+   ],
+   "3gp": [
+    "3gp"
+   ],
+   "a64": [
+    "a64"
+   ],
+   "aac": [
+    "adts"
+   ],
+   "ac3": [
+    "ac3"
+   ],
+   "ac4": [
+    "ac4"
+   ],
+   "adts": [
+    "adts"
+   ],
+   "adx": [
+    "adx"
+   ],
+   "aea": [
+    "aea"
+   ],
+   "afc": [
+    "aiff"
+   ],
+   "aif": [
+    "aiff"
+   ],
+   "aifc": [
+    "aiff"
+   ],
+   "aiff": [
+    "aiff"
+   ],
+   "al": [
+    "alaw"
+   ],
+   "amr": [
+    "amr"
+   ],
+   "amv": [
+    "amv"
+   ],
+   "apm": [
+    "apm"
+   ],
+   "apng": [
+    "apng"
+   ],
+   "aptx": [
+    "aptx"
+   ],
+   "aptxhd": [
+    "aptx_hd"
+   ],
+   "apv": [
+    "apv"
+   ],
+   "asf": [
+    "asf",
+    "asf_stream"
+   ],
+   "ass": [
+    "ass"
+   ],
+   "ast": [
+    "ast"
+   ],
+   "au": [
+    "au"
+   ],
+   "aud": [
+    "wsaud"
+   ],
+   "avi": [
+    "avi"
+   ],
+   "avif": [
+    "avif",
+    "image2"
+   ],
+   "avs": [
+    "avs2"
+   ],
+   "avs2": [
+    "avs2"
+   ],
+   "avs3": [
+    "avs3"
+   ],
+   "bit": [
+    "bit"
+   ],
+   "bmp": [
+    "image2"
+   ],
+   "c2": [
+    "codec2"
+   ],
+   "caf": [
+    "caf"
+   ],
+   "cavs": [
+    "cavsvideo"
+   ],
+   "chk": [
+    "webm_chunk"
+   ],
+   "cpk": [
+    "film_cpk"
+   ],
+   "cvg": [
+    "argo_cvg"
+   ],
+   "dfpwm": [
+    "dfpwm"
+   ],
+   "dnxhd": [
+    "dnxhd"
+   ],
+   "dnxhr": [
+    "dnxhd"
+   ],
+   "dpx": [
+    "image2"
+   ],
+   "drc": [
+    "dirac"
+   ],
+   "dts": [
+    "dts"
+   ],
+   "dv": [
+    "dv"
+   ],
+   "dvd": [
+    "dvd"
+   ],
+   "eac3": [
+    "eac3"
+   ],
+   "ec3": [
+    "eac3"
+   ],
+   "evc": [
+    "evc"
+   ],
+   "exr": [
+    "image2"
+   ],
+   "f4v": [
+    "f4v"
+   ],
+   "ffmeta": [
+    "ffmetadata"
+   ],
+   "fits": [
+    "fits"
+   ],
+   "flac": [
+    "flac"
+   ],
+   "flm": [
+    "filmstrip"
+   ],
+   "flv": [
+    "flv"
+   ],
+   "g722": [
+    "g722"
+   ],
+   "gif": [
+    "gif"
+   ],
+   "gsm": [
+    "gsm"
+   ],
+   "gxf": [
+    "gxf"
+   ],
+   "h261": [
+    "h261"
+   ],
+   "h263": [
+    "h263"
+   ],
+   "h264": [
+    "h264"
+   ],
+   "h265": [
+    "hevc"
+   ],
+   "h266": [
+    "vvc"
+   ],
+   "hdr": [
+    "image2"
+   ],
+   "hevc": [
+    "hevc"
+   ],
+   "iamf": [
+    "iamf"
+   ],
+   "ico": [
+    "ico"
+   ],
+   "im1": [
+    "image2"
+   ],
+   "im24": [
+    "image2"
+   ],
+   "im8": [
+    "image2"
+   ],
+   "ircam": [
+    "ircam"
+   ],
+   "isma": [
+    "ismv"
+   ],
+   "ismv": [
+    "ismv"
+   ],
+   "ivf": [
+    "ivf"
+   ],
+   "j2c": [
+    "image2"
+   ],
+   "j2k": [
+    "image2"
+   ],
+   "jls": [
+    "image2"
+   ],
+   "jp2": [
+    "image2"
+   ],
+   "jpeg": [
+    "image2"
+   ],
+   "jpg": [
+    "image2"
+   ],
+   "js": [
+    "jacosub"
+   ],
+   "jss": [
+    "jacosub"
+   ],
+   "jxl": [
+    "image2"
+   ],
+   "jxs": [
+    "image2"
+   ],
+   "latm": [
+    "latm"
+   ],
+   "lbc": [
+    "ilbc"
+   ],
+   "lc3": [
+    "lc3"
+   ],
+   "ljpg": [
+    "image2"
+   ],
+   "loas": [
+    "latm"
+   ],
+   "lrc": [
+    "lrc"
+   ],
+   "m1v": [
+    "mpeg1video"
+   ],
+   "m2a": [
+    "mp2"
+   ],
+   "m2t": [
+    "mpegts"
+   ],
+   "m2ts": [
+    "mpegts"
+   ],
+   "m2v": [
+    "mpeg2video"
+   ],
+   "m3u8": [
+    "hls"
+   ],
+   "m4a": [
+    "ipod"
+   ],
+   "m4b": [
+    "ipod"
+   ],
+   "m4v": [
+    "ipod",
+    "m4v"
+   ],
+   "mcc": [
+    "mcc"
+   ],
+   "mjpeg": [
+    "mjpeg"
+   ],
+   "mjpg": [
+    "mjpeg",
+    "mpjpeg"
+   ],
+   "mkv": [
+    "matroska"
+   ],
+   "mlp": [
+    "mlp"
+   ],
+   "mmf": [
+    "mmf"
+   ],
+   "mov": [
+    "mov"
+   ],
+   "mp2": [
+    "mp2"
+   ],
+   "mp3": [
+    "mp3"
+   ],
+   "mp4": [
+    "mp4",
+    "psp"
+   ],
+   "mpa": [
+    "mp2"
+   ],
+   "mpd": [
+    "dash"
+   ],
+   "mpeg": [
+    "mpeg",
+    "mpeg1video"
+   ],
+   "mpg": [
+    "mpeg",
+    "mpeg1video"
+   ],
+   "msbc": [
+    "sbc"
+   ],
+   "mts": [
+    "mpegts"
+   ],
+   "mxf": [
+    "mxf",
+    "mxf_opatom"
+   ],
+   "nut": [
+    "nut"
+   ],
+   "obu": [
+    "obu"
+   ],
+   "oga": [
+    "oga"
+   ],
+   "ogg": [
+    "ogg"
+   ],
+   "ogv": [
+    "ogv"
+   ],
+   "oma": [
+    "oma"
+   ],
+   "opus": [
+    "opus"
+   ],
+   "pam": [
+    "image2"
+   ],
+   "pbm": [
+    "image2"
+   ],
+   "pcm": [
+    "alp"
+   ],
+   "pcx": [
+    "image2"
+   ],
+   "pfm": [
+    "image2"
+   ],
+   "pgm": [
+    "image2"
+   ],
+   "pgmyuv": [
+    "image2"
+   ],
+   "phm": [
+    "image2"
+   ],
+   "pix": [
+    "image2"
+   ],
+   "png": [
+    "image2"
+   ],
+   "ppm": [
+    "image2"
+   ],
+   "psp": [
+    "psp"
+   ],
+   "qoi": [
+    "image2"
+   ],
+   "ra": [
+    "rm"
+   ],
+   "ras": [
+    "image2"
+   ],
+   "rco": [
+    "g723_1"
+   ],
+   "rcv": [
+    "vc1test"
+   ],
+   "rgb": [
+    "rawvideo"
+   ],
+   "rm": [
+    "rm"
+   ],
+   "roq": [
+    "roq"
+   ],
+   "rs": [
+    "image2"
+   ],
+   "rso": [
+    "rso"
+   ],
+   "sb": [
+    "s8"
+   ],
+   "sbc": [
+    "sbc"
+   ],
+   "scc": [
+    "scc"
+   ],
+   "sf": [
+    "ircam"
+   ],
+   "sgi": [
+    "image2"
+   ],
+   "sox": [
+    "sox"
+   ],
+   "spdif": [
+    "spdif"
+   ],
+   "spx": [
+    "spx"
+   ],
+   "srt": [
+    "srt"
+   ],
+   "ssa": [
+    "ass"
+   ],
+   "ssegment": [
+    "stream_segment"
+   ],
+   "sub": [
+    "microdvd"
+   ],
+   "sun": [
+    "image2"
+   ],
+   "sunras": [
+    "image2"
+   ],
+   "sup": [
+    "sup"
+   ],
+   "sw": [
+    "s16le"
+   ],
+   "swf": [
+    "swf"
+   ],
+   "tco": [
+    "g723_1"
+   ],
+   "tga": [
+    "image2"
+   ],
+   "thd": [
+    "truehd"
+   ],
+   "tif": [
+    "image2"
+   ],
+   "tiff": [
+    "image2"
+   ],
+   "ts": [
+    "mpegts"
+   ],
+   "tta": [
+    "tta"
+   ],
+   "ttml": [
+    "ttml"
+   ],
+   "tun": [
+    "alp"
+   ],
+   "ub": [
+    "u8"
+   ],
+   "ul": [
+    "mulaw"
+   ],
+   "uw": [
+    "u16le"
+   ],
+   "vag": [
+    "kvag"
+   ],
+   "vbn": [
+    "image2"
+   ],
+   "vc1": [
+    "vc1"
+   ],
+   "vc2": [
+    "dirac"
+   ],
+   "vob": [
+    "svcd",
+    "vob"
+   ],
+   "voc": [
+    "voc"
+   ],
+   "vtt": [
+    "webvtt"
+   ],
+   "vvc": [
+    "vvc"
+   ],
+   "w64": [
+    "w64"
+   ],
+   "wav": [
+    "wav"
+   ],
+   "wbmp": [
+    "image2"
+   ],
+   "webm": [
+    "webm"
+   ],
+   "webp": [
+    "webp"
+   ],
+   "wma": [
+    "asf",
+    "asf_stream"
+   ],
+   "wmv": [
+    "asf",
+    "asf_stream"
+   ],
+   "wtv": [
+    "wtv"
+   ],
+   "wv": [
+    "wv"
+   ],
+   "xbm": [
+    "image2"
+   ],
+   "xface": [
+    "image2"
+   ],
+   "xml": [
+    "webm_dash_manifest"
+   ],
+   "xwd": [
+    "image2"
+   ],
+   "y": [
+    "image2"
+   ],
+   "y4m": [
+    "yuv4mpegpipe"
+   ],
+   "yuv": [
+    "rawvideo"
+   ]
+  }
+ },
+ "extension_sources": {
+  "demuxer_declared": [
+   "264",
+   "265",
+   "266",
+   "302",
+   "3g2",
+   "3gp",
+   "722",
+   "aa",
+   "aa3",
+   "aac",
+   "aax",
+   "ac3",
+   "ac4",
+   "acm",
+   "adf",
+   "adp",
+   "ads",
+   "adx",
+   "aea",
+   "afc",
+   "aix",
+   "al",
+   "ans",
+   "apc",
+   "ape",
+   "apl",
+   "aptx",
+   "aptxhd",
+   "apv",
+   "aqt",
+   "art",
+   "asc",
+   "ast",
+   "avc",
+   "avi",
+   "avif",
+   "avr",
+   "avs",
+   "avs2",
+   "avs3",
+   "bcstm",
+   "bfstm",
+   "binka",
+   "bit",
+   "bitpacked",
+   "bmv",
+   "bonk",
+   "brstm",
+   "c2",
+   "cdata",
+   "cdg",
+   "cdxl",
+   "cgi",
+   "cif",
+   "dat",
+   "daud",
+   "dav",
+   "dfpwm",
+   "dif",
+   "diz",
+   "dss",
+   "dtk",
+   "dts",
+   "dtshd",
+   "dv",
+   "eac3",
+   "ec3",
+   "evc",
+   "f4v",
+   "fap",
+   "flac",
+   "flm",
+   "flv",
+   "fsb",
+   "fwse",
+   "g722",
+   "g723_1",
+   "g728",
+   "g729",
+   "genh",
+   "gif",
+   "gsm",
+   "h261",
+   "h264",
+   "h265",
+   "h266",
+   "h26l",
+   "hca",
+   "heic",
+   "heif",
+   "hevc",
+   "iamf",
+   "ice",
+   "idf",
+   "idx",
+   "ifv",
+   "imx",
+   "ipu",
+   "ircam",
+   "ism",
+   "isma",
+   "ismv",
+   "ivr",
+   "j2k",
+   "jxl",
+   "kux",
+   "laf",
+   "lc3",
+   "lvf",
+   "m2a",
+   "m4a",
+   "m4b",
+   "m4v",
+   "mac",
+   "mca",
+   "mcc",
+   "mj2",
+   "mjpeg",
+   "mjpg",
+   "mk3d",
+   "mka",
+   "mks",
+   "mkv",
+   "mlp",
+   "mods",
+   "moflex",
+   "mov",
+   "mp2",
+   "mp3",
+   "mp4",
+   "mpa",
+   "mpc",
+   "mpl2",
+   "mpo",
+   "msbc",
+   "msf",
+   "mtaf",
+   "musx",
+   "mvi",
+   "mxg",
+   "nfo",
+   "nist",
+   "nsp",
+   "nut",
+   "obu",
+   "ogg",
+   "oma",
+   "omg",
+   "osq",
+   "paf",
+   "pdv",
+   "pjs",
+   "psp",
+   "pvf",
+   "qcif",
+   "qoa",
+   "rco",
+   "rcv",
+   "rgb",
+   "rka",
+   "rsd",
+   "rso",
+   "rt",
+   "sami",
+   "sb",
+   "sbc",
+   "sbg",
+   "scc",
+   "sdns",
+   "sdr2",
+   "sds",
+   "sdx",
+   "ser",
+   "sf",
+   "sga",
+   "shn",
+   "sln",
+   "smi",
+   "son",
+   "sph",
+   "ss2",
+   "stl",
+   "str",
+   "sub",
+   "sup",
+   "svag",
+   "svs",
+   "sw",
+   "tak",
+   "tco",
+   "thd",
+   "tta",
+   "txt",
+   "ty",
+   "ty+",
+   "ub",
+   "ul",
+   "usm",
+   "uw",
+   "v",
+   "v210",
+   "vag",
+   "vb",
+   "vc1",
+   "viv",
+   "vpk",
+   "vqe",
+   "vqf",
+   "vql",
+   "vt",
+   "vtt",
+   "vvc",
+   "wa",
+   "way",
+   "webm",
+   "webvtt",
+   "wsd",
+   "xl",
+   "xmd",
+   "xmv",
+   "xvag",
+   "y4m",
+   "yop",
+   "yuv",
+   "yuv10"
+  ],
+  "muxer_declared_only": [
+   "aif",
+   "aifc",
+   "aiff",
+   "amr",
+   "apm",
+   "apng",
+   "asf",
+   "ass",
+   "au",
+   "aud",
+   "bmp",
+   "caf",
+   "cavs",
+   "cpk",
+   "cvg",
+   "dnxhd",
+   "dnxhr",
+   "dpx",
+   "drc",
+   "exr",
+   "ffmeta",
+   "fits",
+   "gxf",
+   "h263",
+   "hdr",
+   "ico",
+   "im1",
+   "im24",
+   "im8",
+   "ivf",
+   "j2c",
+   "jls",
+   "jp2",
+   "jpeg",
+   "jpg",
+   "js",
+   "jss",
+   "jxs",
+   "lbc",
+   "ljpg",
+   "lrc",
+   "m2t",
+   "m2ts",
+   "m3u8",
+   "mmf",
+   "mpd",
+   "mpeg",
+   "mpg",
+   "mts",
+   "mxf",
+   "pam",
+   "pbm",
+   "pcm",
+   "pcx",
+   "pfm",
+   "pgm",
+   "pgmyuv",
+   "phm",
+   "pix",
+   "png",
+   "ppm",
+   "qoi",
+   "ra",
+   "ras",
+   "rm",
+   "roq",
+   "rs",
+   "sgi",
+   "sox",
+   "spdif",
+   "srt",
+   "ssa",
+   "sun",
+   "sunras",
+   "swf",
+   "tga",
+   "tif",
+   "tiff",
+   "ts",
+   "tun",
+   "vbn",
+   "vc2",
+   "voc",
+   "w64",
+   "wav",
+   "wbmp",
+   "wma",
+   "wmv",
+   "wtv",
+   "wv",
+   "xbm",
+   "xface",
+   "xml",
+   "xwd",
+   "y"
+  ]
+ },
+ "demuxer_extensions": {
+  "3dostr": "str",
+  "aa": "aa",
+  "aac": "aac",
+  "aax": "aax",
+  "ac3": "ac3",
+  "ac4": "ac4",
+  "acm": "acm",
+  "adf": "adf",
+  "adp": "adp,dtk",
+  "ads": "ads,ss2",
+  "adx": "adx",
+  "aea": "aea",
+  "afc": "afc",
+  "aix": "aix",
+  "alaw": "al",
+  "apac": "apc",
+  "ape": "ape,apl,mac",
+  "aptx": "aptx",
+  "aptx_hd": "aptxhd",
+  "apv": "apv",
+  "aqtitle": "aqt",
+  "ast": "ast",
+  "av1": "obu",
+  "avi": "avi",
+  "avr": "avr",
+  "avs2": "avs,avs2",
+  "avs3": "avs3",
+  "bfstm": "bfstm,bcstm",
+  "binka": "binka",
+  "bit": "bit",
+  "bitpacked": "bitpacked",
+  "bmv": "bmv",
+  "bonk": "bonk",
+  "brstm": "brstm",
+  "cavsvideo": "avs",
+  "cdg": "cdg",
+  "cdxl": "cdxl,xl",
+  "codec2": "c2",
+  "daud": "302,daud",
+  "dcstr": "str",
+  "derf": "adp",
+  "dfpwm": "dfpwm",
+  "dhav": "dav",
+  "dss": "dss",
+  "dts": "dts",
+  "dtshd": "dtshd",
+  "dv": "dv,dif",
+  "ea_cdata": "cdata",
+  "eac3": "eac3,ec3",
+  "epaf": "paf,fap",
+  "evc": "evc",
+  "filmstrip": "flm",
+  "flac": "flac",
+  "flv": "flv",
+  "fsb": "fsb",
+  "fwse": "fwse",
+  "g722": "g722,722",
+  "g723_1": "tco,rco,g723_1",
+  "g728": "g728",
+  "g729": "g729",
+  "genh": "genh",
+  "gif": "gif",
+  "gsm": "gsm",
+  "h261": "h261",
+  "h264": "h26l,h264,264,avc",
+  "hca": "hca",
+  "hevc": "hevc,h265,265",
+  "hxvs": "264,265",
+  "iamf": "iamf",
+  "idf": "idf",
+  "ifv": "ifv",
+  "ingenient": "cgi",
+  "ipu": "ipu",
+  "ircam": "sf,ircam",
+  "ivr": "ivr",
+  "jpegxl_anim": "jxl",
+  "kux": "kux",
+  "laf": "laf",
+  "lc3": "lc3",
+  "live_flv": "flv",
+  "luodat": "dat",
+  "lvf": "lvf",
+  "m4v": "m4v",
+  "matroska": "mkv,mk3d,mka,mks,webm",
+  "mca": "mca",
+  "mcc": "mcc",
+  "mjpeg": "mjpg,mjpeg,mpo",
+  "mjpeg_2000": "j2k",
+  "mlp": "mlp",
+  "mods": "mods",
+  "moflex": "moflex",
+  "mov": "mov,mp4,m4a,3gp,3g2,mj2,psp,m4b,ism,ismv,isma,f4v,avif,heic,heif",
+  "mp3": "mp2,mp3,m2a,mpa",
+  "mpc": "mpc",
+  "mpjpeg": "mjpg",
+  "mpl2": "txt,mpl2",
+  "mpsub": "sub",
+  "msf": "msf",
+  "mtaf": "mtaf",
+  "mulaw": "ul",
+  "musx": "musx",
+  "mvi": "mvi",
+  "mxg": "mxg",
+  "nc": "v",
+  "nistsphere": "nist,sph",
+  "nsp": "nsp",
+  "nut": "nut",
+  "obu": "obu",
+  "ogg": "ogg",
+  "oma": "oma,omg,aa3",
+  "osq": "osq",
+  "pdv": "pdv",
+  "pjs": "pjs",
+  "pvf": "pvf",
+  "qoa": "qoa",
+  "rawvideo": "yuv,cif,qcif,rgb",
+  "realtext": "rt",
+  "redspark": "rsd",
+  "rka": "rka",
+  "rsd": "rsd",
+  "rso": "rso",
+  "s16le": "sw",
+  "s8": "sb",
+  "sami": "smi,sami",
+  "sbc": "sbc,msbc",
+  "sbg": "sbg",
+  "scc": "scc",
+  "sdns": "sdns",
+  "sdr2": "sdr2",
+  "sds": "sds",
+  "sdx": "sdx",
+  "ser": "ser",
+  "sga": "sga",
+  "shn": "shn",
+  "siff": "vb,son",
+  "simbiosis_imx": "imx",
+  "sln": "sln",
+  "smjpeg": "mjpg",
+  "stl": "stl",
+  "subviewer": "sub",
+  "subviewer1": "sub",
+  "sup": "sup",
+  "svag": "svag",
+  "svs": "svs",
+  "tak": "tak",
+  "truehd": "thd",
+  "tta": "tta",
+  "tty": "ans,art,asc,diz,ice,nfo,txt,vt",
+  "ty": "ty,ty+",
+  "u16le": "uw",
+  "u8": "ub",
+  "usm": "usm",
+  "v210": "v210",
+  "v210x": "yuv10",
+  "vag": "vag",
+  "vc1": "vc1",
+  "vc1test": "rcv",
+  "vivo": "viv",
+  "vobsub": "idx",
+  "vpk": "vpk",
+  "vplayer": "txt",
+  "vqf": "vqf,vql,vqe",
+  "vvc": "h266,266,vvc",
+  "wady": "way",
+  "wavarc": "wa",
+  "webvtt": "vtt,webvtt",
+  "wsd": "wsd",
+  "xmd": "xmd",
+  "xmv": "xmv",
+  "xvag": "xvag",
+  "yop": "yop",
+  "yuv4mpegpipe": "y4m"
+ },
+ "codecs": {
+  "attachment": [],
+  "audio": [
+   "8svx_exp",
+   "8svx_fib",
+   "aac",
+   "aac_fixed",
+   "aac_latm",
+   "ac3",
+   "ac3_fixed",
+   "acelp.kelvin",
+   "adpcm_4xm",
+   "adpcm_adx",
+   "adpcm_afc",
+   "adpcm_agm",
+   "adpcm_aica",
+   "adpcm_argo",
+   "adpcm_circus",
+   "adpcm_ct",
+   "adpcm_dtk",
+   "adpcm_ea",
+   "adpcm_ea_maxis_xa",
+   "adpcm_ea_r1",
+   "adpcm_ea_r2",
+   "adpcm_ea_r3",
+   "adpcm_ea_xas",
+   "adpcm_ima_acorn",
+   "adpcm_ima_alp",
+   "adpcm_ima_amv",
+   "adpcm_ima_apc",
+   "adpcm_ima_apm",
+   "adpcm_ima_cunning",
+   "adpcm_ima_dat4",
+   "adpcm_ima_dk3",
+   "adpcm_ima_dk4",
+   "adpcm_ima_ea_eacs",
+   "adpcm_ima_ea_sead",
+   "adpcm_ima_escape",
+   "adpcm_ima_hvqm2",
+   "adpcm_ima_hvqm4",
+   "adpcm_ima_iss",
+   "adpcm_ima_magix",
+   "adpcm_ima_moflex",
+   "adpcm_ima_mtf",
+   "adpcm_ima_oki",
+   "adpcm_ima_pda",
+   "adpcm_ima_qt",
+   "adpcm_ima_rad",
+   "adpcm_ima_smjpeg",
+   "adpcm_ima_ssi",
+   "adpcm_ima_wav",
+   "adpcm_ima_ws",
+   "adpcm_ima_xbox",
+   "adpcm_ms",
+   "adpcm_mtaf",
+   "adpcm_n64",
+   "adpcm_psx",
+   "adpcm_psxc",
+   "adpcm_sanyo",
+   "adpcm_sbpro_2",
+   "adpcm_sbpro_3",
+   "adpcm_sbpro_4",
+   "adpcm_swf",
+   "adpcm_thp",
+   "adpcm_thp_le",
+   "adpcm_vima",
+   "adpcm_xa",
+   "adpcm_xmd",
+   "adpcm_yamaha",
+   "adpcm_zork",
+   "ahx",
+   "alac",
+   "als",
+   "amrnb",
+   "amrwb",
+   "anull",
+   "apac",
+   "ape",
+   "aptx",
+   "aptx_hd",
+   "atrac1",
+   "atrac3",
+   "atrac3al",
+   "atrac3plus",
+   "atrac3plusal",
+   "atrac9",
+   "binkaudio_dct",
+   "binkaudio_rdft",
+   "bmv_audio",
+   "bonk",
+   "cbd2_dpcm",
+   "comfortnoise",
+   "cook",
+   "dca",
+   "derf_dpcm",
+   "dfpwm",
+   "dolby_e",
+   "dsd_lsbf",
+   "dsd_lsbf_planar",
+   "dsd_msbf",
+   "dsd_msbf_planar",
+   "dsicinaudio",
+   "dss_sp",
+   "dst",
+   "dvaudio",
+   "eac3",
+   "evrc",
+   "fastaudio",
+   "flac",
+   "ftr",
+   "g722",
+   "g723_1",
+   "g726",
+   "g726le",
+   "g728",
+   "g729",
+   "gremlin_dpcm",
+   "gsm",
+   "gsm_ms",
+   "hca",
+   "hcom",
+   "iac",
+   "ilbc",
+   "imc",
+   "interplay_dpcm",
+   "interplayacm",
+   "libopus",
+   "libvorbis",
+   "mace3",
+   "mace6",
+   "metasound",
+   "misc4",
+   "mlp",
+   "mp1",
+   "mp1float",
+   "mp2",
+   "mp2float",
+   "mp3",
+   "mp3adu",
+   "mp3adufloat",
+   "mp3float",
+   "mp3on4",
+   "mp3on4float",
+   "mpc7",
+   "mpc8",
+   "msnsiren",
+   "nellymoser",
+   "on2avc",
+   "opus",
+   "osq",
+   "paf_audio",
+   "pcm_alaw",
+   "pcm_bluray",
+   "pcm_dvd",
+   "pcm_f16le",
+   "pcm_f24le",
+   "pcm_f32be",
+   "pcm_f32le",
+   "pcm_f64be",
+   "pcm_f64le",
+   "pcm_lxf",
+   "pcm_mulaw",
+   "pcm_s16be",
+   "pcm_s16be_planar",
+   "pcm_s16le",
+   "pcm_s16le_planar",
+   "pcm_s24be",
+   "pcm_s24daud",
+   "pcm_s24le",
+   "pcm_s24le_planar",
+   "pcm_s32be",
+   "pcm_s32le",
+   "pcm_s32le_planar",
+   "pcm_s64be",
+   "pcm_s64le",
+   "pcm_s8",
+   "pcm_s8_planar",
+   "pcm_sga",
+   "pcm_u16be",
+   "pcm_u16le",
+   "pcm_u24be",
+   "pcm_u24le",
+   "pcm_u32be",
+   "pcm_u32le",
+   "pcm_u8",
+   "pcm_vidc",
+   "qcelp",
+   "qdm2",
+   "qdmc",
+   "qoa",
+   "ralf",
+   "real_144",
+   "real_288",
+   "rka",
+   "roq_dpcm",
+   "s302m",
+   "sbc",
+   "sdx2_dpcm",
+   "shorten",
+   "sipr",
+   "siren",
+   "smackaud",
+   "sol_dpcm",
+   "sonic",
+   "speex",
+   "tak",
+   "truehd",
+   "truespeech",
+   "tta",
+   "twinvq",
+   "vmdaudio",
+   "vorbis",
+   "wady_dpcm",
+   "wavarc",
+   "wavesynth",
+   "wavpack",
+   "wmalossless",
+   "wmapro",
+   "wmav1",
+   "wmav2",
+   "wmavoice",
+   "ws_snd1",
+   "xan_dpcm",
+   "xma1",
+   "xma2"
+  ],
+  "data": [],
+  "subtitle": [
+   "ass",
+   "cc_dec",
+   "dvbsub",
+   "dvdsub",
+   "jacosub",
+   "microdvd",
+   "mov_text",
+   "mpl2",
+   "pgssub",
+   "pjs",
+   "realtext",
+   "sami",
+   "srt",
+   "ssa",
+   "stl",
+   "subrip",
+   "subviewer",
+   "subviewer1",
+   "text",
+   "vplayer",
+   "webvtt",
+   "xsub"
+  ],
+  "video": [
+   "012v",
+   "4xm",
+   "8bps",
+   "aasc",
+   "agm",
+   "aic",
+   "alias_pix",
+   "amv",
+   "anm",
+   "ansi",
+   "apng",
+   "apv",
+   "arbc",
+   "argo",
+   "asv1",
+   "asv2",
+   "aura",
+   "aura2",
+   "av1",
+   "avrn",
+   "avrp",
+   "avs",
+   "avui",
+   "bethsoftvid",
+   "bfi",
+   "binkvideo",
+   "bintext",
+   "bitpacked",
+   "bmp",
+   "bmv_video",
+   "brender_pix",
+   "c93",
+   "camstudio",
+   "camtasia",
+   "cavs",
+   "cdgraphics",
+   "cdtoons",
+   "cdxl",
+   "cfhd",
+   "cinepak",
+   "clearvideo",
+   "cljr",
+   "cllc",
+   "cpia",
+   "cri",
+   "cyuv",
+   "dds",
+   "dfa",
+   "dirac",
+   "dnxhd",
+   "dpx",
+   "dsicinvideo",
+   "dvvideo",
+   "dxa",
+   "dxtory",
+   "dxv",
+   "eacmv",
+   "eamad",
+   "eatgq",
+   "eatgv",
+   "eatqi",
+   "escape124",
+   "escape130",
+   "exr",
+   "ffv1",
+   "ffvhuff",
+   "fic",
+   "fits",
+   "flashsv",
+   "flashsv2",
+   "flic",
+   "flv",
+   "fmvc",
+   "fraps",
+   "frwu",
+   "g2m",
+   "gdv",
+   "gem",
+   "gif",
+   "h261",
+   "h263",
+   "h263i",
+   "h263p",
+   "h264",
+   "hap",
+   "hdr",
+   "hevc",
+   "hnm4video",
+   "hq_hqa",
+   "hqx",
+   "huffyuv",
+   "hymt",
+   "idcinvideo",
+   "idf",
+   "iff",
+   "imm4",
+   "imm5",
+   "indeo2",
+   "indeo3",
+   "indeo4",
+   "indeo5",
+   "interplayvideo",
+   "ipu",
+   "jpeg2000",
+   "jpegls",
+   "jv",
+   "kgv1",
+   "kmvc",
+   "lagarith",
+   "lead",
+   "libdav1d",
+   "libvpx",
+   "libvpx-vp9",
+   "loco",
+   "lscr",
+   "m101",
+   "magicyuv",
+   "mdec",
+   "media100",
+   "mimic",
+   "mjpeg",
+   "mjpegb",
+   "mmvideo",
+   "mobiclip",
+   "motionpixels",
+   "mpeg1video",
+   "mpeg2video",
+   "mpeg4",
+   "mpegvideo",
+   "msa1",
+   "mscc",
+   "msmpeg4",
+   "msmpeg4v1",
+   "msmpeg4v2",
+   "msp2",
+   "msrle",
+   "mss1",
+   "mss2",
+   "msvideo1",
+   "mszh",
+   "mts2",
+   "mv30",
+   "mvc1",
+   "mvc2",
+   "mvdv",
+   "mvha",
+   "mwsc",
+   "mxpeg",
+   "notchlc",
+   "nuv",
+   "paf_video",
+   "pam",
+   "pbm",
+   "pcx",
+   "pdv",
+   "pfm",
+   "pgm",
+   "pgmyuv",
+   "pgx",
+   "phm",
+   "photocd",
+   "pictor",
+   "pixlet",
+   "png",
+   "ppm",
+   "prores",
+   "prores_raw",
+   "prosumer",
+   "psd",
+   "ptx",
+   "qdraw",
+   "qoi",
+   "qpeg",
+   "qtrle",
+   "r10k",
+   "r210",
+   "rasc",
+   "rawvideo",
+   "rl2",
+   "roqvideo",
+   "rpza",
+   "rscc",
+   "rtv1",
+   "rv10",
+   "rv20",
+   "rv30",
+   "rv40",
+   "rv60",
+   "sanm",
+   "scpr",
+   "screenpresso",
+   "sga",
+   "sgi",
+   "sgirle",
+   "sheervideo",
+   "simbiosis_imx",
+   "smackvid",
+   "smc",
+   "smvjpeg",
+   "snow",
+   "sp5x",
+   "speedhq",
+   "srgc",
+   "sunrast",
+   "svq1",
+   "svq3",
+   "targa",
+   "targa_y216",
+   "tdsc",
+   "theora",
+   "thp",
+   "tiertexseqvideo",
+   "tiff",
+   "tmv",
+   "truemotion1",
+   "truemotion2",
+   "truemotion2rt",
+   "tscc2",
+   "txd",
+   "ultimotion",
+   "utvideo",
+   "v210",
+   "v210x",
+   "v308",
+   "v408",
+   "v410",
+   "vb",
+   "vble",
+   "vbn",
+   "vc1",
+   "vc1image",
+   "vcr1",
+   "vmdvideo",
+   "vmix",
+   "vmnc",
+   "vnull",
+   "vp3",
+   "vp4",
+   "vp5",
+   "vp6",
+   "vp6a",
+   "vp6f",
+   "vp7",
+   "vp8",
+   "vp9",
+   "vqavideo",
+   "vqc",
+   "vvc",
+   "wbmp",
+   "wcmv",
+   "webp",
+   "wmv1",
+   "wmv2",
+   "wmv3",
+   "wmv3image",
+   "wnv1",
+   "wrapped_avframe",
+   "xan_wc3",
+   "xan_wc4",
+   "xbin",
+   "xbm",
+   "xface",
+   "xl",
+   "xpm",
+   "xwd",
+   "y41p",
+   "ylc",
+   "yop",
+   "yuv4",
+   "zerocodec",
+   "zlib",
+   "zmbv"
+  ],
+  "encoder_attachment": [],
+  "encoder_audio": [
+   "aac",
+   "ac3",
+   "ac3_fixed",
+   "adpcm_adx",
+   "adpcm_argo",
+   "g722",
+   "g726",
+   "g726le",
+   "adpcm_ima_alp",
+   "adpcm_ima_amv",
+   "adpcm_ima_apm",
+   "adpcm_ima_qt",
+   "adpcm_ima_ssi",
+   "adpcm_ima_wav",
+   "adpcm_ima_ws",
+   "adpcm_ms",
+   "adpcm_swf",
+   "adpcm_yamaha",
+   "alac",
+   "anull",
+   "aptx",
+   "aptx_hd",
+   "comfortnoise",
+   "dfpwm",
+   "dca",
+   "eac3",
+   "flac",
+   "g723_1",
+   "mlp",
+   "mp2",
+   "mp2fixed",
+   "libmp3lame",
+   "nellymoser",
+   "opus",
+   "libopus",
+   "pcm_alaw",
+   "pcm_bluray",
+   "pcm_dvd",
+   "pcm_f32be",
+   "pcm_f32le",
+   "pcm_f64be",
+   "pcm_f64le",
+   "pcm_mulaw",
+   "pcm_s16be",
+   "pcm_s16be_planar",
+   "pcm_s16le",
+   "pcm_s16le_planar",
+   "pcm_s24be",
+   "pcm_s24daud",
+   "pcm_s24le",
+   "pcm_s24le_planar",
+   "pcm_s32be",
+   "pcm_s32le",
+   "pcm_s32le_planar",
+   "pcm_s64be",
+   "pcm_s64le",
+   "pcm_s8",
+   "pcm_s8_planar",
+   "pcm_u16be",
+   "pcm_u16le",
+   "pcm_u24be",
+   "pcm_u24le",
+   "pcm_u32be",
+   "pcm_u32le",
+   "pcm_u8",
+   "pcm_vidc",
+   "real_144",
+   "roq_dpcm",
+   "s302m",
+   "sbc",
+   "truehd",
+   "tta",
+   "vorbis",
+   "libvorbis",
+   "wavpack",
+   "wmav1",
+   "wmav2"
+  ],
+  "encoder_data": [],
+  "encoder_subtitle": [
+   "ssa",
+   "ass",
+   "dvbsub",
+   "dvdsub",
+   "mov_text",
+   "srt",
+   "subrip",
+   "text",
+   "ttml",
+   "webvtt",
+   "xsub"
+  ],
+  "encoder_video": [
+   "a64multi",
+   "a64multi5",
+   "alias_pix",
+   "amv",
+   "apng",
+   "asv1",
+   "asv2",
+   "libaom-av1",
+   "avrp",
+   "avui",
+   "bitpacked",
+   "bmp",
+   "cfhd",
+   "cinepak",
+   "cljr",
+   "vc2",
+   "dnxhd",
+   "dpx",
+   "dvvideo",
+   "dxv",
+   "exr",
+   "ffv1",
+   "ffvhuff",
+   "fits",
+   "flashsv",
+   "flashsv2",
+   "flv",
+   "gif",
+   "h261",
+   "h263",
+   "h263p",
+   "libx264",
+   "libx264rgb",
+   "hdr",
+   "libx265",
+   "huffyuv",
+   "jpeg2000",
+   "jpegls",
+   "ljpeg",
+   "magicyuv",
+   "mjpeg",
+   "mpeg1video",
+   "mpeg2video",
+   "mpeg4",
+   "msmpeg4v2",
+   "msmpeg4",
+   "msrle",
+   "msvideo1",
+   "pam",
+   "pbm",
+   "pcx",
+   "pfm",
+   "pgm",
+   "pgmyuv",
+   "phm",
+   "png",
+   "ppm",
+   "prores",
+   "prores_aw",
+   "prores_ks",
+   "qoi",
+   "qtrle",
+   "r10k",
+   "r210",
+   "rawvideo",
+   "roqvideo",
+   "rpza",
+   "rv10",
+   "rv20",
+   "sgi",
+   "smc",
+   "snow",
+   "speedhq",
+   "sunrast",
+   "svq1",
+   "targa",
+   "tiff",
+   "utvideo",
+   "v210",
+   "v308",
+   "v408",
+   "v410",
+   "vbn",
+   "vnull",
+   "libvpx",
+   "libvpx-vp9",
+   "wbmp",
+   "libwebp_anim",
+   "libwebp",
+   "wmv1",
+   "wmv2",
+   "wrapped_avframe",
+   "xbm",
+   "xface",
+   "xwd",
+   "y41p",
+   "yuv4",
+   "zlib",
+   "zmbv"
+  ],
+  "experimental_encoders": [
+   "avui",
+   "dca",
+   "mlp",
+   "opus",
+   "s302m",
+   "truehd",
+   "vorbis"
+  ],
+  "encoder_codecs": {
+   "a64multi": "a64_multi",
+   "a64multi5": "a64_multi5",
+   "alias_pix": "alias_pix",
+   "amv": "amv",
+   "apng": "apng",
+   "asv1": "asv1",
+   "asv2": "asv2",
+   "libaom-av1": "av1",
+   "avrp": "avrp",
+   "avui": "avui",
+   "bitpacked": "bitpacked",
+   "bmp": "bmp",
+   "cfhd": "cfhd",
+   "cinepak": "cinepak",
+   "cljr": "cljr",
+   "vc2": "dirac",
+   "dnxhd": "dnxhd",
+   "dpx": "dpx",
+   "dvvideo": "dvvideo",
+   "dxv": "dxv",
+   "exr": "exr",
+   "ffv1": "ffv1",
+   "ffvhuff": "ffvhuff",
+   "fits": "fits",
+   "flashsv": "flashsv",
+   "flashsv2": "flashsv2",
+   "flv": "flv1",
+   "gif": "gif",
+   "h261": "h261",
+   "h263": "h263",
+   "h263p": "h263p",
+   "libx264": "h264",
+   "libx264rgb": "h264",
+   "hdr": "hdr",
+   "libx265": "hevc",
+   "huffyuv": "huffyuv",
+   "jpeg2000": "jpeg2000",
+   "jpegls": "jpegls",
+   "ljpeg": "ljpeg",
+   "magicyuv": "magicyuv",
+   "mjpeg": "mjpeg",
+   "mpeg1video": "mpeg1video",
+   "mpeg2video": "mpeg2video",
+   "mpeg4": "mpeg4",
+   "msmpeg4v2": "msmpeg4v2",
+   "msmpeg4": "msmpeg4v3",
+   "msrle": "msrle",
+   "msvideo1": "msvideo1",
+   "pam": "pam",
+   "pbm": "pbm",
+   "pcx": "pcx",
+   "pfm": "pfm",
+   "pgm": "pgm",
+   "pgmyuv": "pgmyuv",
+   "phm": "phm",
+   "png": "png",
+   "ppm": "ppm",
+   "prores": "prores",
+   "prores_aw": "prores",
+   "prores_ks": "prores",
+   "qoi": "qoi",
+   "qtrle": "qtrle",
+   "r10k": "r10k",
+   "r210": "r210",
+   "rawvideo": "rawvideo",
+   "roqvideo": "roq",
+   "rpza": "rpza",
+   "rv10": "rv10",
+   "rv20": "rv20",
+   "sgi": "sgi",
+   "smc": "smc",
+   "snow": "snow",
+   "speedhq": "speedhq",
+   "sunrast": "sunrast",
+   "svq1": "svq1",
+   "targa": "targa",
+   "tiff": "tiff",
+   "utvideo": "utvideo",
+   "v210": "v210",
+   "v308": "v308",
+   "v408": "v408",
+   "v410": "v410",
+   "vbn": "vbn",
+   "vnull": "vnull",
+   "libvpx": "vp8",
+   "libvpx-vp9": "vp9",
+   "wbmp": "wbmp",
+   "libwebp_anim": "webp",
+   "libwebp": "webp",
+   "wmv1": "wmv1",
+   "wmv2": "wmv2",
+   "wrapped_avframe": "wrapped_avframe",
+   "xbm": "xbm",
+   "xface": "xface",
+   "xwd": "xwd",
+   "y41p": "y41p",
+   "yuv4": "yuv4",
+   "zlib": "zlib",
+   "zmbv": "zmbv",
+   "aac": "aac",
+   "ac3": "ac3",
+   "ac3_fixed": "ac3",
+   "adpcm_adx": "adpcm_adx",
+   "adpcm_argo": "adpcm_argo",
+   "g722": "adpcm_g722",
+   "g726": "adpcm_g726",
+   "g726le": "adpcm_g726le",
+   "adpcm_ima_alp": "adpcm_ima_alp",
+   "adpcm_ima_amv": "adpcm_ima_amv",
+   "adpcm_ima_apm": "adpcm_ima_apm",
+   "adpcm_ima_qt": "adpcm_ima_qt",
+   "adpcm_ima_ssi": "adpcm_ima_ssi",
+   "adpcm_ima_wav": "adpcm_ima_wav",
+   "adpcm_ima_ws": "adpcm_ima_ws",
+   "adpcm_ms": "adpcm_ms",
+   "adpcm_swf": "adpcm_swf",
+   "adpcm_yamaha": "adpcm_yamaha",
+   "alac": "alac",
+   "anull": "anull",
+   "aptx": "aptx",
+   "aptx_hd": "aptx_hd",
+   "comfortnoise": "comfortnoise",
+   "dfpwm": "dfpwm",
+   "dca": "dts",
+   "eac3": "eac3",
+   "flac": "flac",
+   "g723_1": "g723_1",
+   "mlp": "mlp",
+   "mp2": "mp2",
+   "mp2fixed": "mp2",
+   "libmp3lame": "mp3",
+   "nellymoser": "nellymoser",
+   "opus": "opus",
+   "libopus": "opus",
+   "pcm_alaw": "pcm_alaw",
+   "pcm_bluray": "pcm_bluray",
+   "pcm_dvd": "pcm_dvd",
+   "pcm_f32be": "pcm_f32be",
+   "pcm_f32le": "pcm_f32le",
+   "pcm_f64be": "pcm_f64be",
+   "pcm_f64le": "pcm_f64le",
+   "pcm_mulaw": "pcm_mulaw",
+   "pcm_s16be": "pcm_s16be",
+   "pcm_s16be_planar": "pcm_s16be_planar",
+   "pcm_s16le": "pcm_s16le",
+   "pcm_s16le_planar": "pcm_s16le_planar",
+   "pcm_s24be": "pcm_s24be",
+   "pcm_s24daud": "pcm_s24daud",
+   "pcm_s24le": "pcm_s24le",
+   "pcm_s24le_planar": "pcm_s24le_planar",
+   "pcm_s32be": "pcm_s32be",
+   "pcm_s32le": "pcm_s32le",
+   "pcm_s32le_planar": "pcm_s32le_planar",
+   "pcm_s64be": "pcm_s64be",
+   "pcm_s64le": "pcm_s64le",
+   "pcm_s8": "pcm_s8",
+   "pcm_s8_planar": "pcm_s8_planar",
+   "pcm_u16be": "pcm_u16be",
+   "pcm_u16le": "pcm_u16le",
+   "pcm_u24be": "pcm_u24be",
+   "pcm_u24le": "pcm_u24le",
+   "pcm_u32be": "pcm_u32be",
+   "pcm_u32le": "pcm_u32le",
+   "pcm_u8": "pcm_u8",
+   "pcm_vidc": "pcm_vidc",
+   "real_144": "ra_144",
+   "roq_dpcm": "roq_dpcm",
+   "s302m": "s302m",
+   "sbc": "sbc",
+   "truehd": "truehd",
+   "tta": "tta",
+   "vorbis": "vorbis",
+   "libvorbis": "vorbis",
+   "wavpack": "wavpack",
+   "wmav1": "wmav1",
+   "wmav2": "wmav2",
+   "ssa": "ass",
+   "ass": "ass",
+   "dvbsub": "dvb_subtitle",
+   "dvdsub": "dvd_subtitle",
+   "mov_text": "mov_text",
+   "srt": "subrip",
+   "subrip": "subrip",
+   "text": "text",
+   "ttml": "ttml",
+   "webvtt": "webvtt",
+   "xsub": "xsub"
+  }
+ }
+}
