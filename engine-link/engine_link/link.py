@@ -264,11 +264,13 @@ class EngineLink:
             if event is not None:
                 progress(event)
 
-        with state.lock(self.state_root, on_wait=announce_wait):
+        mechanism: dict = {}
+        with state.lock(self.state_root, on_wait=announce_wait, report=mechanism):
             lock_wait_ms = round((time.monotonic() - started) * 1000, 1)
             outcome = run_module.execute(handle, plan, self.state_root,
                                          progress=progress, cancel=cancel,
                                          timeout=timeout, slot_rule=self.slot_rule)
+        outcome.lock_mechanism = mechanism or None
         outcome.lock_waited = waited["blocked"]
         outcome.lock_wait_ms = lock_wait_ms
         outcome.elapsed_ms = round((time.monotonic() - started) * 1000, 1)

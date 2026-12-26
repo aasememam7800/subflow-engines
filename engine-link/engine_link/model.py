@@ -582,6 +582,11 @@ class RunOutcome:
     # outcome. For the app to show a person; the deadline covers the run, not the
     # queue, so an app that wants a total needs both.
     lock_wait_ms: float = 0.0
+    # Which lock mechanisms actually held the engine state for this job, by name
+    # (`file`, `thread`, `platform`). A green run on a platform whose lock branch
+    # never executed is not a proof of that branch, and this is what tells the
+    # two apart in a record.
+    lock_mechanism: dict | None = None
     elapsed_ms: float | None = None
     engine_result: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
@@ -659,6 +664,7 @@ class RunOutcome:
             "duration_ms": self.duration_ms,
             "lock_waited": self.lock_waited,
             "lock_wait_ms": self.lock_wait_ms,
+            "lock_mechanism": self.lock_mechanism,
             "elapsed_ms": self.elapsed_ms,
             "notes": list(self.notes),
             "conforming": self.conforming,

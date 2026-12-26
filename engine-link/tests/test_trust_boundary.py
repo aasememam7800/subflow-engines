@@ -17,7 +17,7 @@ import time
 import pytest
 
 from conftest import DEFAULT_COST, make_engine, inp
-from engine_link import EngineLink, Request, errors
+from engine_link import EngineLink, Request, errors, state
 from engine_link.errors import EngineLinkError
 from engine_link.model import now_utc
 
@@ -171,6 +171,60 @@ def test_two_jobs_do_not_run_at_the_same_time(stub_dir, state_root, brand, tmp_p
     took = time.monotonic() - started
     assert [r.status for r in results] == ["ok", "ok"]
     assert took >= 0.55, f"two 0.3s jobs overlapped in {took:.2f}s"
+
+
+def test_two_threads_do_not_overlap_even_without_the_file_lock(
+        monkeypatch, stub_dir, state_root, brand, tmp_path):
+    """The process lock is the guarantee; the file lock is the one across processes.
+
+    On POSIX the OS file lock already makes two threads wait, which is exactly
+    why this needed its own proof: on Windows the file lock is taken by the
+    process, so the thread lock is the only thing standing between two jobs in
+    one app. With the file lock made a no-op, two threads still must not overlap.
+    """
+
+    monkeypatch.setattr(state, "_lock_file", lambda handle: None)
+    monkeypatch.setattr(state, "_unlock_file", lambda handle: None)
+    link = link_for(stub_dir, state_root, brand, id="slow-without-file-lock",
+                    mode="slow")
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
+                              output_base=str(tmp_path / "out")))
+    results = []
+
+    def work():
+        results.append(link.run(plan))
+
+    started = time.monotonic()
+    threads = [threading.Thread(target=work) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    took = time.monotonic() - started
+    assert [r.status for r in results] == ["ok", "ok"]
+    assert took >= 0.55, f"two 0.3s jobs overlapped in {took:.2f}s"
+    assert any(r.lock_waited for r in results), "the second job must say it waited"
+    # The record says which mechanism ran, not which one the platform has: the
+    # file lock here was a no-op, and that is what it has to say.
+    assert all(r.lock_mechanism["file"] == "none" for r in results), \
+        results[0].lock_mechanism
+
+
+def test_the_record_names_the_lock_that_held_the_state(stub_dir, state_root, brand,
+                                                      tmp_path):
+    """A green run has to say which lock branch executed, or it proves nothing.
+
+    On Windows the file lock is `msvcrt.locking` and nothing else in the record
+    shows whether that branch ran. The name comes from the function that took
+    the lock, so a run that skipped it cannot claim it.
+    """
+
+    link = link_for(stub_dir, state_root, brand, id="lock-record")
+    outcome = run_one(link, tmp_path)
+    expected = "msvcrt.locking" if os.name == "nt" else "flock"
+    assert outcome.lock_mechanism == {"file": expected, "thread": "threading.Lock",
+                                      "platform": os.name}
+    assert outcome.as_dict()["lock_mechanism"] == outcome.lock_mechanism
 
 
 # 10 ------------------------------------------------------------------------

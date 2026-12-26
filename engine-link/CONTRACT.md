@@ -114,7 +114,20 @@ A second run path is not to be added back under any name.
 - **A cancellation the layer holds.** A cancellation requested before the result
   arrives makes the outcome `cancelled` even if the engine returned `ok`.
 - **One job at a time.** The state root carries an OS file lock held for the
-  duration of a run, across threads and across app instances.
+  duration of a run, across app instances, and a lock inside this process held
+  for the same span, across threads. Both are needed: the file lock is the one
+  that reaches another app, and on Windows a byte-range lock is taken by the
+  process, so two threads in one app are serialised by the process lock and not
+  by the file lock.
+
+  **The record says which lock ran.** `RunOutcome.lock_mechanism` names the
+  mechanisms that actually held the state for that job - `file` is
+  `msvcrt.locking` or `flock`, or `none` when no file lock was taken, `thread`
+  is `threading.Lock`, `platform` is `os.name`. The name comes from the function
+  that took the lock, not from a platform test, so a run that skipped the file
+  lock cannot claim it. That is the difference between a platform's lock branch
+  having executed and having never been reached, and without it a green run on
+  Windows proves nothing about `msvcrt`.
 
   **The deadline covers the run, not the queue.** A job that asks for the lock
   while another job holds it waits, and `timeout` does not start counting until

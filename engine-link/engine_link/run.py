@@ -563,6 +563,7 @@ def _read_code(state: str) -> str:
         "missing": errors.OUTPUT_MISSING,
         "not_regular": errors.OUTPUT_NOT_REGULAR,
         "replaced": errors.OUTPUT_REPLACED,
+        "name_unreadable": errors.OUTPUT_NAME_UNREADABLE,
         "unreadable": errors.OUTPUT_CONTENT,
     }.get(state, errors.OUTPUT_CONTENT)
 
@@ -635,7 +636,16 @@ def _read_descriptor(path: str, parse: bool) -> tuple[dict, bytes | None]:
                        why="the file was replaced while it was being read")
         return out, body
     out["name_check"] = "digest"
-    if _hash_name(target) != out["digest"]:
+    again = _hash_name(target)
+    if again is None:
+        # The name would not open again. That is not evidence the file changed:
+        # it is the layer saying it could not finish the check, which on Windows
+        # is what a scanner holding the file for a moment looks like. The two
+        # answers get their own states so a person can tell them apart.
+        out.update(state="name_unreadable",
+                   why="the file could not be read again through its name, so the "
+                       "layer cannot say whether it is the file it read")
+    elif again != out["digest"]:
         out.update(state="replaced",
                    why="the file was replaced while it was being read")
     return out, body

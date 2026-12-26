@@ -106,6 +106,8 @@ words.
   so the app can confirm the file it opens later is the one the layer checked.
   `name_check` says which re-check ran: `identity` where the platform reports a
   file index, `digest` where it does not and the name was read again and hashed.
+  A name that cannot be read again at all is its own code,
+  `output_name_unreadable`, and not a replacement.
 - **The contract's output rules are reported, not assumed.** `conforming`,
   `conformance` and `conformance_assessed` are the second verdict (above).
 - **The layer holds the clock and the cancel flag.** The call runs in a child
@@ -142,7 +144,8 @@ show. A plan carries the chosen engine, the reason, each decision with the
 values it rejected, the cost row and its state, and the estimate when the
 request states enough to compute one. An outcome carries the status, every
 output with `size_bytes`, `readback`, `verified`, `verification`,
-`layer_digest` and `name_check`, the metrics, the warnings, the errors with `code` and `detail`,
+`layer_digest` and `name_check`, the lock mechanisms that held the state
+(`lock_mechanism`), the metrics, the warnings, the errors with `code` and `detail`,
 the nested result document with its digest, the workspace, the two verdicts
 (`verified` and `conforming`, with `conformance_assessed` and the findings), and
 the engine's own routing block.

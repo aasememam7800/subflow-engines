@@ -400,6 +400,33 @@ def test_the_digest_recheck_is_a_check_and_not_a_pass(monkeypatch, tmp_path):
     assert read["state"] == "replaced"
 
 
+def test_a_name_that_cannot_be_read_again_is_not_called_a_replacement(
+        monkeypatch, tmp_path):
+    """"I could not finish the check" is not "the file changed"."""
+
+    from engine_link import run as run_module
+
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    real_stat = os.stat
+
+    def no_index(target, *args, **kwargs):
+        info = real_stat(target, *args, **kwargs)
+        if str(target) == str(path):
+            return os.stat_result((info.st_mode, 0, 0, info.st_nlink, info.st_uid,
+                                   info.st_gid, info.st_size, info.st_atime,
+                                   info.st_mtime, info.st_ctime))
+        return info
+
+    monkeypatch.setattr(run_module.os, "stat", no_index)
+    monkeypatch.setattr(run_module, "_hash_name", lambda target: None)
+    read, _ = run_module._read_descriptor(str(path), parse=True)
+    assert read["state"] == "name_unreadable"
+    assert run_module._read_code(read["state"]) == errors.OUTPUT_NAME_UNREADABLE
+    assert errors.OUTPUT_NAME_UNREADABLE != errors.OUTPUT_REPLACED
+    assert "replaced" not in read["why"]
+
+
 @pytest.mark.skipif(os.name == "nt",
                     reason="on Windows os.stat may report no file index at all, "
                            "which is the case the digest fallback covers")

@@ -180,7 +180,7 @@ def _inside(path: str, root: str) -> bool:
 
 
 @contextlib.contextmanager
-def lock(root: str, timeout: float = 600.0, on_wait=None):
+def lock(root: str, timeout: float = 600.0, on_wait=None, report=None):
     """One engine job at a time, across threads and across app instances.
 
     The engine state directory is shared, so two jobs writing into it at once is
@@ -191,6 +191,11 @@ def lock(root: str, timeout: float = 600.0, on_wait=None):
     `on_wait` is called once, the first time the lock is found held, before the
     caller starts blocking. That is what lets a job say "waiting" while it
     waits, instead of showing nothing for however long the previous job takes.
+
+    `report`, when given, is filled with the mechanisms that actually ran, by
+    name. A record that says which lock held the state is the difference between
+    "this branch executed and worked" and "this branch was never reached": on
+    Windows the file lock is `msvcrt.locking` and nowhere else is that visible.
     """
 
     import time
@@ -201,11 +206,12 @@ def lock(root: str, timeout: float = 600.0, on_wait=None):
     started = time.monotonic()
     announced = False
     held = False
+    mechanism = None
     try:
         while True:
             if here.acquire(blocking=False):
                 try:
-                    _lock_file(handle)
+                    mechanism = _lock_file(handle)
                 except OSError:
                     here.release()
                 else:
@@ -223,6 +229,9 @@ def lock(root: str, timeout: float = 600.0, on_wait=None):
                     f"another job held the engine state at {path!r} for more than "
                     f"{timeout:g}s", errors.STATE_LOCKED, path=path)
             time.sleep(0.05)
+        if report is not None:
+            report.update({"file": mechanism or "none",
+                           "thread": "threading.Lock", "platform": os.name})
         yield path
     finally:
         try:
@@ -259,16 +268,24 @@ def _thread_lock(path: str) -> threading.Lock:
         return found
 
 
-def _lock_file(handle) -> None:
+def _lock_file(handle) -> str:
+    """Take the file lock, and say which mechanism took it.
+
+    The name comes back from here rather than from a platform test somewhere
+    else, because this is the only place that knows what actually ran: a caller
+    that reads `os.name` reports what the platform would do, not what happened.
+    """
+
     if os.name == "nt":                       # pragma: no cover - Windows only
         import msvcrt
 
         handle.seek(0)
         msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-    else:
-        import fcntl
+        return "msvcrt.locking"
+    import fcntl
 
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return "flock"
 
 
 def _unlock_file(handle) -> None:
