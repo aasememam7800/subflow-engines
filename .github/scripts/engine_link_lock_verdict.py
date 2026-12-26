@@ -19,6 +19,27 @@ The check is shown to be able to fail, by running it against two mutations:
   no-release    the holder never releases, so a lock is taken and never given
                 back. The free case must go red.
 
+Two things about the layer's lock that a reader of its errors will otherwise get
+wrong, both true of 1.3.14 as read:
+
+  The OS lock is only ever taken non-blocking. The wait is the layer's own loop:
+  it takes the file lock with a non-blocking call, and when that raises it
+  releases the thread lock, reports that it is waiting, sleeps 50ms and tries
+  again until its own timeout expires. So the exclusion rests on that
+  non-blocking attempt succeeding or failing reliably, and the OS is not doing
+  any waiting on the layer's behalf.
+
+  The refusal code is the layer's deadline, not a platform answer. state_locked
+  is raised by the lock function when its own timeout expires, so the same code
+  comes back from a holder that is working and from a holder that is wedged, and
+  the record it raises carries the path and the elapsed time - not a pid, not a
+  start time, not a job id. An app cannot tell "wait" from "intervene" from it.
+
+A mutation has to reproduce the defect's mechanism rather than delete the line
+that mentions it. The first version of the no-release mutation patched the
+unlock to a no-op and went green, because closing the handle is what releases
+the lock on both platforms: it had removed the bug it was asserting about.
+
 Usage, from the engine-link directory:
     python ../.github/scripts/engine_link_lock_verdict.py            # the real code
     python ../.github/scripts/engine_link_lock_verdict.py --mutation no-lock
