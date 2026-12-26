@@ -25,8 +25,13 @@ def main() -> int:
     sys.path.insert(0, os.getcwd())
     from conformance.fixtures import build as fixtures
 
-    work = tempfile.mkdtemp(prefix="gate-variant-")
+    # Under the gate's own directory and relative, because the gate splits
+    # --engine on the FIRST colon and an absolute Windows path would be split at
+    # its drive letter: "D:\\a\\..." becomes the engine "D" and the rest.
+    work = os.path.join(os.getcwd(), "out", "variant")
+    os.makedirs(work, exist_ok=True)
     made = fixtures.build(work)
+    relative = os.path.relpath(work, os.getcwd())
     paths = {row["id"]: row["path"] for row in made if isinstance(row, dict)}
     if VARIANT not in paths:
         print(f"{VARIANT}: the gate's fixtures do not build a variant by that name")
@@ -57,7 +62,8 @@ def main() -> int:
     # the layer was not consulted.
     report_path = os.path.join(work, "variant-report.json")
     done = subprocess.run([sys.executable, "-m", "conformance", "run",
-                           "--engine", f"{paths[VARIANT]}:variant",
+                           "--engine",
+                           os.path.join(relative, VARIANT) + ":variant",
                            "--contract-versions", "1.3",
                            "--json-out", report_path,
                            "--md-out", os.path.join(work, "variant-report.md")],

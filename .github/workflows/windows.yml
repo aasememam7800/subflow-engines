@@ -352,7 +352,18 @@ jobs:
           # installs, because the gate loads that engine as a package and the
           # package imports numpy.
           python -m pip install --upgrade pip
-          python -m pip install -r tts-engine/requirements.txt
+          # Every engine the gate loads, not just tts: the OCR package imports
+          # numpy, Pillow and pypdfium2 at module level, and without them the
+          # gate reports it as an import failure rather than judging it.
+          foreach ($req in @('tts-engine/requirements.txt', 'ocr-engine/requirements.txt')) {
+            if (Test-Path $req) {
+              Write-Output "installing from $((Resolve-Path $req).Path)"
+              python -m pip install -r $req
+              if ($LASTEXITCODE -ne 0) { Write-Error "the dependencies in $req did not install"; exit 1 }
+            } else {
+              Write-Output "no requirements file at $req"
+            }
+          }
 
       - name: Put a pinned FFmpeg on PATH
         # The gate runs one real job on the formats engine, which needs FFmpeg.
@@ -581,6 +592,26 @@ jobs:
             }
             python -m pytest tests -q -rs
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
+          } finally { Pop-Location }
+
+      - name: Why each engine did or did not load, in the layer's own words
+        # Always: the suite asserts that all three load and stops before printing
+        # why one did not, so this asks the layer directly and prints its own
+        # failure records. Without it the reason is a guess.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          $env:ENGINE_LINK_ENGINES = (@(
+            (Join-Path $root 'formats-engine'),
+            (Join-Path $root 'tts-engine'),
+            (Join-Path $root 'ocr-engine')
+          ) -join [IO.Path]::PathSeparator)
+          Push-Location (Join-Path $root 'engine-link')
+          try {
+            python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_diagnose.py')
+            Write-Output "diagnose exit: $LASTEXITCODE"
           } finally { Pop-Location }
 
       - name: The two contention tests, eight times each
