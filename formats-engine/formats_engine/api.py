@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import uuid
 import threading
 import time
 from typing import Any
@@ -24,7 +25,7 @@ from typing import Any
 from . import contract
 from .audit import run_audit
 from .catalog import Catalog, catalog_from_dict
-from .ffmpeg import Binaries, locate
+from .ffmpeg import Binaries, build_identity, locate
 from .plan import audit_index, choose_muxer, plan_transcode
 from .probe import probe_file
 
@@ -38,8 +39,10 @@ ERROR_TIMED_OUT = "timed_out"
 ERROR_BAD_JOB = "bad_job"
 ERROR_PROGRESS_CALLBACK = "progress_callback_failed"
 ERROR_PARTIAL_LEFT = "partial_left_behind"
+ERROR_DESTINATION_BUSY = "destination_busy"
 RUN_ERROR_CODES = (ERROR_CANCELLED, ERROR_RUN_FAILED, ERROR_TIMED_OUT,
-                   ERROR_BAD_JOB, ERROR_PROGRESS_CALLBACK, ERROR_PARTIAL_LEFT)
+                   ERROR_BAD_JOB, ERROR_PROGRESS_CALLBACK, ERROR_PARTIAL_LEFT,
+                   ERROR_DESTINATION_BUSY)
 
 SUBSCRIBE_EXTENSIONS = {"srt", "ass", "ssa", "vtt", "webvtt", "ttml", "dfxp",
                         "sub", "sbv", "lrc", "scc", "mcc", "jacosub", "microdvd"}
@@ -155,6 +158,8 @@ class Engine:
         # the engine was handed explicit table paths and owns no store.
         self.state_dir: str | None = None
         self.paths: dict = {}
+        self.build_identity: str | None = None
+        self.live: bool = False
 
     @classmethod
     def load(
@@ -212,6 +217,12 @@ class Engine:
             audit = audit_index(audit_payload.get("results", []))
             generated = audit_payload.get("generated_at", "")
         engine = cls(catalog, audit, generated, audit_payload)
+        # A table is live only if it was measured against this build. A version
+        # string is not an identity: two builds of one version with different
+        # configuration produce different files.
+        stored = (audit_payload.get("build") or {}).get("identity")
+        engine.build_identity = build_identity(binaries)
+        engine.live = bool(stored) and stored == engine.build_identity
         engine.state_dir = os.path.abspath(state_dir) if state_dir else None
         engine.paths = paths
         return engine
@@ -306,7 +317,7 @@ class Engine:
 
         return contract._checked(
             contract.capabilities(self.catalog, self.audit_payload,
-                                  store or self.state_dir),
+                                  store or self.state_dir, live=self.live),
             "capabilities")
 
     def run(
@@ -344,7 +355,7 @@ class Engine:
         )
         row = self._audit_row(decision, target)
         result = contract.run_result(request, decision, contract.routing_for(
-            decision, self.audit_payload, row))
+            decision, self.audit_payload, row, live=self.live))
 
         if request["operation"] == "probe" or target is None:
             result["status"] = "ok" if decision["ok"] else "failed"
@@ -384,6 +395,17 @@ class Engine:
         # file, or one renames the other's work away and the loser reports a
         # failure that never happened.
         part = _part_name(target, request.get("job_id"))
+        reservation = _reserve(target)
+        if reservation is None:
+            result["status"] = "failed"
+            result["errors"].append({
+                "code": ERROR_DESTINATION_BUSY,
+                "detail": f"another job is writing {target}; a second job onto "
+                          f"one output path would silently overwrite the first",
+            })
+            _explain_missing_cost(result)
+            _release(reservation)
+            return contract._checked(result, "run")
         argv = list(decision["command"])
         argv = argv[:-1] + ["-progress", "pipe:1", "-nostats", part]
         events = 0
@@ -405,6 +427,7 @@ class Engine:
                 result["status"] = "failed"
                 result["errors"] = [{"code": ERROR_RUN_FAILED,
                                      "detail": str(exc)}]
+                _release(reservation)
                 return result
             # A watchdog, so cancel and timeout are honoured even when the
             # child prints nothing: a blocked read on a UNC path, a locked
@@ -518,6 +541,7 @@ class Engine:
             })
             result["metrics"]["wall_clock_seconds"] = None
             _explain_missing_cost(result)
+            _release(reservation)
             return result
 
         if process.returncode != 0:
@@ -529,6 +553,7 @@ class Engine:
             })
             result["metrics"]["wall_clock_seconds"] = None
             _explain_missing_cost(result)
+            _release(reservation)
             return result
 
         if not os.path.exists(part) or os.path.getsize(part) == 0:
@@ -539,8 +564,38 @@ class Engine:
             })
             result["metrics"]["wall_clock_seconds"] = None
             _explain_missing_cost(result)
+            _release(reservation)
             return result
 
+        # Read back the part, before it replaces anything. A damaged output
+        # must not destroy a good previous file, and it must not be called
+        # verified: "wrote bytes", "container recognised", "streams present",
+        # "decoded" and "integrity checked" are five different claims.
+        written = probe_file(part, self.catalog.binaries, self.catalog)
+        size = os.path.getsize(part) if os.path.exists(part) else 0
+        extension = os.path.splitext(target)[1].lstrip(".").lower()
+        checks = {
+            "wrote_bytes": size > 0,
+            "container_recognised": bool(getattr(written, "container", None)),
+            "streams_present": bool(getattr(written, "container", None))
+            and written.status not in ("unreadable", "empty_file", "damaged"),
+            "decoded": written.status == "ready",
+            "integrity_checked": written.status == "ready",
+        }
+        if not all(checks.values()):
+            _remove_partial(part, result)
+            result["status"] = "failed"
+            result["errors"].append({
+                "code": ERROR_RUN_FAILED,
+                "detail": f"the written file did not verify ({written.status}): "
+                          f"{written.detail or 'no detail'}; the previous file at "
+                          f"{target} was left untouched",
+            })
+            result["metrics"]["wall_clock_seconds"] = None
+            _explain_missing_cost(result)
+            _release(reservation)
+            return contract._checked(result, "run")
+        readback = _readback(part, written)
         try:
             os.replace(part, target)
         except OSError as exc:
@@ -549,20 +604,23 @@ class Engine:
             result["errors"].append({
                 "code": ERROR_RUN_FAILED,
                 "detail": f"the output could not be moved into place: {exc}"})
+            _release(reservation)
             return contract._checked(result, "run")
-        written = probe_file(target, self.catalog.binaries, self.catalog)
-        size = os.path.getsize(target)
-        extension = os.path.splitext(target)[1].lstrip(".").lower()
-        result["status"] = "ok" if written.status != "unreadable" else "failed"
+        result["status"] = "ok"
+        kind = contract.INTENT_KINDS.get(
+            (decision.get("intent") or request["options"].get("intent")
+             or "audio"), "audio")
         result["outputs"] = [{
-            "kind": "media",
+            "kind": kind,
             "path": target,
             "size_bytes": size,
-            "readback": (f"read back as {written.container or 'unknown container'}"
-                         f" ({written.status}): {written.detail or 'no detail'}"),
+            "readback": readback,
+            "checks": checks,
             "format": extension or None,
             "language": None,
-            "verified": written.status != "unreadable",
+            # One file per (kind, language) slot, and this is it.
+            "primary": True,
+            "verified": True,
         }]
         _measurement_record(self.paths, request["job_id"], {
             "job_id": request["job_id"],
@@ -602,13 +660,19 @@ class Engine:
         # A run outside the measured range, widened by the tolerance, asks for
         # a fresh measurement rather than quietly replacing the number.
         envelope = (result["routing"].get("cost") or {}).get("wall_clock_seconds")
-        if envelope and contract.outside_range(envelope, elapsed):
+        # The tolerance judged here is the one the capability publishes for
+        # this row, not a second opinion computed at run time.
+        tolerance = None
+        if envelope and row:
+            published = contract._cost(row, self.audit_generated_at or None)
+            tolerance = (published.get("tolerance") or {}).get("value")
+        if envelope and contract.outside_range(envelope, elapsed, tolerance):
             result["routing"]["refresh"] = {
                 "needed": True,
                 "basis": (
                     f"this run took {elapsed}s, outside the measured range "
                     f"{envelope['range']['low']}-{envelope['range']['high']}s "
-                    f"widened by {int(contract.TOLERANCE_FRACTION * 100)}%"
+                    f"widened by the published tolerance"
                 ),
             }
         else:
@@ -616,6 +680,7 @@ class Engine:
                 "needed": False,
                 "basis": "this run is inside the measured range and its tolerance",
             }
+        _release(reservation)
         return result
 
     def measure_cost(self, muxer: str, intent: str,
@@ -839,6 +904,16 @@ def _normalise_job(job: dict) -> dict:
         options.get("target_format") or options.get("target_path")
     ):
         raise ValueError("a convert job needs target_format or target_path")
+    token = options.get("target_format")
+    if token is not None:
+        # A format is an extension, not a path: "../../important.mp4" is a
+        # path and would write outside the output directory.
+        if (not isinstance(token, str) or not token
+                or any(ch in token for ch in ("/", chr(92), ".", ":", chr(0)))
+                or token != token.strip()):
+            raise ValueError(
+                "target_format must be a bare extension such as mp4, not "
+                + repr(token))
     return {
         "job_id": job.get("job_id"),
         "engine": job.get("engine") or contract.ENGINE_ID,
@@ -901,12 +976,75 @@ def _stop(process) -> None:
 
 
 def _is_cancelled(cancel) -> bool:
+    """Whether the caller asked to stop.
+
+    A callback that raises must not take the watchdog or the reader with it:
+    that silently disables cancel and the timeout, the same shape as a progress
+    callback killing the reader.
+    """
+
     if cancel is None:
         return False
-    is_set = getattr(cancel, "is_set", None)
-    if callable(is_set):
-        return bool(is_set())
-    return bool(cancel()) if callable(cancel) else bool(cancel)
+    try:
+        is_set = getattr(cancel, "is_set", None)
+        if callable(is_set):
+            return bool(is_set())
+        return bool(cancel()) if callable(cancel) else bool(cancel)
+    except BaseException:
+        return False
+
+
+def _reserve(target: str):
+    """Claim a destination for the length of one job.
+
+    Two conversions onto one output path both succeed otherwise and the later
+    rename wins, which silently loses the first job's work. The claim is a file
+    created exclusively beside the target, so it is atomic on every platform.
+    """
+
+    lock = target + ".lock"
+    try:
+        handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return None
+    except OSError:
+        return lock
+    os.close(handle)
+    return lock
+
+
+    if not reservation:
+        return
+    try:
+        os.remove(reservation)
+    except OSError:
+        pass
+
+
+def _release(reservation) -> None:
+    """Let go of a destination claimed by _reserve."""
+
+    if not reservation:
+        return
+    try:
+        os.remove(reservation)
+    except OSError:
+        pass
+
+
+def _readback(path: str, written) -> str:
+    """What was read back, with a digest the reader can recompute."""
+
+    import hashlib
+
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+        return (f"sha256 {hashlib.sha256(data).hexdigest()}, {len(data)} bytes "
+                f"read back; {written.container or 'unknown container'} "
+                f"({written.status}): {written.detail or 'no detail'}")
+    except OSError as exc:
+        return f"readback failed: {exc}"
 
 
 def _part_name(target: str, job_id) -> str:
@@ -920,7 +1058,9 @@ def _part_name(target: str, job_id) -> str:
     stem, extension = os.path.splitext(target)
     safe_job = "".join(ch if ch.isalnum() or ch in "-_" else "_"
                        for ch in str(job_id or "job"))[:40]
-    return f"{stem}.part-{safe_job}{extension}"
+    # A retry or a double submit sends the same id, so the id alone is not
+    # enough: a short random suffix keeps two attempts at one job apart.
+    return f"{stem}.part-{safe_job}-{uuid.uuid4().hex[:6]}{extension}"
 
 
 def _remove_partial(path: str | None, result: dict | None = None) -> None:

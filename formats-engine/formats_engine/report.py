@@ -321,6 +321,65 @@ def write_audit_csv(path: str, audit: dict) -> None:
             })
 
 
+def merge_runs(paths: list[str]) -> dict:
+    """Merge several whole audit passes into one table, sample per pass.
+
+    Three runs back to back measure repeatability inside one second; the
+    variation that matters lives across minutes and across load. So a sample
+    is one pass's elapsed time for that row, and the passes are spaced apart.
+    """
+
+    from .audit import AuditResult, summarise
+
+    passes = []
+    build = {}
+    stamps = []
+    for path in paths:
+        with open(path, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        build = payload.get("build", build) or build
+        stamps.append(payload.get("generated_at") or "")
+        passes.append({(item["muxer"], item["intent"]): item
+                       for item in payload.get("results", [])})
+
+    order = []
+    for rows in passes:
+        for key in rows:
+            if key not in order:
+                order.append(key)
+
+    results = []
+    for key in order:
+        seen = [rows[key] for rows in passes if key in rows]
+        ok = [item for item in seen if item.get("status") == "verified"]
+        base = dict(ok[0] if ok else seen[0])
+        if ok:
+            base["samples_s"] = [round(item.get("elapsed_s") or 0.0, 3)
+                                 for item in ok]
+            base["samples_bytes"] = [item.get("output_bytes") or 0 for item in ok]
+            base["elapsed_s"] = sorted(base["samples_s"])[len(base["samples_s"]) // 2]
+            base["output_bytes"] = sorted(base["samples_bytes"])[
+                len(base["samples_bytes"]) // 2]
+        results.append(AuditResult(
+            muxer=base["muxer"], intent=base["intent"], status=base["status"],
+            extension=base.get("extension", ""), codecs=base.get("codecs", {}),
+            params=base.get("params", {}),
+            output_bytes=base.get("output_bytes", 0),
+            elapsed_s=base.get("elapsed_s", 0.0),
+            samples_s=base.get("samples_s", []),
+            samples_bytes=base.get("samples_bytes", []),
+            readback=base.get("readback", ""), detail=base.get("detail", ""),
+            attempts=base.get("attempts", 0),
+            identified=base.get("identified", []),
+            declared=base.get("declared", True),
+            headerless=base.get("headerless", False),
+        ))
+    return {"schema": "formats-engine/audit/2",
+            "generated_at": max(stamps) if stamps else "",
+            "build": build, "summary": summarise(results),
+            "results": [item.as_dict() for item in results]}
+
+
 def merge_audits(paths: list[str]) -> dict:
     results: list[dict] = []
     build = {}

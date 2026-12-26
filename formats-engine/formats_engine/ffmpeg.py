@@ -47,6 +47,33 @@ def _env(name: str) -> str | None:
     return None
 
 
+def build_identity(binaries) -> str:
+    """A fingerprint of the build this engine is pointed at.
+
+    A version string is not an identity: two builds of the same version with a
+    different configuration produce different files. The configuration line is
+    part of the fingerprint, together with both binaries' versions - ffmpeg and
+    ffprobe located separately could otherwise come from two builds and look
+    like one.
+    """
+
+    import hashlib
+
+    parts = [
+        str(getattr(binaries, "version", "") or ""),
+        str(getattr(binaries, "configuration", "") or ""),
+    ]
+    for name in ("ffmpeg", "ffprobe"):
+        path = getattr(binaries, name, "") or ""
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = 0
+        parts.append(f"{name}:{size}")
+    digest = hashlib.sha256(chr(10).join(parts).encode("utf-8", "replace")).hexdigest()
+    return digest[:16]
+
+
 def _find(name: str, explicit: str | None) -> str:
     candidate = explicit or _env(name)
     if candidate:

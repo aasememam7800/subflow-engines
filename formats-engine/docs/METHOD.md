@@ -105,6 +105,27 @@ python -m formats_engine.cli report
 The audit writes a few hundred short files into `work/` and deletes nothing
 else. Count them with `ls work | wc -l` after a run.
 
+## What the non-ASCII test can and cannot catch
+
+`test_a_file_with_an_arabic_title_converts_and_verifies` builds a real file
+with an Arabic title tag and converts it, so FFmpeg's own stderr carries bytes
+above 0x80. It goes red where the locale cannot map those bytes - cp1252, which
+is what a Western-locale Windows machine uses, fails at 0x81. On a Linux box
+with a UTF-8 locale it passes whether or not the decode names an encoding,
+because the locale and UTF-8 agree there.
+
+So a green run on Linux is not evidence that the decode is safe on Windows. The
+test is the defence on the platform the product ships to and only there; the
+Windows runner is where it means something.
+
+## Caller obligations
+
+Every job must carry a `job_id` unique to it. The part file a job writes before
+it renames into place is named from that id (`stem.part-<job_id>.ext`), so two
+concurrent jobs writing one output path must not share an id, and ids that
+differ only in punctuation sanitise to the same string and count as shared. The
+manifest states this as `limits.job_id_required`.
+
 ## Decisions recorded here, not left open
 
 - **Deep truncation threshold is 0.9 of the audio stream's own duration.**

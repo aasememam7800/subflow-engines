@@ -15,7 +15,7 @@ from .ffmpeg import FFmpegError, locate
 from .plan import audit_index, plan_transcode
 from .probe import probe_file
 from . import contract
-from .report import merge_audits, write_audit_csv, write_report
+from .report import merge_audits, merge_runs, write_audit_csv, write_report
 
 DEFAULT_CAPABILITY = "data/capability.json"
 DEFAULT_AUDIT = "data/audit.json"
@@ -144,6 +144,17 @@ def cmd_measurements(args) -> int:
     return 0
 
 
+def cmd_merge_runs(args) -> int:
+    """Merge whole audit passes, one sample per pass for each row."""
+
+    payload = merge_runs(args.passes)
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=1, ensure_ascii=False)
+    print(f"merged {len(args.passes)} passes, {payload['summary']}")
+    return 0
+
+
 def cmd_contract(args) -> int:
     """Print the shared-contract document this engine publishes."""
 
@@ -241,6 +252,12 @@ def build_parser() -> argparse.ArgumentParser:
     merge.add_argument("parts", nargs="+")
     merge.add_argument("--out", default=DEFAULT_AUDIT)
     merge.set_defaults(func=cmd_merge)
+
+    merge_runs_parser = sub.add_parser(
+        "merge-runs", help="merge whole audit passes into one table")
+    merge_runs_parser.add_argument("passes", nargs="+")
+    merge_runs_parser.add_argument("--out", default=DEFAULT_AUDIT)
+    merge_runs_parser.set_defaults(func=cmd_merge_runs)
 
     manifest = sub.add_parser("manifest", help="write the manifest the app reads")
     manifest.add_argument("--capability", default=None)

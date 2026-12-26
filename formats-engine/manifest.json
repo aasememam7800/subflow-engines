@@ -1,5 +1,5 @@
 {
- "contract_version": "1.1",
+ "contract_version": "1.3",
  "id": "formats-engine",
  "name": "Formats compatibility engine",
  "version": "1.3.2",
@@ -20,8 +20,9 @@
     "media"
    ],
    "produces": [
-    "media",
-    "report"
+    "audio",
+    "video",
+    "subtitles"
    ]
   }
  ],
@@ -581,21 +582,7 @@
  "resources": {
   "cpu_cores": null,
   "ram_mb": null,
-  "disk_mb_per_minute": {
-   "value": 462.24,
-   "unit": "MB/minute",
-   "basis": "derived",
-   "measured_at": "2026-12-26T05:39:55+00:00",
-   "sample": "verified audit rows, 0.4 s synthetic sources",
-   "sample_ref": null,
-   "source": "audit rows",
-   "derived_from": "largest verified row: output_bytes / 0.4 s * 60 over 158 rows",
-   "expires_at": "2027-01-25T05:39:55+00:00",
-   "range": {
-    "low": 462.24,
-    "high": 462.24
-   }
-  },
+  "disk_mb_per_minute": null,
   "network": false,
   "gpu": false,
   "external_binaries": [
@@ -611,10 +598,19 @@
  "limits": {
   "max_concurrent_jobs": null,
   "max_input_bytes": null,
-  "max_duration_seconds": null
+  "max_duration_seconds": null,
+  "job_id_required": true
  },
- "cost_rule": "value is the median of the ok runs in the sample set, range is their min and max, tolerance is half that spread, a run outside the range widened by the tolerance asks for a refresh, an expired envelope is never used as a number, and fewer than min_samples ok runs leaves the cost unknown; only a successful run adds a sample.",
+ "cost_rule": "value is the median of the ok runs in the sample set, range is their min and max, tolerance is half that spread floored at half the median so it is never zero, a run outside the range widened by the published tolerance asks for a refresh, a tolerance of zero or an expired envelope is never used as a number, and fewer than min_samples ok runs leaves the cost unknown; only a successful run adds a sample.",
  "expiry_rule": "a measured number expires at expires_at, and an expired number is never used as a value: it is re-measured when the engine can measure without doing the work, otherwise it is reported as unknown and the engine is routed on capability alone",
+ "verification_rule": "verified is true only when all five checks held on the written file, and the five are the keys of outputs[].checks: wrote_bytes (the file is not empty), container_recognised (the bytes parsed as the container they claim to be), streams_present (the expected streams are in it), decoded (the streams decode to samples) and integrity_checked (the readback found no damage). container_recognised and decoded are more than write integrity: they establish that the bytes are the format they claim, not merely that something was written",
+ "tolerance_rule": "tolerance is at least half the spread of the sample set behind the number, and may be larger: this engine floors it at half the median because three runs inside one second measure repeatability, not the variation across minutes and across load, and a zero tolerance claims a cost is exact when 51% of quiet-machine re-runs fall outside a zero-width range",
+ "does_not_establish": [
+  "that the content is what the person expected: the checks prove the container parsed and the streams decode, not that the picture or the sound in it is the right one",
+  "that the output matches the input: a conversion re-encodes, may drop a stream it was not asked to carry, and changes quality",
+  "that any particular player will open it, or that its metadata survived",
+  "that the file is safe to process further: it is the bytes FFmpeg wrote from the bytes it was given"
+ ],
  "min_samples": {
   "value": 3,
   "unit": "runs",
@@ -662,6 +658,10 @@
   {
    "field": "resources.ram_mb",
    "reason": "memory use is FFmpeg's, per codec and input; this engine does not measure it"
+  },
+  {
+   "field": "resources.disk_mb_per_minute",
+   "reason": "output size follows the source bitrate, so a per-minute figure scaled from the audit's 0.4 s synthetic source would not describe a minute of real video; each audit row carries the output_bytes it measured for the source it used"
   },
   {
    "field": "providers",

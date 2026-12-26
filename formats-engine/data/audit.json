@@ -1,11 +1,12 @@
 {
  "schema": "formats-engine/audit/1",
- "generated_at": "2026-12-26T05:39:55+00:00",
+ "generated_at": "2026-12-26T06:51:03+00:00",
  "build": {
   "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
   "ffprobe": "/opt/instinct/media/bin/ffprobe",
   "version": "8.1.3-instinct",
-  "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma"
+  "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma",
+  "identity": "958aed3df7cb73f5"
  },
  "summary": {
   "failed_declared": 35,
@@ -60,10 +61,10 @@
     ]
    },
    "output_bytes": 4540,
-   "elapsed_s": 0.015,
+   "elapsed_s": 0.016,
    "samples_s": [
-    0.015,
-    0.015,
+    0.016,
+    0.016,
     0.015
    ],
    "samples_bytes": [
@@ -108,7 +109,7 @@
    "samples_s": [
     0.018,
     0.019,
-    0.019
+    0.02
    ],
    "samples_bytes": [
     19265,
@@ -147,11 +148,11 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 15306,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "samples_s": [
-    0.013,
     0.014,
-    0.013
+    0.014,
+    0.012
    ],
    "samples_bytes": [
     15306,
@@ -208,8 +209,8 @@
    "output_bytes": 35334,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
     0.007,
+    0.006,
     0.006
    ],
    "samples_bytes": [
@@ -245,7 +246,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/aiff @ 0x562cbbaf7a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/aiff @ 0x55ef3b50ca80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -308,7 +309,7 @@
    "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.006,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -341,11 +342,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55680b5f0680] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55c3f10bc680] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -369,11 +370,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x556b85afe6c0] Error selecting an encoder | Error opening output file work/probe-cavsvideo-subtitle.cavs. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55e823caf6c0] Error selecting an encoder | Error opening output file work/probe-cavsvideo-subtitle.cavs. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -395,11 +396,11 @@
     ]
    },
    "output_bytes": 1213782,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.022,
    "samples_s": [
-    0.02,
-    0.02,
-    0.02
+    0.022,
+    0.021,
+    0.022
    ],
    "samples_bytes": [
     1213782,
@@ -433,11 +434,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | [vc2 @ 0x55e59b72a100] Qavg: 0 | Conversion failed!",
+   "detail": "frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | [vc2 @ 0x5620eb259100] Qavg: 0 | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -459,11 +460,11 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
+    0.007,
     0.006,
-    0.006,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     70560,
@@ -497,9 +498,9 @@
    "output_bytes": 3081600,
    "elapsed_s": 0.012,
    "samples_s": [
+    0.014,
     0.012,
-    0.012,
-    0.011
+    0.012
    ],
    "samples_bytes": [
     3081600,
@@ -533,11 +534,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/fits @ 0x55e001d1ba40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/fits @ 0x55c15983ca40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -561,11 +562,11 @@
     ]
    },
    "output_bytes": 1600,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
     0.007,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     1600,
@@ -707,11 +708,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.004,
+   "elapsed_s": 0.005,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x564241aff400] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x564b4d7db400] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -787,10 +788,10 @@
     ]
    },
    "output_bytes": 24530,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.012,
    "samples_s": [
-    0.011,
-    0.011,
+    0.012,
+    0.013,
     0.012
    ],
    "samples_bytes": [
@@ -825,11 +826,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpeg1video @ 0x558fe52d3a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpeg1video @ 0x55ff9cf3ba40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -911,11 +912,11 @@
     ]
    },
    "output_bytes": 10890,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.034,
    "samples_s": [
-    0.026,
-    0.026,
-    0.025
+    0.03,
+    0.034,
+    0.036
    ],
    "samples_bytes": [
     10890,
@@ -955,11 +956,11 @@
     "audio_opts": []
    },
    "output_bytes": 10890,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.028,
    "samples_s": [
-    0.026,
-    0.026,
-    0.025
+    0.028,
+    0.033,
+    0.026
    ],
    "samples_bytes": [
     10890,
@@ -998,11 +999,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/psp @ 0x55bc28a74a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/psp @ 0x55e2ffee0a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1137,8 +1138,8 @@
    "elapsed_s": 0.016,
    "samples_s": [
     0.016,
-    0.015,
-    0.016
+    0.016,
+    0.018
    ],
    "samples_bytes": [
     4431,
@@ -1174,9 +1175,9 @@
    "output_bytes": 13866,
    "elapsed_s": 0.017,
    "samples_s": [
-    0.016,
     0.017,
-    0.018
+    0.016,
+    0.017
    ],
    "samples_bytes": [
     13866,
@@ -1210,7 +1211,7 @@
    "output_bytes": 70560,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
+    0.007,
     0.006,
     0.006
    ],
@@ -1248,7 +1249,7 @@
    "samples_s": [
     0.006,
     0.006,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     35391,
@@ -1316,7 +1317,7 @@
    "samples_s": [
     0.015,
     0.015,
-    0.014
+    0.016
    ],
    "samples_bytes": [
     4540,
@@ -1356,11 +1357,11 @@
     "audio_opts": []
    },
    "output_bytes": 19265,
-   "elapsed_s": 0.017,
+   "elapsed_s": 0.021,
    "samples_s": [
-    0.017,
-    0.018,
-    0.017
+    0.021,
+    0.019,
+    0.023
    ],
    "samples_bytes": [
     19265,
@@ -1399,11 +1400,11 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 15306,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.012,
    "samples_s": [
-    0.011,
     0.012,
-    0.011
+    0.012,
+    0.012
    ],
    "samples_bytes": [
     15306,
@@ -1442,7 +1443,7 @@
    "output_bytes": 17640,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
+    0.007,
     0.006,
     0.006
    ],
@@ -1480,7 +1481,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x561ae802a680] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55b840be7680] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -1504,11 +1505,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55aaca61d6c0] Error selecting an encoder | Error opening output file work/probe-apv-subtitle.apv. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55694e52b6c0] Error selecting an encoder | Error opening output file work/probe-apv-subtitle.apv. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1530,11 +1531,11 @@
     ]
    },
    "output_bytes": 9652,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.01,
    "samples_s": [
-    0.008,
-    0.008,
-    0.008
+    0.01,
+    0.009,
+    0.01
    ],
    "samples_bytes": [
     9652,
@@ -1569,11 +1570,11 @@
     "audio_opts": []
    },
    "output_bytes": 35256,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.018,
    "samples_s": [
-    0.013,
-    0.013,
-    0.013
+    0.017,
+    0.019,
+    0.018
    ],
    "samples_bytes": [
     35256,
@@ -1607,11 +1608,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 4436,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.01,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avi @ 0x5572b03b5a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avi @ 0x55da38b38a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1637,7 +1638,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x561c854a3540] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55d7b4b40540] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -1663,11 +1664,11 @@
     ]
    },
    "output_bytes": 1884160,
-   "elapsed_s": 0.15,
+   "elapsed_s": 0.146,
    "samples_s": [
-    0.15,
-    0.143,
-    0.15
+    0.142,
+    0.146,
+    0.152
    ],
    "samples_bytes": [
     1884160,
@@ -1705,11 +1706,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.084,
+   "elapsed_s": 0.083,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dnxhd @ 0x55e866922680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.07     | Conversion failed!",
+   "detail": "[out#0/dnxhd @ 0x555cdf2f5680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.07     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1775,11 +1776,11 @@
     "audio_opts": []
    },
    "output_bytes": 10760,
-   "elapsed_s": 0.027,
+   "elapsed_s": 0.029,
    "samples_s": [
-    0.027,
-    0.026,
-    0.027
+    0.028,
+    0.043,
+    0.029
    ],
    "samples_bytes": [
     10760,
@@ -1818,11 +1819,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/f4v @ 0x55cac6d5ea40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/f4v @ 0x556f354e9a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1864,7 +1865,7 @@
    "output_bytes": 13072,
    "elapsed_s": 0.009,
    "samples_s": [
-    0.009,
+    0.01,
     0.009,
     0.009
    ],
@@ -1897,11 +1898,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.009,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/flac @ 0x55d3592bca80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/flac @ 0x55fa809e2a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -1925,10 +1926,10 @@
     ]
    },
    "output_bytes": 1600,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
+    0.007,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -2017,7 +2018,7 @@
    "output_bytes": 4638,
    "elapsed_s": 0.015,
    "samples_s": [
-    0.014,
+    0.015,
     0.015,
     0.015
    ],
@@ -2059,11 +2060,11 @@
     "audio_opts": []
    },
    "output_bytes": 10764,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.029,
    "samples_s": [
-    0.025,
-    0.026,
-    0.026
+    0.027,
+    0.03,
+    0.029
    ],
    "samples_bytes": [
     10764,
@@ -2102,10 +2103,10 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 6809,
-   "elapsed_s": 0.022,
+   "elapsed_s": 0.023,
    "samples_s": [
-    0.021,
-    0.022,
+    0.024,
+    0.023,
     0.022
    ],
    "samples_bytes": [
@@ -2179,9 +2180,9 @@
    "output_bytes": 13866,
    "elapsed_s": 0.017,
    "samples_s": [
+    0.019,
     0.017,
-    0.016,
-    0.018
+    0.017
    ],
    "samples_bytes": [
     13866,
@@ -2217,11 +2218,11 @@
     ]
    },
    "output_bytes": 66043,
-   "elapsed_s": 0.018,
+   "elapsed_s": 0.019,
    "samples_s": [
-    0.018,
-    0.018,
-    0.018
+    0.019,
+    0.019,
+    0.019
    ],
    "samples_bytes": [
     66043,
@@ -2259,11 +2260,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.009,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpeg2video @ 0x55e6daba7680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpeg2video @ 0x557a3d4bc680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -2290,8 +2291,8 @@
    "elapsed_s": 0.016,
    "samples_s": [
     0.016,
-    0.015,
-    0.016
+    0.016,
+    0.017
    ],
    "samples_bytes": [
     4677,
@@ -2329,11 +2330,11 @@
     ]
    },
    "output_bytes": 25852,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.023,
    "samples_s": [
-    0.017,
-    0.019,
-    0.02
+    0.026,
+    0.021,
+    0.023
    ],
    "samples_bytes": [
     25852,
@@ -2367,11 +2368,11 @@
     "subtitle_codec": "ass"
    },
    "output_bytes": 22099,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "samples_s": [
+    0.014,
     0.013,
-    0.013,
-    0.013
+    0.014
    ],
    "samples_bytes": [
     22099,
@@ -2407,7 +2408,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "written file does not probe: [rawvideo @ 0x5634d585e380] [IMGUTILS @ 0x7ffe425f9e00] Picture size 0x0 is invalid | work/probe-rawvideo-video.rgb: Invalid argument",
+   "detail": "written file does not probe: [rawvideo @ 0x5646f7665380] [IMGUTILS @ 0x7ffee08e50c0] Picture size 0x0 is invalid | work/probe-rawvideo-video.rgb: Invalid argument",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -2431,11 +2432,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 1520671,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.014,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "written file does not probe: [rawvideo @ 0x55a96b1cc380] [IMGUTILS @ 0x7ffdcfe53730] Picture size 0x0 is invalid | work/probe-rawvideo-subtitle.rgb: Invalid argument",
+   "detail": "written file does not probe: [rawvideo @ 0x555b68aa9380] [IMGUTILS @ 0x7fffb4da8610] Picture size 0x0 is invalid | work/probe-rawvideo-subtitle.rgb: Invalid argument",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -2457,10 +2458,10 @@
     ]
    },
    "output_bytes": 35280,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.007,
-    0.006,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -2495,10 +2496,10 @@
     ]
    },
    "output_bytes": 6450,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
-    0.008,
-    0.008,
+    0.009,
+    0.009,
     0.008
    ],
    "samples_bytes": [
@@ -2563,11 +2564,11 @@
     ]
    },
    "output_bytes": 6233,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     6233,
@@ -2599,11 +2600,11 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     17640,
@@ -2635,11 +2636,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.005,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55baf9023680] Error selecting an encoder | Error opening output file work/probe-vvc-video.266. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x557a5d4b6680] Error selecting an encoder | Error opening output file work/probe-vvc-video.266. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -2667,7 +2668,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55da32cf06c0] Error selecting an encoder | Error opening output file work/probe-vvc-subtitle.266. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x558a9639a6c0] Error selecting an encoder | Error opening output file work/probe-vvc-subtitle.266. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -2743,7 +2744,7 @@
     ]
    },
    "output_bytes": 16194,
-   "elapsed_s": 0.053,
+   "elapsed_s": 0.054,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -2775,7 +2776,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/a64 @ 0x56357e295a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/a64 @ 0x55bd4fff7a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -2797,11 +2798,11 @@
     ]
    },
    "output_bytes": 8840,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     8840,
@@ -2835,7 +2836,7 @@
    "output_bytes": 9428,
    "elapsed_s": 0.02,
    "samples_s": [
-    0.02,
+    0.019,
     0.021,
     0.02
    ],
@@ -2869,11 +2870,11 @@
     ]
    },
    "output_bytes": 1389,
-   "elapsed_s": 0.72,
+   "elapsed_s": 0.725,
    "samples_s": [
-    0.72,
-    0.72,
-    0.73
+    0.725,
+    0.732,
+    0.718
    ],
    "samples_bytes": [
     1389,
@@ -2912,11 +2913,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.078,
+   "elapsed_s": 0.079,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "  Stream #1:0 -> #0:1 (subrip (srt) -> subrip (srt)) | [libaom-av1 @ 0x55baa53d62c0] v3.15.3 | [libaom-av1 @ 0x55baa53d62c0] Neither bitrate nor constrained quality specified, using default CRF of 32",
+   "detail": "  Stream #1:0 -> #0:1 (subrip (srt) -> subrip (srt)) | [libaom-av1 @ 0x55858c5c62c0] v3.15.3 | [libaom-av1 @ 0x55858c5c62c0] Neither bitrate nor constrained quality specified, using default CRF of 32",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -2942,7 +2943,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x564a91d62540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55cde4785540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -2970,7 +2971,7 @@
    "samples_s": [
     0.011,
     0.011,
-    0.011
+    0.012
    ],
    "samples_bytes": [
     71592,
@@ -3080,8 +3081,8 @@
    "elapsed_s": 0.014,
    "samples_s": [
     0.014,
-    0.014,
-    0.014
+    0.019,
+    0.013
    ],
    "samples_bytes": [
     27857,
@@ -3119,7 +3120,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/flv @ 0x558c65ad1a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/flv @ 0x5608a698aa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -3138,11 +3139,11 @@
     "video_opts": []
    },
    "output_bytes": 62638,
-   "elapsed_s": 0.016,
+   "elapsed_s": 0.017,
    "samples_s": [
     0.016,
-    0.017,
-    0.016
+    0.018,
+    0.017
    ],
    "samples_bytes": [
     62638,
@@ -3173,11 +3174,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/gif @ 0x5616334b8a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/gif @ 0x562e5ae9ea80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -3202,8 +3203,8 @@
    "elapsed_s": 0.051,
    "samples_s": [
     0.051,
-    0.051,
-    0.051
+    0.05,
+    0.054
    ],
    "samples_bytes": [
     5649,
@@ -3263,10 +3264,10 @@
     ]
    },
    "output_bytes": 36304,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.007,
+    0.006,
     0.007
    ],
    "samples_bytes": [
@@ -3299,11 +3300,11 @@
     ]
    },
    "output_bytes": 21010,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.013,
    "samples_s": [
-    0.011,
     0.013,
-    0.012
+    0.012,
+    0.013
    ],
    "samples_bytes": [
     21010,
@@ -3341,7 +3342,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/m4v @ 0x5638ef206a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/m4v @ 0x563d156f2a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -3363,10 +3364,10 @@
     ]
    },
    "output_bytes": 9308,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.007,
+    0.006,
     0.007
    ],
    "samples_bytes": [
@@ -3402,7 +3403,7 @@
    "elapsed_s": 0.007,
    "samples_s": [
     0.007,
-    0.006,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -3442,11 +3443,11 @@
     "audio_opts": []
    },
    "output_bytes": 91556,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.021,
    "samples_s": [
-    0.02,
+    0.021,
     0.022,
-    0.02
+    0.021
    ],
    "samples_bytes": [
     91556,
@@ -3484,7 +3485,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 70876,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.02,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3512,11 +3513,11 @@
     ]
    },
    "output_bytes": 2628,
-   "elapsed_s": 1.371,
+   "elapsed_s": 1.381,
    "samples_s": [
-    1.365,
-    1.377,
-    1.371
+    1.379,
+    1.414,
+    1.381
    ],
    "samples_bytes": [
     2628,
@@ -3550,11 +3551,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.012,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/obu @ 0x55dc54ab1a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/obu @ 0x55d05df5ea40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -3576,7 +3577,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55c35daa0300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x55e638685300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -3630,11 +3631,11 @@
     "subtitle_codec": "eia_608"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x5639d473d4c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x557f39b434c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -3786,10 +3787,10 @@
     ]
    },
    "output_bytes": 35384,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
+    0.007,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -3822,7 +3823,7 @@
     ]
    },
    "output_bytes": 8904,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3855,7 +3856,7 @@
    "elapsed_s": 0.007,
    "samples_s": [
     0.007,
-    0.008,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -3894,7 +3895,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x5630f8f52400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55e3f167c400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -3920,7 +3921,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55d29cf775c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x557f44dc55c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -3942,9 +3943,9 @@
     ]
    },
    "output_bytes": 3792,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
-    0.008,
+    0.009,
     0.008,
     0.009
    ],
@@ -3984,8 +3985,8 @@
    "elapsed_s": 0.014,
    "samples_s": [
     0.014,
-    0.013,
-    0.014
+    0.014,
+    0.013
    ],
    "samples_bytes": [
     27040,
@@ -4019,11 +4020,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.011,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avm2 @ 0x55b440f21a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avm2 @ 0x558c98310a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -4105,7 +4106,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dv @ 0x55c577490800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dv @ 0x55d924cdc800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -4139,11 +4140,11 @@
     ]
    },
    "output_bytes": 1440000,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.024,
    "samples_s": [
-    0.021,
-    0.02,
-    0.02
+    0.024,
+    0.023,
+    0.025
    ],
    "samples_bytes": [
     1440000,
@@ -4181,11 +4182,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.012,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dv @ 0x55a77ef45680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dv @ 0x5566652f4680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -4207,11 +4208,11 @@
     ]
    },
    "output_bytes": 141120,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.007,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     141120,
@@ -4301,7 +4302,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55bbab849540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x557fa716e540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -4377,11 +4378,11 @@
     ]
    },
    "output_bytes": 4827,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.015,
    "samples_s": [
-    0.014,
-    0.014,
-    0.014
+    0.015,
+    0.015,
+    0.015
    ],
    "samples_bytes": [
     4827,
@@ -4421,11 +4422,11 @@
     "audio_opts": []
    },
    "output_bytes": 10928,
-   "elapsed_s": 0.025,
+   "elapsed_s": 0.027,
    "samples_s": [
-    0.025,
     0.027,
-    0.025
+    0.026,
+    0.03
    ],
    "samples_bytes": [
     10928,
@@ -4464,11 +4465,11 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 7067,
-   "elapsed_s": 0.022,
+   "elapsed_s": 0.024,
    "samples_s": [
-    0.022,
-    0.022,
-    0.021
+    0.024,
+    0.025,
+    0.024
    ],
    "samples_bytes": [
     7067,
@@ -4510,7 +4511,7 @@
    "elapsed_s": 0.016,
    "samples_s": [
     0.016,
-    0.016,
+    0.017,
     0.016
    ],
    "samples_bytes": [
@@ -4552,9 +4553,9 @@
    "output_bytes": 10611,
    "elapsed_s": 0.03,
    "samples_s": [
-    0.03,
+    0.031,
     0.029,
-    0.031
+    0.03
    ],
    "samples_bytes": [
     10611,
@@ -4589,10 +4590,10 @@
     "subtitle_codec": "ass"
    },
    "output_bytes": 6815,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.023,
    "samples_s": [
-    0.021,
-    0.021,
+    0.023,
+    0.023,
     0.024
    ],
    "samples_bytes": [
@@ -4628,7 +4629,7 @@
    "output_bytes": 4689,
    "elapsed_s": 0.015,
    "samples_s": [
-    0.014,
+    0.016,
     0.015,
     0.015
    ],
@@ -4670,11 +4671,11 @@
     "audio_opts": []
    },
    "output_bytes": 10827,
-   "elapsed_s": 0.026,
+   "elapsed_s": 0.03,
    "samples_s": [
-    0.026,
-    0.026,
-    0.027
+    0.028,
+    0.03,
+    0.031
    ],
    "samples_bytes": [
     10827,
@@ -4713,11 +4714,11 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 6856,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.025,
    "samples_s": [
-    0.021,
-    0.021,
-    0.022
+    0.026,
+    0.024,
+    0.025
    ],
    "samples_bytes": [
     6856,
@@ -4751,7 +4752,7 @@
     "video_opts": []
    },
    "output_bytes": 110470,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4782,7 +4783,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpjpeg @ 0x55e5e20d4a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpjpeg @ 0x55cb39613a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -4804,11 +4805,11 @@
     ]
    },
    "output_bytes": 4993,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
-    0.008,
-    0.008,
-    0.008
+    0.009,
+    0.009,
+    0.009
    ],
    "samples_bytes": [
     4993,
@@ -4884,11 +4885,11 @@
     ]
    },
    "output_bytes": 29234,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.014,
    "samples_s": [
+    0.014,
     0.012,
-    0.013,
-    0.012
+    0.014
    ],
    "samples_bytes": [
     29234,
@@ -4926,7 +4927,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/rm @ 0x55a43b57da40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/rm @ 0x558175d41a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -4951,7 +4952,7 @@
    "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.006,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -5095,7 +5096,7 @@
    "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.006,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -5132,7 +5133,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55f097efa680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x556fc9ddb680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -5160,7 +5161,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x555d16c116c0] Error selecting an encoder | Error opening output file work/probe-vc1-subtitle.vc1. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55fdf8faa6c0] Error selecting an encoder | Error opening output file work/probe-vc1-subtitle.vc1. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -5182,11 +5183,11 @@
     ]
    },
    "output_bytes": 35358,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.007,
     0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     35358,
@@ -5266,11 +5267,11 @@
     ]
    },
    "output_bytes": 106496,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.022,
    "samples_s": [
-    0.02,
-    0.02,
-    0.02
+    0.025,
+    0.022,
+    0.022
    ],
    "samples_bytes": [
     106496,
@@ -5308,11 +5309,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 4484,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/wtv @ 0x5640e2aa2680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/wtv @ 0x5610ff915680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -5338,7 +5339,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55687515a580] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55e634ab4580] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -5364,7 +5365,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/amv @ 0x5654b4b24980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/amv @ 0x5648f3c07980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -5390,7 +5391,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/amv @ 0x56464f9c8a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/amv @ 0x55be4d2d9a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -5414,11 +5415,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/amv @ 0x55bdfb8dca40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/amv @ 0x55c17834da40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -5444,7 +5445,7 @@
    "output_bytes": 10144,
    "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
+    0.007,
     0.007,
     0.007
    ],
@@ -5484,10 +5485,10 @@
     ]
    },
    "output_bytes": 23301,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.013,
    "samples_s": [
-    0.012,
-    0.012,
+    0.015,
+    0.013,
     0.012
    ],
    "samples_bytes": [
@@ -5526,7 +5527,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/asf @ 0x56004b570a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/asf @ 0x5634c9f13a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -5552,7 +5553,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55fc7e565680] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x564a678d4680] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -5576,11 +5577,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55adf22386c0] Error selecting an encoder | Error opening output file work/probe-avs2-subtitle.avs. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55e2da4966c0] Error selecting an encoder | Error opening output file work/probe-avs2-subtitle.avs. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -5656,11 +5657,11 @@
     ]
    },
    "output_bytes": 22528,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
-    0.007
+    0.007,
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     22528,
@@ -5699,11 +5700,11 @@
     "audio_opts": []
    },
    "output_bytes": 90112,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.023,
    "samples_s": [
-    0.019,
-    0.019,
-    0.02
+    0.021,
+    0.023,
+    0.023
    ],
    "samples_bytes": [
     90112,
@@ -5741,7 +5742,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 73728,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.022,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5883,7 +5884,7 @@
    "samples_s": [
     0.007,
     0.007,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     70284,
@@ -5925,11 +5926,11 @@
     ]
    },
    "output_bytes": 136968,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.022,
    "samples_s": [
-    0.02,
-    0.02,
-    0.019
+    0.021,
+    0.022,
+    0.035
    ],
    "samples_bytes": [
     136968,
@@ -5967,7 +5968,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 71468,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.021,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5999,7 +6000,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[opus @ 0x55abd753d200] Average Intensity Stereo band: 20.0 | [opus @ 0x55abd753d200] Dual Stereo used: -nan% | Conversion failed!",
+   "detail": "[opus @ 0x564deccff200] Average Intensity Stereo band: 20.0 | [opus @ 0x564deccff200] Dual Stereo used: -nan% | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -6021,11 +6022,11 @@
     ]
    },
    "output_bytes": 8587,
-   "elapsed_s": 0.033,
+   "elapsed_s": 0.04,
    "samples_s": [
     0.033,
-    0.033,
-    0.034
+    0.042,
+    0.04
    ],
    "samples_bytes": [
     8587,
@@ -6063,7 +6064,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ivf @ 0x55600b715a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ivf @ 0x561265f5aa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -6085,7 +6086,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55f49fa2c540] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x55b6787fb540] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -6110,7 +6111,7 @@
    "elapsed_s": 0.007,
    "samples_s": [
     0.007,
-    0.006,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -6184,7 +6185,7 @@
    "elapsed_s": 0.016,
    "samples_s": [
     0.016,
-    0.017,
+    0.016,
     0.016
    ],
    "samples_bytes": [
@@ -6225,8 +6226,8 @@
    "output_bytes": 13100,
    "elapsed_s": 0.042,
    "samples_s": [
-    0.042,
-    0.042,
+    0.041,
+    0.046,
     0.042
    ],
    "samples_bytes": [
@@ -6265,7 +6266,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x5592c89556c0] Error selecting an encoder | Error opening output file work/probe-ogg-subtitle.ogg. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x5559f7fc76c0] Error selecting an encoder | Error opening output file work/probe-ogg-subtitle.ogg. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -6293,7 +6294,7 @@
    "samples_s": [
     0.006,
     0.006,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     8868,
@@ -6333,11 +6334,11 @@
     ]
    },
    "output_bytes": 37208,
-   "elapsed_s": 0.868,
+   "elapsed_s": 0.867,
    "samples_s": [
-    0.865,
-    0.869,
-    0.868
+    0.867,
+    0.867,
+    0.866
    ],
    "samples_bytes": [
     37208,
@@ -6371,11 +6372,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/roq @ 0x55c50ac6ea40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/roq @ 0x561471fbca40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -6397,11 +6398,11 @@
     ]
    },
    "output_bytes": 52920,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.006,
     0.007,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     52920,
@@ -6451,11 +6452,11 @@
     ]
    },
    "output_bytes": 35567,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     35567,
@@ -6486,11 +6487,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.01,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/smjpeg @ 0x55be71fa7a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/smjpeg @ 0x55b75f36ba80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -6512,7 +6513,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55b95ec7e480] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x555e33154480] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -6538,7 +6539,7 @@
    "samples_s": [
     0.006,
     0.006,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     35280,
@@ -6574,7 +6575,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x556b3b87e740] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x563a3c32c740] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -6602,7 +6603,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55fdecaf9740] Error selecting an encoder | Error opening output file work/probe-vc1test-subtitle.rcv. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x5556d5182740] Error selecting an encoder | Error opening output file work/probe-vc1test-subtitle.rcv. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -6664,11 +6665,11 @@
     "audio_opts": []
    },
    "output_bytes": 8627,
-   "elapsed_s": 0.102,
+   "elapsed_s": 0.103,
    "samples_s": [
+    0.104,
     0.102,
-    0.103,
-    0.102
+    0.103
    ],
    "samples_bytes": [
     8627,
@@ -6703,11 +6704,11 @@
     "subtitle_codec": "webvtt"
    },
    "output_bytes": 6006,
-   "elapsed_s": 0.1,
+   "elapsed_s": 0.103,
    "samples_s": [
-    0.1,
-    0.1,
-    0.1
+    0.103,
+    0.102,
+    0.103
    ],
    "samples_bytes": [
     6006,
@@ -6780,7 +6781,7 @@
    "samples_s": [
     0.014,
     0.014,
-    0.014
+    0.016
    ],
    "samples_bytes": [
     3888,
@@ -6812,10 +6813,10 @@
     ]
    },
    "output_bytes": 8920,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
+    0.007,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -6876,7 +6877,7 @@
     ]
    },
    "output_bytes": 16729,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.01,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -6908,7 +6909,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/asf_stream @ 0x557ef1cdfa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/asf_stream @ 0x559e02e8aa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -6934,7 +6935,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55a6f688b680] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55eaae313680] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -6962,7 +6963,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55d7c40d46c0] Error selecting an encoder | Error opening output file work/probe-avs3-subtitle.avs3. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55fae42ba6c0] Error selecting an encoder | Error opening output file work/probe-avs3-subtitle.avs3. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -7044,7 +7045,7 @@
    "samples_s": [
     0.007,
     0.007,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     4992,
@@ -7187,7 +7188,7 @@
    "elapsed_s": 0.01,
    "samples_s": [
     0.01,
-    0.01,
+    0.011,
     0.01
    ],
    "samples_bytes": [
@@ -7226,7 +7227,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/h261 @ 0x56303fef5a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h261 @ 0x561a9edf6a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -7248,11 +7249,11 @@
     ]
    },
    "output_bytes": 205086,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
    "samples_s": [
-    0.009,
-    0.009,
-    0.009
+    0.01,
+    0.01,
+    0.01
    ],
    "samples_bytes": [
     205086,
@@ -7290,7 +7291,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ico @ 0x55d56721ea40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ico @ 0x555952b48a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -7312,7 +7313,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55e61295e480] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.js. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x5640d4901480] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.js. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -7406,11 +7407,11 @@
     ]
    },
    "output_bytes": 3779,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
-    0.008,
-    0.008,
-    0.008
+    0.009,
+    0.009,
+    0.009
    ],
    "samples_bytes": [
     3779,
@@ -7441,11 +7442,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mp3 @ 0x55a101fa9a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mp3 @ 0x5561b99c3a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -7479,11 +7480,11 @@
     ]
    },
    "output_bytes": 123449,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.022,
    "samples_s": [
-    0.02,
     0.022,
-    0.02
+    0.022,
+    0.023
    ],
    "samples_bytes": [
     123449,
@@ -7525,11 +7526,11 @@
     ]
    },
    "output_bytes": 123449,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.022,
    "samples_s": [
-    0.02,
-    0.02,
-    0.02
+    0.022,
+    0.021,
+    0.022
    ],
    "samples_bytes": [
     123449,
@@ -7571,7 +7572,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:1 @ 0x55d831d2bb80] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:1 @ 0x559f7fc80b80] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -7595,11 +7596,11 @@
     ]
    },
    "output_bytes": 4431,
-   "elapsed_s": 0.016,
+   "elapsed_s": 0.017,
    "samples_s": [
-    0.016,
     0.017,
-    0.016
+    0.016,
+    0.017
    ],
    "samples_bytes": [
     4431,
@@ -7637,11 +7638,11 @@
     ]
    },
    "output_bytes": 13100,
-   "elapsed_s": 0.043,
+   "elapsed_s": 0.044,
    "samples_s": [
-    0.042,
-    0.043,
-    0.043
+    0.051,
+    0.044,
+    0.041
    ],
    "samples_bytes": [
     13100,
@@ -7679,7 +7680,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ogv @ 0x562f4e08ea40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ogv @ 0x556db2e31a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -7701,10 +7702,10 @@
     ]
    },
    "output_bytes": 17648,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
+    0.007,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -7739,8 +7740,8 @@
    "output_bytes": 70560,
    "elapsed_s": 0.006,
    "samples_s": [
+    0.007,
     0.006,
-    0.008,
     0.006
    ],
    "samples_bytes": [
@@ -7829,7 +7830,7 @@
    "output_bytes": 22528,
    "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
+    0.007,
     0.007,
     0.007
    ],
@@ -7870,11 +7871,11 @@
     "audio_opts": []
    },
    "output_bytes": 90112,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.021,
    "samples_s": [
+    0.022,
     0.02,
-    0.021,
-    0.02
+    0.021
    ],
    "samples_bytes": [
     90112,
@@ -7912,7 +7913,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 73728,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.023,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7940,11 +7941,11 @@
     ]
    },
    "output_bytes": 52920,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.008,
-    0.008,
-    0.006
+    0.007,
+    0.006,
+    0.007
    ],
    "samples_bytes": [
     52920,
@@ -8015,11 +8016,11 @@
     "audio_opts": []
    },
    "output_bytes": 53248,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "samples_s": [
-    0.013,
-    0.013,
-    0.012
+    0.014,
+    0.014,
+    0.014
    ],
    "samples_bytes": [
     53248,
@@ -8053,7 +8054,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 34816,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -8135,11 +8136,11 @@
     ]
    },
    "output_bytes": 1520758,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.014,
    "samples_s": [
     0.013,
-    0.012,
-    0.011
+    0.014,
+    0.014
    ],
    "samples_bytes": [
     1520758,
@@ -8177,7 +8178,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/yuv4mpegpipe @ 0x55c337dcaa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/yuv4mpegpipe @ 0x56329fde5a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -8199,11 +8200,11 @@
     ]
    },
    "output_bytes": 9990,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.014,
    "samples_s": [
     0.014,
-    0.012,
-    0.012
+    0.013,
+    0.014
    ],
    "samples_bytes": [
     9990,
@@ -8237,7 +8238,7 @@
    "output_bytes": 2151,
    "elapsed_s": 0.008,
    "samples_s": [
-    0.007,
+    0.008,
     0.008,
     0.008
    ],
@@ -8277,7 +8278,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/apng @ 0x55a9e8ab7a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/apng @ 0x55a1bc3eaa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -8335,7 +8336,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x561bec4e6540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55f0c5ee6540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -8361,7 +8362,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/daud @ 0x55d25b72a980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/daud @ 0x55a2d720d980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -8387,7 +8388,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x556732e87680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x5572ffccb680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -8415,7 +8416,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x562c045866c0] Error selecting an encoder | Error opening output file work/probe-evc-subtitle.evc. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55d97de5b6c0] Error selecting an encoder | Error opening output file work/probe-evc-subtitle.evc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -8443,11 +8444,11 @@
     ]
    },
    "output_bytes": 83042,
-   "elapsed_s": 1.544,
+   "elapsed_s": 1.56,
    "samples_s": [
-    1.541,
-    1.544,
-    1.557
+    1.587,
+    1.56,
+    1.555
    ],
    "samples_bytes": [
     83042,
@@ -8482,11 +8483,11 @@
     "audio_opts": []
    },
    "output_bytes": 83042,
-   "elapsed_s": 1.54,
+   "elapsed_s": 1.548,
    "samples_s": [
-    1.581,
-    1.54,
-    1.539
+    1.548,
+    1.541,
+    1.574
    ],
    "samples_bytes": [
     83042,
@@ -8520,11 +8521,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.012,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/film_cpk @ 0x5569fb7d8a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/film_cpk @ 0x55644d385a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -8626,7 +8627,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/h263 @ 0x55f2916e2a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h263 @ 0x55f2f9fbaa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -8650,11 +8651,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.004,
+   "elapsed_s": 0.005,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x5652f35db400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5595d0aa3400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -8676,11 +8677,11 @@
     ]
    },
    "output_bytes": 8834,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     8834,
@@ -8712,7 +8713,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x561be695b480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x56108d0fa480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -8734,11 +8735,11 @@
     ]
    },
    "output_bytes": 4658,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.015,
    "samples_s": [
-    0.014,
-    0.014,
-    0.014
+    0.015,
+    0.015,
+    0.015
    ],
    "samples_bytes": [
     4658,
@@ -8778,11 +8779,11 @@
     "audio_opts": []
    },
    "output_bytes": 10776,
-   "elapsed_s": 0.025,
+   "elapsed_s": 0.026,
    "samples_s": [
-    0.025,
-    0.024,
-    0.025
+    0.026,
+    0.026,
+    0.029
    ],
    "samples_bytes": [
     10776,
@@ -8821,11 +8822,11 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 6821,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.025,
    "samples_s": [
-    0.022,
-    0.021,
-    0.021
+    0.026,
+    0.025,
+    0.024
    ],
    "samples_bytes": [
     6821,
@@ -8868,7 +8869,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x5622970b8800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x556eb36f6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -8894,11 +8895,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.02,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x55b8666e3c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x556f8a4cac00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -8930,7 +8931,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x55ff8b279680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x5587b97c5680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -8952,11 +8953,11 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.004,
+   "elapsed_s": 0.005,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55b64b790540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5567b4474540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -9032,11 +9033,11 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
     0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     70560,
@@ -9071,8 +9072,8 @@
    "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.007,
-    0.006
+    0.006,
+    0.007
    ],
    "samples_bytes": [
     70592,
@@ -9104,10 +9105,10 @@
     ]
    },
    "output_bytes": 3786,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
     0.008,
-    0.008,
+    0.009,
     0.009
    ],
    "samples_bytes": [
@@ -9143,11 +9144,11 @@
     "audio_opts": []
    },
    "output_bytes": 27034,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "samples_s": [
-    0.013,
-    0.013,
-    0.013
+    0.014,
+    0.014,
+    0.014
    ],
    "samples_bytes": [
     27034,
@@ -9185,7 +9186,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/swf @ 0x55df19fd3a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/swf @ 0x5595620a7a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -9209,7 +9210,7 @@
    "output_bytes": 52920,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
+    0.007,
     0.006,
     0.006
    ],
@@ -9245,7 +9246,7 @@
    "output_bytes": 17640,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
+    0.007,
     0.006,
     0.006
    ],
@@ -9337,7 +9338,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x5646d9fd6540] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x558b33b4d540] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -9399,7 +9400,7 @@
    "output_bytes": 35920,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
+    0.007,
     0.006,
     0.006
    ],
@@ -9472,7 +9473,7 @@
    "elapsed_s": 0.006,
    "samples_s": [
     0.006,
-    0.006,
+    0.007,
     0.006
    ],
    "samples_bytes": [
@@ -9507,7 +9508,7 @@
    "output_bytes": 70560,
    "elapsed_s": 0.006,
    "samples_s": [
-    0.006,
+    0.007,
     0.006,
     0.006
    ],
@@ -9545,7 +9546,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/filmstrip @ 0x5581286cfa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/filmstrip @ 0x560560ef4a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -9573,7 +9574,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/filmstrip @ 0x5598426a3a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/filmstrip @ 0x562db8653a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -9633,11 +9634,11 @@
     ]
    },
    "output_bytes": 5294,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.022,
    "samples_s": [
-    0.021,
     0.022,
-    0.021
+    0.023,
+    0.022
    ],
    "samples_bytes": [
     5294,
@@ -9675,7 +9676,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/h264 @ 0x55eb486b2a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h264 @ 0x563abe8bea40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -9694,11 +9695,11 @@
     "video_opts": []
    },
    "output_bytes": 11540,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
-    0.008,
-    0.01,
-    0.008
+    0.009,
+    0.009,
+    0.009
    ],
    "samples_bytes": [
     11540,
@@ -9729,11 +9730,11 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 11540,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.013,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/image2 @ 0x5646cb3bfa80] video:24KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    2 fps=0.0 q=17.6 Lsize=N/A time=00:00:00.08 bitrate=N/A speed=10.1x elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/image2 @ 0x55fbfd02aa80] video:24KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    2 fps=0.0 q=17.6 Lsize=N/A time=00:00:00.20 bitrate=N/A speed=28.2x elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -9788,11 +9789,11 @@
     "video_opts": []
    },
    "output_bytes": 11540,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "samples_s": [
     0.008,
-    0.008,
-    0.008
+    0.009,
+    0.01
    ],
    "samples_bytes": [
     11540,
@@ -9827,7 +9828,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mjpeg @ 0x560b63ca3a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mjpeg @ 0x55b5e43bea80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -9891,8 +9892,8 @@
    "elapsed_s": 0.013,
    "samples_s": [
     0.013,
-    0.013,
-    0.015
+    0.014,
+    0.013
    ],
    "samples_bytes": [
     47104,
@@ -9926,7 +9927,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 30720,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.014,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9996,11 +9997,11 @@
     ]
    },
    "output_bytes": 1891385,
-   "elapsed_s": 0.15,
+   "elapsed_s": 0.145,
    "samples_s": [
-    0.15,
-    0.149,
-    0.15
+    0.145,
+    0.145,
+    0.148
    ],
    "samples_bytes": [
     1891385,
@@ -10042,7 +10043,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:1 @ 0x55bd12096400] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:1 @ 0x55b88b0cc400] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -10066,9 +10067,9 @@
    "output_bytes": 2723,
    "elapsed_s": 0.009,
    "samples_s": [
+    0.01,
     0.009,
-    0.009,
-    0.008
+    0.009
    ],
    "samples_bytes": [
     2723,
@@ -10154,10 +10155,10 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "samples_s": [
-    0.006,
-    0.006,
+    0.007,
+    0.008,
     0.006
    ],
    "samples_bytes": [
@@ -10195,7 +10196,7 @@
    "elapsed_s": 0.007,
    "samples_s": [
     0.007,
-    0.013,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -10284,7 +10285,7 @@
    "output_bytes": 70560,
    "elapsed_s": 0.007,
    "samples_s": [
-    0.007,
+    0.006,
     0.007,
     0.007
    ],
@@ -10361,11 +10362,11 @@
     "audio_opts": []
    },
    "output_bytes": 88064,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.022,
    "samples_s": [
+    0.023,
     0.022,
-    0.02,
-    0.02
+    0.021
    ],
    "samples_bytes": [
     88064,
@@ -10403,7 +10404,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 71680,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.02,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10431,8 +10432,8 @@
    "elapsed_s": 0.014,
    "samples_s": [
     0.014,
-    0.015,
-    0.013
+    0.013,
+    0.014
    ],
    "samples_bytes": [
     3498,
@@ -10467,7 +10468,7 @@
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/webp @ 0x55f81cf9fa80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/webp @ 0x5589d8bbaa80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,

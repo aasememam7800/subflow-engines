@@ -28,7 +28,7 @@ import os
 from . import __version__
 from .catalog import Catalog
 
-CONTRACT_VERSION = "1.1"
+CONTRACT_VERSION = "1.3"
 ENGINE_ID = "formats-engine"
 ENGINE_NAME = "Formats compatibility engine"
 ENGINE_KIND = "formats"
@@ -43,6 +43,36 @@ EXPIRY_RULE = (
     "doing the work, otherwise it is reported as unknown and the engine is "
     "routed on capability alone"
 )
+
+TOLERANCE_RULE = (
+    "tolerance is at least half the spread of the sample set behind the number, "
+    "and may be larger: this engine floors it at half the median because three "
+    "runs inside one second measure repeatability, not the variation across "
+    "minutes and across load, and a zero tolerance claims a cost is exact when "
+    "51% of quiet-machine re-runs fall outside a zero-width range"
+)
+
+VERIFICATION_RULE = (
+    "verified is true only when all five checks held on the written file, and "
+    "the five are the keys of outputs[].checks: wrote_bytes (the file is not "
+    "empty), container_recognised (the bytes parsed as the container they "
+    "claim to be), streams_present (the expected streams are in it), decoded "
+    "(the streams decode to samples) and integrity_checked (the readback found "
+    "no damage). container_recognised and decoded are more than write "
+    "integrity: they establish that the bytes are the format they claim, not "
+    "merely that something was written"
+)
+
+DOES_NOT_ESTABLISH = [
+    "that the content is what the person expected: the checks prove the "
+    "container parsed and the streams decode, not that the picture or the sound "
+    "in it is the right one",
+    "that the output matches the input: a conversion re-encodes, may drop a "
+    "stream it was not asked to carry, and changes quality",
+    "that any particular player will open it, or that its metadata survived",
+    "that the file is safe to process further: it is the bytes FFmpeg wrote "
+    "from the bytes it was given",
+]
 
 CANCEL_GRACE_SECONDS = 5.0
 REFRESH_AFTER_DAYS = 30
@@ -70,10 +100,11 @@ MIN_SAMPLES = 3
 # The same sentence in all three engines, so a reader sees one rule.
 COST_RULE = (
     "value is the median of the ok runs in the sample set, range is their min "
-    "and max, tolerance is half that spread, a run outside the range widened by "
-    "the tolerance asks for a refresh, an expired envelope is never used as a "
-    "number, and fewer than min_samples ok runs leaves the cost unknown; only a "
-    "successful run adds a sample."
+    "and max, tolerance is half that spread floored at half the median so it is "
+    "never zero, a run outside the range widened by the published tolerance "
+    "asks for a refresh, a tolerance of zero or an expired envelope is never "
+    "used as a number, and fewer than min_samples ok runs leaves the cost "
+    "unknown; only a successful run adds a sample."
 )
 
 # A real run of the same work spreads about 1.5x, so a tolerance measured from
@@ -84,7 +115,9 @@ TOLERANCE_FRACTION = 0.5
 MANIFEST_KEYS = ("contract_version", "id", "name", "version", "kind",
                  "operations", "accepts", "produces", "languages", "resources",
                  "licence", "providers", "limits", "cost_rule", "expiry_rule",
-                 "min_samples", "not_applicable", "entry")
+                 "verification_rule", "tolerance_rule", "does_not_establish",
+                 "min_samples",
+                 "not_applicable", "entry")
 OPERATION_KEYS = ("id", "accepts", "produces")
 ACCEPT_KEYS = ("kind", "formats", "encodings", "codecs", "text_languages")
 PRODUCE_KEYS = ("kind", "formats")
@@ -96,8 +129,9 @@ CAPABILITY_KEYS = ("contract_version", "engine", "version", "generated_at",
                    "live", "operations", "languages", "costs", "costs_not_measured",
                    "limits", "state",
                    "streaming", "translates", "cancellation", "remeasure",
-                   "cost_rule", "expiry_rule", "min_samples", "refresh_after",
-                   "not_applicable")
+                   "cost_rule", "expiry_rule", "verification_rule",
+                   "tolerance_rule", "does_not_establish", "min_samples",
+                   "refresh_after", "scope_excluded", "not_applicable")
 REMEASURE_KEYS = ("supported", "method", "price_ms")
 CAPABILITY_OPERATION_KEYS = ("id", "available")
 # R5: `cost` is one envelope whose unit names what it measures, because the
@@ -122,8 +156,16 @@ RUN_KEYS = ("contract_version", "job_id", "engine", "operation", "status",
             "outputs", "metrics", "warnings", "errors", "report",
             "not_applicable", "routing")
 # R6: a size can be checked against the file itself, so it needs no envelope.
-OUTPUT_KEYS = ("kind", "path", "size_bytes", "readback", "format", "language",
-               "verified")
+OUTPUT_KEYS = ("kind", "path", "size_bytes", "readback", "checks", "format",
+               "language", "primary", "verified")
+# A file output's kind is one of these. "media" is not one of them: a container
+# that carries sound is audio, one that carries pictures is video, one that
+# carries subtitles is subtitles.
+FILE_KINDS = ("text", "structured", "audio", "video", "subtitles", "image")
+INTENT_KINDS = {"audio": "audio", "video": "video", "subtitle": "subtitles"}
+# Five separate facts, never collapsed into one Boolean.
+CHECK_KEYS = ("wrote_bytes", "container_recognised", "streams_present", "decoded",
+              "integrity_checked")
 METRIC_KEYS = ("wall_clock_seconds", "media_seconds", "speed")
 ERROR_KEYS = ("code", "detail")
 REPORT_KEYS = ("schema", "decision")
@@ -305,16 +347,32 @@ def cost_envelope(values, unit: str, measured_at: str | None, sample: str,
                     high=high, ref=ref)
 
 
+TOLERANCE_FLOOR = 0.5
+
+
 def _tolerance(values, unit: str, measured_at: str | None, sample: str,
                source: str) -> dict:
-    """Half the spread of the same runs: how far the number moves."""
+    """How far the number moves: half the spread, floored so it is never zero.
+
+    Three runs back to back measure repeatability inside one second, so the
+    spread they see can be zero while the number still moves across minutes
+    and across load. A floor of half the median keeps a run that differs at all
+    from being called outside range, and still fires on a machine ten times
+    slower.
+    """
 
     if not values:
         return derived(None, unit, "half of the spread of an empty sample set",
                        measured_at, sample, source)
     low, high = min(values), max(values)
-    return derived(round((high - low) / 2, 6), unit,
-                   f"half of the spread {low}..{high} of the same sample set",
+    spread = (high - low) / 2
+    median = sorted(values)[len(values) // 2]
+    floor = abs(median) * TOLERANCE_FLOOR
+    value = round(max(spread, floor), 6)
+    basis = ("half the spread" if spread >= floor
+             else f"half the median, {floor:g}, because the spread was smaller")
+    return derived(value, unit,
+                   f"{basis}; spread {low}..{high} of the same sample set",
                    measured_at, sample, source)
 
 
@@ -340,16 +398,24 @@ def stale(envelope: dict) -> dict:
     return withheld
 
 
-def outside_range(envelope: dict, value,
-                  tolerance: float = TOLERANCE_FRACTION) -> bool:
-    """Whether a measured run falls outside the range widened by the tolerance."""
+def outside_range(envelope: dict, value, tolerance=None) -> bool:
+    """Whether a measured run falls outside the range widened by the tolerance.
+
+    The tolerance is the one published beside the number, not a fresh guess: a
+    capability that advertises a tolerance and a run that judges by another are
+    two different answers to the same question, and the reader only sees one.
+    """
 
     spread = (envelope or {}).get("range") or {}
     low, high = spread.get("low"), spread.get("high")
     if value is None or low is None or high is None:
         return False
-    width = max(high - low, 0)
-    return not (low - width * tolerance <= value <= high + width * tolerance)
+    if tolerance is None:
+        candidate = (envelope or {}).get("tolerance")
+        tolerance = candidate.get("value") if isinstance(candidate, dict) else None
+    if not isinstance(tolerance, (int, float)):
+        tolerance = max(high - low, 0) * TOLERANCE_FRACTION
+    return not (low - tolerance <= value <= high + tolerance)
 
 
 def not_applicable(field: str, reason: str) -> dict:
@@ -399,7 +465,13 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
         "kind": ENGINE_KIND,
         "operations": [
             {"id": "probe", "accepts": ["media"], "produces": ["decision"]},
-            {"id": "convert", "accepts": ["media"], "produces": ["media", "report"]},
+            # One file per (kind, language) slot. The decision document is not
+            # a file: it travels inside the run result, so it is not a kind.
+            # The kinds a conversion writes are file kinds, not the input kind:
+            # an audio conversion produces an audio file, a video one a video
+            # file, a subtitle one a subtitles file.
+            {"id": "convert", "accepts": ["media"],
+             "produces": ["audio", "video", "subtitles"]},
         ],
         "accepts": [
             {
@@ -425,13 +497,10 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
         "resources": {
             "cpu_cores": None,
             "ram_mb": None,
-            "disk_mb_per_minute": (
-                derived(disk_per_minute, "MB/minute",
-                        f"largest verified row: output_bytes / 0.4 s * 60 over "
-                        f"{len(rows)} rows",
-                        generated_at, sample, "audit rows")
-                if disk_per_minute is not None else None
-            ),
+            # Not published. Output size follows the source bitrate, so a
+            # figure scaled up from a 0.4 s synthetic tone is not a figure for
+            # a minute of anyone's video.
+            "disk_mb_per_minute": None,
             "network": False,
             # This engine requires no GPU of its own. A build that lists only a
             # hardware encoder for a codec can still need one, which is a
@@ -447,9 +516,19 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
             "max_concurrent_jobs": None,
             "max_input_bytes": None,
             "max_duration_seconds": None,
+            # A caller's obligation, not a limit of the engine: the part file a
+            # job writes is named from its job id, so two jobs running at once
+            # must not share one, and an id that sanitises to the same string
+            # counts as shared.
+            "job_id_required": True,
         },
         "cost_rule": COST_RULE,
         "expiry_rule": EXPIRY_RULE,
+        "verification_rule": VERIFICATION_RULE,
+        "tolerance_rule": TOLERANCE_RULE,
+        # A sentence is easy to write vaguely and impossible to check; a list
+        # is not. Whoever knows the engine best has to write the negative.
+        "does_not_establish": DOES_NOT_ESTABLISH,
         "min_samples": derived(
             MIN_SAMPLES, "runs",
             "policy: one reading is not a measurement of a variable cost, so "
@@ -481,8 +560,11 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
                            "memory use is FFmpeg's, per codec and input; this "
                            "engine does not measure it"),
             not_applicable("resources.disk_mb_per_minute",
-                           "no verified audit row, so nothing to derive it from")
-            if disk_per_minute is None else None,
+                           "output size follows the source bitrate, so a "
+                           "per-minute figure scaled from the audit's 0.4 s "
+                           "synthetic source would not describe a minute of real "
+                           "video; each audit row carries the output_bytes it "
+                           "measured for the source it used"),
             not_applicable("providers",
                            "this engine has no provider accounts; it measures "
                            "one local FFmpeg build"),
@@ -533,6 +615,10 @@ def _cost_state(entry: dict) -> dict:
         state, usable = "unknown", False
         note = ("the measurement has expired, so the cost is unknown until it is "
                 "re-measured")
+    elif not (entry.get("tolerance") or {}).get("value"):
+        state, usable = "unknown", False
+        note = ("the spread of this cost came out as zero, so how far the number "
+                "moves is unknown; re-measure it across a wider interval")
     elif runs < MIN_SAMPLES:
         state, usable = "unknown", False
         note = (f"only {runs} ok run{'s' if runs != 1 else ''} behind this cost and "
@@ -571,7 +657,8 @@ def _cost(row: dict, generated_at: str | None, runs: list | None = None) -> dict
             runs = [row] if row.get("elapsed_s") is not None else []
     if row.get("muxer") and row.get("intent"):
         sample = f"audit row {row['muxer']}/{row['intent']}, 0.4 s synthetic source"
-        ref = f"file:measurements.json#audit-{row['muxer']}-{row['intent']}"
+        ref = ("file:measurements.json#records."
+               f"audit-{row['muxer']}-{row['intent']}")
     else:
         sample = "no measured row: this plan has no cost"
         ref = None
@@ -607,14 +694,19 @@ def _checked(document: dict, name: str) -> dict:
     return document
 
 
-def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None) -> dict:
+def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
+                 live: bool | None = None) -> dict:
     """What this engine can do, and what each answer costs when measured."""
 
     audit = audit or {}
     generated_at = audit.get("generated_at")
     rows = _audit_rows(audit)
     build = audit.get("build") or {}
-    live = bool(build.get("version")) and build.get("version") == catalog.binaries.version
+    if live is None:
+        # Fall back to the version only when no caller supplied an identity
+        # comparison; the engine always does.
+        live = bool(build.get("version")) and (
+            build.get("version") == catalog.binaries.version)
     costs = []
     unmeasured = []
     for row in rows:
@@ -680,6 +772,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
             "max_concurrent_jobs": None,
             "max_input_bytes": None,
             "max_duration_seconds": None,
+            # A caller's obligation, not a limit of the engine: the part file a
+            # job writes is named from its job id, so two jobs running at once
+            # must not share one, and an id that sanitises to the same string
+            # counts as shared.
+            "job_id_required": True,
         },
         "state": {
             "store": os.path.abspath(store) if store else None,
@@ -728,6 +825,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
         },
         "cost_rule": COST_RULE,
         "expiry_rule": EXPIRY_RULE,
+        "verification_rule": VERIFICATION_RULE,
+        "tolerance_rule": TOLERANCE_RULE,
+        # A sentence is easy to write vaguely and impossible to check; a list
+        # is not. Whoever knows the engine best has to write the negative.
+        "does_not_establish": DOES_NOT_ESTABLISH,
         "min_samples": derived(
             MIN_SAMPLES, "runs",
             "policy: one reading is not a measurement of a variable cost, so "
@@ -740,6 +842,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
             "re-measured on each build and at most this old",
             None, "this build", "contract policy", basis="policy",
         ),
+        "scope_excluded": [
+            {"field": "costs.probe",
+             "reason": "a probe writes no file, so it has no measured cost; it is "
+                       "named in costs_not_measured with the reason"},
+        ],
         "not_applicable": [
             not_applicable("languages", TEXT_LANGUAGES_REASON),
             not_applicable("costs_not_measured[].format",
@@ -783,7 +890,8 @@ def routing(engine_id: str, eligible: bool, basis: str, cost: dict) -> dict:
     }
 
 
-def routing_for(decision: dict, audit: dict | None, row: dict | None) -> dict:
+def routing_for(decision: dict, audit: dict | None, row: dict | None,
+                live: bool = True) -> dict:
     """The routing block for one decision, built from the row that backs it."""
 
     generated_at = (audit or {}).get("generated_at")
@@ -793,6 +901,11 @@ def routing_for(decision: dict, audit: dict | None, row: dict | None) -> dict:
     if row is None:
         return routing(ENGINE_ID, False, "no measured row backs this plan",
                        _cost({}, None))
+    if not live:
+        return routing(
+            ENGINE_ID, False,
+            "the measured table came from a different build of this engine, so "
+            "its rows do not describe the binary in use", _cost(row, generated_at))
     return routing(
         ENGINE_ID, True,
         f"audit row {row['muxer']}/{row['intent']} verified at {generated_at}",

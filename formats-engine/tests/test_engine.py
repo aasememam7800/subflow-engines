@@ -1614,6 +1614,65 @@ class ShippedManifestTests(unittest.TestCase):
                          "`python3 -m formats_engine.cli manifest`")
 
 
+class BuildIdentityTests(unittest.TestCase):
+    """A table measured on another build must not route."""
+
+    def test_a_foreign_identity_makes_the_engine_not_live(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        engine = Engine.load(state_dir=state)
+        self.assertTrue(engine.live)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        other = Engine.load(state_dir=state)
+        self.assertFalse(other.live, "a foreign table reported itself live")
+        self.assertFalse(other.capabilities()["live"])
+
+    def test_a_not_live_engine_is_not_eligible_for_routing(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        engine = Engine.load(state_dir=state)
+        tmp = tempfile.mkdtemp(prefix="formats-engine-identity-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = engine.run({"job_id": "identity-1", "operation": "convert",
+                             "inputs": [{"kind": "media", "path": source}],
+                             "options": {"intent": "audio", "target_format": "flac"},
+                             "outputs_dir": tmp})
+        self.assertTrue(result["routing"]["eligible"])
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        other = Engine.load(state_dir=state)
+        out = tempfile.mkdtemp(prefix="formats-engine-identity-out2-")
+        stale = other.run({"job_id": "identity-2", "operation": "convert",
+                           "inputs": [{"kind": "media", "path": source}],
+                           "options": {"intent": "audio", "target_format": "flac"},
+                           "outputs_dir": out})
+        self.assertFalse(stale["routing"]["eligible"],
+                         "a foreign table was eligible for routing")
+        self.assertIn("different build", stale["routing"]["basis"])
+
+
+class VerificationStatementTests(unittest.TestCase):
+    def test_the_manifest_says_what_verified_does_not_establish(self):
+        manifest = load_engine().manifest()
+        listed = manifest["does_not_establish"]
+        self.assertTrue(listed, "does_not_establish is empty")
+        self.assertTrue(all(isinstance(item, str) and item.strip()
+                            for item in listed))
+        for key in contract.CHECK_KEYS:
+            self.assertIn(key, manifest["verification_rule"],
+                          "verification_rule and outputs[].checks have drifted")
+
+
 class StateLocationTests(unittest.TestCase):
     """c08 and c13: the app's state directory, and nothing beside the code."""
 
@@ -1670,7 +1729,11 @@ class StateLocationTests(unittest.TestCase):
             if not ref.startswith("file:"):
                 continue
             seen += 1
-            record = measurements["records"][ref.split("#", 1)[1]]
+            pointer = ref.split("#", 1)[1]
+            node = measurements
+            for part in pointer.split("."):
+                node = node[part]
+            record = node
             for key in ("recorded_at", "evidence", "how_to_reproduce"):
                 self.assertTrue(record.get(key), f"{ref} has no {key}")
         self.assertTrue(seen)
@@ -1802,6 +1865,220 @@ class MeasurementRecordTests(unittest.TestCase):
             row = json.load(handle)["records"]["path-1"]
         self.assertNotIn(os.sep, row["target"], row["target"])
         self.assertFalse(os.path.isabs(row["target"]))
+
+class ToleranceTests(unittest.TestCase):
+    """A tolerance of zero claims more than the data does."""
+
+    def test_the_tolerance_is_never_zero(self):
+        envelope = contract._tolerance([0.015, 0.015, 0.015], "s", None,
+                                       "three runs", "audit rows")
+        self.assertGreater(envelope["value"], 0)
+        self.assertAlmostEqual(envelope["value"], 0.0075, places=6)
+        self.assertIn("half the median", envelope["derived_from"])
+
+    def test_a_wider_spread_wins_over_the_floor(self):
+        envelope = contract._tolerance([0.010, 0.020, 0.030], "s", None,
+                                       "three runs", "audit rows")
+        self.assertAlmostEqual(envelope["value"], 0.01, places=6)
+
+    def test_a_zero_width_cost_is_unknown(self):
+        state = contract._cost_state({
+            "cost": {"value": 0.015, "unit": "s",
+                     "range": {"low": 0.015, "high": 0.015}, "expires_at": None},
+            "tolerance": {"value": 0.0},
+            "samples": {"value": 3},
+        })
+        self.assertEqual(state["cost_state"], "unknown")
+        self.assertFalse(state["usable"])
+        self.assertIn("zero", state["note"])
+
+
+class TargetFormatTests(unittest.TestCase):
+    """A format is an extension, not a path."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-format-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def test_a_traversal_is_refused_by_name_and_writes_nothing(self):
+        out = tempfile.mkdtemp(prefix="formats-engine-format-out-")
+        outside = os.path.join(os.path.dirname(out), "important.mp4")
+        with open(outside, "w", encoding="utf-8") as handle:
+            handle.write("do not touch")
+        result = self.engine.run({
+            "job_id": "traversal-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio",
+                        "target_format": "../../important.mp4"},
+            "outputs_dir": out,
+        })
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["errors"][0]["code"], "bad_job")
+        self.assertIn("bare extension", result["errors"][0]["detail"])
+        with open(outside, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "do not touch")
+
+
+class DestinationClaimTests(unittest.TestCase):
+    """Two jobs onto one output path: one wins, one is told why."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-claim-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=2",
+                        cls.source], check=True)
+
+    def test_a_second_job_on_one_destination_is_refused(self):
+        target = os.path.join(self.tmp, "shared.flac")
+        self.assertIsNotNone(api._reserve(target))
+        result = self.engine.run({
+            "job_id": "claim-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_path": target},
+            "outputs_dir": self.tmp,
+        })
+        api._release(target + ".lock")
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["errors"][0]["code"], "destination_busy")
+
+    def test_the_claim_is_released_after_a_good_run(self):
+        target = os.path.join(self.tmp, "released.flac")
+        result = self.engine.run({
+            "job_id": "claim-2", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_path": target},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "ok")
+        self.assertFalse(os.path.exists(target + ".lock"))
+
+
+class DamagedOutputTests(unittest.TestCase):
+    """A damaged output is not verified, and it does not replace a good file."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-damaged-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def _run_with_probe(self, status):
+        out = tempfile.mkdtemp(prefix="formats-engine-damaged-out-")
+        target = os.path.join(out, "in.flac")
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write("a good previous file")
+        real = api.probe_file
+
+        def damaged(path, *args, **kwargs):
+            info = real(path, *args, **kwargs)
+            if ".part-" in str(path):
+                # MediaInfo is frozen: replace it rather than mutate it.
+                import dataclasses
+                info = dataclasses.replace(info, status=status,
+                                           detail="forced " + status)
+            return info
+
+        api.probe_file = damaged
+        try:
+            result = self.engine.run({
+                "job_id": "damaged-" + status, "operation": "convert",
+                "inputs": [{"kind": "media", "path": self.source}],
+                "options": {"intent": "audio", "target_format": "flac"},
+                "outputs_dir": out,
+            })
+        finally:
+            api.probe_file = real
+        with open(target, encoding="utf-8") as handle:
+            kept = handle.read()
+        return result, kept
+
+    def test_each_damaged_status_fails_and_keeps_the_previous_file(self):
+        for status in ("damaged", "empty_file", "unreadable", "probe_failed"):
+            with self.subTest(status=status):
+                result, kept = self._run_with_probe(status)
+                self.assertEqual(result["status"], "failed", status)
+                self.assertEqual(kept, "a good previous file",
+                                 "a %s output replaced a good file" % status)
+
+    def test_a_failed_readback_leaves_nothing_and_adds_no_row(self):
+        """The reviewer's three assertions, on one damaged readback."""
+
+        out = tempfile.mkdtemp(prefix="formats-engine-norow-")
+        target = os.path.join(out, "in.flac")
+        store = self.engine.paths["measurements"]
+        with open(store, encoding="utf-8") as handle:
+            before = set(json.load(handle)["records"])
+        real = api.probe_file
+
+        def unreadable(path, *args, **kwargs):
+            info = real(path, *args, **kwargs)
+            if ".part-" in str(path):
+                import dataclasses
+                info = dataclasses.replace(info, status="unreadable",
+                                           detail="forced unreadable")
+            return info
+
+        api.probe_file = unreadable
+        try:
+            result = self.engine.run({
+                "job_id": "no-row-1", "operation": "convert",
+                "inputs": [{"kind": "media", "path": self.source}],
+                "options": {"intent": "audio", "target_format": "flac"},
+                "outputs_dir": out,
+            })
+        finally:
+            api.probe_file = real
+        self.assertEqual(result["status"], "failed")
+        self.assertFalse(os.path.exists(target),
+                         "a damaged file was left under the final name")
+        self.assertEqual([name for name in os.listdir(out) if ".part-" in name],
+                         [], "a damaged part file was left behind")
+        with open(store, encoding="utf-8") as handle:
+            after = set(json.load(handle)["records"])
+        self.assertEqual(after - before, set(),
+                         "a failed readback added a measurement row")
+
+    def test_a_cancelled_run_leaves_nothing_under_the_final_name(self):
+        """The cancelled-path twin of the three assertions above."""
+
+        out = tempfile.mkdtemp(prefix="formats-engine-cancel-norow-")
+        target = os.path.join(out, "in.flac")
+        result = self.engine.run(
+            {"job_id": "cancel-norow-1", "operation": "convert",
+             "inputs": [{"kind": "media", "path": self.source}],
+             "options": {"intent": "audio", "target_format": "flac"},
+             "outputs_dir": out},
+            cancel=lambda: True, timeout=1.0,
+        )
+        self.assertEqual(result["status"], "cancelled")
+        self.assertFalse(os.path.exists(target))
+        self.assertEqual([name for name in os.listdir(out) if ".part-" in name], [])
+
+    def test_a_good_output_carries_its_five_checks(self):
+        out = tempfile.mkdtemp(prefix="formats-engine-checks-")
+        result = self.engine.run({
+            "job_id": "checks-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": out,
+        })
+        self.assertEqual(result["status"], "ok")
+        checks = result["outputs"][0]["checks"]
+        self.assertEqual(tuple(checks), contract.CHECK_KEYS)
+        self.assertTrue(all(checks.values()))
+        self.assertTrue(result["outputs"][0]["verified"])
+
 
 class PartialReportTests(unittest.TestCase):
     """A file that could not be deleted is named in the result."""

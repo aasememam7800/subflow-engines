@@ -173,6 +173,7 @@ the vocabulary of `decide()` and of `report.decision`.
 | `bad_job` | the job could not be read: not a mapping, no input path, an unknown operation or intent, or a convert with no target. The result is a failed job, never an exception |
 | `progress_callback_failed` | the caller's progress callback raised; the job still ran and its result stands, and this error carries what was raised |
 | `partial_left_behind` | a cancelled or failed job could not delete the file it was writing, and names it |
+| `destination_busy` | another job holds this output path; a second job onto one destination would silently overwrite the first |
 
 ## Where a measured number comes from
 

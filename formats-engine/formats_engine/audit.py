@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import contract
+from .ffmpeg import build_identity
 from .catalog import Catalog, CodecChoice
 from .ffmpeg import Binaries, FFmpegError, run
 
@@ -753,7 +754,8 @@ def write_results(path: str, catalog: Catalog, results: list[AuditResult]) -> di
     payload = {
         "schema": "formats-engine/audit/2",
         "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "build": catalog.binaries.as_dict(),
+        "build": {**catalog.binaries.as_dict(),
+                  "identity": build_identity(catalog.binaries)},
         "summary": summarise(results),
         "results": [item.as_dict() for item in results],
     }

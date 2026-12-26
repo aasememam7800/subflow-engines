@@ -68,8 +68,9 @@ The same sentence in all three engines, in `manifest.cost_rule` and
 `capabilities.cost_rule`:
 
 > value is the median of the ok runs in the sample set, range is their min and
-> max, tolerance is half that spread, a run outside the range widened by the
-> tolerance asks for a refresh, an expired envelope is never used as a number,
+> max, tolerance is half that spread floored at half the median so it is never
+> zero, a run outside the range widened by the published tolerance asks for a
+> refresh, a tolerance of zero or an expired envelope is never used as a number,
 > and fewer than min_samples ok runs leaves the cost unknown; only a
 > successful run adds a sample.
 
@@ -82,7 +83,7 @@ a substitute for one measured here.
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | the contract this document follows, `"1.0"` |
+| `contract_version` | the contract this document follows, `"1.1"` |
 | `id` | engine id, `"formats-engine"` |
 | `name` | display name |
 | `version` | engine version |
@@ -94,7 +95,7 @@ a substitute for one measured here.
 | `resources` | `{cpu_cores, ram_mb, disk_mb_per_minute, network, gpu_required, external_binaries}`; `gpu_required` says this engine needs no GPU of its own |
 | `licence` | `{id, path}` |
 | `providers` | external providers, or `null` with a reason |
-| `limits` | `{max_concurrent_jobs, max_input_bytes, max_duration_seconds}` |
+| `limits` | `{max_concurrent_jobs, max_input_bytes, max_duration_seconds, job_id_required}`; `job_id_required` is an obligation on the caller, not a limit of the engine |
 | `cost_rule` | the cost rule above, one sentence, identical in all three engines |
 | `min_samples` | policy envelope: ok runs needed before a cost is called current |
 | `not_applicable` | `[{field, reason}]` |
@@ -107,7 +108,7 @@ drift from behaviour.
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | `"1.0"` |
+| `contract_version` | `"1.1"` |
 | `engine` | engine id |
 | `version` | engine version |
 | `generated_at` | when the measurement behind these numbers was taken |
@@ -124,6 +125,8 @@ drift from behaviour.
 | `translates` | `false` where the engine refuses rather than translates |
 | `cancellation` | `{granularity, worst_case_ms}`; the bound is `contract.CANCEL_GRACE_SECONDS` (5 s), the wait between terminate and kill |
 | `refresh_after` | how long a measurement stays true, basis `policy` |
+| `expiry_rule` | the sentence saying what an expired number means: it is never used as a value |
+| `remeasure` | `{supported, method, price_ms}` - how a cost is measured again, and what asking costs |
 | `not_applicable` | `[{field, reason}]` |
 
 ## run
@@ -143,12 +146,12 @@ Result:
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | `"1.0"` |
+| `contract_version` | `"1.1"` |
 | `job_id` | echoed |
 | `engine` | engine id |
 | `operation` | echoed |
 | `status` | `ok` / `failed` / `cancelled` |
-| `outputs` | `[{kind, path, bytes, format, language, verified}]` |
+| `outputs` | `[{kind, path, size_bytes, readback, format, language, verified}]`; `size_bytes` is a plain integer because it can be checked against the file, and `verified` is true only after the written file was read back and parsed |
 | `metrics` | `{wall_clock_seconds, media_seconds, speed}` |
 | `warnings` | strings |
 | `errors` | `[{code, detail}]` |
@@ -169,18 +172,20 @@ Progress event, passed to the run callback:
 
 Cancellation: pass a `threading.Event` (or any callable) as `cancel` to
 `run`. The engine sends terminate, waits up to `CANCEL_GRACE_SECONDS` (5 s)
-for the process to exit, kills and reaps it if it has not, removes the file it
-was writing, deletes it rather than leaving a partial file, and returns
+for the process to exit, kills it and waits up to the same bound again to reap
+it, so a process that ignores terminate costs two waits and the bound is 10 s;
+it writes to a per-job part file and renames it into place only on success,
+deletes the part rather than leaving it behind, and returns
 `status: "cancelled"` with the error code `cancelled` and the detail "the job
 was cancelled". The check does not depend on FFmpeg printing progress: a
 watchdog stops the process whether or not a line ever arrives. The bound is real for a process that ignores terminate, and a
 test proves it.
 
 On Windows there is no graceful phase: `terminate()` is `TerminateProcess`,
-which a child cannot ignore, so a cancelled run kills FFmpeg outright and the
-output file can be truncated. That is not a correctness hole, because the
-readback catches it and the job comes back not verified, but it is worth
-knowing on the platform the product ships to.
+which a child cannot ignore, so a cancelled run kills FFmpeg outright. Nothing
+truncated can be left under the real name, because the job writes to a part
+file and renames only on success; a stopped run leaves `stem.part-<job>.ext`,
+which does not read as a result.
 
 ## A cost entry's state
 
@@ -194,9 +199,10 @@ number to decide whether it may:
 | `cost_state` | `"current"` or `"unknown"` |
 | `note` | one sentence for a person saying why it is unknown, or what the number is |
 
-An expired or under-sampled cost is reported with `usable: false` and
-`cost_state: "unknown"`, and the envelopes are withheld rather than handed
-out. `Engine.measure_cost(muxer, intent)` re-measures one row: it takes
+An expired cost has its envelopes withheld rather than handed out. An
+under-sampled or zero-tolerance cost keeps its numbers but is reported with
+`usable: false` and `cost_state: "unknown"`, so a reader can see what was
+measured and that it is not a cost to route on. `Engine.measure_cost(muxer, intent)` re-measures one row: it takes
 `min_samples` ok runs and returns the median, range, sample count and how long
 the measurement took, which is the price of asking.
 
