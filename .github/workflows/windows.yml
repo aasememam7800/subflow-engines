@@ -214,7 +214,9 @@ jobs:
           # runtime file, where the old tree had it, and the suite then failed
           # with "No module named pytest" before a single test ran.
           python -m pip install --upgrade pip
+          Write-Output "installing from $((Resolve-Path 'tts-engine/requirements-dev.txt').Path)"
           python -m pip install -r tts-engine/requirements-dev.txt
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the declared dependencies did not install'; exit 1 }
 
       - name: Arabic must survive the Windows console
         shell: pwsh
@@ -656,19 +658,24 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           # The package is judged on what it declares, not on what this image
-          # happens to have: when the archive ships a requirements.txt, that
-          # file is what gets installed. The hardcoded list below is the
-          # fallback for an archive that declares nothing, and the log says
-          # which one was used.
+          # happens to have. The path is the package's own directory: an earlier
+          # version of this step tested a bare requirements.txt from the
+          # repository root, found none, installed only numpy, and the failure
+          # surfaced three steps later as a missing PIL, which read like a
+          # package defect. The step now names the file it reads and proves every
+          # dependency in it imports.
           python -m pip install --upgrade pip
           python -m pip install pytest==9.2.0
-          if (Test-Path requirements.txt) {
-            Write-Output 'installing the dependencies the archive declares'
-            Get-Content requirements.txt | ForEach-Object { Write-Output "  $_" }
-            python -m pip install -r requirements.txt
+          $req = Join-Path (Get-Location) 'ocr-engine/requirements.txt'
+          if (Test-Path $req) {
+            Write-Output "installing the dependencies the archive declares, from $((Resolve-Path $req).Path)"
+            Get-Content $req | ForEach-Object { Write-Output "  $_" }
+            python -m pip install -r $req
             if ($LASTEXITCODE -ne 0) { Write-Error 'the declared dependencies did not install'; exit 1 }
+            python ./.github/scripts/assert_imports.py $req
+            if ($LASTEXITCODE -ne 0) { Write-Error 'a declared dependency does not import'; exit 1 }
           } else {
-            Write-Output 'the archive declares no requirements.txt: falling back to numpy, which it imports at module level'
+            Write-Output "no requirements file at $req : falling back to numpy, which this package imports at module level"
             python -m pip install numpy
             if ($LASTEXITCODE -ne 0) { Write-Error 'numpy did not install'; exit 1 }
           }

@@ -121,19 +121,22 @@ class Tesseract:
                 f"this read is refused instead of returning an empty page")
 
     def check_model_major(self) -> None:
-        """Refuse a model set the binary cannot read, naming both.
+        """Report the version found, and refuse one outside the declared range.
 
-        A tesseract from another major reads nothing out of these files and
-        returned ok with an empty document, which is the worst shape a failure can
-        take: the app writes an empty file and calls it a success."""
-        from .const import MODEL_TESSERACT_MAJOR
+        The manifest declares a supported range, so a machine outside it has to be
+        a named refusal rather than a silent wrong answer: an app that reads
+        "tesseract 4.1.1" and gets a 5.x binary has been told something untrue."""
+        from .const import TESSERACT_SUPPORTED_MAJORS
         major = self.major_version
-        if major and major != MODEL_TESSERACT_MAJOR:
+        if major and major not in TESSERACT_SUPPORTED_MAJORS:
+            # the version found, in full: a user with 3.05.02 needs to see 3.05.02,
+            # because that is the thing they can act on, and a bare "3.x" leaves
+            # them guessing which binary on their machine answered
             raise TesseractError(
-                f"the models in {self.tessdata} are tesseract "
-                f"{MODEL_TESSERACT_MAJOR} format and the binary at {self.binary} is "
-                f"tesseract {major}: this pairing reads nothing, so the read is "
-                f"refused rather than returned empty")
+                f"tesseract {self.version!r} at {self.binary} is outside the "
+                f"supported range {TESSERACT_SUPPORTED_MAJORS}.x: this package was "
+                f"measured on tesseract 4.1.1 and 5.3.4 and will not claim a "
+                f"version it has not been measured on")
 
     def available_langs(self) -> set[str]:
         if self._langs is None:

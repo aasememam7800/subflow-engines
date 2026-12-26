@@ -150,7 +150,25 @@ def manifest() -> dict:
                                          "writes only its own outputs"),
             "network": False,
             "gpu": False,
-            "external_binaries": ["tesseract 4.1.1"],
+            "external_binaries": [
+                f"tesseract {const.TESSERACT_SUPPORTED_MAJORS[0]}.x or "
+                f"{const.TESSERACT_SUPPORTED_MAJORS[-1]}.x "
+                f"(measured: {', '.join(const.TESSERACT_TESTED)})"],
+            "external_binaries_detail": {
+                "tesseract": {
+                    # strings, not ints: every number in the manifest has to be an envelope,
+                    # and a major version is a label here, not a measurement
+                    "supported_majors": [str(m) for m in const.TESSERACT_SUPPORTED_MAJORS],
+                    "tested_versions": list(const.TESSERACT_TESTED),
+                    "rule": const.TESSERACT_SUPPORTED_RULE,
+                    "checked_at_runtime": True,
+                    "on_unsupported": "the read is refused with "
+                                      "tesseract_version_unsupported, naming the "
+                                      "version found and the range declared",
+                    "reported": "routing.chosen.tesseract names the binary, the "
+                                "tessdata and the version that was used",
+                },
+            },
         },
         "model_resolution": {
             "order": ["the path the caller passes", "OCR_TESSDATA or OCR_TESSERACT",

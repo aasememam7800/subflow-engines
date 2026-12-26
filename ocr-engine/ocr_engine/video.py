@@ -57,7 +57,12 @@ def _ffprobe(binary: str) -> str | None:
 
 
 def probe(path: str | Path, ffmpeg: str | None = None) -> dict:
-    """What the container holds: codec, size, duration. Raises by name."""
+    """What the container holds: codec, size, duration. Raises by name.
+
+    Two durations come back: the container's, which includes the audio track, and
+    the video stream's own, which is the one a frame count must be derived from. A
+    screen recording whose AAC audio runs 0.6 s longer than its picture would
+    otherwise be counted a frame short and refused."""
     binary = find_ffmpeg(ffmpeg)
     ffprobe = _ffprobe(binary)
     name = os.path.basename(str(path))
@@ -79,6 +84,22 @@ def probe(path: str | Path, ffmpeg: str | None = None) -> dict:
     except ValueError:
         document = {}
     streams = document.get("streams") or []
+    video_stream = next((stream for stream in streams
+                         if stream.get("codec_type") == "video"), {})
+    video_seconds = None
+    if video_stream.get("duration"):
+        try:
+            video_seconds = float(video_stream["duration"])
+        except (TypeError, ValueError):
+            video_seconds = None
+    elif video_stream.get("nb_frames") and video_stream.get("avg_frame_rate"):
+        try:
+            count, rate = video_stream["nb_frames"], video_stream["avg_frame_rate"]
+            numerator, denominator = (rate.split("/") + ["1"])[:2]
+            video_seconds = float(count) * float(denominator) / float(numerator)
+        except (TypeError, ValueError, ZeroDivisionError):
+            video_seconds = None
+    streams = document.get("streams") or []
     pictures = [row for row in streams if row.get("codec_type") == "video"]
     if not pictures:
         kinds = ", ".join(sorted({str(row.get("codec_type")) for row in streams})) \
@@ -96,7 +117,10 @@ def probe(path: str | Path, ffmpeg: str | None = None) -> dict:
     return {"codec": stream.get("codec_name"),
             "width": stream.get("width"),
             "height": stream.get("height"),
-            "duration": duration}
+            "duration": duration,
+            # the frame count is derived from this one, never from the container's
+            # duration, which the audio track can outlast
+            "video_duration": video_seconds if video_seconds is not None else duration}
 
 
 def sample_frames(path: str | Path, *, fps: float, out_dir: str | Path,

@@ -320,8 +320,24 @@
   "network": false,
   "gpu": false,
   "external_binaries": [
-   "tesseract 4.1.1"
-  ]
+   "tesseract 4.x or 5.x (measured: 4.1.1, 5.3.4)"
+  ],
+  "external_binaries_detail": {
+   "tesseract": {
+    "supported_majors": [
+     "4",
+     "5"
+    ],
+    "tested_versions": [
+     "4.1.1",
+     "5.3.4"
+    ],
+    "rule": "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured on this package. A 3.x or a 6.x binary has not been measured and is refused by name rather than trusted",
+    "checked_at_runtime": true,
+    "on_unsupported": "the read is refused with tesseract_version_unsupported, naming the version found and the range declared",
+    "reported": "routing.chosen.tesseract names the binary, the tessdata and the version that was used"
+   }
+  }
  },
  "model_resolution": {
   "order": [

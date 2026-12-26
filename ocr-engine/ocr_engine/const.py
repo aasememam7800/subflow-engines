@@ -100,6 +100,16 @@ MODEL_VARIANT = "tessdata_best"
 # tesseract major they are read by. A binary from another major reads nothing and
 # used to say ok while doing it.
 MODEL_TESSERACT_MAJOR = 4
+# A declared external version the machine cannot meet is an undeclared dependency
+# with a different name: the app reads the manifest and believes something false.
+# So the manifest states a range, the range is what has been measured, and the
+# engine reports the version it found and refuses what is outside it.
+TESSERACT_TESTED = ("4.1.1", "5.3.4")
+TESSERACT_SUPPORTED_MAJORS = (4, 5)
+TESSERACT_SUPPORTED_RULE = (
+    "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured "
+    "on this package. A 3.x or a 6.x binary has not been measured and is refused by "
+    "name rather than trusted")
 OPTIONAL_MODEL_SOURCE = ("the tessdata_best release of the same tesseract version, "
                          "downloaded by the app into the tessdata directory it "
                          "already resolves")

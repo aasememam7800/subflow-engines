@@ -236,13 +236,23 @@ class OcrEngine:
             # frames go missing
             total = int(info.get("frames_due") or len(pages))
             expect = {"frames": total}
-            if len(pages) < total:
+            shortfall = total - len(pages)
+            if shortfall > 1:
                 result["errors"].append({
                     "code": "frames_missing",
-                    "detail": f"{total - len(pages)} of {total} frames were not read: "
-                              f"the clip is {info.get('duration_seconds')} s at "
+                    "detail": f"{shortfall} of {total} frames were not read: the video "
+                              f"track is {info.get('video_seconds')} s at "
                               f"{info.get('fps')} frames a second and {len(pages)} "
                               f"frames came back"})
+            elif shortfall == 1:
+                # a container's audio track is often longer than its video, and a
+                # ceiling on that longer duration overcounts by one frame; one
+                # frame is a rounding difference, not a lost page of the film
+                result["warnings"].append({
+                    "code": "frames_short_by_one",
+                    "detail": f"{total} frames were due from the video track's "
+                              f"duration and {len(pages)} came back: a one-frame "
+                              f"rounding difference at the end of the clip"})
         elif found == "pdf":
             try:
                 total = page_count(source)
@@ -292,8 +302,13 @@ class OcrEngine:
                 reader.tesseract.check_model_major()
                 reader.tesseract.check_output_configs()
             except TesseractError as exc:
-                code = ("model_version_mismatch"
-                        if "format" in str(exc) else "tesseract_missing")
+                lowered = str(exc).lower()
+                if "outside the supported range" in lowered:
+                    code = "tesseract_version_unsupported"
+                elif "format" in lowered:
+                    code = "model_version_mismatch"
+                else:
+                    code = "tesseract_missing"
                 result["errors"] = [{"code": code, "detail": str(exc)}]
                 return
             try:
@@ -335,11 +350,12 @@ class OcrEngine:
             if ink:
                 result["errors"].append({
                     "code": "no_text_read",
-                    "detail": "the page carried ink and the read produced no text: "
-                              "this is reported as a failure, not as an empty "
-                              "success, because an empty result from a wrong model "
-                              "and an empty result from a blank page must not look "
-                              "the same"})
+                    "detail": "the page carried ink and the read produced no text. "
+                              "This engine cannot tell which of two things happened: "
+                              "the picture may hold no text a recogniser can read, or "
+                              "the language model used may not be the one the text is "
+                              "written in. A different language is worth trying before "
+                              "the file is called empty."})
         if failed_pages:
             result["warnings"].append({
                 "code": "pdf_pages_failed",
@@ -483,7 +499,9 @@ class OcrEngine:
         else:
             result["status"] = "ok"
             result["routing"]["chosen"] = {"lang": tag, "model": model,
-                                           "tesseract": _paths_used(config),
+                                           "tesseract": {**_paths_used(config),
+                              "version": (info.get("tesseract_version") if video
+                                          else reader.tesseract.version)},
                                            **({"frames": len(pages)} if video is not None
                                               else {"pages": len(pages)})}
             result["report"] = None
@@ -551,8 +569,18 @@ class OcrEngine:
                 return None
         try:
             reader = Reader(config)
+            # the same guards the page path runs: without this, a tessdata with no
+            # configs/ read a video as ok with zero cues, which is the original
+            # shipping defect alive on one input kind
+            reader.tesseract.check_model_major()
+            reader.tesseract.check_output_configs()
         except TesseractError as exc:
-            result["errors"] = [{"code": "tesseract_missing", "detail": str(exc)}]
+            lowered = str(exc).lower()
+            code = ("tesseract_version_unsupported"
+                    if "outside the supported range" in lowered
+                    else "model_missing" if "configs" in lowered
+                    else "tesseract_missing")
+            result["errors"] = [{"code": code, "detail": str(exc)}]
             return None
         pages, readings, timestamps_seen = [], [], []
         try:
@@ -602,7 +630,8 @@ class OcrEngine:
                     on_window_done=window_done)
                 # the total is what the duration says it will be, since the frames
                 # are no longer all written before reading starts
-                total = int(-(-min(float(duration), const.MAX_VIDEO_SECONDS) * fps // 1))
+                video_seconds = float(info.get("video_duration") or duration)
+                total = int(-(-min(video_seconds, const.MAX_VIDEO_SECONDS) * fps // 1))
                 emit("read", 0, total, f"reading {total} frame(s) of {name} at "
                                        f"{fps:g} fps in {tag}")
                 def read_one(item):
@@ -670,8 +699,11 @@ class OcrEngine:
                               # ceil, because the sampler emits a frame at t=0 and
                               # the last partial interval still yields one: this is
                               # the exact count a clip of this length produces
-                              "frames_due": int(-(-min(float(duration),
+                              "frames_due": int(-(-min(float(info.get("video_duration")
+                                                             or duration),
                                                        const.MAX_VIDEO_SECONDS) * fps // 1)),
+                              "video_seconds": (round(float(info.get("video_duration")
+                                                            or duration), 3)),
                               "frame_region": region, "workers": workers},
                 list(timestamps_seen))
 
