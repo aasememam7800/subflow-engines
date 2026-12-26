@@ -2,6 +2,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from ocr_engine.tesseract import Tesseract, TesseractError
+from tests.helpers import font as font_file
 
 
 @pytest.fixture(scope="module")
@@ -11,7 +12,7 @@ def tess():
 
 def _image(text="Hello world", size=44) -> Image.Image:
     img = Image.new("RGB", (800, 140), (255, 255, 255))
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+    font = ImageFont.truetype(font_file("latin"), size)
     ImageDraw.Draw(img).text((30, 70), text, font=font, fill=(0, 0, 0), anchor="lm")
     return img
 

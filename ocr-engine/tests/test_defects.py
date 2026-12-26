@@ -14,6 +14,7 @@ import pytest
 
 from ocr_engine import imageops, numerals, pipeline
 from ocr_engine.tesseract import TesseractError
+from tests.helpers import font as font_file
 
 
 # -- segmentation ----------------------------------------------------------
@@ -128,12 +129,17 @@ def white_page(tmp_path):
     from PIL import Image, ImageDraw, ImageFont
     path = tmp_path / "page.png"
     img = Image.new("RGB", (420, 120), "white")
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 36)
+    font = ImageFont.truetype(font_file("latin"), 36)
     ImageDraw.Draw(img).text((20, 40), "INVOICE 4711", font=font, fill="black")
     img.save(path)
     return path
 
 
+@pytest.mark.skipif(os.name == "nt",
+                    reason="the fixture is a #!/bin/sh script and Windows refuses to "
+                           "execute it at all (WinError 193), so the timeout path cannot "
+                           "be reached this way; the engine's timeout is exercised on a "
+                           "platform that can run the script")
 def test_a_hung_tesseract_is_a_named_failure_not_a_timeout_exception(tmp_path):
     """subprocess.TimeoutExpired used to escape the engine and surface as
     internal_error after three minutes of silence."""
@@ -263,7 +269,7 @@ def test_a_frame_that_exhausts_the_budget_mid_job_does_not_stop_the_job(tmp_path
     for index in range(3):
         img = Image.new("RGB", (320, 120), "white")
         if index != 1:
-            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
+            font = ImageFont.truetype(font_file("latin"), 34)
             ImageDraw.Draw(img).text((16, 40), f"CUE {index}", font=font, fill="black")
         else:
             img = Image.fromarray(np.random.default_rng(9).integers(0, 255, (120, 320, 3),
@@ -615,7 +621,7 @@ def test_a_non_ascii_tessdata_path_is_passed_through_unchanged(tmp_path):
                 shutil.copy2(item, tess / item.name)
 
     page = tmp_path / "ar.png"
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 40)
+    font = ImageFont.truetype(font_file("latin"), 40)
     img = Image.new("RGB", (900, 120), "white")
     ImageDraw.Draw(img).text((20, 30), "مرحبا بكم", font=font, fill="black")
     img.save(page)
@@ -752,7 +758,7 @@ def test_a_model_the_binary_cannot_load_is_a_named_failure_not_an_empty_page(tmp
 
     page = tmp_path / "ar.png"
     from PIL import Image, ImageDraw, ImageFont
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 40)
+    font = ImageFont.truetype(font_file("latin"), 40)
     img = Image.new("RGB", (700, 120), "white")
     ImageDraw.Draw(img).text((20, 30), "مرحبا بكم", font=font, fill="black")
     img.save(page)
@@ -846,7 +852,7 @@ def test_a_short_reading_carries_its_own_evidence_and_no_warning(tmp_path):
     from PIL import Image, ImageDraw, ImageFont
     from ocr_engine import create_engine
 
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 48)
+    font = ImageFont.truetype(font_file("latin"), 48)
     page = Image.new("RGB", (300, 120), "white")
     ImageDraw.Draw(page).text((60, 40), "12", font=font, fill="black")
     page.save(tmp_path / "cue.png")

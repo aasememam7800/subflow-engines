@@ -18,19 +18,62 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 _ROOT = Path(__file__).resolve().parent.parent
-FONTS = {
-    "latin": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "arabic": "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+
+# A font is a file the developer's machine happened to have, so a fixed path is a
+# statement about one machine. These are candidates in order: anything shipped with
+# the corpus first, then the usual Linux location, then the Windows and macOS ones.
+# The first that exists wins, and `font_path` names every candidate it tried when
+# none does, so a platform without them skips with a reason instead of failing with
+# "cannot open resource".
+_WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
+_LATIN_CANDIDATES = [
+    str(_ROOT / "fonts" / "DejaVuSans.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    str(_WINDOWS_FONTS / "arial.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+]
+_ARABIC_CANDIDATES = [
+    str(_ROOT / "fonts" / "NotoSansArabic-Regular.ttf"),
+    "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+    # Arial carries Arabic glyphs, and it is the one font present on every
+    # Windows machine, so the Arabic fixtures can still be built there.
+    str(_WINDOWS_FONTS / "arial.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+]
+_CANDIDATES = {
+    "latin": _LATIN_CANDIDATES,
+    "arabic": _ARABIC_CANDIDATES,
+    "french": _LATIN_CANDIDATES,
+    "german": _LATIN_CANDIDATES,
+    "turkish": _LATIN_CANDIDATES,
+    "spanish": _LATIN_CANDIDATES,
     # CJK fonts are shipped with the corpus so the tests do not depend on
     # whatever the system happens to have installed.
-    "japanese": str(_ROOT / "fonts" / "NotoSansJP-Regular.otf"),
-    "korean": str(_ROOT / "fonts" / "NotoSansKR-Regular.ttf"),
-    "french": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "german": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "turkish": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "spanish": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "chinese": str(_ROOT / "fonts" / "NotoSansSC-Regular.otf"),
+    "japanese": [str(_ROOT / "fonts" / "NotoSansJP-Regular.otf")],
+    "korean": [str(_ROOT / "fonts" / "NotoSansKR-Regular.ttf")],
+    "chinese": [str(_ROOT / "fonts" / "NotoSansSC-Regular.otf")],
 }
+
+
+def _first_existing(candidates) -> str:
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return candidate
+    return ""
+
+
+FONTS = {script: _first_existing(candidates) for script, candidates in _CANDIDATES.items()}
+
+
+def font_path(script: str) -> str:
+    """The font for a script, or a refusal that names every place that was tried."""
+    found = FONTS.get(script) or _first_existing(_CANDIDATES.get(script, []))
+    if not found:
+        tried = ", ".join(_CANDIDATES.get(script, []))
+        raise FileNotFoundError(
+            f"no {script} font on this machine; looked for {tried}. The corpus "
+            f"fixtures need one, and none of those paths exists here")
+    return found
 
 TEXTS = {
     "latin": [

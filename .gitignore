@@ -10,3 +10,6 @@ conformance/out/
 
 # Run state left by a layer run whose --state pointed inside the package.
 engine-link/engine-link-diagnose/
+
+# Run state the OCR fixtures build for themselves (videos, manifest state).
+ocr-engine/.cache/

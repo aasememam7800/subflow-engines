@@ -57,3 +57,18 @@ def require_langs(*names: str) -> None:
                     f"machine has them: extract the shipped archive's tessdata/ beside "
                     f"the bundle, or fetch the model from "
                     f"https://github.com/tesseract-ocr/tessdata_fast")
+
+
+def font(script: str = "latin") -> str:
+    """A font file for this script, or a named skip.
+
+    The fixtures need a real font to draw text into an image. A fixed path is a
+    statement about one machine, so this asks the corpus builder's resolver and
+    skips with the list of places tried rather than failing with "cannot open
+    resource" on a platform that keeps its fonts somewhere else."""
+    from tools.make_corpus import font_path
+
+    try:
+        return font_path(script)
+    except FileNotFoundError as exc:
+        pytest.skip(str(exc))

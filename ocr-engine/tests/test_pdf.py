@@ -1,11 +1,12 @@
 from PIL import Image, ImageDraw, ImageFont
 
 from ocr_engine.pipeline import OcrConfig, Reader as OcrEngine
+from tests.helpers import font as font_file
 
 
 def _page(text: str) -> Image.Image:
     img = Image.new("RGB", (1240, 1754), (255, 255, 255))
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 48)
+    font = ImageFont.truetype(font_file("latin"), 48)
     ImageDraw.Draw(img).text((100, 200), text, font=font, fill=(0, 0, 0))
     return img
 

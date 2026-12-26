@@ -3,12 +3,13 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from ocr_engine import imageops
+from tests.helpers import font as font_file
 
 
 def _text_image(text="The quick brown fox", size=40, fill=(0, 0, 0), bg=(255, 255, 255),
                 width=900, height=160) -> Image.Image:
     img = Image.new("RGB", (width, height), bg)
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+    font = ImageFont.truetype(font_file("latin"), size)
     ImageDraw.Draw(img).text((30, height // 2), text, font=font, fill=fill, anchor="lm")
     return img
 
@@ -96,7 +97,7 @@ def test_crop_region_rejects_empty():
 def test_count_text_bands_one_line_vs_two():
     one = _text_image()
     two = Image.new("RGB", (900, 220), (255, 255, 255))
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 40)
+    font = ImageFont.truetype(font_file("latin"), 40)
     draw = ImageDraw.Draw(two)
     draw.text((30, 50), "First line here", font=font, fill=(0, 0, 0), anchor="lm")
     draw.text((30, 140), "Second line here", font=font, fill=(0, 0, 0), anchor="lm")
