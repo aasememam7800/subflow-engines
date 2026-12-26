@@ -4,6 +4,52 @@ One entry per version: what moved and why. A version whose numbers moved without
 an engine change says so in those words, because a jump in the test count reads
 as a fix otherwise.
 
+## 1.3.17
+
+- **A Windows read was in text mode, so every text output read short.** The
+  descriptor in `_read_once` was opened with `os.O_RDONLY` and no `os.O_BINARY`.
+  On Windows that is a text-mode descriptor, which translates CRLF to LF on input
+  and reads 0x1A as end of file, so a read returned fewer bytes than the file
+  holds. The size check then fired on every attempt and the re-read never settled:
+  a file with Windows line endings could not be read at all, and every subtitle,
+  text or JSON output produced on Windows would have failed the job. The numbers
+  that identified it were 10 bytes at the name and 9 read, from a nine-character
+  string that Windows had written as ten bytes. It was reproduced on Linux by
+  simulating the translation, which produced all four failing tests verbatim, so
+  the fix is testable without Windows - and the Windows run is still the control,
+  because POSIX has no text mode and the new test passes there either way.
+- **Every descriptor open in the package swept, not just the two that were
+  wrong.** `os.open` appears exactly twice: `engine_link/run.py` (the output read)
+  and `tools/stat_probe.py` (the identity probe), and both now pass the binary
+  flag. The probe never reads bytes, so text mode never changed its numbers; it is
+  fixed so the call has one shape wherever it is copied from. The builtin `open`
+  calls were read one by one: every read of bytes that are hashed or compared is
+  already `"rb"` (`_hash_name`, the loader's fingerprints, the state tree digest,
+  the packer), and the ones in text mode read a document the layer parses as text
+  (`"r"` with an explicit encoding), which is what text mode is for.
+- **The verdict is the most specific condition that held.** Identity first, then
+  size, then digest. A rename that also changes the size is an identity change,
+  and reporting the size sent the next reader looking for a write that ran long
+  instead of a name that moved. The conditions that also held are named in the
+  detail, so the order costs the record nothing. When the platform reports no file
+  index and the size already disagrees, the detail says the name was not hashed
+  again rather than implying the digest was compared.
+- **Three tests, and what each one is worth.** A file carrying CRLF and 0x1A must
+  read back byte for byte with its true sha256; on POSIX that passes either way
+  and the test says so in its own text, because the control is the Windows run. A
+  Windows-only test asserts the descriptor carries `O_BINARY`. A rename that
+  changes identity and size together must report `identity_changed` and still name
+  the size, with a mutation that lets the size own the verdict to prove it.
+- **No translated digest was ever recorded, and the record does not carry the
+  worry.** `Output.layer_digest` is set only after a read succeeds, and on Windows
+  a text output failed the size check before any digest existed; it lives in the
+  returned object and in the runner's diagnostic JSON, and nothing in the package
+  reads a recorded digest back to verify anything. The layer's own fingerprints
+  and the state tree digest were already binary and never affected.
+- **`CONTRACT.md` corrected in one place that said the opposite of the code**: it
+  called a name that cannot be read again a replacement, when the code reports
+  `output_name_unreadable` and says in as many words that it is not one.
+
 ## 1.3.16
 
 - **Two sentences corrected, and it is a version because the sentence was false.**
@@ -53,7 +99,8 @@ as a fix otherwise.
 - **The same rule wherever a declared boolean is read**, because the defect was
   never specific to `verified`: a capability's `available` that arrives as text is
   unavailable with the reason, and `streaming`/`translates` that arrive as text
-  are not declared.
+  are not declared. `bool("false")` is `True`, so a boolean field in text inverts
+  under coercion and the reader would believe the opposite of the document.
 - **Three rules in CONTRACT now cover every field**: coerce silently where the
   coercion is faithful (a numeric string is twelve), refuse and record where it is
   not, and apply the declared default with a note where the field is absent, since
@@ -65,27 +112,6 @@ as a fix otherwise.
 - **Every failure is printed in one line**, before and after the traceback, so a
   truncated CI log still carries the assertion message instead of forcing the
   diagnosis to be inferred.
-- **`CHANGELOG.md`** itself, written back to 1.3.11.
-
-- **An engine's `verified` claim is no longer manufactured by the layer.** The
-  claim was read as `bool(value)`, so an engine sending `"false"` - or any text -
-  was recorded as having claimed it verified the file. That is the one fact the
-  whole verification exists to establish, invented by the reader. A claim that is
-  not a JSON boolean is now not taken, and the output carries
-  `output_verified_not_boolean`.
-- **The same rule wherever a declared boolean is read**, because the defect was
-  never specific to `verified`: a capability's `available` that arrives as text is
-  unavailable with the reason, and `streaming`/`translates` that arrive as text
-  are not declared. `bool("false")` is `True`, so a boolean field in text inverts
-  under coercion and the reader would believe the opposite of the document.
-- **Three rules in CONTRACT now cover every field**: coerce silently where the
-  coercion is faithful (a numeric string is twelve), refuse and record where it is
-  not, and apply the declared default with a note where the field is absent, since
-  silence there would read as an assertion.
-- **`tools/pack.py --repository URL`** records the URL an operator asserts the
-  commit lives at, with a field saying it was supplied at pack time rather than
-  read from the checkout, so a supplied claim is never mistaken for a discovered
-  fact.
 - **`CHANGELOG.md`** itself, written back to 1.3.11.
 
 ## 1.3.14

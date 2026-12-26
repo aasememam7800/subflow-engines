@@ -119,8 +119,14 @@ A second run path is not to be added back under any name.
   that is not there, a file that is not a regular file, and a read that failed
   with an error: those are facts about the file rather than moments in its life,
   and repeating the look would only make the failure slower.
-- **Four conditions, four codes.** They used to share one code and one sentence,
-  which is why a log could not say which had happened:
+- **Four conditions, four codes, and the verdict is the most specific one that
+  held.** Identity first, then size, then digest, and the detail names every
+  condition that also held. A file renamed into place has a new identity and very
+  often a new size, so reporting the size would send the next reader looking for a
+  write that ran long instead of a name that moved. The order decides the verdict,
+  never what the record says: a size that moved under an identity that also moved
+  is in the detail. They used to share one code and one sentence, which is why a
+  log could not say which had happened:
   `output_size_changed` (the bytes read are not the size at the name, or the size
   moved between the layer's first look and its read), `output_identity_changed`
   (the name now points at another file), `output_digest_changed` (no file index to
@@ -128,9 +134,15 @@ A second run path is not to be added back under any name.
   `output_name_unchecked` (the name could not be stat'ed again; the detail carries
   the operating system's reason, because a sharing violation and a deletion look
   the same from here and only the errno tells them apart).
-- **A file is judged through one descriptor.** The layer opens the file, asks the
-  descriptor what it is (`fstat`), reads the bytes from that descriptor, hashes
-  them, and only then re-checks that the name still points at the same file. The
+- **A file is judged through one descriptor, opened in binary mode.** On Windows
+  a descriptor opened without `O_BINARY` is in text mode, which translates CRLF to
+  LF on input and reads 0x1A as end of file. A read through one returns fewer
+  bytes than the file holds, so the size check fires on every attempt and no
+  output written with Windows line endings - every subtitle, every text or JSON
+  file - can be read at all. The layer asks for the binary mode explicitly.
+  The layer opens the file, asks the descriptor what it is (`fstat`), reads the
+  bytes from that descriptor, hashes them, and only then re-checks that the name
+  still points at the same file. The
   size, the digest and the parsed content all come from those bytes.
   `Output.layer_digest` is the sha256 of them, so the app can confirm the file it
   opens later is the file the layer checked. **The name re-check is one of two
@@ -140,7 +152,9 @@ A second run path is not to be added back under any name.
   for the name — what Windows does when it cannot open the path to query the
   index, and what it does past the 260-character path limit — so the layer read
   the name a second time and compared digests instead. A name that cannot be
-  read again at all is a replacement, not an unverified check. **What is left of
+  read again at all is `output_name_unreadable`, not a replacement: it is the
+  layer saying it could not finish the check, and calling it a replacement would
+  blame the file for the layer's inability to look. **What is left of
   the window:** the verdict is about the bytes the layer hashed; a file replaced
   *after* the layer closed it is caught by the app comparing `layer_digest`, and
   by nothing else. The layer cannot hold the descriptor open for the app's later

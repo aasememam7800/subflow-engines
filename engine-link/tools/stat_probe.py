@@ -31,7 +31,11 @@ def report(label: str, path: str) -> None:
     print(f"    realpath      {real}")
     print(f"    realpath ==   {real == path}")
     name = os.stat(path)
-    descriptor = os.open(path, os.O_RDONLY)
+    # The same flag the layer passes. This probe only asks the descriptor for its
+    # identity and never reads bytes, so text mode would not change its numbers
+    # today; it is here so the call has one shape wherever it appears, and so the
+    # next person to copy it copies the binary one.
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     try:
         held = os.fstat(descriptor)
     finally:

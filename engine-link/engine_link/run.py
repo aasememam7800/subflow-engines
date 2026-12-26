@@ -607,6 +607,16 @@ def _read_code(state: str) -> str:
 # that straddles it sees the file change, and failing the job for that would make
 # the correct way to write look like a defect. So a read that sees a change is
 # taken again, bounded, and the record says how many reads it took.
+# Windows opens a descriptor in text mode unless it is told otherwise, and a
+# text-mode descriptor translates CRLF to LF on input and treats 0x1A as end of
+# file. A read through one would return fewer bytes than the file holds, so the
+# size check would fire on every attempt and no output written with Windows line
+# endings - every subtitle, every text or JSON file - could ever be read. Python
+# says the same of `os.open`: "on Windows adding O_BINARY is needed to open files
+# in binary mode". POSIX has no such mode and defines no such flag, so this is 0
+# there and the descriptor was already binary.
+BINARY_DESCRIPTOR = getattr(os, "O_BINARY", 0)
+
 READ_ATTEMPTS = 3
 SETTLE_PAUSE = 0.05
 # The states that mean "the name moved under the read" rather than "the file is
@@ -654,7 +664,7 @@ def _read_once(path: str, parse: bool) -> tuple[dict, bytes | None]:
     out: dict = {"state": "missing", "why": "", "size": None, "digest": None}
     target = os.path.realpath(path)
     try:
-        descriptor = os.open(target, os.O_RDONLY)
+        descriptor = os.open(target, os.O_RDONLY | BINARY_DESCRIPTOR)
     except OSError as exc:
         out["why"] = str(exc.strerror or exc)
         return out, None
@@ -697,7 +707,6 @@ def _read_once(path: str, parse: bool) -> tuple[dict, bytes | None]:
     except OSError as exc:
         after = None
         out["name_checked"] = str(exc.strerror or exc)
-    here, there = _identity(info), (_identity(after) if after is not None else None)
     if after is None:
         # Not "replaced": the layer could not look. A sharing violation from a
         # scanner holding the file for a moment lands here, and so does a file
@@ -707,17 +716,31 @@ def _read_once(path: str, parse: bool) -> tuple[dict, bytes | None]:
                    why=("the name could not be checked again: "
                         f"{out.get('name_checked') or 'no reason given'}"))
         return out, body
-    if after.st_size != size:
-        out.update(state="size_changed",
-                   why=(f"the name now holds {after.st_size} bytes and {size} were "
-                        f"read"))
-        return out, body
-    if here is not None and there is not None:
+    here, there = _identity(info), _identity(after)
+    indexed = here is not None and there is not None
+    # Identity first, then size, then digest. A file renamed into place has a new
+    # identity and very often a new size as well, so both conditions hold; naming
+    # the size would send the next reader looking for a write that ran long
+    # instead of a name that moved. The conditions that also held are named in
+    # the detail rather than dropped, so the order costs nothing but the verdict.
+    if indexed:
         out["name_check"] = "identity"
         if here != there:
-            out.update(state="identity_changed",
-                       why=(f"the name now points at file {there} and the descriptor "
-                            f"was file {here}"))
+            why = (f"the name now points at file {there} and the descriptor was "
+                   f"file {here}")
+            if after.st_size != size:
+                why += (f"; it also holds {after.st_size} bytes and {size} were "
+                        f"read")
+            out.update(state="identity_changed", why=why)
+            return out, body
+    if after.st_size != size:
+        why = f"the name now holds {after.st_size} bytes and {size} were read"
+        if not indexed:
+            why += ("; the name was not hashed again, because its size already "
+                    "disagrees")
+        out.update(state="size_changed", why=why)
+        return out, body
+    if indexed:
         return out, body
     out["name_check"] = "digest"
     again = _hash_name(target)

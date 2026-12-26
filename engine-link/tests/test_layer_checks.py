@@ -1172,3 +1172,82 @@ def test_the_video_path_is_proven_in_the_ordinary_suite(stub_dir, state_root, br
     assert outcome.status == "ok", outcome.errors
     assert outcome.outputs
     assert all(row.verification == "layer" for row in outcome.outputs)
+
+
+def test_the_bytes_the_layer_reads_are_the_bytes_the_file_holds(tmp_path):
+    """A read returns every byte, whatever the platform does to line endings.
+
+    The fixture carries the two things a text-mode descriptor changes: CRLF
+    collapses to LF, and 0x1A is read as end of file. On POSIX there is no text
+    mode, so this test passes either way - **it is not the control**. The control
+    is the Windows run: there, a layer that opens its descriptor without
+    `O_BINARY` returns fewer bytes than the file holds, and its own size check
+    then reports `output_size_changed` for every text output written on Windows.
+    """
+
+    from engine_link import run as run_module
+
+    raw = b"one\r\ntwo\r\n\x1a still here\r\n"
+    path = tmp_path / "out.srt"
+    path.write_bytes(raw)
+    read, data = run_module._read_once(str(path), parse=True)
+    assert read["state"] == "ok", read["why"]
+    assert read["size"] == len(raw) == os.stat(path).st_size
+    assert read["digest"] == hashlib.sha256(raw).hexdigest()
+    assert data == raw
+
+
+@pytest.mark.skipif(os.name != "nt",
+                    reason="only Windows has a text mode on a descriptor, so only "
+                           "there can the flag be missing from the call")
+def test_the_layer_opens_its_descriptor_in_binary_mode(monkeypatch, tmp_path):
+    """The flag that stops a Windows read from translating anything."""
+
+    from engine_link import run as run_module
+
+    path = tmp_path / "out.txt"
+    path.write_bytes(b"one line\n")
+    seen: dict = {}
+    real_open = os.open
+
+    def opening(target, flags, *args, **kwargs):
+        if str(target) == str(path):
+            seen["flags"] = flags
+        return real_open(target, flags, *args, **kwargs)
+
+    monkeypatch.setattr(run_module.os, "open", opening)
+    run_module._read_once(str(path), parse=True)
+    assert "flags" in seen, "the layer never opened the file"
+    assert seen["flags"] & os.O_BINARY, seen["flags"]
+
+
+def test_a_rename_that_also_changes_the_size_is_an_identity_change(monkeypatch, tmp_path):
+    """Both conditions hold; the verdict names the one that explains the other.
+
+    A file renamed into place usually has a new size as well, so a size-first
+    classifier reports the size and sends the next reader looking for a write
+    that ran long instead of a name that moved. The size is still in the detail,
+    so nothing is lost by the order.
+    """
+
+    from engine_link import run as run_module
+
+    monkeypatch.setattr(run_module.time, "sleep", lambda seconds: None)
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    real_stat = os.stat
+
+    def replaced_stat(target, *args, **kwargs):
+        info = real_stat(target, *args, **kwargs)
+        if str(target) == str(path):
+            return os.stat_result((info.st_mode, info.st_ino + 1, info.st_dev,
+                                   info.st_nlink, info.st_uid, info.st_gid,
+                                   info.st_size + 4, info.st_atime, info.st_mtime,
+                                   info.st_ctime))
+        return info
+
+    monkeypatch.setattr(run_module.os, "stat", replaced_stat)
+    once, _ = run_module._read_once(str(path), parse=True)
+    assert once["state"] == "identity_changed", once
+    assert "points at file" in once["why"]
+    assert "also holds" in once["why"], once["why"]

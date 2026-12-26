@@ -195,6 +195,14 @@ MUTATIONS = [
      '        out.update(state="name_unchecked",',
      '        out.update(state="identity_changed",',
      'tests/test_layer_checks.py::test_a_name_that_cannot_be_statted_again_is_not_called_replaced'),
+    # The verdict order: identity, then size, then digest. This mutation stops the
+    # identity from deciding at all, which is the old shape where whichever check
+    # ran first owned the answer.
+    ("the size owns the verdict and the identity does not",
+     'engine_link/run.py',
+     '        if here != there:',
+     '        if False and here != there:',
+     'tests/test_layer_checks.py::test_a_rename_that_also_changes_the_size_is_an_identity_change'),
     ("a non-boolean availability is read as true",
      'engine_link/contract.py',
      '    return when_unreadable',
