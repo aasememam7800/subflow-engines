@@ -14,6 +14,12 @@ record says what it is.
 
 Nothing in the package's own files is changed except PROVENANCE.json and the
 INVENTORY.sha256 line that names it.
+
+THIS WRAPPER IS NOT TRANSPARENT: it rewrites PROVENANCE.json and regenerates
+INVENTORY.sha256 after the package's packer has run, so the archive it produces
+is not byte-identical to what that packer alone would produce from the same
+tree. It is a bridge until the packer itself takes a declared repository; when
+it does, delete this rather than keep two ways to pack one tree.
 """
 from __future__ import annotations
 
