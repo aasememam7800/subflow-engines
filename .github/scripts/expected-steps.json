@@ -1,0 +1,75 @@
+{
+  "formats-engine": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Keep the audit the package shipped, before this runner writes over it",
+    "Put a pinned FFmpeg on PATH",
+    "Record the Windows environment this run got",
+    "Run the engine's own test suite",
+    "When the suite fails, measure the containers it names",
+    "Measure this runner's FFmpeg, prove every container by round trip, write the report",
+    "Name every container that did not verify, with its reason",
+    "Read a file from a Windows path with a space and Arabic characters",
+    "What the rows that did not verify actually are",
+    "Which of the rows this build missed are the build and which are the code",
+    "Upload what this engine measured on this runner"
+  ],
+  "tts-engine": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Put a pinned FFmpeg on PATH",
+    "Record the Windows environment this run got",
+    "Install the engine's dependencies",
+    "Arabic must survive the Windows console",
+    "Run the offline test suite",
+    "Run the end-to-end dub from a path with a space and Arabic characters",
+    "Dub a sample with the offline tone provider and keep the report",
+    "What the engine does on this machine, by case",
+    "Upload the dub report"
+  ],
+  "tts-live": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Put a pinned FFmpeg on PATH",
+    "Install the engine's dependencies",
+    "Live tests against the Edge voice service"
+  ],
+  "conformance": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Install what the engines under test declare",
+    "Put a pinned FFmpeg on PATH",
+    "Extract the engines cold, into a fresh directory",
+    "Run the conformance gate against the engines in this repository",
+    "Prove the containment rules on this platform",
+    "The one variant that does not answer as expected here, by field",
+    "Prove every check can fail on this platform",
+    "Upload the conformance report"
+  ],
+  "engine-link": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Install the layer's test dependency",
+    "Extract the layer and the engines cold, into a fresh directory",
+    "Put a pinned FFmpeg on PATH",
+    "Install what the engines under the layer declare",
+    "Install tesseract so the reader can produce an output this job can measure",
+    "Run the layer's own suite against the real engines",
+    "Why each engine did or did not load, in the layer's own words",
+    "What the file index looks like here, on a synthetic file and on a real one",
+    "Route one real job, and print the identity the layer recorded beside the numbers on its output",
+    "Does the lock exclude, or only look like it does - and can the check fail",
+    "One contention round on a cleaned tree, before any repetition"
+  ],
+  "ocr-engine": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Put a pinned FFmpeg on PATH",
+    "Install tesseract the way a Windows machine gets it",
+    "Install the test dependency",
+    "Where the engine finds tesseract, and what it does when it cannot",
+    "What the engine does on this machine, by case",
+    "Does Arabic fail always here, or only when the path is not ASCII",
+    "Run the engine's own test suite"
+  ]
+}

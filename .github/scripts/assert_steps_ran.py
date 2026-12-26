@@ -1,0 +1,90 @@
+"""Did every step this job was supposed to run actually run?
+
+A skipped step produces no log at all, so "did not run", "was skipped" and
+"failed" read the same from a job page, and a step that was skipped for an
+unrelated reason gets diagnosed as a package failure. This asks the run's own
+API which steps ran and compares that to a list written down here.
+
+The list is written down on purpose. A list derived from the workflow agrees
+with the workflow by construction, including after the workflow loses a step,
+so it could never report the thing this exists to report.
+
+Usage, in a step with the job's token available:
+    python assert_steps_ran.py --job engine-link --token ... --run-id ... \
+        --repo owner/name [--expected expected-steps.json]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.request
+
+
+def steps_of(repo: str, run_id: str, token: str) -> dict:
+    url = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/jobs?per_page=100"
+    request = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "assert-steps-ran",
+    })
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+    found = {}
+    for job in payload.get("jobs", []):
+        found[job.get("name", "")] = job.get("steps", [])
+    return found
+
+
+def main(argv) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--job", required=True, help="job name prefix, e.g. engine-link")
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
+    parser.add_argument("--expected", default=os.path.join(os.path.dirname(__file__), "expected-steps.json"))
+    parser.add_argument("--self", default="Every step this job was supposed to run actually ran")
+    args = parser.parse_args(argv[1:])
+
+    with open(args.expected, encoding="utf-8") as handle:
+        table = json.load(handle)
+    expected = table.get(args.job)
+    if not expected:
+        print(f"no expected step list is written down for {args.job!r} in {args.expected}")
+        return 1
+
+    jobs = steps_of(args.repo, args.run_id, args.token)
+    name = next((key for key in jobs if key.startswith(args.job)), None)
+    if name is None:
+        print(f"the run has no job whose name starts with {args.job!r}: {sorted(jobs)}")
+        return 1
+    ran = {step.get("name"): step.get("conclusion") or step.get("status") for step in jobs[name]}
+
+    missing = [step for step in expected if step not in ran]
+    skipped = [step for step in expected if ran.get(step) == "skipped"]
+    failed = [step for step in expected if ran.get(step) == "failure"]
+
+    print(f"job {name!r}: {len(ran)} steps in the run, {len(expected)} written down as expected")
+    for step in expected:
+        print(f"  {ran.get(step, 'ABSENT'):<10} {step}")
+    if missing:
+        for step in missing:
+            print(f"MISSING: {step} did not run at all")
+    if skipped:
+        for step in skipped:
+            print(f"SKIPPED: {step} was skipped, and a skipped step has no log")
+    if failed:
+        for step in failed:
+            print(f"FAILED: {step} ran and failed, which is a result rather than a gap")
+    # A failed step is a result. A missing or skipped step is a gap in the
+    # evidence, and that is what this step exists to make loud.
+    if missing or skipped:
+        print(f"{len(missing) + len(skipped)} step(s) of evidence are missing from this job")
+        return 1
+    print("every step that was supposed to run did run")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
