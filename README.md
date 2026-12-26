@@ -80,6 +80,13 @@ build identity as the gate computes it`) come from the gate's own arithmetic imp
 into the job, not from the gate's run step, which is why that step exists and why it
 runs with `if: always()`.
 
+And a third fact, which is the counter-argument to the two above: the 1.4 gate has now
+judged exactly one package, and it found two defects in it that three separate reviews
+had passed - `c19_live_volatile`, where the engine answers `live: true` with the network
+blocked, and `c20_free_text`, twelve sentences in fields the 1.4 closed list does not
+cover. That is the case for running it on the other two packages rather than a case
+against the gate.
+
 ## Running a piece on your own Windows machine
 
 Formats engine:
