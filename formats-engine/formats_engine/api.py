@@ -164,11 +164,22 @@ class Engine:
         self.state_dir: str | None = None
         self.paths: dict = {}
         self.build_identity: str | None = None
-        self.live: bool = False
+        # Whether the verified rows in this table were measured on this build.
+        # This is what routing needs, and it is NOT the contract's `live`: that
+        # flag says the volatile facts in the answer were refreshed from a live
+        # source at call time, and this engine has no volatile facts
+        # (live_volatile is empty), so the published flag is always false.
+        self.rows_are_local: bool = False
         # Rows measured on this build, and rows the table carries from another
         # one. Only the first are published for this build.
         self.local_rows: list = []
         self.foreign_rows: list = []
+        # Pairs this process measured and found this build cannot do. A failed
+        # measurement is not a row the table keeps - the table holds what was
+        # proved - so without this a request for a pair the muxer does not
+        # declare would measure again on every call, and pay for the same
+        # failure every time.
+        self.unusable: dict = {}
 
     @classmethod
     def load(
@@ -264,7 +275,7 @@ class Engine:
         engine.audit = audit_index(local)
         engine.local_rows = local
         engine.foreign_rows = foreign
-        engine.live = any(row.get("status") == "verified" for row in local)
+        engine.rows_are_local = any(row.get("status") == "verified" for row in local)
         engine.measured_here = False
         return engine
 
@@ -388,9 +399,13 @@ class Engine:
 
         payload = dict(self.audit_payload)
         payload["results"] = list(getattr(self, "local_rows", None) or [])
+        # The rows this build did not measure are not published as costs, but
+        # they still declare what this build can produce: the capability answer
+        # publishes one row per declared pair with its measurement fields empty.
+        payload["declared_rows"] = list(getattr(self, "foreign_rows", None) or [])
         return contract._checked(
             contract.capabilities(self.catalog, payload,
-                                  store or self.state_dir, live=self.live),
+                                  store or self.state_dir),
             "capabilities")
 
     def run(
@@ -439,14 +454,38 @@ class Engine:
                 decision = self.decide(
                     source, target, intent=request["options"]["intent"],
                     deep=request["options"]["deep"])
+                if (measured_row.get("status") != "verified"
+                        and not decision["ok"]):
+                    # The measurement ran and the pair does not work. Saying
+                    # "the audit never proved this container and kind" would
+                    # describe the state before the work and not after it.
+                    decision["refusal"] = "audit_failed"
+                    decision["detail"] = (
+                        "the audit measured this pair and it did not work: "
+                        + (measured_row.get("detail") or "no file was written")
+                        .strip())
         row = self._audit_row(decision, target)
         result = contract.run_result(request, decision, contract.routing_for(
-            decision, self.audit_payload, row, live=self.live))
+            decision, self.audit_payload, row, rows_are_local=self.rows_are_local))
+        if getattr(self, "warnings", None):
+            # Something the engine could not do that the caller should hear
+            # about, reported with the job it happened to rather than swallowed.
+            result["warnings"] = (list(result.get("warnings") or [])
+                                  + list(self.warnings))
+            self.warnings = []
         if measured_row is not None:
+            # The sample names the artefact: the row this job measured, which
+            # is written into this build's table before the job returns. A
+            # sentence here describes the work instead of naming what can be
+            # opened to check it, and a reader cannot tell it from an invented
+            # probe - which is what the gate's provenance check refuses.
             result["metrics"]["measurement_seconds"] = contract.measured(
                 measured_row.get("measured_seconds") or 0.0, "s", started_at,
-                "one on-demand row measured because the target was not in the "
-                "advertised set", "this run")
+                "audit row %s/%s, measured on demand by this job"
+                % (measured_row.get("muxer"), measured_row.get("intent")),
+                "this run",
+                ref="file:audit.json#results.%s/%s"
+                    % (measured_row.get("muxer"), measured_row.get("intent")))
 
 
         if request["operation"] == "probe" or target is None:
@@ -458,7 +497,8 @@ class Engine:
                 result["metrics"]["wall_clock_seconds"] = contract.measured(
                     round(time.monotonic() - started, 3), "s", started_at,
                     "one probe", "this run")
-            result["warnings"] = list(decision["warnings"])
+            result["warnings"] = (list(result.get("warnings") or [])
+                                  + list(decision["warnings"]))
             _explain_missing_cost(result)
             return contract._checked(result, "run")
 
@@ -466,11 +506,13 @@ class Engine:
             result["status"] = "failed"
             result["errors"] = [{"code": decision["refusal"],
                                  "detail": decision["detail"]}]
-            result["warnings"] = list(decision["warnings"])
+            result["warnings"] = (list(result.get("warnings") or [])
+                                  + list(decision["warnings"]))
             _explain_missing_cost(result)
             return result
 
-        result["warnings"] = list(decision["warnings"])
+        result["warnings"] = (list(result.get("warnings") or [])
+                              + list(decision["warnings"]))
         if measured_row is not None:
             result["warnings"].append(
                 "the target was not in the advertised set, so its row was "
@@ -866,6 +908,10 @@ class Engine:
         muxer = choose_muxer(self.catalog, extension, intent, self.audit)
         if not muxer:
             return None
+        if (muxer, intent) in self.unusable:
+            # Measured once in this process and it did not work. Repeating the
+            # measurement would spend the same seconds to reach the same answer.
+            return self.unusable[(muxer, intent)]
         workdir = tempfile.mkdtemp(prefix="formats-engine-on-demand-")
         row: dict = {}
         elapsed = 0.0
@@ -877,7 +923,15 @@ class Engine:
             if candidate.get("status") == "verified":
                 row = candidate
         if not row:
-            return None
+            # The measurement ran and produced nothing that reads back. Keep
+            # that answer for this process and hand the row back so the caller
+            # can say what actually happened.
+            failed = candidate if candidate else {
+                "status": "failed",
+                "detail": "the audit measured this pair and wrote no file",
+            }
+            self.unusable[(muxer, intent)] = failed
+            return failed
         row["measured_here"] = True
         row["measured_seconds"] = round(elapsed, 6)
         # Load always indexes the rows this build measured, so this is only
@@ -909,13 +963,24 @@ class Engine:
         # rows it did not touch keep theirs. Writing the clock here made a
         # foreign table's 348 rows look measured three minutes ago.
         row["measured_at"] = contract._now()
-        self.live = any(row.get("status") == "verified"
-                        for row in self.local_rows)
+        self.rows_are_local = any(row.get("status") == "verified"
+                                  for row in self.local_rows)
         if self.paths.get("audit"):
             # Written through the atomic path: a row measured once stays
             # measured, and a crash cannot leave a table that will not parse.
+            # A consumer holding the table open is not a reason to fail the
+            # conversion the person asked for: the row is already in memory and
+            # in this engine's answer, and the write is retried inside
+            # atomic_write before it gives up.
             from .audit import atomic_write
-            atomic_write(self.paths["audit"], payload)
+            try:
+                atomic_write(self.paths["audit"], payload)
+            except OSError as error:
+                self.warnings = list(getattr(self, "warnings", None) or []) + [
+                    "the measured row could not be written to the table "
+                    f"({error.__class__.__name__}: {error}); it is used by this "
+                    "engine for the rest of the process and will be measured "
+                    "again next time"]
         return row
 
     def _audit_row(self, decision: dict, target: str | None) -> dict | None:

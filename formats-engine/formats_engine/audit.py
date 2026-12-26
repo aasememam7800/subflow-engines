@@ -203,6 +203,12 @@ class AuditResult:
     params: dict = field(default_factory=dict)
     output_bytes: int = 0
     elapsed_s: float = 0.0
+    # The whole check's wall clock, which is not elapsed_s: elapsed_s is the
+    # time inside the attempts, and a row also pays for sample generation, the
+    # probe, and a readback decode - each a process start. The sum of elapsed_s
+    # over a pass is seconds while the pass is minutes, so without this field a
+    # reader cannot explain a pass time from the record and has to time the box.
+    wall_s: float = 0.0
     # Every ok run behind the cost, in order: three separate runs of the same
     # operation on the same input with the same build, not one run read three
     # times. A median needs more than one number to be a median.
@@ -236,6 +242,7 @@ class AuditResult:
             "params": dict(self.params),
             "output_bytes": self.output_bytes,
             "elapsed_s": round(self.elapsed_s, 3),
+            "wall_s": round(self.wall_s, 3),
             "samples_s": [round(value, 3) for value in self.samples_s],
             "samples_bytes": list(self.samples_bytes),
             "readback": self.readback,
@@ -615,13 +622,19 @@ def run_audit(
         extension = _ext_for(name, catalog)
         container = CONTAINER_HINTS.get(name, {})
         for intent in wanted:
+            row_started = time.monotonic()
+
+            def _emit(result, _started=row_started):
+                result.wall_s = round(time.monotonic() - _started, 3)
+                results.append(result)
+
             if (name, intent) in EXCLUDED_ROWS:
-                results.append(AuditResult(name, intent, EXCLUDED,
-                                           detail=EXCLUDED_ROWS[(name, intent)]))
+                _emit(AuditResult(name, intent, EXCLUDED,
+                                  detail=EXCLUDED_ROWS[(name, intent)]))
                 continue
             choices = catalog.encoder_candidates(name, intent, limit=candidates)
             if not choices:
-                results.append(
+                _emit(
                     AuditResult(name, intent, FAILED, extension=extension,
                                 detail="this build has no encoder for that kind of stream")
                 )
@@ -727,7 +740,7 @@ def run_audit(
                 if chosen is not None:
                     break
             if chosen is not None and chosen.status == VERIFIED:
-                results.append(chosen)
+                _emit(chosen)
             else:
                 # Nothing verified. A file that was written is a stronger fact
                 # than a refusal, and the attempt without an extra stream is
@@ -736,7 +749,7 @@ def run_audit(
                     item for item in (plain, unreadable, chosen)
                     if item is not None and item.status == WRITTEN_UNREADABLE
                 ]
-                results.append(written[0] if written else (plain or chosen or first))
+                _emit(written[0] if written else (plain or chosen or first))
     return results
 
 
@@ -801,6 +814,27 @@ def measurement_code_identity() -> str:
     return _CODE_IDENTITY
 
 
+def _replace_with_retry(source: str, target: str, attempts: int = 6) -> None:
+    """Replace a file, waiting out a destination another process has open.
+
+    On Windows a replace fails with a sharing violation while any process holds
+    the destination open, and a consumer that reads the table while a job writes
+    it is ordinary. The retry is short and bounded: a reader that holds the file
+    for longer than this is a different problem, and the caller is told.
+    """
+
+    delay = 0.02
+    for attempt in range(attempts):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay)
+            delay *= 2
+
+
 def atomic_write(path: str, payload: dict) -> None:
     """Write a table so a crash leaves the previous one, never half of this one.
 
@@ -819,7 +853,7 @@ def atomic_write(path: str, payload: dict) -> None:
             json.dump(payload, handle, indent=1, ensure_ascii=False)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(handle_path, path)
+        _replace_with_retry(handle_path, path)
     except BaseException:
         try:
             os.remove(handle_path)

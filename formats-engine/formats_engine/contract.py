@@ -275,9 +275,14 @@ CAPABILITY_OPERATION_KEYS = ("id", "available", "reason")
 # router compares one number across engines. Everything else a conversion
 # costs is secondary, and tolerance and samples sit beside the envelope so a
 # reader finds them in the same place on every engine.
-CODEC_NULL_REASON = (
-    "a null codec means that stream is not part of that conversion, not that "
-    "the engine cannot carry it")
+CODEC_ABSENT_REASON = (
+    "a codec this conversion does not carry is absent from `codecs`, not null: "
+    "that stream is not part of the conversion, not something the engine cannot "
+    "carry. It is absent rather than null because a null in the document has to "
+    "be explained in `not_applicable`, and that list is a statement about the "
+    "engine that has to be true on every machine - while which stream a row "
+    "carries is a fact about the row, and on a machine that measured nothing "
+    "there are no rows to say it about")
 COST_ROW_KEYS = ("operation", "format", "intent", "codecs", "cost",
                  "secondary_costs", "expired", "usable", "cost_state", "note",
                  "tolerance", "samples")
@@ -869,19 +874,75 @@ def _checked(document: dict, name: str) -> dict:
     return document
 
 
-def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
-                 live: bool | None = None) -> dict:
+NOT_MEASURED_HERE = (
+    "not_measured_here: this build has published no cost. The table it was "
+    "given was measured on another build, so its numbers describe that build "
+    "and are not published as costs for this one; the first conversion of a "
+    "format measures that row here")
+
+
+def _unmeasured_rows(declared: list, catalog: Catalog) -> list:
+    """One row per pair the table declares, with nothing measured on this build.
+
+    A row's format, intent and codecs are the operation's identity - what this
+    engine can produce - and they survive the table being foreign. Cost,
+    tolerance, samples and secondary_costs are measurements of another machine:
+    they are empty and explained, never inherited. A row that kept them would
+    carry the measuring machine's numbers, which is the defect this shape
+    exists to remove.
+    """
+
+    published = []
+    for row in declared:
+        entry = {
+            "operation": "convert",
+            "format": row.get("extension") or None,
+            "intent": row.get("intent"),
+            "codecs": _row_codecs(row),
+            "cost": None,
+            "secondary_costs": [],
+            "expired": False,
+            "usable": False,
+            "cost_state": "not_measured_here",
+            "note": NOT_MEASURED_HERE,
+            "tolerance": None,
+            "samples": None,
+        }
+        if not entry["format"] or not entry["intent"]:
+            continue
+        if not catalog.muxers_for(entry["format"]):
+            continue
+        if len(row.get("samples_s") or []) < MIN_SAMPLES:
+            continue
+        published.append({key: entry[key] for key in COST_ROW_KEYS})
+    return published
+
+
+def _row_codecs(row: dict) -> dict:
+    """The codecs this conversion carries, and nothing for the kinds it does not.
+
+    A kind the row does not carry is left out rather than published as null, so
+    the answer has no null that needs a document-level explanation. Readers
+    already treat a missing kind as absent: `codecs.get(kind)`.
+    """
+
+    return {kind: value for kind, value in (
+        ("video", (row.get("params") or {}).get("video_codec")
+         or (row.get("codecs") or {}).get("video")),
+        ("audio", (row.get("params") or {}).get("audio_codec")
+         or (row.get("codecs") or {}).get("audio")),
+        ("subtitle", (row.get("params") or {}).get("subtitle_codec")
+         or (row.get("codecs") or {}).get("subtitle")),
+    ) if value}
+
+
+def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None) -> dict:
     """What this engine can do, and what each answer costs when measured."""
 
     audit = audit or {}
     generated_at = audit.get("recorded_at")
     rows = _audit_rows(audit)
     build = audit.get("build") or {}
-    if live is None:
-        # Fall back to the version only when no caller supplied an identity
-        # comparison; the engine always does.
-        live = bool(build.get("version")) and (
-            build.get("version") == catalog.binaries.version)
     costs = []
     unmeasured = []
     unreachable: list[dict] = []
@@ -898,14 +959,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             "operation": "convert",
             "format": row.get("extension") or None,
             "intent": row["intent"],
-            "codecs": {
-                "video": (row.get("params") or {}).get("video_codec")
-                or (row.get("codecs") or {}).get("video"),
-                "audio": (row.get("params") or {}).get("audio_codec")
-                or (row.get("codecs") or {}).get("audio"),
-                "subtitle": (row.get("params") or {}).get("subtitle_codec")
-                or (row.get("codecs") or {}).get("subtitle"),
-            },
+            "codecs": _row_codecs(row),
         }
         entry.update(_cost(row, generated_at))
         entry.update(_cost_state(entry))
@@ -918,7 +972,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             # that do not apply - such a list has to be true on every machine,
             # and on a machine that measured nothing there are no entries to
             # say it about.
-            entry["note"] = (entry.get("note") or CODEC_NULL_REASON).strip()
+            entry["note"] = (entry.get("note") or CODEC_ABSENT_REASON).strip()
         if not catalog.muxers_for(entry["format"] or ""):
             # A cost is a promise that the entry point can reach this target.
             # A row whose extension no muxer in this build answers to is a
@@ -958,6 +1012,13 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             for envelope in entry["secondary_costs"]]
         entry.update(_cost_state(entry))
     slowest = max((row.get("elapsed_s") or 0 for row in rows), default=0)
+    # Nothing measured here is not nothing to report. A build whose table came
+    # from another machine still knows what it can produce: the declared pairs
+    # are the operation's identity, and each is published with its measurement
+    # fields empty and explained rather than with another machine's numbers.
+    declared = audit.get("declared_rows") or []
+    published = costs or _unmeasured_rows(declared, catalog)
+    unmeasured_here = not costs and bool(published)
     return {
         "contract_version": CONTRACT_VERSION,
         "engine": ENGINE_ID,
@@ -967,7 +1028,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         # belongs to the number it dates; a clock at the root of the answer
         # cannot be told from a slow clock by a stability check, so it is
         # refused by name rather than judged case by case.
-        "live": live,
+        # `live` says the volatile facts in this answer were refreshed from a
+        # live source at call time. This engine declares no volatile facts -
+        # live_volatile is empty - so there is nothing for the flag to be true
+        # about and it is false on every call, whatever the caller asks for.
+        "live": False,
         # available is about whether this build can do the operation at all,
         # not about whether a number has been measured for it yet: an engine
         # that says "cannot convert" because its table is empty sends the
@@ -979,28 +1044,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
              "reason": convert_reason},
         ],
         "languages": None,
-        "costs": costs or [{
-            # Nothing measured here is not nothing to report. A consumer has to
-            # tell a measured number from a declared absence without guessing,
-            # and an empty list is indistinguishable from a package that forgot
-            # to measure.
-            "operation": "convert",
-            "format": None,
-            "intent": None,
-            "codecs": None,
-            "cost": None,
-            "secondary_costs": [],
-            "expired": False,
-            "usable": False,
-            "cost_state": "not_measured_here",
-            "note": "not_measured_here: this build has published no cost. The "
-                    "table it was given was measured on another build, so its "
-                    "numbers describe that build and are not published as costs "
-                    "for this one; the first conversion of a format measures "
-                    "that row here",
-            "tolerance": None,
-            "samples": None,
-        }],
+        "costs": published,
         # A list of measured rows has to name what is missing from it, or the
         # reader has to notice a gap by counting.
         "costs_not_measured": _costs_not_measured(rows) + unmeasured,
@@ -1090,6 +1134,18 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
                        "named in costs_not_measured with the reason"},
         ],
         "not_applicable": [
+            *([not_applicable("costs[].cost",
+                              "this build has published no cost: the table it "
+                              "was given was measured on another build, so its "
+                              "numbers describe that build; the first conversion "
+                              "of a format measures that row here"),
+               not_applicable("costs[].tolerance",
+                              "a tolerance bounds the spread of a sample set "
+                              "measured here, and nothing in these rows was"),
+               not_applicable("costs[].samples",
+                              "no sample was taken on this build, so these rows "
+                              "carry no sample set")]
+              if unmeasured_here else []),
             not_applicable("languages", TEXT_LANGUAGES_REASON),
             not_applicable("operations[].reason",
                            "a null reason means the operation is available; a "
@@ -1097,6 +1153,9 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             not_applicable("costs_not_measured[].format",
                            "a probe has no output format, so there is no format "
                            "to name"),
+            not_applicable("costs_not_measured[].intent",
+                           "a probe has no intent either: it reads a file and "
+                           "writes none, so there is no target intent to name"),
             *([not_applicable(
                 "costs[].cost",
                 f"{withheld} expired cost envelopes are reported as null, not as "
@@ -1125,7 +1184,7 @@ def routing(engine_id: str, eligible: bool, basis: str, cost: dict) -> dict:
 
 
 def routing_for(decision: dict, audit: dict | None, row: dict | None,
-                live: bool = True) -> dict:
+                rows_are_local: bool = True) -> dict:
     """The routing block for one decision, built from the row that backs it."""
 
     generated_at = (audit or {}).get("recorded_at")
@@ -1135,7 +1194,7 @@ def routing_for(decision: dict, audit: dict | None, row: dict | None,
     if row is None:
         return routing(ENGINE_ID, False, "no measured row backs this plan",
                        _cost({}, None))
-    if not live:
+    if not rows_are_local:
         return routing(
             ENGINE_ID, False,
             "the measured table came from a different build of this engine, so "

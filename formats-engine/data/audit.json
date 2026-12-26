@@ -1,13 +1,13 @@
 {
  "schema": "formats-engine/audit/2",
- "recorded_at": "2026-12-26T13:39:47+00:00",
+ "recorded_at": "2026-12-26T16:03:46+00:00",
  "build": {
   "ffmpeg": "ffmpeg",
   "ffprobe": "ffprobe",
   "version": "8.1.3-instinct",
   "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma",
   "identity": "424aaf08a1a1fbff",
-  "measurement_code": "c3595de5c6c4df5f"
+  "measurement_code": "27599db81f341225"
  },
  "summary": {
   "failed_declared": 37,
@@ -63,10 +63,11 @@
    },
    "output_bytes": 4540,
    "elapsed_s": 0.016,
+   "wall_s": 0.318,
    "samples_s": [
     0.016,
-    0.018,
-    0.015
+    0.016,
+    0.018
    ],
    "samples_bytes": [
     4540,
@@ -86,7 +87,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -109,9 +110,10 @@
    },
    "output_bytes": 19265,
    "elapsed_s": 0.019,
+   "wall_s": 0.318,
    "samples_s": [
-    0.02,
-    0.019,
+    0.022,
+    0.018,
     0.019
    ],
    "samples_bytes": [
@@ -132,7 +134,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -148,10 +150,11 @@
    },
    "output_bytes": 677,
    "elapsed_s": 0.007,
+   "wall_s": 0.399,
    "samples_s": [
     0.007,
-    0.008,
-    0.007
+    0.007,
+    0.006
    ],
    "samples_bytes": [
     677,
@@ -171,7 +174,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -183,6 +186,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -210,11 +214,12 @@
     ]
    },
    "output_bytes": 35334,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.118,
    "samples_s": [
-    0.006,
     0.007,
-    0.006
+    0.008,
+    0.007
    ],
    "samples_bytes": [
     35334,
@@ -229,7 +234,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -245,15 +250,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.4,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/aiff @ 0x55d9cf73d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/aiff @ 0x56017efea800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -275,10 +281,11 @@
    },
    "output_bytes": 28800,
    "elapsed_s": 0.01,
+   "wall_s": 0.141,
    "samples_s": [
-    0.011,
     0.01,
-    0.01
+    0.01,
+    0.009
    ],
    "samples_bytes": [
     28800,
@@ -293,7 +300,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -313,9 +320,10 @@
    },
    "output_bytes": 35312,
    "elapsed_s": 0.007,
+   "wall_s": 0.122,
    "samples_s": [
     0.007,
-    0.007,
+    0.006,
     0.007
    ],
    "samples_bytes": [
@@ -331,7 +339,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -351,15 +359,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 3.071,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55d1d79c4680] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x5643ad3b4680] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -374,16 +383,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.396,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/cavsvideo @ 0x55c87a876800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/cavsvideo @ 0x556adb62b800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -403,10 +413,11 @@
    },
    "output_bytes": 1213782,
    "elapsed_s": 0.021,
+   "wall_s": 2.912,
    "samples_s": [
     0.021,
     0.021,
-    0.021
+    0.022
    ],
    "samples_bytes": [
     1213782,
@@ -421,7 +432,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -437,15 +448,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.403,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dirac @ 0x55c4dafff800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dirac @ 0x55df54ba7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -464,10 +476,11 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.152,
    "samples_s": [
-    0.008,
-    0.008,
+    0.007,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -483,7 +496,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -503,10 +516,11 @@
    },
    "output_bytes": 3081600,
    "elapsed_s": 0.013,
+   "wall_s": 2.992,
    "samples_s": [
     0.013,
-    0.012,
-    0.013
+    0.013,
+    0.012
    ],
    "samples_bytes": [
     3081600,
@@ -521,7 +535,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -537,15 +551,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.404,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/fits @ 0x55eeac319800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/fits @ 0x55c4f0c41800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -567,9 +582,10 @@
    },
    "output_bytes": 1600,
    "elapsed_s": 0.007,
+   "wall_s": 0.139,
    "samples_s": [
-    0.007,
     0.008,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -585,7 +601,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -597,6 +613,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -617,6 +634,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -637,6 +655,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -657,6 +676,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -677,6 +697,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -697,6 +718,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -727,15 +749,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "wall_s": 0.434,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x557a8a4c7400] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5581c5922400] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -747,6 +770,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -767,6 +791,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -787,6 +812,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -814,11 +840,12 @@
     ]
    },
    "output_bytes": 24530,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.013,
+   "wall_s": 2.969,
    "samples_s": [
-    0.012,
-    0.012,
-    0.012
+    0.014,
+    0.013,
+    0.013
    ],
    "samples_bytes": [
     24530,
@@ -833,7 +860,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -848,16 +875,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.419,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpeg1video @ 0x556d52981800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpeg1video @ 0x55aa667c1800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -869,6 +897,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -889,6 +918,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -909,6 +939,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -929,6 +960,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -949,6 +981,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -969,6 +1002,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -989,6 +1023,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1009,6 +1044,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1029,6 +1065,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1049,6 +1086,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1069,6 +1107,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1089,6 +1128,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1119,10 +1159,11 @@
    },
    "output_bytes": 4431,
    "elapsed_s": 0.017,
+   "wall_s": 0.369,
    "samples_s": [
     0.018,
-    0.017,
-    0.016
+    0.016,
+    0.017
    ],
    "samples_bytes": [
     4431,
@@ -1137,7 +1178,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1158,11 +1199,12 @@
     ]
    },
    "output_bytes": 13866,
-   "elapsed_s": 0.017,
+   "elapsed_s": 0.019,
+   "wall_s": 0.197,
    "samples_s": [
-    0.016,
-    0.017,
-    0.017
+    0.02,
+    0.018,
+    0.019
    ],
    "samples_bytes": [
     13866,
@@ -1177,7 +1219,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1196,11 +1238,12 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.163,
    "samples_s": [
     0.008,
-    0.007,
-    0.006
+    0.009,
+    0.008
    ],
    "samples_bytes": [
     70560,
@@ -1215,7 +1258,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1234,11 +1277,12 @@
     ]
    },
    "output_bytes": 35391,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.127,
    "samples_s": [
     0.007,
     0.006,
-    0.006
+    0.008
    ],
    "samples_bytes": [
     35391,
@@ -1253,7 +1297,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1268,10 +1312,11 @@
     "subtitle_codec": "webvtt"
    },
    "output_bytes": 90,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.127,
    "samples_s": [
-    0.006,
-    0.006,
+    0.008,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -1287,7 +1332,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1306,11 +1351,12 @@
     ]
    },
    "output_bytes": 4540,
-   "elapsed_s": 0.015,
+   "elapsed_s": 0.016,
+   "wall_s": 0.318,
    "samples_s": [
     0.017,
-    0.015,
-    0.015
+    0.016,
+    0.016
    ],
    "samples_bytes": [
     4540,
@@ -1330,7 +1376,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1352,11 +1398,12 @@
     "audio_opts": []
    },
    "output_bytes": 19265,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.02,
+   "wall_s": 0.327,
    "samples_s": [
-    0.019,
-    0.019,
-    0.019
+    0.02,
+    0.018,
+    0.02
    ],
    "samples_bytes": [
     19265,
@@ -1376,7 +1423,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1392,9 +1439,10 @@
    },
    "output_bytes": 677,
    "elapsed_s": 0.008,
+   "wall_s": 0.417,
    "samples_s": [
-    0.012,
-    0.008,
+    0.009,
+    0.007,
     0.008
    ],
    "samples_bytes": [
@@ -1415,7 +1463,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1434,11 +1482,12 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.132,
    "samples_s": [
+    0.008,
     0.007,
-    0.007,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     17640,
@@ -1453,7 +1502,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1472,16 +1521,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 3.335,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x5614734ad680] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x558a8f173680] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1496,16 +1546,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.008,
+   "wall_s": 0.938,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/apv @ 0x5565db1bd800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/apv @ 0x56544a2c3800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1524,11 +1575,12 @@
     ]
    },
    "output_bytes": 9652,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
+   "wall_s": 0.145,
    "samples_s": [
+    0.011,
     0.009,
-    0.009,
-    0.008
+    0.01
    ],
    "samples_bytes": [
     9652,
@@ -1543,7 +1595,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1565,11 +1617,12 @@
     "audio_opts": []
    },
    "output_bytes": 35256,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.016,
+   "wall_s": 0.164,
    "samples_s": [
-    0.014,
-    0.013,
-    0.014
+    0.016,
+    0.016,
+    0.016
    ],
    "samples_bytes": [
     35256,
@@ -1584,7 +1637,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1599,16 +1652,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 108,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.419,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avi @ 0x55cd9170f800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avi @ 0x56484fe4a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1627,16 +1681,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
+   "wall_s": 0.442,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x5630cd293540] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55f42f7e9540] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1660,10 +1715,11 @@
    },
    "output_bytes": 1884160,
    "elapsed_s": 0.165,
+   "wall_s": 4.102,
    "samples_s": [
-    0.163,
-    0.165,
-    0.167
+    0.171,
+    0.155,
+    0.165
    ],
    "samples_bytes": [
     1884160,
@@ -1678,7 +1734,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1693,16 +1749,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.42,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dnxhd @ 0x55b4940dd800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dnxhd @ 0x55b8fa89a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1721,10 +1778,11 @@
     ]
    },
    "output_bytes": 4638,
-   "elapsed_s": 0.017,
+   "elapsed_s": 0.016,
+   "wall_s": 0.177,
    "samples_s": [
     0.017,
-    0.017,
+    0.015,
     0.016
    ],
    "samples_bytes": [
@@ -1745,7 +1803,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1767,11 +1825,12 @@
     "audio_opts": []
    },
    "output_bytes": 10760,
-   "elapsed_s": 0.032,
+   "elapsed_s": 0.027,
+   "wall_s": 0.221,
    "samples_s": [
-    0.032,
-    0.033,
-    0.032
+    0.03,
+    0.027,
+    0.027
    ],
    "samples_bytes": [
     10760,
@@ -1791,7 +1850,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1806,16 +1865,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.432,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/f4v @ 0x555f7f4a4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/f4v @ 0x55b010317800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1827,6 +1887,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1854,10 +1915,11 @@
     ]
    },
    "output_bytes": 13072,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.01,
+   "wall_s": 0.154,
    "samples_s": [
     0.013,
-    0.025,
+    0.009,
     0.01
    ],
    "samples_bytes": [
@@ -1873,7 +1935,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1889,15 +1951,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.431,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/flac @ 0x55e683c76800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/flac @ 0x55daf2433800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1918,11 +1981,12 @@
     ]
    },
    "output_bytes": 1600,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.135,
    "samples_s": [
+    0.008,
     0.007,
-    0.007,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     1600,
@@ -1937,7 +2001,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -1949,6 +2013,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1969,6 +2034,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -1989,6 +2055,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -2017,10 +2084,11 @@
    },
    "output_bytes": 4638,
    "elapsed_s": 0.015,
+   "wall_s": 0.15,
    "samples_s": [
     0.015,
-    0.015,
-    0.016
+    0.016,
+    0.015
    ],
    "samples_bytes": [
     4638,
@@ -2040,7 +2108,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2062,11 +2130,12 @@
     "audio_opts": []
    },
    "output_bytes": 10764,
-   "elapsed_s": 0.028,
+   "elapsed_s": 0.027,
+   "wall_s": 0.198,
    "samples_s": [
-    0.028,
-    0.028,
-    0.028
+    0.026,
+    0.027,
+    0.027
    ],
    "samples_bytes": [
     10764,
@@ -2086,7 +2155,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2102,10 +2171,11 @@
    },
    "output_bytes": 775,
    "elapsed_s": 0.007,
+   "wall_s": 0.387,
    "samples_s": [
     0.007,
-    0.009,
-    0.007
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     775,
@@ -2125,7 +2195,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2140,11 +2210,12 @@
     "subtitle_codec": "subrip"
    },
    "output_bytes": 88,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.118,
    "samples_s": [
-    0.007,
-    0.007,
-    0.007
+    0.006,
+    0.006,
+    0.008
    ],
    "samples_bytes": [
     88,
@@ -2159,7 +2230,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2180,11 +2251,12 @@
     ]
    },
    "output_bytes": 13866,
-   "elapsed_s": 0.018,
+   "elapsed_s": 0.019,
+   "wall_s": 0.219,
    "samples_s": [
     0.018,
-    0.017,
-    0.018
+    0.02,
+    0.019
    ],
    "samples_bytes": [
     13866,
@@ -2199,7 +2271,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2222,11 +2294,12 @@
     ]
    },
    "output_bytes": 66043,
-   "elapsed_s": 0.023,
+   "elapsed_s": 0.02,
+   "wall_s": 2.921,
    "samples_s": [
-    0.027,
-    0.021,
-    0.023
+    0.02,
+    0.02,
+    0.021
    ],
    "samples_bytes": [
     66043,
@@ -2241,7 +2314,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2256,16 +2329,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.399,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpeg2video @ 0x55e805c35800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpeg2video @ 0x55cc41ae3800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2286,10 +2360,11 @@
     ]
    },
    "output_bytes": 4677,
-   "elapsed_s": 0.018,
+   "elapsed_s": 0.017,
+   "wall_s": 0.218,
    "samples_s": [
-    0.018,
-    0.021,
+    0.016,
+    0.017,
     0.017
    ],
    "samples_bytes": [
@@ -2305,7 +2380,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2330,10 +2405,11 @@
     ]
    },
    "output_bytes": 25852,
-   "elapsed_s": 0.022,
+   "elapsed_s": 0.021,
+   "wall_s": 0.243,
    "samples_s": [
-    0.022,
-    0.022,
+    0.021,
+    0.02,
     0.021
    ],
    "samples_bytes": [
@@ -2349,7 +2425,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2365,9 +2441,10 @@
    },
    "output_bytes": 924,
    "elapsed_s": 0.007,
+   "wall_s": 0.255,
    "samples_s": [
-    0.008,
     0.007,
+    0.008,
     0.007
    ],
    "samples_bytes": [
@@ -2383,7 +2460,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2402,16 +2479,17 @@
     ]
    },
    "output_bytes": 1520640,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.011,
+   "wall_s": 4.233,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "written file does not probe: [rawvideo @ 0x560256bec380] [IMGUTILS @ 0x7ffc31d60c10] Picture size 0x0 is invalid | work/probe-rawvideo-video.rgb: Invalid argument",
+   "detail": "written file does not probe: [rawvideo @ 0x56534a1cf380] [IMGUTILS @ 0x7fffbac02000] Picture size 0x0 is invalid | work/probe-rawvideo-video.rgb: Invalid argument",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2427,15 +2505,16 @@
    },
    "output_bytes": 31,
    "elapsed_s": 0.007,
+   "wall_s": 0.077,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "written file does not probe: [rawvideo @ 0x56129a23c380] [IMGUTILS @ 0x7fff19533050] Picture size 0x0 is invalid | work/probe-rawvideo-subtitle.rgb: Invalid argument",
+   "detail": "written file does not probe: [rawvideo @ 0x563ec56e9380] [IMGUTILS @ 0x7fffe599a1e0] Picture size 0x0 is invalid | work/probe-rawvideo-subtitle.rgb: Invalid argument",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2455,9 +2534,10 @@
    },
    "output_bytes": 35280,
    "elapsed_s": 0.007,
+   "wall_s": 0.142,
    "samples_s": [
     0.007,
-    0.008,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -2473,7 +2553,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2494,11 +2574,12 @@
     ]
    },
    "output_bytes": 6450,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.009,
+   "wall_s": 0.133,
    "samples_s": [
-    0.01,
-    0.01,
-    0.011
+    0.009,
+    0.009,
+    0.009
    ],
    "samples_bytes": [
     6450,
@@ -2513,7 +2594,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2529,9 +2610,10 @@
    },
    "output_bytes": 99,
    "elapsed_s": 0.007,
+   "wall_s": 0.121,
    "samples_s": [
     0.007,
-    0.007,
+    0.006,
     0.007
    ],
    "samples_bytes": [
@@ -2547,7 +2629,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2567,10 +2649,11 @@
    },
    "output_bytes": 6233,
    "elapsed_s": 0.007,
+   "wall_s": 0.127,
    "samples_s": [
     0.007,
     0.007,
-    0.008
+    0.009
    ],
    "samples_bytes": [
     6233,
@@ -2585,7 +2668,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2605,9 +2688,10 @@
    },
    "output_bytes": 17640,
    "elapsed_s": 0.007,
+   "wall_s": 0.121,
    "samples_s": [
-    0.008,
-    0.006,
+    0.007,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -2623,7 +2707,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2643,15 +2727,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 3.072,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x561b2899a680] Error selecting an encoder | Error opening output file work/probe-vvc-video.266. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x5611984a6680] Error selecting an encoder | Error opening output file work/probe-vvc-video.266. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2667,15 +2752,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.413,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/vvc @ 0x55fe1078d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/vvc @ 0x5586dd056800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2687,6 +2773,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -2707,6 +2794,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -2727,6 +2815,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -2754,7 +2843,8 @@
     ]
    },
    "output_bytes": 16194,
-   "elapsed_s": 0.053,
+   "elapsed_s": 0.056,
+   "wall_s": 2.986,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -2763,7 +2853,7 @@
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2778,16 +2868,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.399,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/a64 @ 0x5627de378800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/a64 @ 0x555b957fb800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2807,6 +2898,7 @@
    },
    "output_bytes": 8840,
    "elapsed_s": 0.007,
+   "wall_s": 0.116,
    "samples_s": [
     0.007,
     0.007,
@@ -2825,7 +2917,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2845,10 +2937,11 @@
    },
    "output_bytes": 9428,
    "elapsed_s": 0.02,
+   "wall_s": 0.157,
    "samples_s": [
     0.02,
     0.021,
-    0.02
+    0.018
    ],
    "samples_bytes": [
     9428,
@@ -2863,7 +2956,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2882,11 +2975,12 @@
     ]
    },
    "output_bytes": 1389,
-   "elapsed_s": 0.729,
+   "elapsed_s": 0.744,
+   "wall_s": 5.048,
    "samples_s": [
-    0.805,
-    0.722,
-    0.729
+    0.744,
+    0.738,
+    0.772
    ],
    "samples_bytes": [
     1389,
@@ -2906,7 +3000,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2922,15 +3016,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.41,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avif @ 0x56282e970800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avif @ 0x55d48c295800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2949,16 +3044,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
+   "wall_s": 0.412,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55aac2d03540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x563ae5723540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -2979,11 +3075,12 @@
     ]
    },
    "output_bytes": 71592,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.013,
+   "wall_s": 0.144,
    "samples_s": [
     0.012,
-    0.011,
-    0.012
+    0.013,
+    0.018
    ],
    "samples_bytes": [
     71592,
@@ -2998,7 +3095,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3018,10 +3115,11 @@
    },
    "output_bytes": 141120,
    "elapsed_s": 0.007,
+   "wall_s": 0.164,
    "samples_s": [
     0.007,
     0.007,
-    0.006
+    0.008
    ],
    "samples_bytes": [
     141120,
@@ -3036,7 +3134,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3055,11 +3153,12 @@
     ]
    },
    "output_bytes": 4045,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.011,
+   "wall_s": 0.145,
    "samples_s": [
-    0.008,
-    0.008,
-    0.009
+    0.011,
+    0.01,
+    0.013
    ],
    "samples_bytes": [
     4045,
@@ -3074,7 +3173,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3096,11 +3195,12 @@
     "audio_opts": []
    },
    "output_bytes": 27857,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.015,
+   "wall_s": 0.161,
    "samples_s": [
-    0.013,
-    0.013,
-    0.014
+    0.015,
+    0.014,
+    0.015
    ],
    "samples_bytes": [
     27857,
@@ -3115,7 +3215,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3130,16 +3230,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.426,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/flv @ 0x55ff3ea59800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/flv @ 0x56243b5da800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3155,11 +3256,12 @@
     "video_opts": []
    },
    "output_bytes": 62638,
-   "elapsed_s": 0.017,
+   "elapsed_s": 0.018,
+   "wall_s": 2.857,
    "samples_s": [
+    0.018,
     0.017,
-    0.017,
-    0.017
+    0.018
    ],
    "samples_bytes": [
     62638,
@@ -3174,7 +3276,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3190,15 +3292,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.401,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/gif @ 0x55f558e5a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/gif @ 0x55abe2e64800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3218,10 +3321,11 @@
    },
    "output_bytes": 5649,
    "elapsed_s": 0.056,
+   "wall_s": 3.091,
    "samples_s": [
-    0.054,
     0.056,
-    0.059
+    0.055,
+    0.058
    ],
    "samples_bytes": [
     5649,
@@ -3236,7 +3340,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3251,16 +3355,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.413,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/hevc @ 0x560aceca9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/hevc @ 0x55eea7d9f800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3280,10 +3385,11 @@
    },
    "output_bytes": 36304,
    "elapsed_s": 0.007,
+   "wall_s": 0.125,
    "samples_s": [
     0.007,
     0.007,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     36304,
@@ -3298,7 +3404,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3317,11 +3423,12 @@
     ]
    },
    "output_bytes": 21010,
-   "elapsed_s": 0.016,
+   "elapsed_s": 0.014,
+   "wall_s": 2.977,
    "samples_s": [
-    0.016,
-    0.016,
-    0.015
+    0.015,
+    0.012,
+    0.014
    ],
    "samples_bytes": [
     21010,
@@ -3336,7 +3443,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3352,15 +3459,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.432,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/m4v @ 0x563492890800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/m4v @ 0x56282e34e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3379,10 +3487,11 @@
     ]
    },
    "output_bytes": 9308,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.119,
    "samples_s": [
-    0.008,
-    0.008,
+    0.007,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -3398,7 +3507,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3418,9 +3527,10 @@
    },
    "output_bytes": 22748,
    "elapsed_s": 0.007,
+   "wall_s": 0.136,
    "samples_s": [
     0.007,
-    0.008,
+    0.007,
     0.007
    ],
    "samples_bytes": [
@@ -3436,7 +3546,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3462,11 +3572,12 @@
     "audio_opts": []
    },
    "output_bytes": 91556,
-   "elapsed_s": 0.025,
+   "elapsed_s": 0.022,
+   "wall_s": 0.186,
    "samples_s": [
-    0.025,
-    0.025,
-    0.025
+    0.022,
+    0.022,
+    0.022
    ],
    "samples_bytes": [
     91556,
@@ -3481,7 +3592,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3497,6 +3608,7 @@
    },
    "output_bytes": 1316,
    "elapsed_s": 0.006,
+   "wall_s": 0.074,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3507,7 +3619,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3526,11 +3638,12 @@
     ]
    },
    "output_bytes": 2628,
-   "elapsed_s": 1.411,
+   "elapsed_s": 1.44,
+   "wall_s": 7.253,
    "samples_s": [
-    1.415,
-    1.393,
-    1.411
+    1.429,
+    1.44,
+    1.44
    ],
    "samples_bytes": [
     2628,
@@ -3545,7 +3658,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3561,15 +3674,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.409,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/obu @ 0x55e1125e4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/obu @ 0x55fd893b9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3585,15 +3699,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.417,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x561b0f77e300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x55e500379300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3613,10 +3728,11 @@
    },
    "output_bytes": 35280,
    "elapsed_s": 0.007,
+   "wall_s": 0.116,
    "samples_s": [
     0.007,
-    0.008,
-    0.007
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     35280,
@@ -3631,7 +3747,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3647,15 +3763,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "wall_s": 0.389,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55dba4cfe4c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x562f3923c4c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3667,6 +3784,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3687,6 +3805,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3707,6 +3826,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3730,7 +3850,8 @@
     "subtitle_codec": "ttml"
    },
    "output_bytes": 838,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
+   "wall_s": 0.075,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3739,7 +3860,7 @@
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3751,6 +3872,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3771,6 +3893,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3791,6 +3914,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3818,11 +3942,12 @@
     ]
    },
    "output_bytes": 35384,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.124,
    "samples_s": [
-    0.008,
-    0.008,
-    0.008
+    0.007,
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     35384,
@@ -3837,7 +3962,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3856,7 +3981,8 @@
     ]
    },
    "output_bytes": 8904,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.076,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -3867,7 +3993,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3888,10 +4014,11 @@
     ]
    },
    "output_bytes": 4992,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.124,
    "samples_s": [
-    0.008,
-    0.008,
+    0.007,
+    0.007,
     0.008
    ],
    "samples_bytes": [
@@ -3907,7 +4034,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3928,16 +4055,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.005,
+   "wall_s": 0.396,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x559d9feff400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x561e340e6400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3956,16 +4084,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.005,
+   "wall_s": 0.401,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x560e8d2d95c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55b3cfe965c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -3984,10 +4113,11 @@
     ]
    },
    "output_bytes": 3792,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.009,
+   "wall_s": 0.128,
    "samples_s": [
-    0.01,
-    0.01,
+    0.009,
+    0.009,
     0.01
    ],
    "samples_bytes": [
@@ -4003,7 +4133,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4025,11 +4155,12 @@
     "audio_opts": []
    },
    "output_bytes": 27040,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.015,
+   "wall_s": 0.174,
    "samples_s": [
-    0.014,
-    0.014,
-    0.014
+    0.015,
+    0.013,
+    0.015
    ],
    "samples_bytes": [
     27040,
@@ -4044,7 +4175,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4059,16 +4190,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.011,
+   "wall_s": 0.419,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avm2 @ 0x55ff8789a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avm2 @ 0x5584571c4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4080,6 +4212,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4100,6 +4233,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4120,6 +4254,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4150,15 +4285,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.841,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dv @ 0x55df46c67800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dv @ 0x561976aba800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4189,10 +4325,11 @@
     ]
    },
    "output_bytes": 1440000,
-   "elapsed_s": 0.024,
+   "elapsed_s": 0.022,
+   "wall_s": 0.202,
    "samples_s": [
-    0.024,
-    0.024,
+    0.022,
+    0.021,
     0.023
    ],
    "samples_bytes": [
@@ -4208,7 +4345,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4224,15 +4361,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.398,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/dv @ 0x5633ec04c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/dv @ 0x55ed9cbb6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4251,11 +4389,12 @@
     ]
    },
    "output_bytes": 141120,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.169,
    "samples_s": [
     0.008,
-    0.007,
-    0.007
+    0.008,
+    0.008
    ],
    "samples_bytes": [
     141120,
@@ -4270,7 +4409,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4282,6 +4421,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4302,6 +4442,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4322,6 +4463,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4350,15 +4492,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "wall_s": 0.411,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x562190f4a540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x564cd0056540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4370,6 +4513,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4390,6 +4534,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4410,6 +4555,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4438,8 +4584,9 @@
    },
    "output_bytes": 4827,
    "elapsed_s": 0.016,
+   "wall_s": 0.156,
    "samples_s": [
-    0.016,
+    0.015,
     0.016,
     0.016
    ],
@@ -4461,7 +4608,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4483,11 +4630,12 @@
     "audio_opts": []
    },
    "output_bytes": 10928,
-   "elapsed_s": 0.027,
+   "elapsed_s": 0.029,
+   "wall_s": 0.218,
    "samples_s": [
     0.029,
-    0.027,
-    0.026
+    0.031,
+    0.028
    ],
    "samples_bytes": [
     10928,
@@ -4507,7 +4655,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4522,11 +4670,12 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 966,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.407,
    "samples_s": [
-    0.006,
-    0.006,
-    0.006
+    0.008,
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     966,
@@ -4546,7 +4695,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4568,10 +4717,11 @@
    },
    "output_bytes": 5052,
    "elapsed_s": 0.017,
+   "wall_s": 0.22,
    "samples_s": [
-    0.018,
+    0.016,
     0.017,
-    0.016
+    0.018
    ],
    "samples_bytes": [
     5052,
@@ -4587,7 +4737,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4612,11 +4762,12 @@
     ]
    },
    "output_bytes": 10611,
-   "elapsed_s": 0.031,
+   "elapsed_s": 0.029,
+   "wall_s": 0.269,
    "samples_s": [
-    0.032,
-    0.031,
-    0.029
+    0.028,
+    0.029,
+    0.031
    ],
    "samples_bytes": [
     10611,
@@ -4632,7 +4783,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4647,10 +4798,11 @@
     "subtitle_codec": "ass"
    },
    "output_bytes": 1241,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.113,
    "samples_s": [
-    0.007,
-    0.007,
+    0.006,
+    0.006,
     0.007
    ],
    "samples_bytes": [
@@ -4667,7 +4819,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4687,10 +4839,11 @@
    },
    "output_bytes": 4689,
    "elapsed_s": 0.015,
+   "wall_s": 0.145,
    "samples_s": [
     0.015,
     0.015,
-    0.015
+    0.016
    ],
    "samples_bytes": [
     4689,
@@ -4710,7 +4863,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4732,11 +4885,12 @@
     "audio_opts": []
    },
    "output_bytes": 10827,
-   "elapsed_s": 0.028,
+   "elapsed_s": 0.029,
+   "wall_s": 0.21,
    "samples_s": [
     0.028,
-    0.028,
-    0.027
+    0.03,
+    0.029
    ],
    "samples_bytes": [
     10827,
@@ -4756,7 +4910,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4772,10 +4926,11 @@
    },
    "output_bytes": 810,
    "elapsed_s": 0.008,
+   "wall_s": 0.387,
    "samples_s": [
+    0.006,
     0.008,
-    0.007,
-    0.011
+    0.008
    ],
    "samples_bytes": [
     810,
@@ -4795,7 +4950,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4812,6 +4967,7 @@
    },
    "output_bytes": 110470,
    "elapsed_s": 0.014,
+   "wall_s": 2.733,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -4822,7 +4978,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4838,15 +4994,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.384,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mpjpeg @ 0x5619e35fe800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mpjpeg @ 0x5587df0d3800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4866,10 +5023,11 @@
    },
    "output_bytes": 4993,
    "elapsed_s": 0.01,
+   "wall_s": 0.129,
    "samples_s": [
-    0.013,
     0.01,
-    0.009
+    0.009,
+    0.013
    ],
    "samples_bytes": [
     4993,
@@ -4884,7 +5042,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4906,10 +5064,11 @@
    },
    "output_bytes": 5415,
    "elapsed_s": 0.007,
+   "wall_s": 0.119,
    "samples_s": [
     0.007,
-    0.011,
-    0.007
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     5415,
@@ -4924,7 +5083,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4950,10 +5109,11 @@
    },
    "output_bytes": 29234,
    "elapsed_s": 0.013,
+   "wall_s": 0.139,
    "samples_s": [
     0.013,
     0.013,
-    0.013
+    0.015
    ],
    "samples_bytes": [
     29234,
@@ -4968,7 +5128,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -4984,15 +5144,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.392,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/rm @ 0x56080ae06800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/rm @ 0x55ae4ec8c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5012,10 +5173,11 @@
    },
    "output_bytes": 52920,
    "elapsed_s": 0.007,
+   "wall_s": 0.136,
    "samples_s": [
-    0.008,
+    0.006,
     0.007,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     52920,
@@ -5030,7 +5192,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5042,6 +5204,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5062,6 +5225,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5082,6 +5246,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5102,6 +5267,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5122,6 +5288,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5142,6 +5309,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5169,11 +5337,12 @@
     ]
    },
    "output_bytes": 35280,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.132,
    "samples_s": [
     0.007,
     0.006,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     35280,
@@ -5188,7 +5357,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5207,16 +5376,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
+   "wall_s": 3.078,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55c456aa9680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55a188781680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5232,15 +5402,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.395,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/vc1 @ 0x5631b9c6c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/vc1 @ 0x563c3e1ed800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5260,10 +5431,11 @@
    },
    "output_bytes": 35358,
    "elapsed_s": 0.007,
+   "wall_s": 0.127,
    "samples_s": [
     0.007,
     0.007,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     35358,
@@ -5278,7 +5450,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5300,9 +5472,10 @@
    },
    "output_bytes": 36864,
    "elapsed_s": 0.008,
+   "wall_s": 0.132,
    "samples_s": [
-    0.008,
-    0.01,
+    0.009,
+    0.007,
     0.008
    ],
    "samples_bytes": [
@@ -5318,7 +5491,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5347,11 +5520,12 @@
     ]
    },
    "output_bytes": 106496,
-   "elapsed_s": 0.022,
+   "elapsed_s": 0.023,
+   "wall_s": 0.187,
    "samples_s": [
-    0.027,
+    0.024,
     0.022,
-    0.022
+    0.023
    ],
    "samples_bytes": [
     106496,
@@ -5366,7 +5540,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5382,15 +5556,16 @@
    },
    "output_bytes": 4148,
    "elapsed_s": 0.006,
+   "wall_s": 0.403,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/wtv @ 0x55cc5f5c2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/wtv @ 0x55c3c2165800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5410,15 +5585,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.442,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x562ba62b8580] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x559448e86580] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5438,15 +5614,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.821,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/amv @ 0x563636082980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/amv @ 0x557433e72980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5466,15 +5643,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.008,
+   "wall_s": 3.045,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/amv @ 0x55568665ca40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/amv @ 0x558fe1e48a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5489,16 +5667,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.397,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/amv @ 0x55f0df1a2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/amv @ 0x55d2da494800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5520,10 +5699,11 @@
    },
    "output_bytes": 10144,
    "elapsed_s": 0.008,
+   "wall_s": 0.148,
    "samples_s": [
     0.008,
     0.008,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     10144,
@@ -5538,7 +5718,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5563,11 +5743,12 @@
     ]
    },
    "output_bytes": 23301,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.013,
+   "wall_s": 0.175,
    "samples_s": [
     0.012,
-    0.012,
-    0.012
+    0.013,
+    0.013
    ],
    "samples_bytes": [
     23301,
@@ -5582,7 +5763,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5597,16 +5778,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 479,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.397,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/asf @ 0x55b23d5c4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/asf @ 0x5623ff3d6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5625,16 +5807,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.007,
+   "wall_s": 3.165,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x5633c16f4680] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55d129f8c680] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5650,15 +5833,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 1.434,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avs2 @ 0x55661706a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avs2 @ 0x55f6f69e7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5670,6 +5854,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5690,6 +5875,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5710,6 +5896,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5738,10 +5925,11 @@
    },
    "output_bytes": 22528,
    "elapsed_s": 0.007,
+   "wall_s": 0.147,
    "samples_s": [
-    0.008,
     0.007,
-    0.007
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     22528,
@@ -5756,7 +5944,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5783,10 +5971,11 @@
    },
    "output_bytes": 90112,
    "elapsed_s": 0.021,
+   "wall_s": 0.196,
    "samples_s": [
-    0.022,
     0.021,
-    0.02
+    0.021,
+    0.022
    ],
    "samples_bytes": [
     90112,
@@ -5801,7 +5990,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5817,6 +6006,7 @@
    },
    "output_bytes": 6144,
    "elapsed_s": 0.006,
+   "wall_s": 0.097,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5827,7 +6017,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -5839,6 +6029,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5859,6 +6050,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5879,6 +6071,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5899,6 +6092,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5919,6 +6113,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5939,6 +6134,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -5969,9 +6165,10 @@
    },
    "output_bytes": 70284,
    "elapsed_s": 0.007,
+   "wall_s": 0.154,
    "samples_s": [
+    0.008,
     0.007,
-    0.006,
     0.007
    ],
    "samples_bytes": [
@@ -5987,7 +6184,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6016,11 +6213,12 @@
     ]
    },
    "output_bytes": 136968,
-   "elapsed_s": 0.022,
+   "elapsed_s": 0.021,
+   "wall_s": 0.203,
    "samples_s": [
     0.021,
-    0.023,
-    0.022
+    0.021,
+    0.023
    ],
    "samples_bytes": [
     136968,
@@ -6035,7 +6233,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6050,7 +6248,8 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 4780,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.096,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -6061,7 +6260,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6080,16 +6279,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.01,
+   "wall_s": 0.48,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[opus @ 0x559d68894200] Average Intensity Stereo band: 20.0 | [opus @ 0x559d68894200] Dual Stereo used: -nan% | Conversion failed!",
+   "detail": "[opus @ 0x561934805200] Average Intensity Stereo band: 20.0 | [opus @ 0x561934805200] Dual Stereo used: -nan% | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6108,11 +6308,12 @@
     ]
    },
    "output_bytes": 8587,
-   "elapsed_s": 0.034,
+   "elapsed_s": 0.036,
+   "wall_s": 3.059,
    "samples_s": [
-    0.034,
-    0.034,
-    0.033
+    0.036,
+    0.036,
+    0.036
    ],
    "samples_bytes": [
     8587,
@@ -6127,7 +6328,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6142,16 +6343,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.423,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ivf @ 0x556c67b07800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ivf @ 0x56186021c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6167,15 +6369,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.429,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55e22d399540] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x557b8ff79540] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6194,11 +6397,12 @@
     ]
    },
    "output_bytes": 20062,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.132,
    "samples_s": [
-    0.007,
-    0.007,
-    0.007
+    0.008,
+    0.008,
+    0.008
    ],
    "samples_bytes": [
     20062,
@@ -6213,7 +6417,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6232,11 +6436,12 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.117,
    "samples_s": [
-    0.008,
-    0.006,
-    0.006
+    0.007,
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     17640,
@@ -6251,7 +6456,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6272,11 +6477,12 @@
     ]
    },
    "output_bytes": 4431,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.017,
+   "wall_s": 0.264,
    "samples_s": [
-    0.016,
-    0.024,
-    0.019
+    0.023,
+    0.017,
+    0.017
    ],
    "samples_bytes": [
     4431,
@@ -6291,7 +6497,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6316,10 +6522,11 @@
     ]
    },
    "output_bytes": 13100,
-   "elapsed_s": 0.051,
+   "elapsed_s": 0.045,
+   "wall_s": 2.148,
    "samples_s": [
-    0.051,
-    0.051,
+    0.045,
+    0.045,
     0.046
    ],
    "samples_bytes": [
@@ -6335,7 +6542,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6351,15 +6558,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.414,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ogg @ 0x55be08a00800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ogg @ 0x560a16f54800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6371,6 +6579,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -6406,11 +6615,12 @@
     ]
    },
    "output_bytes": 37208,
-   "elapsed_s": 0.871,
+   "elapsed_s": 0.876,
+   "wall_s": 2.767,
    "samples_s": [
-    0.867,
-    0.871,
-    0.912
+    0.868,
+    0.876,
+    0.878
    ],
    "samples_bytes": [
     37208,
@@ -6425,7 +6635,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6440,16 +6650,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.419,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/roq @ 0x560ee8b8c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/roq @ 0x5571fb1c9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6469,8 +6680,9 @@
    },
    "output_bytes": 52920,
    "elapsed_s": 0.007,
+   "wall_s": 0.148,
    "samples_s": [
-    0.008,
+    0.007,
     0.007,
     0.007
    ],
@@ -6487,7 +6699,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6499,6 +6711,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -6526,11 +6739,12 @@
     ]
    },
    "output_bytes": 35567,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.121,
    "samples_s": [
+    0.007,
     0.006,
-    0.006,
-    0.006
+    0.007
    ],
    "samples_bytes": [
     35567,
@@ -6545,7 +6759,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6560,16 +6774,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.409,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/smjpeg @ 0x55e2da2df800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/smjpeg @ 0x55a21c105800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6585,15 +6800,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.407,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55b6a002a480] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x55c7ca165480] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6613,10 +6829,11 @@
    },
    "output_bytes": 35280,
    "elapsed_s": 0.008,
+   "wall_s": 0.122,
    "samples_s": [
     0.008,
-    0.008,
-    0.007
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     35280,
@@ -6631,7 +6848,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6651,15 +6868,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 3.06,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x555694300740] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x556dacbf1740] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6674,16 +6892,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.91,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/vc1test @ 0x563e39d04800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/vc1test @ 0x55b54b78e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6703,8 +6922,9 @@
    },
    "output_bytes": 3208,
    "elapsed_s": 0.01,
+   "wall_s": 0.132,
    "samples_s": [
-    0.011,
+    0.009,
     0.01,
     0.01
    ],
@@ -6722,7 +6942,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6744,11 +6964,12 @@
     "audio_opts": []
    },
    "output_bytes": 8627,
-   "elapsed_s": 0.111,
+   "elapsed_s": 0.114,
+   "wall_s": 0.436,
    "samples_s": [
-    0.111,
-    0.109,
-    0.119
+    0.107,
+    0.116,
+    0.114
    ],
    "samples_bytes": [
     8627,
@@ -6764,7 +6985,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6780,10 +7001,11 @@
    },
    "output_bytes": 572,
    "elapsed_s": 0.007,
+   "wall_s": 0.114,
    "samples_s": [
     0.007,
-    0.006,
-    0.008
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     572,
@@ -6799,7 +7021,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6818,11 +7040,12 @@
     ]
    },
    "output_bytes": 8171,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.121,
    "samples_s": [
     0.007,
-    0.007,
-    0.007
+    0.008,
+    0.008
    ],
    "samples_bytes": [
     8171,
@@ -6837,7 +7060,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6856,11 +7079,12 @@
     ]
    },
    "output_bytes": 3888,
-   "elapsed_s": 0.016,
+   "elapsed_s": 0.015,
+   "wall_s": 0.155,
    "samples_s": [
     0.015,
-    0.017,
-    0.016
+    0.015,
+    0.017
    ],
    "samples_bytes": [
     3888,
@@ -6875,7 +7099,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6894,11 +7118,12 @@
     ]
    },
    "output_bytes": 8920,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.113,
    "samples_s": [
     0.006,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     8920,
@@ -6913,7 +7138,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6935,6 +7160,7 @@
    },
    "output_bytes": 10204,
    "elapsed_s": 0.007,
+   "wall_s": 0.076,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -6943,7 +7169,7 @@
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6962,7 +7188,8 @@
     ]
    },
    "output_bytes": 16729,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.012,
+   "wall_s": 3.741,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -6971,7 +7198,7 @@
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -6986,16 +7213,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 491,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.009,
+   "wall_s": 0.409,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/asf_stream @ 0x563bd31c9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/asf_stream @ 0x55974fa01800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7015,15 +7243,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 2.94,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x5614267e7680] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55570cc2d680] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7038,16 +7267,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.384,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/avs3 @ 0x55794e1bc800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/avs3 @ 0x55b4ed583800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7059,6 +7289,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7079,6 +7310,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7099,6 +7331,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7129,10 +7362,11 @@
    },
    "output_bytes": 4992,
    "elapsed_s": 0.008,
+   "wall_s": 0.128,
    "samples_s": [
     0.008,
-    0.008,
-    0.007
+    0.007,
+    0.009
    ],
    "samples_bytes": [
     4992,
@@ -7147,7 +7381,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7159,6 +7393,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7179,6 +7414,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7199,6 +7435,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7219,6 +7456,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7239,6 +7477,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7259,6 +7498,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7287,8 +7527,9 @@
    },
    "output_bytes": 12832,
    "elapsed_s": 0.01,
+   "wall_s": 2.789,
    "samples_s": [
-    0.01,
+    0.011,
     0.01,
     0.01
    ],
@@ -7305,7 +7546,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7320,16 +7561,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.008,
+   "wall_s": 0.406,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/h261 @ 0x5581dfe84800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h261 @ 0x562ec4375800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7349,10 +7591,11 @@
    },
    "output_bytes": 205086,
    "elapsed_s": 0.011,
+   "wall_s": 2.742,
    "samples_s": [
     0.011,
-    0.011,
-    0.009
+    0.01,
+    0.012
    ],
    "samples_bytes": [
     205086,
@@ -7367,7 +7610,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7383,15 +7626,16 @@
    },
    "output_bytes": 4,
    "elapsed_s": 0.006,
+   "wall_s": 0.401,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ico @ 0x564f72353800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ico @ 0x56033c4cd800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7406,16 +7650,17 @@
     "subtitle_codec": "jacosub"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.006,
+   "wall_s": 0.438,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55609af34480] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.js. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x5556d0a45480] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.js. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7427,6 +7672,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7447,6 +7693,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7467,6 +7714,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7487,6 +7735,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7514,10 +7763,11 @@
     ]
    },
    "output_bytes": 3779,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.01,
+   "wall_s": 0.141,
    "samples_s": [
-    0.012,
-    0.012,
+    0.01,
+    0.009,
     0.01
    ],
    "samples_bytes": [
@@ -7533,7 +7783,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7549,15 +7799,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.416,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mp3 @ 0x555eec710800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mp3 @ 0x555a955c7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7578,16 +7829,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.008,
+   "wall_s": 0.949,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf @ 0x564a0d638800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf @ 0x556cf896f800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7616,11 +7868,12 @@
     ]
    },
    "output_bytes": 123449,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.023,
+   "wall_s": 0.192,
    "samples_s": [
-    0.022,
-    0.021,
-    0.021
+    0.024,
+    0.023,
+    0.023
    ],
    "samples_bytes": [
     123449,
@@ -7635,7 +7888,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7650,16 +7903,17 @@
     "subtitle_codec": "eia_608"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
+   "wall_s": 0.403,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x5647adf0b700] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x559659747700] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7680,11 +7934,12 @@
     ]
    },
    "output_bytes": 4431,
-   "elapsed_s": 0.016,
+   "elapsed_s": 0.018,
+   "wall_s": 0.237,
    "samples_s": [
+    0.018,
     0.017,
-    0.016,
-    0.016
+    0.018
    ],
    "samples_bytes": [
     4431,
@@ -7699,7 +7954,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7724,11 +7979,12 @@
     ]
    },
    "output_bytes": 13100,
-   "elapsed_s": 0.043,
+   "elapsed_s": 0.044,
+   "wall_s": 0.32,
    "samples_s": [
-    0.043,
-    0.042,
-    0.043
+    0.044,
+    0.044,
+    0.046
    ],
    "samples_bytes": [
     13100,
@@ -7743,7 +7999,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7758,16 +8014,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.008,
+   "wall_s": 0.402,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/ogv @ 0x560954e4d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/ogv @ 0x556b8719d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7787,9 +8044,10 @@
    },
    "output_bytes": 17648,
    "elapsed_s": 0.007,
+   "wall_s": 0.117,
    "samples_s": [
     0.007,
-    0.007,
+    0.008,
     0.007
    ],
    "samples_bytes": [
@@ -7805,7 +8063,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7824,11 +8082,12 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.143,
    "samples_s": [
     0.007,
-    0.008,
-    0.008
+    0.009,
+    0.007
    ],
    "samples_bytes": [
     70560,
@@ -7843,7 +8102,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7855,6 +8114,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7875,6 +8135,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7895,6 +8156,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -7923,9 +8185,10 @@
    },
    "output_bytes": 22528,
    "elapsed_s": 0.007,
+   "wall_s": 0.125,
    "samples_s": [
-    0.008,
     0.007,
+    0.009,
     0.007
    ],
    "samples_bytes": [
@@ -7941,7 +8204,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -7967,11 +8230,12 @@
     "audio_opts": []
    },
    "output_bytes": 90112,
-   "elapsed_s": 0.027,
+   "elapsed_s": 0.023,
+   "wall_s": 0.201,
    "samples_s": [
-    0.025,
-    0.03,
-    0.027
+    0.023,
+    0.023,
+    0.023
    ],
    "samples_bytes": [
     90112,
@@ -7986,7 +8250,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8001,7 +8265,8 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 6144,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.078,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -8012,7 +8277,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8032,10 +8297,11 @@
    },
    "output_bytes": 52920,
    "elapsed_s": 0.007,
+   "wall_s": 0.149,
    "samples_s": [
     0.007,
     0.007,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     52920,
@@ -8050,7 +8316,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8070,10 +8336,11 @@
    },
    "output_bytes": 131072,
    "elapsed_s": 0.008,
+   "wall_s": 0.155,
    "samples_s": [
     0.008,
-    0.01,
-    0.007
+    0.008,
+    0.008
    ],
    "samples_bytes": [
     131072,
@@ -8088,7 +8355,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8110,11 +8377,12 @@
     "audio_opts": []
    },
    "output_bytes": 53248,
-   "elapsed_s": 0.016,
+   "elapsed_s": 0.015,
+   "wall_s": 0.176,
    "samples_s": [
-    0.014,
-    0.017,
-    0.016
+    0.019,
+    0.013,
+    0.015
    ],
    "samples_bytes": [
     53248,
@@ -8129,7 +8397,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8145,6 +8413,7 @@
    },
    "output_bytes": 6144,
    "elapsed_s": 0.007,
+   "wall_s": 0.085,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -8155,7 +8424,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8167,6 +8436,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -8187,6 +8457,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -8207,6 +8478,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -8235,10 +8507,11 @@
    },
    "output_bytes": 1520758,
    "elapsed_s": 0.011,
+   "wall_s": 2.89,
    "samples_s": [
+    0.014,
     0.011,
-    0.011,
-    0.012
+    0.011
    ],
    "samples_bytes": [
     1520758,
@@ -8253,7 +8526,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8269,15 +8542,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.421,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/yuv4mpegpipe @ 0x5634e0a26800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/yuv4mpegpipe @ 0x563fccd17800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8297,10 +8571,11 @@
    },
    "output_bytes": 9990,
    "elapsed_s": 0.015,
+   "wall_s": 0.179,
    "samples_s": [
+    0.014,
     0.015,
-    0.015,
-    0.012
+    0.015
    ],
    "samples_bytes": [
     9990,
@@ -8315,7 +8590,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8334,11 +8609,12 @@
     ]
    },
    "output_bytes": 2151,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.01,
+   "wall_s": 2.8,
    "samples_s": [
+    0.01,
     0.009,
-    0.008,
-    0.008
+    0.011
    ],
    "samples_bytes": [
     2151,
@@ -8353,7 +8629,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8369,15 +8645,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.409,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/apng @ 0x564041001800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/apng @ 0x55dbaa42c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8392,11 +8669,12 @@
     "subtitle_codec": "ass"
    },
    "output_bytes": 714,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.118,
    "samples_s": [
     0.007,
-    0.006,
-    0.006
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     714,
@@ -8411,7 +8689,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8431,15 +8709,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.005,
+   "wall_s": 0.404,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55ebab5e9540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55bfde7bb540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8459,15 +8738,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.008,
+   "wall_s": 0.412,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/daud @ 0x5619c713b980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/daud @ 0x56531ade4980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8486,16 +8766,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.005,
+   "wall_s": 2.993,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[vost#0:0 @ 0x55d5c2447680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55df3c5d3680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8510,16 +8791,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.404,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/evc @ 0x563b8478c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/evc @ 0x5569ed4de800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8539,15 +8821,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.809,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/film_cpk @ 0x560527a29980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/film_cpk @ 0x5600d9ebd980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8569,11 +8852,12 @@
     "audio_opts": []
    },
    "output_bytes": 83042,
-   "elapsed_s": 1.552,
+   "elapsed_s": 1.555,
+   "wall_s": 4.816,
    "samples_s": [
-    1.552,
-    1.547,
-    1.562
+    1.553,
+    1.583,
+    1.555
    ],
    "samples_bytes": [
     83042,
@@ -8588,7 +8872,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8604,15 +8888,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
+   "wall_s": 0.413,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/film_cpk @ 0x55de4011f800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/film_cpk @ 0x5587f70e4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8634,9 +8919,10 @@
    },
    "output_bytes": 3200,
    "elapsed_s": 0.008,
+   "wall_s": 0.119,
    "samples_s": [
-    0.008,
-    0.008,
+    0.007,
+    0.009,
     0.008
    ],
    "samples_bytes": [
@@ -8652,7 +8938,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8671,11 +8957,12 @@
     ]
    },
    "output_bytes": 14001,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.012,
+   "wall_s": 2.947,
    "samples_s": [
     0.011,
-    0.012,
-    0.011
+    0.013,
+    0.012
    ],
    "samples_bytes": [
     14001,
@@ -8690,7 +8977,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8706,15 +8993,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.4,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/h263 @ 0x55d0fe2d2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h263 @ 0x5588f1a08800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8736,15 +9024,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.406,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55883cf72400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x556b0d816400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8763,11 +9052,12 @@
     ]
    },
    "output_bytes": 8834,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.007,
+   "wall_s": 0.113,
    "samples_s": [
-    0.008,
-    0.008,
-    0.007
+    0.006,
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     8834,
@@ -8782,7 +9072,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8797,16 +9087,17 @@
     "subtitle_codec": "microdvd"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.005,
+   "wall_s": 0.381,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x556566002480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x561d4c656480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8826,10 +9117,11 @@
    },
    "output_bytes": 4658,
    "elapsed_s": 0.016,
+   "wall_s": 0.15,
    "samples_s": [
+    0.015,
     0.017,
-    0.016,
-    0.015
+    0.016
    ],
    "samples_bytes": [
     4658,
@@ -8849,7 +9141,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8871,11 +9163,12 @@
     "audio_opts": []
    },
    "output_bytes": 10776,
-   "elapsed_s": 0.027,
+   "elapsed_s": 0.029,
+   "wall_s": 0.197,
    "samples_s": [
     0.027,
-    0.028,
-    0.027
+    0.029,
+    0.029
    ],
    "samples_bytes": [
     10776,
@@ -8895,7 +9188,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8911,6 +9204,7 @@
    },
    "output_bytes": 795,
    "elapsed_s": 0.007,
+   "wall_s": 0.372,
    "samples_s": [
     0.007,
     0.007,
@@ -8934,7 +9228,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8956,15 +9250,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.83,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x557a8db27800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x55c08de4d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -8988,15 +9283,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.022,
+   "wall_s": 3.103,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x558f3b3a8c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x55b0f05d3c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9011,16 +9307,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
+   "wall_s": 0.416,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x559460525800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x55ccf4b66800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9039,16 +9336,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.414,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x556d0490f540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5570804a8540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9060,6 +9358,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9080,6 +9379,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9100,6 +9400,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9127,11 +9428,12 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.148,
    "samples_s": [
+    0.008,
     0.007,
-    0.007,
-    0.006
+    0.009
    ],
    "samples_bytes": [
     70560,
@@ -9146,7 +9448,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9166,10 +9468,11 @@
    },
    "output_bytes": 70592,
    "elapsed_s": 0.007,
+   "wall_s": 0.116,
    "samples_s": [
-    0.006,
     0.007,
-    0.007
+    0.006,
+    0.008
    ],
    "samples_bytes": [
     70592,
@@ -9184,7 +9487,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9196,6 +9499,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9226,11 +9530,12 @@
     "audio_opts": []
    },
    "output_bytes": 27034,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.016,
+   "wall_s": 0.157,
    "samples_s": [
-    0.014,
-    0.023,
-    0.014
+    0.016,
+    0.013,
+    0.018
    ],
    "samples_bytes": [
     27034,
@@ -9245,7 +9550,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9261,15 +9566,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.408,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/swf @ 0x56170e4a6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/swf @ 0x56344c7c3800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9288,11 +9594,12 @@
     ]
    },
    "output_bytes": 52920,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.009,
+   "wall_s": 0.161,
    "samples_s": [
+    0.009,
     0.007,
-    0.008,
-    0.007
+    0.009
    ],
    "samples_bytes": [
     52920,
@@ -9307,7 +9614,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9326,11 +9633,12 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.149,
    "samples_s": [
+    0.008,
     0.007,
-    0.007,
-    0.006
+    0.008
    ],
    "samples_bytes": [
     17640,
@@ -9345,7 +9653,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9357,6 +9665,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9377,6 +9686,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9397,6 +9707,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -9425,15 +9736,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.424,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[aost#0:0 @ 0x560bbf97c540] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5610fc7b8540] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9454,11 +9766,12 @@
     ]
    },
    "output_bytes": 19200,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.01,
+   "wall_s": 0.131,
    "samples_s": [
     0.01,
-    0.009,
-    0.009
+    0.01,
+    0.012
    ],
    "samples_bytes": [
     19200,
@@ -9473,7 +9786,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9492,11 +9805,12 @@
     ]
    },
    "output_bytes": 35920,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.008,
+   "wall_s": 0.12,
    "samples_s": [
-    0.006,
-    0.006,
-    0.007
+    0.007,
+    0.009,
+    0.008
    ],
    "samples_bytes": [
     35920,
@@ -9511,7 +9825,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9530,11 +9844,12 @@
     ]
    },
    "output_bytes": 35410,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.122,
    "samples_s": [
     0.007,
-    0.006,
-    0.006
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     35410,
@@ -9549,7 +9864,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9569,8 +9884,9 @@
    },
    "output_bytes": 2205,
    "elapsed_s": 0.007,
+   "wall_s": 0.114,
    "samples_s": [
-    0.006,
+    0.007,
     0.007,
     0.007
    ],
@@ -9587,7 +9903,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9606,11 +9922,12 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.007,
+   "wall_s": 0.143,
    "samples_s": [
     0.007,
-    0.011,
-    0.01
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     70560,
@@ -9625,7 +9942,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9644,16 +9961,17 @@
     ]
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
+   "wall_s": 3.125,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/filmstrip @ 0x55f2665a0a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/filmstrip @ 0x56536a5eba40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9668,16 +9986,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.406,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/filmstrip @ 0x561bf063a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/filmstrip @ 0x55f1f3a44800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9698,11 +10017,12 @@
     ]
    },
    "output_bytes": 336,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.011,
+   "wall_s": 0.133,
    "samples_s": [
-    0.014,
-    0.012,
-    0.011
+    0.011,
+    0.01,
+    0.012
    ],
    "samples_bytes": [
     336,
@@ -9717,7 +10037,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9736,11 +10056,12 @@
     ]
    },
    "output_bytes": 5294,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.023,
+   "wall_s": 2.913,
    "samples_s": [
-    0.027,
-    0.021,
-    0.021
+    0.023,
+    0.024,
+    0.022
    ],
    "samples_bytes": [
     5294,
@@ -9755,7 +10076,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9771,15 +10092,16 @@
    },
    "output_bytes": 0,
    "elapsed_s": 0.006,
+   "wall_s": 0.404,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/h264 @ 0x55cffa1ee800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h264 @ 0x555a7a8b5800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9796,9 +10118,10 @@
    },
    "output_bytes": 11540,
    "elapsed_s": 0.009,
+   "wall_s": 3.794,
    "samples_s": [
+    0.01,
     0.009,
-    0.012,
     0.009
    ],
    "samples_bytes": [
@@ -9814,7 +10137,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9829,16 +10152,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 20,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
+   "wall_s": 0.411,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/image2 @ 0x5654885b0800] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | size=N/A time=00:00:00.60 bitrate=N/A speed= 542x elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/image2 @ 0x55cae690a800] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | size=N/A time=00:00:00.60 bitrate=N/A speed= 736x elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9858,8 +10182,9 @@
    },
    "output_bytes": 3858,
    "elapsed_s": 0.015,
+   "wall_s": 0.158,
    "samples_s": [
-    0.015,
+    0.016,
     0.015,
     0.015
    ],
@@ -9876,7 +10201,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9892,11 +10217,12 @@
     "video_opts": []
    },
    "output_bytes": 11540,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.01,
+   "wall_s": 2.869,
    "samples_s": [
-    0.013,
-    0.013,
-    0.012
+    0.01,
+    0.011,
+    0.01
    ],
    "samples_bytes": [
     11540,
@@ -9911,7 +10237,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9926,16 +10252,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
+   "wall_s": 0.417,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/mjpeg @ 0x557f61bf8800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mjpeg @ 0x563c598d1800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9954,11 +10281,12 @@
     ]
    },
    "output_bytes": 20480,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
+   "wall_s": 0.133,
    "samples_s": [
     0.009,
-    0.009,
-    0.007
+    0.007,
+    0.008
    ],
    "samples_bytes": [
     20480,
@@ -9973,7 +10301,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -9995,11 +10323,12 @@
     "audio_opts": []
    },
    "output_bytes": 47104,
-   "elapsed_s": 0.015,
+   "elapsed_s": 0.014,
+   "wall_s": 0.164,
    "samples_s": [
     0.015,
-    0.017,
-    0.015
+    0.013,
+    0.014
    ],
    "samples_bytes": [
     47104,
@@ -10014,7 +10343,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10029,7 +10358,8 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 4096,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
+   "wall_s": 0.081,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10040,7 +10370,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10062,10 +10392,11 @@
    },
    "output_bytes": 45625,
    "elapsed_s": 0.008,
+   "wall_s": 0.124,
    "samples_s": [
+    0.007,
     0.008,
-    0.008,
-    0.007
+    0.008
    ],
    "samples_bytes": [
     45625,
@@ -10080,7 +10411,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10103,11 +10434,12 @@
     ]
    },
    "output_bytes": 1891385,
-   "elapsed_s": 0.157,
+   "elapsed_s": 0.158,
+   "wall_s": 3.959,
    "samples_s": [
+    0.158,
     0.157,
-    0.159,
-    0.15
+    0.17
    ],
    "samples_bytes": [
     1891385,
@@ -10122,7 +10454,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10137,16 +10469,17 @@
     "subtitle_codec": "eia_608"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
+   "wall_s": 0.411,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[sost#0:0 @ 0x556a274b5700] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x5566c1b83700] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10166,10 +10499,11 @@
    },
    "output_bytes": 2723,
    "elapsed_s": 0.01,
+   "wall_s": 0.135,
    "samples_s": [
     0.01,
     0.01,
-    0.008
+    0.01
    ],
    "samples_bytes": [
     2723,
@@ -10184,7 +10518,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10196,6 +10530,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10216,6 +10551,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10236,6 +10572,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10263,11 +10600,12 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.123,
    "samples_s": [
     0.007,
-    0.006,
-    0.006
+    0.007,
+    0.007
    ],
    "samples_bytes": [
     17640,
@@ -10282,7 +10620,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10304,8 +10642,9 @@
    },
    "output_bytes": 79872,
    "elapsed_s": 0.007,
+   "wall_s": 0.135,
    "samples_s": [
-    0.007,
+    0.008,
     0.007,
     0.007
    ],
@@ -10322,7 +10661,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10334,6 +10673,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10354,6 +10694,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10374,6 +10715,7 @@
    "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
+   "wall_s": 0.0,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10402,10 +10744,11 @@
    },
    "output_bytes": 70560,
    "elapsed_s": 0.007,
+   "wall_s": 0.155,
    "samples_s": [
     0.007,
-    0.008,
-    0.007
+    0.007,
+    0.01
    ],
    "samples_bytes": [
     70560,
@@ -10420,7 +10763,7 @@
    ],
    "declared": true,
    "headerless": true,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10439,10 +10782,11 @@
     ]
    },
    "output_bytes": 20480,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
+   "wall_s": 0.134,
    "samples_s": [
-    0.009,
-    0.01,
+    0.008,
+    0.007,
     0.008
    ],
    "samples_bytes": [
@@ -10458,7 +10802,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10484,11 +10828,12 @@
     "audio_opts": []
    },
    "output_bytes": 88064,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.022,
+   "wall_s": 0.19,
    "samples_s": [
-    0.025,
+    0.024,
     0.021,
-    0.02
+    0.022
    ],
    "samples_bytes": [
     88064,
@@ -10503,7 +10848,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10518,7 +10863,8 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 4096,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
+   "wall_s": 0.079,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
@@ -10529,7 +10875,7 @@
    ],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10546,10 +10892,11 @@
    },
    "output_bytes": 3498,
    "elapsed_s": 0.015,
+   "wall_s": 2.899,
    "samples_s": [
     0.016,
-    0.015,
-    0.014
+    0.014,
+    0.015
    ],
    "samples_bytes": [
     3498,
@@ -10564,7 +10911,7 @@
    ],
    "declared": true,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   },
   {
@@ -10579,16 +10926,17 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
+   "wall_s": 0.417,
    "samples_s": [],
    "samples_bytes": [],
    "readback": "",
-   "detail": "[out#0/webp @ 0x557f5302d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/webp @ 0x556dd3869800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
    "headerless": false,
-   "measured_by": "c3595de5c6c4df5f",
+   "measured_by": "27599db81f341225",
    "measured_on": "424aaf08a1a1fbff"
   }
  ]

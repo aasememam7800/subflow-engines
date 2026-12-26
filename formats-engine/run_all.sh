@@ -25,4 +25,12 @@ python3 -m formats_engine.cli merge-runs data/runs/pass-*.json --out data/audit.
 python3 -m formats_engine.cli report
 python3 -m formats_engine.cli measurements --out measurements.json
 python3 -m formats_engine.cli manifest --out manifest.json
+# Build output goes before the suite, the same way pack.sh clears it before it
+# packs: the audit leaves work/ behind and the declared-set check refuses a tree
+# that carries it, because such a tree is not a package. Without this a full
+# measurement run always ends red and the red says nothing about the code.
+find . -name "__pycache__" -type d -prune -exec rm -rf {} +
+find . -name "*.pyc" -delete
+rm -rf work data/runs
+rm -f data/audit-part-*.json
 python3 -m unittest discover -s tests -v

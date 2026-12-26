@@ -38,11 +38,20 @@ work rather than a patch to this one.
 
 ## How each fix is proven
 
-`python3 tools/mutation_check.py .` breaks every fix on purpose, runs the test
-that should catch it, restores the file byte for byte, and prints the file size
-before and after each edit. It clears `__pycache__` between runs, because a
-size-preserving mutation can otherwise import a stale `.pyc` and report a false
-green; the one size-preserving mutation in the set is flagged in its output.
+`python3 tools/mutation_check.py .` breaks each fix in its set on purpose,
+runs the test that should catch it, restores the file byte for byte, and prints
+the file size before and after each edit. It clears `__pycache__` between runs,
+because a size-preserving mutation can otherwise import a stale `.pyc` and
+report a false green; the one size-preserving mutation in the set is flagged in
+its output.
+
+**The two Windows fixes are not in that set, and a clean table is not coverage
+of them.** No selector reaches `StaleClaimTests` - the liveness probe and the
+stale-lock decision - or the tests that reach `ffmpeg.run` through
+`Engine.run`, and a mutation of either change would be green on Linux anyway:
+the Windows branch of `process_is_alive` never runs under `os.name == "posix"`,
+and Linux decodes subprocess output as UTF-8 by locale whatever `encoding`
+says. Only a Windows run can fail on those two.
 
 ## What the pack-time check proves, and what it does not
 
@@ -62,25 +71,66 @@ cannot honestly be stamped after the fact.
 
 ## The launch behaviour
 
-A table whose identity matches the build in front of it is used as it is, live,
-with no measurement. On a build the table was not measured against, nothing is
-measured at load: the engine comes up not live, publishes no costs, and answers
+A table whose identity matches the build in front of it is used as it is, with
+no measurement. On a build the table was not measured against, nothing is
+measured at load: the engine publishes no costs and answers
 `Engine.verified_here(format, intent)` without measuring. The first job that
 asks for a format measures that one row, writes it through the atomic path, and
 reports the cost in `metrics.measurement_seconds`.
 
+The fact that the verified rows came from this build is `rows_are_local`, and
+routing refuses a plan backed by another build's rows on it. It is not the
+contract's `live`: that flag says the volatile facts in the answer were
+refreshed from a live source at call time, this engine declares none
+(`live_volatile` is empty), and the answer carries `live: false` on every call.
+
+## A contract defect found by running the gate
+
+Conformance gate 1.4.5, check c19, refuses `capabilities(live=True)` under a
+blocked network unless it answers `live: false` or refuses with a named code.
+That rule cannot be satisfied honestly by an engine whose live source is the
+machine it runs on, and the record of it is here rather than in a fix, because
+the fix belongs in the contract:
+
+- The gate blocks the network by rebinding `socket.socket.connect`,
+  `socket.create_connection` and `socket.getaddrinfo` to a function that raises
+  `OSError`. An engine whose live path opens no socket cannot observe the block.
+- `live-rule.md` opens by saying `live` "is not a permission, a mode of the
+  engine, or a promise that a network was used", and rule 3 then makes the
+  network the test. For a local live source those two sentences cannot both
+  hold, and rule 3 has no way to say so.
+- The leg only fires where the table matches the build. On a foreign build
+  `live` is false and the leg passes trivially, which is why the 1.4.2 run
+  showed c06 and not this: an author's-box failure in the opposite direction
+  from the usual one.
+
+The right fix is a declared fact the gate can read - that the live source is
+local to the machine - rather than a special case in the gate. Until then this
+engine answers `live: false`, which is true of it on every call.
+
 ## What a pass costs
 
 One measurement pass on this build is 348 rows (1,620 attempts, an attempt
-being one encoder tried for a row) and 55.2 s. On the Windows runner's gyan 9.1
-a pass is 358 rows and 186.0 s. `run_all.sh` runs three passes and merges them,
-so a full run is three of those figures.
+being one encoder tried for a row). It took about four minutes of wall clock on
+the machine that measured this table: eight shards, each roughly 30 s, measured
+on 26 December 2026 with a load average of 0.5 on two cores. The record now
+explains that time: the sum of the rows' own `wall_s` is 187.3 s, while the sum
+of their `elapsed_s` - the time inside the attempts alone - is 7.7 s, and the
+rest is sample generation, the probe and a readback decode, each a process
+start. The 55.2 s this
+paragraph used to carry is not reproduced by any run since and is removed rather
+than left beside this one; what it measured is not established. On the Windows
+runner's gyan 9.1 a pass is 358 rows and 186.0 s. `run_all.sh` runs three passes
+and merges them, so a full run is three of those.
 
-The shipped table is a merged record, not one pass: 463 rows and 1,735
-attempts, against the 348 rows a pass of this build produces. The extra rows
-are failed rows from an earlier generation that no pass of this build produces
-any more. Nothing is published from them; a row is published only when it is
-verified.
+The shipped table is the merge of three passes that agree: 348 rows and
+1,620 attempts, and the same 152 verified, 88 failed, 93 excluded and 15
+written-unreadable in each of the three. Identical across three spaced passes is
+what makes the numbers mean something - it is what the spacing is for. An
+earlier merge carried 463 rows because it kept failed rows from an earlier
+generation that no pass of this build produces any more; those are gone. The 88
+failed rows are the catalogue's honest state, not a broken run. Nothing is
+published from a failed row; a row is published only when it is verified.
 
 ## Cut notes: what changed in the table, and what the fields mean
 

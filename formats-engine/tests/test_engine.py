@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -1613,6 +1614,46 @@ class SampleProvenanceTests(unittest.TestCase):
         self.assertEqual(
             unresolved_samples(result, "run", result, self.audit_rows), [])
 
+    def test_an_on_demand_measurement_resolves_on_a_foreign_table(self):
+        """The consumer's state, reproduced anywhere.
+
+        On a build whose table came from another machine every target is
+        unmeasured, so the first conversion measures its row here. That is the
+        only path that publishes `metrics.measurement_seconds`, and a sample
+        that names the work instead of the row cannot be resolved on it.
+        """
+
+        state = tempfile.mkdtemp(prefix="formats-engine-sample-foreign-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        foreign = Engine.load(state_dir=state)
+        self.assertFalse(foreign.rows_are_local)
+        result = foreign.run({
+            "job_id": "sample-foreign-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "mp3"},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        self.assertIsNotNone(result["metrics"].get("measurement_seconds"),
+                             "the on-demand path did not measure, so this test "
+                             "is not exercising the defect")
+        rows = {f"{row['muxer']}/{row['intent']}"
+                for row in foreign.audit_payload["results"]
+                if row.get("status") == "verified"}
+        self.assertEqual(
+            unresolved_samples(result, "run", result, rows), [],
+            "a measured number in a run result names something a reader cannot "
+            "open")
+
     def test_a_remeasurement_resolves_against_the_row_it_re_ran(self):
         result = self.engine.measure_cost("mp3", "audio")
         self.assertEqual(
@@ -1650,6 +1691,24 @@ class ShippedManifestTests(unittest.TestCase):
                          "`python3 -m formats_engine.cli manifest`")
 
 
+def _table_is_this_builds(engine) -> bool:
+    """Whether the shipped table was measured on the machine running this test.
+
+    Four tests in this file assert properties of a table that matches the build
+    that measured it. That is true on the machine that produced the shipped
+    table - FFmpeg 8.1.3-instinct, identity 424aaf08a1a1fbff - and false on every
+    other machine, including the Windows runner (9.1-essentials, identity
+    2810eef12fb3ae51). On those the engine correctly publishes one unmeasured row
+    instead, which is the behaviour the gate's c06 already requires.
+
+    So the COUNT assertions are gated on this, and the SHAPE assertions are not:
+    a foreign table still has to answer with the right shape, and the tests that
+    are about the foreign case itself are unchanged.
+    """
+    audit = dict(engine.audit_payload)
+    return (audit.get("build") or {}).get("identity") == engine.build_identity
+
+
 class AdvertisedTargetTests(unittest.TestCase):
     """Every target the table publishes converts, and the readback asks for
     the stream the intent promises rather than for audio every time."""
@@ -1678,10 +1737,27 @@ class AdvertisedTargetTests(unittest.TestCase):
         })
 
     def test_every_published_subtitle_target_converts(self):
+        costs = self.engine.capabilities()["costs"]
         advertised = sorted({
-            entry["format"] for entry in self.engine.capabilities()["costs"]
+            entry["format"] for entry in costs
             if entry["intent"] == "subtitle" and entry["cost_state"] == "current"
         })
+        if not _table_is_this_builds(self.engine):
+            # A foreign table publishes one row with no cost, by design: this
+            # machine has not measured anything, so it advertises nothing it has
+            # not measured. The old count assertion held only on the machine that
+            # produced the shipped table.
+            self.assertEqual(len(costs), 1,
+                             "a foreign table published more than one row")
+            self.assertIsNone(costs[0]["cost"],
+                              "a foreign table published a measured cost")
+            self.assertTrue(self.engine.capabilities()["costs_not_measured"],
+                            "a foreign table named no gap at all")
+            self.skipTest("the shipped table was measured on another build, so "
+                          "there are no current subtitle rows to convert to here; "
+                          "the foreign-table shape is asserted above and "
+                          "test_a_foreign_table_makes_the_engine_not_live covers "
+                          "the rest")
         self.assertGreaterEqual(len(advertised), 5,
                                 "the subtitle table shrank to nothing")
         for target in advertised:
@@ -1896,10 +1972,11 @@ class LaunderingTests(unittest.TestCase):
         untouched = {f"{row['muxer']}/{row['intent']}": row
                      for row in before["results"]}
         engine = Engine.load(state_dir=state)
-        self.assertFalse(engine.live)
+        self.assertFalse(engine.rows_are_local)
         published_before = engine.capabilities()["costs"]
-        self.assertEqual(len(published_before), 1,
-                         "a foreign table published costs before any job")
+        self.assertTrue(all(row["cost_state"] == "not_measured_here"
+                            for row in published_before),
+                        "a foreign table published costs before any job")
         self.assertIsNone(published_before[0]["cost"])
 
         tmp = tempfile.mkdtemp(prefix="formats-engine-launder-out-")
@@ -1999,8 +2076,10 @@ class OperationAvailabilityTests(unittest.TestCase):
             json.dump(audit, handle)
         fresh = Engine.load(state_dir=state)
         published = fresh.capabilities()["costs"]
-        self.assertEqual(len(published), 1,
-                         "an unmeasured build published a cost")
+        self.assertTrue(published, "an unmeasured build published no row")
+        self.assertTrue(all(row["cost_state"] == "not_measured_here"
+                            for row in published),
+                        "an unmeasured build published a cost")
         self.assertIsNone(published[0]["cost"])
         operations = {entry["id"]: entry for entry in
                       fresh.capabilities()["operations"]}
@@ -2009,7 +2088,8 @@ class OperationAvailabilityTests(unittest.TestCase):
 
 
 class LiveMeaningTests(unittest.TestCase):
-    """live means a verified table for this build, not that a run happened."""
+    """rows_are_local means a verified table for this build, not that a run
+    happened. It is not the contract's `live`; see LiveFlagTests."""
 
     def test_a_table_with_no_verified_row_is_not_live(self):
         state = tempfile.mkdtemp(prefix="formats-engine-live-")
@@ -2019,11 +2099,19 @@ class LiveMeaningTests(unittest.TestCase):
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
         empty = Engine.load(state_dir=state)
-        self.assertEqual(empty.build_identity,
-                         (audit.get("build") or {}).get("identity"),
-                         "the identity matched, so this test is about the rows")
-        self.assertFalse(empty.live,
-                         "an engine with no verified row reported itself live")
+        header = (audit.get("build") or {}).get("identity")
+        if empty.build_identity == header:
+            self.assertEqual(empty.build_identity, header,
+                             "the identity matched, so this test is about the rows")
+        else:
+            # On a machine that did not measure the shipped table the identity
+            # does not match, and that is the engine being right. The behaviour
+            # under test - no verified row means not local - is asserted below
+            # either way, so the precondition is only a note here.
+            self.assertNotEqual(empty.build_identity, header,
+                                "a foreign table claimed this build's identity")
+        self.assertFalse(empty.rows_are_local,
+                         "an engine with no verified row reported itself local")
         self.assertFalse(empty.capabilities()["live"])
 
 
@@ -2075,11 +2163,13 @@ class TableRecoveryTests(unittest.TestCase):
         with open(audit_path, "w", encoding="utf-8") as handle:
             handle.write(whole[: len(whole) // 2])
         recovered = Engine.load(state_dir=state)
-        self.assertFalse(recovered.live, "a truncated table was reported live")
+        self.assertFalse(recovered.rows_are_local,
+                         "a truncated table was reported local")
         recovered_costs = recovered.capabilities()["costs"]
-        self.assertEqual(len(recovered_costs), 1,
-                         "a recovered build published a cost")
-        self.assertIsNone(recovered_costs[0]["cost"])
+        self.assertTrue(all(row["cost_state"] == "not_measured_here"
+                            for row in recovered_costs),
+                        "a recovered build published a cost")
+        self.assertTrue(all(row["cost"] is None for row in recovered_costs))
         # The engine is usable: the first conversion measures its own row and
         # the table on disk is rewritten through the atomic path.
         tmp = tempfile.mkdtemp(prefix="formats-engine-recover-out-")
@@ -2300,28 +2390,39 @@ class BuildIdentityTests(unittest.TestCase):
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
 
-    def test_a_matching_table_is_live_and_measures_nothing(self):
+    def test_a_matching_table_is_local_and_measures_nothing(self):
+        # Holds only on the machine that measured the shipped table: the name of
+        # the test is the precondition. On any other machine the table is
+        # foreign, correctly, and test_a_foreign_table_makes_the_engine_not_local
+        # is the test for that case.
+        if not _table_is_this_builds(load_engine()):
+            self.skipTest("the shipped table was measured on another build, so "
+                          "there is no matching table to be local here")
         state = tempfile.mkdtemp(prefix="formats-engine-identity-")
         started = time.monotonic()
         engine = Engine.load(state_dir=state)
         elapsed = time.monotonic() - started
-        self.assertTrue(engine.live)
+        self.assertTrue(engine.rows_are_local)
         self.assertFalse(engine.measured_here, "a valid table was measured again")
         self.assertLess(elapsed, 10, "a valid table took seconds to load")
         self.assertTrue(engine.capabilities()["costs"])
 
-    def test_a_foreign_table_makes_the_engine_not_live(self):
+    def test_a_foreign_table_makes_the_engine_not_local(self):
         state = tempfile.mkdtemp(prefix="formats-engine-identity-")
         self._foreign(state)
         other = Engine.load(state_dir=state)
-        self.assertFalse(other.live, "a foreign table reported itself live")
+        self.assertFalse(other.rows_are_local, "a foreign table reported itself local")
         self.assertFalse(other.capabilities()["live"])
         published = other.capabilities()["costs"]
-        self.assertEqual(len(published), 1,
-                         "a foreign table published more than one entry")
+        self.assertTrue(published, "a foreign table published nothing at all")
+        self.assertTrue(all(row["cost_state"] == "not_measured_here"
+                            for row in published),
+                        "a foreign table published a cost for this build")
         self.assertEqual(published[0]["cost_state"], "not_measured_here")
         self.assertIsNone(published[0]["cost"],
                           "a foreign table published a cost for this build")
+        self.assertIsNone(published[0]["samples"],
+                          "an entry that measured nothing carried a sample")
         self.assertTrue(published[0]["note"].strip())
 
     def test_a_foreign_table_loads_without_measuring(self):
@@ -2367,7 +2468,7 @@ class BuildIdentityTests(unittest.TestCase):
         self.assertGreater(result["metrics"]["measurement_seconds"]["value"], 0)
         self.assertTrue(engine.verified_here("flac", "audio")["verified"])
         again = Engine.load(state_dir=state)
-        self.assertTrue(again.live,
+        self.assertTrue(again.rows_are_local,
                         "the row measured on demand was not in the table the "
                         "next launch read")
         self.assertTrue(again.verified_here("flac", "audio")["verified"])
@@ -2392,8 +2493,8 @@ class BuildIdentityTests(unittest.TestCase):
         row = engine.audit[("flac", "audio")]
         self.assertTrue(row.get("measured_here"),
                         "the job routed on a row this build did not measure")
-        self.assertTrue(engine.live,
-                        "the engine measured a row and still reported not live")
+        self.assertTrue(engine.rows_are_local,
+                        "the engine measured a row and still reported it foreign")
 
 
 def shipped_path_walker(pattern, offenders):
@@ -2515,7 +2616,13 @@ class Contract14Tests(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(tree, entry)),
                             f"declared path {entry} does not exist")
         undeclared, missing = declared_set_gaps(tree, declared)
-        self.assertEqual(undeclared, [], "files ship without being declared")
+        self.assertEqual(
+            undeclared, [],
+            "the tree in front of this check is not a package: it carries "
+            f"build output ({', '.join(undeclared)}). pack.sh deletes build "
+            "output before it runs this check, so those files cannot ship; "
+            "their presence means this is a working tree, not the package. "
+            "See pack.sh.")
         self.assertEqual(missing, [], "declared files do not ship")
 
     def test_a_stray_pyc_is_seen_by_the_declared_set_check(self):
@@ -3003,6 +3110,336 @@ class TargetFormatTests(unittest.TestCase):
         self.assertIn("bare extension", result["errors"][0]["detail"])
         with open(outside, encoding="utf-8") as handle:
             self.assertEqual(handle.read(), "do not touch")
+
+
+class ForeignTableShapeTests(unittest.TestCase):
+    """A build whose table is foreign publishes the pairs, not the numbers."""
+
+    @classmethod
+    def setUpClass(cls):
+        state = tempfile.mkdtemp(prefix="formats-engine-foreign-shape-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        cls.caps = Engine.load(state_dir=state).capabilities()
+
+    def test_the_rows_name_what_this_build_can_produce(self):
+        rows = self.caps["costs"]
+        self.assertGreater(len(rows), 1,
+                           "a foreign build published no declared pairs")
+        self.assertGreater(len({row["format"] for row in rows}), 1,
+                           "the rows collapsed to one format")
+        for row in rows:
+            self.assertEqual(row["operation"], "convert")
+            self.assertIsInstance(row["format"], str)
+            self.assertIn(row["intent"], ("audio", "video", "subtitle"))
+            self.assertIsInstance(row["codecs"], dict)
+            self.assertEqual(row["cost_state"], "not_measured_here")
+
+    def test_only_the_measurements_are_empty_and_each_is_explained(self):
+        row = self.caps["costs"][0]
+        self.assertIsNone(row["cost"])
+        self.assertIsNone(row["tolerance"])
+        self.assertIsNone(row["samples"])
+        self.assertEqual(row["secondary_costs"], [],
+                         "an unmeasured row carried another machine's "
+                         "measurements")
+        fields = {entry["field"] for entry in self.caps["not_applicable"]}
+        for name in ("costs[].cost", "costs[].tolerance", "costs[].samples"):
+            self.assertIn(name, fields,
+                          f"{name} is null on every row and nothing explains it")
+
+
+class FailedOnDemandTests(unittest.TestCase):
+    """A pair this build cannot do is measured once, then named for what it is."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-failed-on-demand-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def _job(self, job_id):
+        return {"job_id": job_id, "operation": "convert",
+                "inputs": [{"kind": "media", "path": self.source}],
+                "options": {"intent": "audio", "target_format": "a64"},
+                "outputs_dir": tempfile.mkdtemp(prefix="formats-engine-a64-out-")}
+
+    def test_a_measurement_that_failed_is_named_and_not_repeated(self):
+        with mock.patch("formats_engine.api.run_audit",
+                        wraps=api.run_audit) as measured:
+            first = self.engine.run(self._job("a64-1"))
+            self.assertEqual(first["status"], "failed")
+            self.assertEqual(first["errors"][0]["code"], "audit_failed",
+                             "a measurement that ran and failed was reported as "
+                             "one that never happened")
+            self.assertIn("measured this pair", first["errors"][0]["detail"])
+            measured_once = measured.call_count
+            self.assertGreater(measured_once, 0,
+                               "the on-demand path did not measure at all")
+            second = self.engine.run(self._job("a64-2"))
+            self.assertEqual(second["status"], "failed")
+            self.assertEqual(second["errors"][0]["code"], "audit_failed")
+            self.assertEqual(measured.call_count, measured_once,
+                             "the same failing pair was measured again: the work "
+                             "repeats forever and the answer never changes")
+
+
+class ConcurrentTableWriteTests(unittest.TestCase):
+    """A consumer holding the table open must not fail a conversion.
+
+    On Windows a replace fails with a sharing violation while another process
+    holds the destination open, and a reader that opens the table while a job
+    writes it is ordinary. Injected here rather than reproduced, because Linux
+    replaces an open file happily - a test that waits for the platform to
+    produce the error would pass everywhere the defect does not exist.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-share-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def _foreign_engine(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-share-state-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        return Engine.load(state_dir=state)
+
+    def _run(self, engine, job_id):
+        return engine.run({
+            "job_id": job_id, "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "mp3"},
+            "outputs_dir": tempfile.mkdtemp(prefix="formats-engine-share-out-"),
+        })
+
+    def test_one_sharing_violation_is_waited_out(self):
+        engine = self._foreign_engine()
+        real = os.replace
+        seen = {"held": 0}
+
+        def flaky(source, destination):
+            if str(destination).endswith("audit.json"):
+                seen["held"] += 1
+                if seen["held"] == 1:
+                    raise PermissionError(13, "held by another process")
+            return real(source, destination)
+
+        with mock.patch("formats_engine.audit.os.replace", flaky):
+            result = self._run(engine, "share-1")
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        self.assertEqual(seen["held"], 2,
+                         "the replace was not retried after a sharing violation")
+
+    def test_a_table_that_never_lands_still_returns_the_output(self):
+        engine = self._foreign_engine()
+        real = os.replace
+
+        def held(source, destination):
+            if str(destination).endswith("audit.json"):
+                raise PermissionError(13, "held by another process")
+            return real(source, destination)
+
+        with mock.patch("formats_engine.audit.os.replace", held):
+            result = self._run(engine, "share-2")
+        self.assertEqual(result["status"], "ok",
+                         "a table that could not be written failed the "
+                         "conversion the person asked for")
+        self.assertTrue(result.get("outputs"), "the output was not delivered")
+        self.assertTrue(any("could not be written" in line
+                            for line in result.get("warnings") or []),
+                        "the failed write was swallowed without a word")
+
+
+class RowWallClockTests(unittest.TestCase):
+    """A row records what it cost in wall clock, not only inside its attempts."""
+
+    def test_a_row_carries_the_wall_time_of_its_own_check(self):
+        from formats_engine import audit as audit_module
+
+        engine = load_engine()
+        workdir = tempfile.mkdtemp(prefix="formats-engine-wall-")
+        rows = audit_module.run_audit(engine.catalog, workdir,
+                                      intents=("audio",), only="wav")
+        self.assertTrue(rows, "the audit produced no row to judge")
+        for row in rows:
+            record = row.as_dict()
+            self.assertIn("wall_s", record)
+            self.assertGreater(record["wall_s"], 0.0,
+                               "a row took no wall clock at all")
+            self.assertGreaterEqual(
+                record["wall_s"], record["elapsed_s"],
+                "the whole check cannot be shorter than the time inside its "
+                "attempts")
+
+
+class LiveFlagTests(unittest.TestCase):
+    """`live` reports a live refresh, and this engine never performs one.
+
+    live-rule.md: `live` declares where the volatile facts in an answer come
+    from, and it is not a mode of the engine. This engine declares no volatile
+    facts (`live_volatile` is empty), so the flag has nothing to be true about.
+    It answered true when the table matched the build, which made a contract
+    field mean two things; routing reads that fact from `rows_are_local`.
+    """
+
+    def test_the_answer_says_live_is_false(self):
+        engine = load_engine()
+        self.assertIs(engine.capabilities()["live"], False)
+        self.assertIs(engine.capabilities(live=True)["live"], False)
+        self.assertIs(engine.capabilities(live=False)["live"], False)
+
+    def test_asking_for_live_changes_nothing(self):
+        engine = load_engine()
+        self.assertEqual(
+            json.dumps(engine.capabilities(live=False), sort_keys=True),
+            json.dumps(engine.capabilities(live=True), sort_keys=True),
+            "live changed the answer while live_volatile is empty")
+
+    def test_a_blocked_network_changes_nothing(self):
+        """The gate blocks the network and then asks for a live answer.
+
+        An engine that opens no socket cannot observe the block, so the only
+        way to answer that leg honestly is not to claim live at all.
+        """
+
+        engine = load_engine()
+        before = json.dumps(engine.capabilities(live=False), sort_keys=True)
+        saved = (socket.socket.connect, socket.create_connection,
+                 socket.getaddrinfo)
+
+        def refuse(*args, **kwargs):
+            raise OSError("network disabled by this test")
+
+        socket.socket.connect = refuse
+        socket.create_connection = refuse
+        socket.getaddrinfo = refuse
+        try:
+            blocked = engine.capabilities(live=True)
+        finally:
+            (socket.socket.connect, socket.create_connection,
+             socket.getaddrinfo) = saved
+        self.assertIs(blocked["live"], False,
+                      "with no network the answer claimed a live refresh")
+        self.assertEqual(json.dumps(blocked, sort_keys=True), before,
+                         "blocking the network changed the answer")
+
+
+class NullCoverageTests(unittest.TestCase):
+    """Every null the capability answer publishes is explained in that answer.
+
+    Conformance check c04 refuses a null with no `not_applicable` entry, and the
+    entries here were written by hand while the document grew, so the rule is
+    checked rather than trusted. An entry for a parent path covers its children,
+    and `name[i]` and `name[]` name the same field.
+    """
+
+    @staticmethod
+    def _nulls(node, path="$"):
+        """Nulls a reader can trip over, stopping at an envelope.
+
+        An envelope's own members are data about the number beside them, not
+        fields of the document: `derived_from` is null on a measured number and
+        `sample_ref` is null on one that is not measured. The gate stops the walk
+        there and so does this.
+        """
+
+        if isinstance(node, dict) and "value" in node and "basis" in node:
+            return []
+        found = []
+        if isinstance(node, dict):
+            for key, value in node.items():
+                found.extend(NullCoverageTests._nulls(value, f"{path}.{key}"))
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                found.extend(NullCoverageTests._nulls(value, f"{path}[{index}]"))
+        elif node is None:
+            found.append(path)
+        return found
+
+    @staticmethod
+    def _shape(path):
+        return re.sub(r"\[\d+\]", "[]", path).lstrip("$").lstrip(".")
+
+    def test_every_null_in_the_answer_has_an_entry(self):
+        caps = load_engine().capabilities()
+        entries = [self._shape(entry["field"])
+                   for entry in caps["not_applicable"]]
+        unexplained = []
+        for path in self._nulls(caps):
+            shape = self._shape(path)
+            if not any(shape == entry or shape.startswith(entry + ".")
+                       for entry in entries):
+                unexplained.append(path)
+        self.assertEqual(unexplained, [],
+                         "a null with no not_applicable entry")
+
+    def test_a_foreign_table_answer_explains_every_null(self):
+        """The author's machine is the one that hides this class of defect.
+
+        A build whose table came from another machine publishes no costs and
+        one not_measured_here entry instead, so the answer has a different set
+        of nulls. A check that only ever sees a local table cannot see them.
+        """
+
+        state = tempfile.mkdtemp(prefix="formats-engine-null-foreign-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        foreign = Engine.load(state_dir=state)
+        caps = foreign.capabilities()
+        self.assertFalse(caps["live"])
+        self.assertEqual(caps["costs"][0]["cost_state"], "not_measured_here")
+        entries = [self._shape(entry["field"])
+                   for entry in caps["not_applicable"]]
+        unexplained = []
+        for path in self._nulls(caps):
+            shape = self._shape(path)
+            if not any(shape == entry or shape.startswith(entry + ".")
+                       for entry in entries):
+                unexplained.append(path)
+        self.assertEqual(unexplained, [],
+                         "a foreign table's answer carries a null with no entry")
+
+    def test_every_entry_names_a_field_that_is_null(self):
+        """An entry for a field that applies is a claim pointing at nothing."""
+
+        caps = load_engine().capabilities()
+        shapes = [self._shape(path) for path in self._nulls(caps)]
+        stale = [entry["field"] for entry in caps["not_applicable"]
+                 if not any(shape == self._shape(entry["field"])
+                            or shape.startswith(self._shape(entry["field"]) + ".")
+                            for shape in shapes)]
+        self.assertEqual(stale, [],
+                         "an entry names a field that is not null: it either "
+                         "applies, or it is a scope declaration")
 
 
 class DestinationClaimTests(unittest.TestCase):
@@ -3530,10 +3967,26 @@ class SharedContractTests(unittest.TestCase):
             for field in fields:
                 self.assertFalse(
                     field.startswith("costs[].codecs"),
-                    f"{name}: {field} is not true on every machine")
-                self.assertNotEqual(
-                    field, "costs_not_measured[].intent",
-                    f"{name}: {field} is not true on every machine")
+                    f"{name}: {field} is not true on every machine: which stream "
+                    "a row carries is a fact about the row, and on a machine that "
+                    "measured nothing there are no rows for it to be about")
+
+    def test_the_probe_row_explains_its_null_intent_everywhere(self):
+        """The probe is a gap in every machine's answer, so its nulls are too.
+
+        `costs_not_measured` always carries the probe: the audit measures
+        conversions and a probe writes no file, on any build. So the null
+        `intent` on that row is a null on every machine, which is what makes it
+        a document-level declaration rather than a fact about this table.
+        """
+
+        caps = load_engine().capabilities()
+        fields = {item["field"] for item in caps["not_applicable"]}
+        self.assertIn("costs_not_measured[].intent", fields)
+        self.assertTrue(
+            [row for row in caps["costs_not_measured"]
+             if row.get("intent") is None],
+            "no null intent for that entry to explain")
 
     def test_not_applicable_entries_carry_a_reason(self):
         for name, document in self.documents():
@@ -3571,7 +4024,14 @@ class SharedContractTests(unittest.TestCase):
     def test_the_costs_are_measured_rows(self):
         rows = [item for item in self.capabilities["costs"]
                 if item["operation"] == "convert"]
-        self.assertGreater(len(rows), 100)
+        if _table_is_this_builds(self.engine):
+            self.assertGreater(len(rows), 100)
+        else:
+            # A foreign table publishes one unmeasured row; the shape assertions
+            # below still apply to it, which is the part that is machine
+            # independent.
+            self.assertLessEqual(len(rows), 1,
+                                 "a foreign table published measured rows")
         for item in rows:
             self.assertEqual(tuple(item), contract.COST_ROW_KEYS)
             # R5: cost is one envelope whose unit names what it measures.

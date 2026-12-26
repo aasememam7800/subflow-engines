@@ -1,5 +1,161 @@
 # Changelog
 
+## r44 - 26 December 2026
+
+**A measured number in a run result named a sentence instead of an artefact.**
+`metrics.measurement_seconds` carried `"one on-demand row measured because the
+target was not in the advertised set"` as its sample and no `sample_ref`, so a
+reader had nothing to open and could not tell it from an invented probe. Every
+other measured envelope in this engine names a real artefact. The sample is now
+`"audit row <muxer>/<intent>, measured on demand by this job"` with
+`sample_ref: "file:audit.json#results.<muxer>/<intent>"`, which is where the row
+is written. The defect was platform-independent but invisible here: it only
+happens when the table is foreign, which is every consumer's first state, so the
+test that catches it builds a foreign table on purpose rather than waiting for a
+machine that has one.
+
+**A table write that cannot land no longer fails the conversion.** A replace
+fails with a sharing violation while another process holds the destination open
+on Windows, and a consumer reading the table while a job writes it is ordinary.
+`atomic_write` now retries the replace six times with a growing delay, and a
+write that still fails leaves the row in memory for the process, returns the
+output the person asked for, and says in the result's warnings that the row
+could not be written. The test injects the `PermissionError` rather than waiting
+for a platform to produce it: Linux replaces an open file happily, so a test that
+relies on the platform passes everywhere the defect does not exist.
+
+**The capability answer no longer carries a null it cannot explain everywhere.**
+A build whose table came from another machine publishes one `not_measured_here`
+cost entry, and that entry carried six null fields with nothing covering them -
+the c04 red moved from the author's box to the runner. The entry now carries only
+what it knows: `operation`, `usable`, `cost_state` and `note`. Absent fields need
+no declaration and say the same thing. `NullCoverageTests` now walks a foreign
+table's answer as well as a local one, because a coverage check that only ever
+sees the machine that measured the table is the blindness this whole round is
+about.
+
+**A pair this build cannot do is measured once, then named for what it is.** A
+request for a container and kind the muxer does not carry measured on demand,
+failed, recorded nothing, and repeated the measurement on the next request - then
+reported `no_measurement`, which describes the state before the work. It now
+reports `audit_failed` with the audit's own reason, and the negative answer is
+kept for the process so the same seconds are not spent again.
+
+**A row records its own wall clock.** `elapsed_s` is the time inside the
+attempts; a row also pays for sample generation, the probe and a readback decode,
+each a process start. The sum of `elapsed_s` over a pass is seconds while the
+pass is minutes, which is why the pass-time figure in STATUS.md could not be
+explained from the record. Every row now carries `wall_s` beside `elapsed_s`.
+
+**Recorded, not fixed, because it is the gate's:** a cost entry that honestly
+declares itself unmeasured has no shape that passes gate 1.4.5's c06 without
+carrying a sample nothing measured. 1.4.6 exempts cost, tolerance and samples for
+such an entry, which is the smallest change that lets an honest row pass.
+
+## r43 - 26 December 2026
+
+**The gate found two defects in this engine that no earlier check could see, and
+this is the first cut judged at its own contract version.** Gate 1.4.5 against
+the r41 archive: pass 17, fail 2 (c04, c19), skip 1, not applicable 1. r41 was
+signed and staged as the release row and was never gate-clean; r42 is identical
+on the gate because it changed a message and two documents, not the answer.
+
+**c04: the answer no longer carries a null it cannot explain on every machine.**
+231 findings, all one shape - a null member of `codecs` on a cost row with no
+`not_applicable` entry. Across 129 cost rows video is null on 80, audio on 34,
+subtitle on 116. A `not_applicable` entry is a document-level claim that has to
+be true on every machine, and which stream a row carries is a fact about the row,
+so on a build that measured nothing there are no rows for the claim to be about:
+declaring them would move the red from this box to the runner. The absent kinds
+are therefore absent from `codecs` rather than published as null, and readers
+already treat a missing kind as absent. The row's `note` says it in words.
+
+The fourth finding is `costs_not_measured[].intent`, which the walk found and no
+one had written down, and it is the opposite case: the probe row is in every
+machine's answer, so its null intent is a null on every machine. It has an entry.
+
+`NullCoverageTests` now walks the answer in both directions - every null has a
+covering entry, and every entry names a field that is null - with an envelope's
+own members exempt, as the gate exempts them.
+
+**c19: `live` no longer means two things.** The contract's `live` says the
+volatile facts in the answer were refreshed from a live source at call time.
+This engine has no volatile facts (`live_volatile` is empty) and answered true
+whenever the table matched the build, so a contract field carried a second
+meaning: "the table is this build's". The answer now carries `live: false` on
+every call, whatever the caller asks for, and the fact routing needs is
+`rows_are_local`. `contract.capabilities` lost its `live` parameter rather than
+gaining a flag that could publish the old value again. Three tests: the answer
+says false for both call shapes, asking for live changes nothing, and blocking
+the network changes nothing - the leg the gate actually fails on.
+
+The contract's own rule is still wrong for a local live source, and the record
+of that is in STATUS.md rather than in a workaround: the gate blocks the network
+by rebinding three socket calls, an engine that opens no socket cannot observe
+it, and rule 3 contradicts live-rule.md's first paragraph for such an engine.
+
+**Recorded, not fixed, because it is the tool's property and not this engine's:**
+
+- The gate's `--engine` takes the package root, the directory holding
+  `manifest.json`. One level deeper - the module directory - gives c21 a build
+  of `<version>+e3b0c44298fc`, "recomputed over 0 file(s)", every declared path
+  missing and every module file uncovered. `e3b0c44298fc` is the sha256 of the
+  empty string: a build over no files, with nothing wrong with the package.
+- The gate judges the directory in front of it, so a `.pyc` the reader created
+  is a c21 finding. Gate a fresh extraction and run the suite in a copy: the
+  archive is what the reader means and the directory is what the gate sees.
+- c20's rule is "not a sentence", not "not in the closed list": a string whose
+  words are all in the gate's 68-value vocabulary is accepted as a record. A
+  check satisfied by adding a word to that vocabulary is a contract change.
+
+**On c06 and the runner:** c06 passes here, and it does not clear the runner's
+failure. On this box the table was measured here, so 129 cost rows were
+published and c06 judged real arithmetic. On the runner the table is foreign and
+no cost is published - the state the runner called "costs on a machine that
+never measured". Two different states, two different checks, and only the runner
+can produce the second.
+
+The tables are re-measured in this cut. `contract.py` is one of the modules
+whose digest stamps every row (`MEASUREMENT_MODULES`), so changing the
+capability document changes the stamp, and the pack check refuses a row
+measured by a different revision - correctly: a row is judged by the code
+that shapes it. Three passes, merged, as `run_all.sh` does.
+
+## r42 - 26 December 2026
+
+**The declared-set check now says what its failure means.** It failed with
+`['work/x.txt'] : files ship without being declared`, which is true of the tree
+in front of it and wrong about the package: that file cannot ship, because
+`work` is not a declared path and `pack.sh` deletes build output before it runs
+this check. The check's contract is that the tree in front of it is a package,
+and a tree still carrying build output is not one. The message now says that,
+names the files as build output, and points at `pack.sh`. The check is
+unchanged: no list of build-output paths was added, because a second definition
+of build output is exactly what the one constant exists to remove.
+
+**The mutation table cannot guard the two Windows fixes, and this is the record
+of that.** None of the nine selectors in `tools/mutation_check.py` covers
+`StaleClaimTests` - the probe and the stale-lock decision - or the tests that
+reach `ffmpeg.run` through `Engine.run`, and a mutation of either change would
+be green on Linux even if one were added: the Windows branch of
+`process_is_alive` never runs under `os.name == "posix"`, and Linux decodes
+subprocess output as UTF-8 by locale whatever `encoding` says. A nine-of-nine
+on this box is not coverage of the probe or of the ffmpeg encoding, and the
+Windows runner is the only instrument that can cover them.
+
+**Recorded, not built in this cut, for the next test of this shape:** the
+survival check now fails with a message instead of dying silently, but if the
+probe did kill the process the test would still die rather than fail, and a
+dying test on Windows is what produced three runs that looked green. The shape
+that cannot be mistaken for infrastructure failure is a child process that
+calls the probe on itself and reports back through its exit status.
+
+The tables are re-measured in this cut. `contract.py` is one of the modules
+whose digest stamps every row (`MEASUREMENT_MODULES`), so changing the
+capability document changes the stamp, and the pack check refuses a row
+measured by a different revision - correctly: a row is judged by the code
+that shapes it. Three passes, merged, as `run_all.sh` does.
+
 ## r41 - 26 December 2026
 
 **The Windows liveness probe now tells two Win32 answers apart.** `OpenProcess`
