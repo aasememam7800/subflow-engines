@@ -470,6 +470,41 @@ jobs:
           Get-Content conformance/GATE-ARCHIVE.txt
           python -c "import sys; sys.path.insert(0, 'conformance'); from conformance import spec; print('gate reports GATE_VERSION', spec.GATE_VERSION)"
 
+          # The correspondence is checked, not asserted. GATE-ARCHIVE.txt names
+          # an archive; this unpacks that archive and compares every tracked
+          # file under conformance/ against it, so a tree that drifts from its
+          # recorded provenance is red rather than a footnote nobody re-reads.
+          $archive = Get-ChildItem -Path conformance/gate-archive -Filter '*.gz' | Select-Object -First 1
+          if (-not $archive) { Write-Error 'the archive GATE-ARCHIVE.txt names is not in conformance/gate-archive'; exit 1 }
+          $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
+          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          Write-Output "archive on disk: $($archive.Name)"
+          Write-Output "archive sha256: $hash"
+          Write-Output "recorded sha256: $recorded"
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'gate-archive'
+          if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
+          New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
+          tar -xzf $archive.FullName -C $unpacked
+          $fromArchive = Join-Path $unpacked 'conformance-gate'
+          $tracked = @(git -C . ls-files conformance | Where-Object { $_ -notlike 'conformance/gate-archive/*' -and $_ -notlike 'conformance/GATE-ARCHIVE.txt' })
+          Write-Output "tracked files under conformance/: $($tracked.Count)"
+          $differing = @()
+          foreach ($path in $tracked) {
+            $relative = $path.Substring('conformance/'.Length)
+            $inArchive = Join-Path $fromArchive $relative
+            if (-not (Test-Path $inArchive)) { $differing += "$relative (not in the archive)"; continue }
+            if ((Get-FileHash $path -Algorithm SHA256).Hash -ne (Get-FileHash $inArchive -Algorithm SHA256).Hash) {
+              $differing += "$relative (differs from the archive)"
+            }
+          }
+          if ($differing.Count -gt 0) {
+            foreach ($row in $differing) { Write-Output "  DIFFERS: $row" }
+            Write-Error "$($differing.Count) tracked file(s) under conformance/ no longer match the archive GATE-ARCHIVE.txt names"
+            exit 1
+          }
+          Write-Output "every tracked file under conformance/ matches the archive named in GATE-ARCHIVE.txt"
+
       - name: Run the conformance gate against the engines in this repository
         working-directory: conformance
         shell: pwsh
