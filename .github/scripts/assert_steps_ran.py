@@ -59,10 +59,22 @@ def main(argv) -> int:
     if name is None:
         print(f"the run has no job whose name starts with {args.job!r}: {sorted(jobs)}")
         return 1
-    ran = {step.get("name"): step.get("conclusion") or step.get("status") for step in jobs[name]}
+    # A step that has not finished is not evidence. The first version of this
+    # read a pending step's status as if it were a result and passed a job whose
+    # last step had not run yet, which is the same shape as the defect this
+    # check exists to catch.
+    ran = {}
+    for step in jobs[name]:
+        conclusion = step.get("conclusion")
+        status = step.get("status")
+        ran[step.get("name")] = conclusion or f"NOT RUN YET ({status})"
 
+    # This step is still running while it reads the job, so it cannot judge
+    # itself: it is excluded by name rather than by position.
+    expected = [step for step in expected if step != args.self]
     missing = [step for step in expected if step not in ran]
-    skipped = [step for step in expected if ran.get(step) == "skipped"]
+    skipped = [step for step in expected
+               if ran.get(step) == "skipped" or str(ran.get(step, "")).startswith("NOT RUN YET")]
     failed = [step for step in expected if ran.get(step) == "failure"]
 
     print(f"job {name!r}: {len(ran)} steps in the run, {len(expected)} written down as expected")
@@ -73,7 +85,7 @@ def main(argv) -> int:
             print(f"MISSING: {step} did not run at all")
     if skipped:
         for step in skipped:
-            print(f"SKIPPED: {step} was skipped, and a skipped step has no log")
+            print(f"SKIPPED: {step} did not finish: {ran.get(step)}")
     if failed:
         for step in failed:
             print(f"FAILED: {step} ran and failed, which is a result rather than a gap")

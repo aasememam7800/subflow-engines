@@ -885,23 +885,6 @@ jobs:
           }
           Write-Output 'the real code excludes and the check goes red under both mutations'
 
-      - name: Every step this job was supposed to run actually ran
-        # A skipped step has no log at all, so "did not run", "was skipped" and
-        # "failed" read the same from the job page, and a step skipped for an
-        # unrelated reason has twice been diagnosed as a package failure here.
-        # The expected list is written down in .github/scripts/expected-steps.json
-        # rather than derived from this file: a derived list agrees with the
-        # workflow by construction and would pass on a workflow that lost a step.
-        # A FAILED step is a result and does not fail this step; a missing or
-        # skipped one is a gap in the evidence, and it is named.
-        if: always()
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          python ./.github/scripts/assert_steps_ran.py --job 'engine-link' --repo '${{ github.repository }}' --run-id '${{ github.run_id }}' --token $env:GITHUB_TOKEN
-
       - name: One contention round on a cleaned tree, before any repetition
         # The eight-round loop is paused until this answers one question: does
         # the test pass alone, in a fresh process, with no bytecode and an empty
@@ -954,6 +937,23 @@ jobs:
           } else {
             Write-Output 'the test passes alone on a clean tree: the loop was carrying state between rounds'
           }
+
+      - name: Every step this job was supposed to run actually ran
+        # A skipped step has no log at all, so "did not run", "was skipped" and
+        # "failed" read the same from the job page, and a step skipped for an
+        # unrelated reason has twice been diagnosed as a package failure here.
+        # The expected list is written down in .github/scripts/expected-steps.json
+        # rather than derived from this file: a derived list agrees with the
+        # workflow by construction and would pass on a workflow that lost a step.
+        # A FAILED step is a result and does not fail this step; a missing or
+        # skipped one is a gap in the evidence, and it is named.
+        if: always()
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ./.github/scripts/assert_steps_ran.py --job 'engine-link' --repo '${{ github.repository }}' --run-id '${{ github.run_id }}' --token $env:GITHUB_TOKEN
 
   ocr_engine:
     name: ocr-engine (required, offline)
