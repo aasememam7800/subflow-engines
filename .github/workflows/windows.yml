@@ -658,6 +658,26 @@ jobs:
           Write-Output "engines whose declared dependencies were installed: $installed"
           if ($broken -ne 0) { Write-Error "$broken engine(s) could not be given what they declare"; exit 1 }
 
+      - name: Install tesseract so the reader can produce an output this job can measure
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The OCR job installs this because the engine needs it. This job
+          # installs it so the routed read job writes a file at all: without it
+          # the run reports tesseract_missing and there is nothing to measure.
+          choco install tesseract --no-progress -y
+          $install = 'C:\Program Files\Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          Write-Output "installed: $install"
+          # The engine's discovery looks beside the package and on PATH, so the
+          # install directory is added for the steps that follow.
+          $install | Add-Content -Path $env:GITHUB_PATH
+          & (Join-Path $install 'tesseract.exe') --version | Select-Object -First 1
+
       - name: Run the layer's own suite against the real engines
         shell: pwsh
         run: |
@@ -735,25 +755,6 @@ jobs:
           } else {
             Write-Output 'no file the layer wrote is left under the extraction root, so only the synthetic cases above'
           }
-
-      - name: Install tesseract so the reader can produce an output this job can measure
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # The OCR job installs this because the engine needs it. This job
-          # installs it so the routed read job writes a file at all: without it
-          # the run reports tesseract_missing and there is nothing to measure.
-          choco install tesseract --no-progress -y
-          $install = 'C:\Program Files\Tesseract-OCR'
-          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
-            Write-Error "tesseract.exe is not where a normal install puts it: $install"
-            exit 1
-          }
-          Write-Output "installed: $install"
-          # The engine's discovery looks beside the package and on PATH, so the
-          # install directory is added for the steps that follow.
-          $install | Add-Content -Path $env:GITHUB_PATH
-          & (Join-Path $install 'tesseract.exe') --version | Select-Object -First 1
 
       - name: Route one real job, and print the identity the layer recorded beside the numbers on its output
         # Always: the suite reports a verdict about a file it produced; this
