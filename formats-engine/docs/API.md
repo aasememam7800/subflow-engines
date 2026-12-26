@@ -146,6 +146,10 @@ produced nothing usable, so `cost` is `null`.
 | `no_streams` | the container parsed but holds no streams |
 | `input_unreadable` | the input could not be read when a plan was attempted |
 | `no_audio_stream` | no sound in the file |
+| `no_video_stream` | a video output was asked for and the file has no picture |
+| `no_subtitle_stream` | a subtitle output was asked for and the file has no subtitle track |
+| `video_decode_failed` | the picture did not decode when the readback tried it |
+| `tail_unverified` | the container carries no timestamped packets at the end, so the tail could not be checked (it is not a claim of damage) |
 | `undecodable_audio_codec` | sound in a codec this build cannot decode |
 | `truncated` | the audio stream promises more than the last packet shows (default tail check or deep decode) |
 | `decode_failed` | the audio does not decode cleanly (deep only) |
@@ -217,5 +221,7 @@ every decision with a target refuses with `no_measurement`.
 
 ## What it does not do
 
-No user interface, no progress reporting, no cancellation, no queue, no
-burn-in, no subtitle styling. It answers the question above and nothing else.
+No user interface and no queue of its own: the caller decides how many jobs run
+and in what order. A job does report progress and can be cancelled, and the
+manifest declares both (`streaming`, `cancellation`). No burn-in, no subtitle
+styling, no translation. It answers the question above and nothing else.

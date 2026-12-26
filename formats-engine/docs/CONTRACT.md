@@ -83,7 +83,7 @@ a substitute for one measured here.
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | the contract this document follows, `"1.1"` |
+| `contract_version` | the contract this document follows, `"1.3"` |
 | `id` | engine id, `"formats-engine"` |
 | `name` | display name |
 | `version` | engine version |
@@ -108,7 +108,7 @@ drift from behaviour.
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | `"1.1"` |
+| `contract_version` | `"1.3"` |
 | `engine` | engine id |
 | `version` | engine version |
 | `generated_at` | when the measurement behind these numbers was taken |
@@ -123,7 +123,7 @@ drift from behaviour.
 | `state` | `{store, key, files}` - where this engine keeps its measured tables |
 | `streaming` | `false` where the engine streams nothing |
 | `translates` | `false` where the engine refuses rather than translates |
-| `cancellation` | `{granularity, worst_case_ms}`; the bound is `contract.CANCEL_GRACE_SECONDS` (5 s), the wait between terminate and kill |
+| `cancellation` | `{granularity, worst_case_ms}`; `worst_case_ms` is twice `contract.CANCEL_GRACE_SECONDS` (5 s), because the stop path waits for terminate and then, if the process ignored it, kills and waits again: an unreapable process takes 10 s on POSIX, not 5 |
 | `refresh_after` | how long a measurement stays true, basis `policy` |
 | `expiry_rule` | the sentence saying what an expired number means: it is never used as a value |
 | `remeasure` | `{supported, method, price_ms}` - how a cost is measured again, and what asking costs |
@@ -146,7 +146,7 @@ Result:
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | `"1.1"` |
+| `contract_version` | `"1.3"` |
 | `job_id` | echoed |
 | `engine` | engine id |
 | `operation` | echoed |

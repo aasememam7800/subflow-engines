@@ -102,6 +102,9 @@ def choose_muxer(
     return sorted(candidates, key=score, reverse=True)[0]
 
 
+IMAGE_MUXERS = {"image2", "webp", "avif", "ico", "apng", "mjpeg"}
+
+
 def _argv_from_row(
     catalog: Catalog, row: dict, input_path: str, target_path: str
 ) -> tuple[tuple[str, ...], str | None, str | None, str | None]:
@@ -136,6 +139,12 @@ def _argv_from_row(
         if not video_codec:
             argv += ["-vn", "-sn", "-dn"]
         argv += ["-c:a", audio_codec, *audio_opts]
+    if row["muxer"] in IMAGE_MUXERS:
+        # An image muxer writes one frame to one file; without this it asks
+        # for a numbered pattern and writes nothing at the path it was given.
+        argv += ["-frames:v", "1"]
+        if row["muxer"] == "image2":
+            argv += ["-update", "1"]
     argv += ["-strict", "-2", "-f", row["muxer"], target_path]
     return tuple(argv), video_codec, audio_codec, subtitle_codec
 

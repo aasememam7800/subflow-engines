@@ -155,3 +155,24 @@ manifest states this as `limits.job_id_required`.
   shortfall check, not proof every packet decodes. `deep=True` decodes the
   stream and compares durations; it reports `damaged` on a failed decode or
   when the 0.9 threshold is crossed.
+
+## What a measurement pass costs, and what it is not
+
+Two numbers, both measured, and they are not interchangeable:
+
+| machine | build | attempts in one pass | wall clock |
+| --- | --- | --- | --- |
+| the builder's | ffmpeg 8.1.3-instinct | 348 | 57.0 s |
+| the Windows runner's | gyan 9.1 essentials | 358 | 186.0 s |
+
+`run_all.sh` runs three whole passes spaced apart and merges them, because a
+row's samples have to come from different machine states. Three passes is
+therefore three of the figures above, not one pass: an earlier note in this
+project quoted "about 530 attempts" for a pass, which was the three merged
+passes of one run, and the runner has never measured 530 attempts for a single
+pass.
+
+The engine does not run this pass at launch. A table whose identity matches the
+build in front of it is used as it is; on a build the table was not measured
+against, nothing is measured at load and each format is measured once, the
+first time a job asks for it.

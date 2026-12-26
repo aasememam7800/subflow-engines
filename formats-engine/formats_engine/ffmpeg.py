@@ -47,6 +47,30 @@ def _env(name: str) -> str | None:
     return None
 
 
+def _content_digest(path: str) -> str:
+    """A digest of the binary's bytes, or of its size and mtime when unreadable.
+
+    Hashing a static binary takes a fraction of a second, once per load, which
+    is cheaper than reporting a table live for a program that was never
+    measured.
+    """
+
+    import hashlib
+
+    try:
+        digest = hashlib.sha256()
+        with open(path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+    except OSError:
+        try:
+            stat = os.stat(path)
+        except OSError:
+            return "unreadable"
+        return f"stat:{stat.st_size}:{int(stat.st_mtime)}"
+
+
 def build_identity(binaries) -> str:
     """A fingerprint of the build this engine is pointed at.
 
@@ -54,7 +78,9 @@ def build_identity(binaries) -> str:
     different configuration produce different files. The configuration line is
     part of the fingerprint, together with both binaries' versions - ffmpeg and
     ffprobe located separately could otherwise come from two builds and look
-    like one.
+    like one. Each binary's content is hashed too: a shim that reports the same
+    version and configuration at the same size is a different program, and a
+    table measured against the working one must not call it live.
     """
 
     import hashlib
@@ -65,11 +91,7 @@ def build_identity(binaries) -> str:
     ]
     for name in ("ffmpeg", "ffprobe"):
         path = getattr(binaries, name, "") or ""
-        try:
-            size = os.path.getsize(path)
-        except OSError:
-            size = 0
-        parts.append(f"{name}:{size}")
+        parts.append(f"{name}:{_content_digest(path)}")
     digest = hashlib.sha256(chr(10).join(parts).encode("utf-8", "replace")).hexdigest()
     return digest[:16]
 

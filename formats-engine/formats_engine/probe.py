@@ -139,6 +139,7 @@ def probe_file(
     catalog: Catalog | None = None,
     deep: bool = False,
     timeout: float = 600.0,
+    require: str = "audio",
 ) -> MediaInfo:
     """Probe one file and return a decision the caller can act on.
 
@@ -213,11 +214,37 @@ def probe_file(
     )
     if not streams:
         return MediaInfo(**{**info.__dict__, "detail": "the container has no streams"})
-    info = decide(info, catalog)
-    if info.status == READY:
-        info = _tail_check(info, binaries)
+    info = decide(info, catalog, require)
+    if info.status == READY and require == "audio":
+        info = _tail_check(info, binaries, timeout)
     if deep and info.status == READY:
-        info = _deep_check(info, binaries, timeout)
+        if require == "video":
+            info = _video_check(info, binaries, timeout)
+        elif require == "audio":
+            info = _deep_check(info, binaries, timeout)
+    return info
+
+
+def _video_check(info: MediaInfo, binaries: Binaries, timeout: float) -> MediaInfo:
+    """Decode a bounded head of the picture and say whether frames came out.
+
+    Decoding the whole video would cost more than the conversion it verifies,
+    so this decodes two seconds from the start. It establishes that the video
+    stream decodes at all; it does not establish that every frame does, and
+    the contract says so.
+    """
+
+    completed = run(
+        [binaries.ffmpeg, "-hide_banner", "-v", "error", "-i", info.path,
+         "-t", "2", "-f", "null", "-"],
+        check=False, timeout=max(30.0, min(timeout, 300.0)),
+    )
+    if completed.returncode != 0:
+        return MediaInfo(**{**info.__dict__, "status": UNDECODABLE,
+                            "reason": "video_decode_failed",
+                            "detail": "the video stream did not decode: "
+                                      + " | ".join(completed.stderr.strip()
+                                                   .splitlines()[-3:])[:400]})
     return info
 
 
@@ -242,7 +269,8 @@ def _audio_expected_duration(info: MediaInfo) -> float | None:
     return None
 
 
-def _tail_check(info: MediaInfo, binaries: Binaries) -> MediaInfo:
+def _tail_check(info: MediaInfo, binaries: Binaries,
+                timeout: float = 600.0) -> MediaInfo:
     """Inspect a bounded packet window near the promised audio end."""
 
     # Prefer the audio stream's own duration, including Matroska/WebM/NUT
@@ -284,11 +312,25 @@ def _tail_check(info: MediaInfo, binaries: Binaries) -> MediaInfo:
             timestamps.append(timestamp)
 
     if not timestamps:
+        # A container that carries no timestamped packets at the tail (apm and
+        # swf among them) cannot be checked this way. Not being able to look is
+        # not the same as finding damage: the file keeps the verdict the header
+        # gave it, and the gap is recorded rather than turned into a failure the
+        # file does not have.
+        # The tail cannot be measured here, so the decode is the evidence
+        # instead: a file that stops early decodes short, and the decode is
+        # compared with the duration the header promised. Leaving the header's
+        # verdict standing without this is how a file missing 40 percent of its
+        # audio came back verified.
+        decoded = _deep_check(info, binaries, timeout)
+        if decoded.status == DAMAGED:
+            return decoded
         return MediaInfo(
-            **{**info.__dict__, "status": DAMAGED, "reason": "truncated",
+            **{**decoded.__dict__, "reason": "tail_unverified",
                "detail": (
-                   f"the header says {expected:.2f}s but the tail probe found "
-                   "no timestamped audio packets"
+                   f"the header says {expected:.2f}s; the container carries no "
+                   "timestamped packets at the end, so the tail could not be "
+                   "measured, and the decode came within tolerance of the header"
                )}
         )
 
@@ -368,8 +410,27 @@ def _deep_check(info: MediaInfo, binaries: Binaries, timeout: float) -> MediaInf
     return MediaInfo(**{**info.__dict__, "decoded_duration": decoded_seconds})
 
 
-def decide(info: MediaInfo, catalog: Catalog | None = None) -> MediaInfo:
-    """Apply the engine's rule: is the audio pipeline able to work on this file?"""
+def decide(info: MediaInfo, catalog: Catalog | None = None,
+           require: str = "audio") -> MediaInfo:
+    """Apply the engine's rule: can this file carry what the job asked for?
+
+    `require` is the stream kind the output is supposed to carry, taken from
+    the job's intent. Asking for audio every time made every subtitle output
+    and every silent video output fail its own readback.
+    """
+
+    if require in ("video", "subtitle"):
+        wanted = [stream for stream in info.streams if stream.kind == require]
+        if not wanted:
+            if require == "video":
+                return MediaInfo(**{**info.__dict__, "status": NO_AUDIO,
+                                    "reason": "no_video_stream",
+                                    "detail": "the file has no video stream"})
+            return MediaInfo(**{**info.__dict__, "status": NO_AUDIO,
+                                "reason": "no_subtitle_stream",
+                                "detail": "the file has no subtitle stream"})
+        return MediaInfo(**{**info.__dict__, "status": READY, "reason": "ok",
+                            "detail": "the %s stream is present" % require})
 
     audio_streams = [stream for stream in info.streams if stream.kind == "audio"]
     if not audio_streams:

@@ -70,7 +70,12 @@ def _seed(paths: dict) -> None:
             # root, because that is where a reader of the manifest looks.
             source = os.path.join(PACKAGE_ROOT, "measurements.json")
         if os.path.exists(source):
-            shutil.copyfile(source, target)
+            # Seeded through a temporary file and a replace: a copy interrupted
+            # half way would leave a table that cannot be parsed, which is the
+            # one failure this engine cannot recover from on the next start.
+            handle_path = f"{target}.seed-{os.getpid()}"
+            shutil.copyfile(source, handle_path)
+            os.replace(handle_path, target)
     # The store declares a measurements file, so it exists from the first run
     # even before anything has been measured into it.
     measurements = paths.get("measurements")
@@ -166,6 +171,8 @@ class Engine:
         cls,
         capability_path: str | None = None,
         audit_path: str | None = None,
+        measure: bool = True,
+        measure_only: str | None = None,
         ffmpeg: str | None = None,
         ffprobe: str | None = None,
         state_dir: str | None = None,
@@ -205,15 +212,32 @@ class Engine:
                 f"no capability table at {capability_path}; run "
                 "`python3 -m formats_engine.cli catalog` first"
             )
-        with open(capability_path, "r", encoding="utf-8") as handle:
-            payload = json.load(handle)
-        catalog = catalog_from_dict(payload, binaries)
+        try:
+            with open(capability_path, "r", encoding="utf-8") as handle:
+                payload = json.load(handle)
+            catalog = catalog_from_dict(payload, binaries)
+        except (json.JSONDecodeError, KeyError, TypeError) as exc:
+            # A table that cannot be parsed is not a table. Refusing here would
+            # mean the app never starts again, so it is treated as absent and
+            # the build is measured again below.
+            if state_dir is None or not measure:
+                raise EngineUnavailable(
+                    f"capability_table_unreadable: {capability_path} could not "
+                    f"be parsed ({exc}); delete it and let the engine measure "
+                    "this build again") from exc
+            catalog = build_catalog(binaries)
         audit = None
         generated = ""
         audit_payload: dict = {}
         if audit_path and os.path.exists(audit_path):
-            with open(audit_path, "r", encoding="utf-8") as handle:
-                audit_payload = json.load(handle)
+            try:
+                with open(audit_path, "r", encoding="utf-8") as handle:
+                    audit_payload = json.load(handle)
+            except json.JSONDecodeError:
+                # A half-written audit table must not brick the engine: it is
+                # treated as absent, and the identity check below re-measures
+                # this build because there is no stored identity to match.
+                audit_payload = {}
             audit = audit_index(audit_payload.get("results", []))
             generated = audit_payload.get("generated_at", "")
         engine = cls(catalog, audit, generated, audit_payload)
@@ -222,9 +246,27 @@ class Engine:
         # configuration produce different files.
         stored = (audit_payload.get("build") or {}).get("identity")
         engine.build_identity = build_identity(binaries)
-        engine.live = bool(stored) and stored == engine.build_identity
+        engine.live = _is_live(stored, engine.build_identity, audit_payload)
         engine.state_dir = os.path.abspath(state_dir) if state_dir else None
         engine.paths = paths
+        engine.measured_here = False
+        if not engine.live and measure:
+            # A table measured on another machine describes another machine,
+            # so its numbers are not published for this one. Nothing is
+            # measured here: a minute inside a launch is a launch the user
+            # reads as a hang. The engine comes up honest and empty, and each
+            # format is measured the first time it is asked for.
+            engine.audit_payload = {
+                "schema": audit_payload.get("schema"),
+                "generated_at": None,
+                "build": {"identity": engine.build_identity},
+                "summary": {},
+                "results": [],
+                "foreign_table_ignored": bool(stored),
+            }
+            engine.audit = audit_index([])
+            engine.generated = ""
+            engine.live = False
         return engine
 
     def decide(
@@ -312,6 +354,25 @@ class Engine:
         return contract._checked(
             contract.manifest(self.catalog, self.audit_payload), "manifest")
 
+    def verified_here(self, format: str, intent: str) -> dict:
+        """Whether this build has a verified row for one format, without
+        measuring anything. An app can show state before a person commits."""
+
+        extension = (format or "").lstrip(".").lower()
+        for (muxer, row_intent), row in (self.audit or {}).items():
+            if row_intent != intent:
+                continue
+            if (row.get("extension") or "").lower() != extension:
+                continue
+            if row.get("status") == "verified":
+                return {"verified": True, "format": extension, "intent": intent,
+                        "muxer": muxer, "cost_state": "current"}
+        return {"verified": False, "format": extension, "intent": intent,
+                "muxer": None,
+                "reason": "not_measured_here: this build has no verified row "
+                          "for that format yet; the first conversion measures "
+                          "it"}
+
     def capabilities(self, store: str | None = None) -> dict:
         """What this engine can do, and what each answer costs when measured."""
 
@@ -353,9 +414,28 @@ class Engine:
             intent=request["options"]["intent"],
             deep=request["options"]["deep"],
         )
+        measured_row = None
+        if (request["operation"] == "convert" and not decision["ok"]
+                and decision.get("refusal") == "no_measurement" and target):
+            # A target this build can write but has not measured is measured
+            # here, once, and the job carries on: the engine advertises what it
+            # has measured, and a caller asking for anything else pays for that
+            # one row rather than for the whole table. What it cost is reported
+            # in the result, not hidden.
+            measured_row = self._measure_row_on_demand(target, request)
+            if measured_row is not None:
+                decision = self.decide(
+                    source, target, intent=request["options"]["intent"],
+                    deep=request["options"]["deep"])
         row = self._audit_row(decision, target)
         result = contract.run_result(request, decision, contract.routing_for(
             decision, self.audit_payload, row, live=self.live))
+        if measured_row is not None:
+            result["metrics"]["measurement_seconds"] = contract.measured(
+                measured_row.get("measured_seconds") or 0.0, "s", started_at,
+                "one on-demand row measured because the target was not in the "
+                "advertised set", "this run")
+
 
         if request["operation"] == "probe" or target is None:
             result["status"] = "ok" if decision["ok"] else "failed"
@@ -379,6 +459,11 @@ class Engine:
             return result
 
         result["warnings"] = list(decision["warnings"])
+        if measured_row is not None:
+            result["warnings"].append(
+                "the target was not in the advertised set, so its row was "
+                "measured before this job ran")
+
         total_us = None
         if decision["input"]["duration"]:
             total_us = int(decision["input"]["duration"] * 1_000_000)
@@ -400,8 +485,9 @@ class Engine:
             result["status"] = "failed"
             result["errors"].append({
                 "code": ERROR_DESTINATION_BUSY,
-                "detail": f"another job is writing {target}; a second job onto "
-                          f"one output path would silently overwrite the first",
+                "detail": f"another job is writing {target}; the claim is the "
+                          f"file {target}.lock, which can be deleted if no job "
+                          f"is running",
             })
             _explain_missing_cost(result)
             _release(reservation)
@@ -571,17 +657,23 @@ class Engine:
         # must not destroy a good previous file, and it must not be called
         # verified: "wrote bytes", "container recognised", "streams present",
         # "decoded" and "integrity checked" are five different claims.
-        written = probe_file(part, self.catalog.binaries, self.catalog)
+        kind_intent = (decision.get("intent") or request["options"].get("intent")
+                       or "audio")
+        # A subtitle file has no audio and a silent video has none either, so
+        # the readback asks for the stream the intent says the file should
+        # carry, not for audio every time.
+        deep = kind_intent in ("audio", "video")
+        written = probe_file(part, self.catalog.binaries, self.catalog, deep=deep,
+                             require=EXPECTED_STREAM.get(kind_intent, "audio"))
         size = os.path.getsize(part) if os.path.exists(part) else 0
         extension = os.path.splitext(target)[1].lstrip(".").lower()
-        checks = {
-            "wrote_bytes": size > 0,
-            "container_recognised": bool(getattr(written, "container", None)),
-            "streams_present": bool(getattr(written, "container", None))
-            and written.status not in ("unreadable", "empty_file", "damaged"),
-            "decoded": written.status == "ready",
-            "integrity_checked": written.status == "ready",
-        }
+        checks = _verify(written, kind_intent, deep, size)
+        # A conversion writes the streams its intent asked for and drops the
+        # rest. Saying so is the difference between a lossless choice and a
+        # silent one: the person can see what is no longer in the file.
+        source_info = probe_file(source, self.catalog.binaries, self.catalog)
+        for line in _dropped_streams(source_info, written):
+            result["warnings"].append(line)
         if not all(checks.values()):
             _remove_partial(part, result)
             result["status"] = "failed"
@@ -635,6 +727,11 @@ class Engine:
             "outputs[0].language",
             "media output carries no text language; a subtitle stream keeps its "
             "own language tag inside the file")]
+        if result["metrics"].get("measurement_seconds") is None:
+            result["not_applicable"].append(contract.not_applicable(
+                "metrics.measurement_seconds",
+                "this job needed no measurement: the target was already in the "
+                "advertised set"))
         media_seconds = written.duration
         result["metrics"]["media_seconds"] = (
             contract.measured(
@@ -743,6 +840,50 @@ class Engine:
             "note": "no ok run, so this plan has no cost to route on",
         })
         return result
+
+    def _measure_row_on_demand(self, target: str, request: dict) -> dict | None:
+        """Measure the one row a job needs, and publish it to this engine.
+
+        Returns the measured row when the build can do the work, None when it
+        cannot, so the caller keeps its original refusal instead of trading it
+        for a worse one.
+        """
+
+        intent = request["options"]["intent"] or "audio"
+        extension = os.path.splitext(target)[1].lstrip(".").lower()
+        muxer = choose_muxer(self.catalog, extension, intent, self.audit)
+        if not muxer:
+            return None
+        workdir = tempfile.mkdtemp(prefix="formats-engine-on-demand-")
+        row: dict = {}
+        elapsed = 0.0
+        for _ in range(contract.MIN_SAMPLES):
+            began = time.monotonic()
+            rows = run_audit(self.catalog, workdir, intents=(intent,), only=muxer)
+            elapsed += time.monotonic() - began
+            candidate = rows[0].as_dict() if rows else {}
+            if candidate.get("status") == "verified":
+                row = candidate
+        if not row:
+            return None
+        row["measured_here"] = True
+        row["measured_seconds"] = round(elapsed, 6)
+        self.audit[(muxer, intent)] = row
+        payload = self.audit_payload
+        results = payload.setdefault("results", [])
+        results[:] = [item for item in results
+                      if (item.get("muxer"), item.get("intent")) != (muxer, intent)]
+        results.append(row)
+        payload["build"] = {"identity": self.build_identity}
+        payload["generated_at"] = contract._now()
+        payload.pop("foreign_table_ignored", None)
+        self.live = _is_live(self.build_identity, self.build_identity, payload)
+        if self.paths.get("audit"):
+            # Written through the atomic path: a row measured once stays
+            # measured, and a crash cannot leave a table that will not parse.
+            from .audit import atomic_write
+            atomic_write(self.paths["audit"], payload)
+        return row
 
     def _audit_row(self, decision: dict, target: str | None) -> dict | None:
         if not target or not self.audit:
@@ -871,6 +1012,8 @@ def _malformed_job(job, exc: Exception) -> dict:
         contract.not_applicable("metrics.media_seconds",
                                 "a job that never ran read no media"),
         contract.not_applicable("metrics.speed", "a job that never ran has no speed"),
+        contract.not_applicable("metrics.measurement_seconds",
+                                "a job that never ran measured nothing"),
     ]
     return contract._checked(result, "run")
 
@@ -949,6 +1092,12 @@ def _explain_missing_cost(result: dict) -> None:
             "a failed or cancelled run writes no cost: its wall time covers "
             "work that produced nothing usable",
         ))
+    if result["metrics"].get("measurement_seconds") is None:
+        result["not_applicable"].append(contract.not_applicable(
+            "metrics.measurement_seconds",
+            "this job needed no measurement: the target was already in the "
+            "advertised set",
+        ))
 
 
 def _stop(process) -> None:
@@ -1006,11 +1155,39 @@ def _reserve(target: str):
     try:
         handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
-        return None
+        if not _lock_is_stale(lock):
+            return None
+        try:
+            os.remove(lock)
+            handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except OSError:
+            return None
     except OSError:
         return lock
+    os.write(handle, f"{os.getpid()} {time.time()}\n".encode("ascii"))
     os.close(handle)
     return lock
+
+
+def _lock_is_stale(lock: str) -> bool:
+    """A lock whose process is gone is not a lock, it is litter.
+
+    A crash between claiming and releasing would otherwise make one output
+    path unconvertible forever, with nothing saying which file to delete.
+    """
+
+    try:
+        with open(lock, "r", encoding="ascii", errors="replace") as handle:
+            pid = int(handle.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        return False
+    return False
 
 
     if not reservation:
@@ -1032,15 +1209,117 @@ def _release(reservation) -> None:
         pass
 
 
+# The readback digest is computed over one chunk at a time, so the engine's own
+# memory does not grow with the size of the file it is checking.
+READBACK_CHUNK_BYTES = 1024 * 1024
+
+EXPECTED_STREAM = {"audio": "audio", "video": "video", "subtitle": "subtitle",
+                   "subtitles": "subtitle"}
+
+
+def _dropped_streams(source_info, written) -> list[str]:
+    """Which input streams the written file does not carry, named one by one."""
+
+    counts = {}
+    for stream in getattr(source_info, "streams", []) or []:
+        kind = getattr(stream, "kind", "")
+        counts[kind] = counts.get(kind, 0) + 1
+    after = {}
+    for stream in getattr(written, "streams", []) or []:
+        kind = getattr(stream, "kind", "")
+        after[kind] = after.get(kind, 0) + 1
+    lines = []
+    for kind, count in sorted(counts.items()):
+        lost = count - after.get(kind, 0)
+        if lost <= 0:
+            continue
+        label = {"audio": "audio track", "video": "video track",
+                 "subtitle": "subtitle track"}.get(kind, f"{kind} stream")
+        lines.append(
+            f"the output does not carry {lost} of the {count} {label}"
+            f"{'s' if count != 1 else ''} in the input: a conversion keeps only "
+            "what its intent asked for")
+    return lines
+
+
+def _is_live(stored: str | None, local: str, audit_payload: dict) -> bool:
+    """Whether this engine holds a verified table measured against this build."""
+
+    if not stored or stored != local:
+        return False
+    return any(row.get("status") == "verified"
+               for row in (audit_payload.get("results") or []))
+
+
+def measure_here(binaries: Binaries, state_dir: str,
+                 intents=("audio", "video", "subtitle"),
+                 only: str | None = None,
+                 paths: dict | None = None) -> tuple[Any, dict]:
+    """Measure this build and write the tables it is allowed to publish.
+
+    The inventory and the audit are both build-specific: muxer names, encoder
+    names and timings all come from the binary in front of us. Measuring here
+    is what makes the shipped numbers replaceable rather than authoritative.
+    """
+
+    from .audit import run_audit, write_results
+    from .catalog import build_catalog
+
+    catalog = build_catalog(binaries)
+    # Write where load() reads, not beside the state root: a table written to
+    # one path and read from another is measured again on every launch.
+    paths = paths or contract.state_paths(state_dir)
+    for path in paths.values():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(paths["capability"], "w", encoding="utf-8") as handle:
+        json.dump(catalog.to_dict(), handle, indent=1, ensure_ascii=False)
+    workdir = os.path.join(os.path.dirname(paths["audit"]), "work", "audit")
+    results = run_audit(catalog, workdir, intents=tuple(intents), only=only)
+    payload = write_results(paths["audit"], catalog, results)
+    return catalog, payload
+
+
+def _verify(written, intent: str, deep: bool, size: int) -> dict:
+    """Four checks, computed rather than asserted.
+
+    wrote_bytes, container_recognised, streams_present and decoded. There is no
+    integrity_checked: the digest is a value the app and the gate can compare,
+    not evidence this engine gathered.
+    """
+
+    status = getattr(written, "status", "")
+    streams = getattr(written, "streams", []) or []
+    wanted = EXPECTED_STREAM.get(intent, "audio")
+    present = any(getattr(stream, "kind", "") == wanted for stream in streams)
+    parsed = bool(getattr(written, "container", None)) and status not in (
+        "unreadable", "empty_file", "damaged", "probe_failed")
+    if intent in ("audio", "video"):
+        decoded = deep and status == "ready"
+    else:
+        # Subtitles are text; the readback parses them, there is nothing to
+        # decode, so the parse is the decode.
+        decoded = parsed and present
+    return {
+        "wrote_bytes": size > 0,
+        "container_recognised": parsed,
+        "streams_present": present,
+        "decoded": decoded,
+    }
+
+
 def _readback(path: str, written) -> str:
     """What was read back, with a digest the reader can recompute."""
 
     import hashlib
 
     try:
+        digest = hashlib.sha256()
+        size = 0
         with open(path, "rb") as handle:
-            data = handle.read()
-        return (f"sha256 {hashlib.sha256(data).hexdigest()}, {len(data)} bytes "
+            for chunk in iter(lambda: handle.read(READBACK_CHUNK_BYTES), b""):
+                digest.update(chunk)
+                size += len(chunk)
+        return (f"sha256 {digest.hexdigest()}, {size} bytes "
                 f"read back; {written.container or 'unknown container'} "
                 f"({written.status}): {written.detail or 'no detail'}")
     except OSError as exc:

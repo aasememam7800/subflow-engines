@@ -29,6 +29,25 @@ WRITTEN_UNREADABLE = "written_unreadable"
 # pipes, and sinks that are not media files. Skipping them is a decision, not
 # a result, and it is reported as such. Only names that are muxers in this
 # build belong here; `stale_exclusions` checks that.
+# Rows this build cannot reach through its own entry point, by intent. A muxer
+# can be fine for one intent and unusable for another (roq and swf write video
+# and refuse a bare audio stream), so the exclusion is per row, not per muxer.
+EXCLUDED_ROWS: dict[tuple[str, str], str] = {
+    ("cpk", "audio"): "this build refuses to write an audio stream into "
+                      "film_cpk: three codecs tried, each exits 234 with "
+                      "'Nothing was written into output file'",
+    ("roq", "audio"): "the container's duration field is not the duration of "
+                      "its audio (an intact 10 s file reports 5.05 s), so a "
+                      "truncated file cannot be told from a complete one by "
+                      "either the tail or the decode; it is not published as "
+                      "verified when it cannot be shown to be complete",
+    ("swf", "audio"): "the container's duration field is not the duration of "
+                      "its audio (an intact 10 s file reports 10.61 s and a "
+                      "60% cut reports 6.36 s), so a truncated file cannot be "
+                      "told from a complete one; it is not published as "
+                      "verified when it cannot be shown to be complete",
+}
+
 EXCLUDED_MUXERS: dict[str, str] = {
     "hls": "network playlist, needs a segment tree and a server path",
     "dash": "network playlist, needs a segment tree and a server path",
@@ -48,6 +67,8 @@ EXCLUDED_MUXERS: dict[str, str] = {
     "whip": "network ingest endpoint",
     "null": "discards the output, so nothing can be read back",
     "md5": "checksum sink, not a media file",
+    "psp": "measured as verified, but writes nothing at the target path, so no "
+           "conversion through the entry point can reach it",
     "framecrc": "checksum sink, not a media file",
     "framehash": "checksum sink, not a media file",
     "framemd5": "checksum sink, not a media file",
@@ -440,27 +461,15 @@ def _attempt(
     if intent == "audio":
         sound = encoder("audio", choice.name)
         codecs["audio"] = sound
-        built_with_video = False
-        if with_video:
-            video_choice = catalog.pick_encoder(muxer, "video")
-            picture = encoder("video", video_choice.name)
-            if picture:
-                inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE]
-                inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-                vopts = video_options(picture, video_choice.name)
-                aopts = audio_options(sound, choice.name)
-                maps = ["-map", "0:v:0", "-map", "1:a:0"]
-                outputs = ["-c:v", picture, *vopts, "-c:a", sound, *aopts]
-                codecs["video"] = picture
-                params = {"video_codec": picture, "video_opts": vopts,
-                          "audio_codec": sound, "audio_opts": aopts}
-                built_with_video = True
-        if not built_with_video:
-            inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-            aopts = audio_options(sound, choice.name)
-            maps = ["-map", "0:a:0"]
-            outputs = ["-c:a", sound, *aopts]
-            params = {"audio_codec": sound, "audio_opts": aopts}
+        # An audio conversion starts from an audio file, so the row is measured
+        # that way. A row measured with a video track in it is not an audio
+        # cost: a caller extracting sound from a recording has no picture to
+        # give it, and run() refuses the target outright.
+        inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
+        aopts = audio_options(sound, choice.name)
+        maps = ["-map", "0:a:0"]
+        outputs = ["-c:a", sound, *aopts]
+        params = {"audio_codec": sound, "audio_opts": aopts}
     elif intent == "video":
         picture = encoder("video", choice.name)
         codecs["video"] = picture
@@ -497,22 +506,17 @@ def _attempt(
         if not os.path.exists(sample):
             with open(sample, "w", encoding="utf-8") as handle:
                 handle.write(SAMPLE_SRT)
-        video_declared = catalog.muxer_defaults(muxer).get("video")
-        video_choice = catalog.pick_encoder(muxer, "video") if video_declared else None
-        if video_choice and video_choice.name:
-            picture = encoder("video", video_choice.name)
-            inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE, "-i", sample]
-            vopts = video_options(picture, video_choice.name)
-            maps = ["-map", "0:v:0", "-map", "1:s:0"]
-            outputs = ["-c:v", picture, *vopts, "-c:s", caption]
-            codecs["video"] = picture
-            params = {"video_codec": picture, "video_opts": vopts,
-                      "subtitle_codec": caption}
-        else:
-            inputs += ["-i", sample]
-            maps = ["-map", "0:s:0"]
-            outputs = ["-c:s", caption]
-            params = {"subtitle_codec": caption}
+        # A subtitle conversion starts from a subtitle file, so the row is
+        # measured that way. A row measured with a video track in it is not a
+        # subtitle cost: nobody converting a bare .srt can reach it, and the
+        # number would be quoted for storage planning that never happens.
+        inputs += ["-i", sample]
+        maps = ["-map", "0:s:0"]
+        outputs = ["-c:s", caption]
+        params = {"subtitle_codec": caption}
+        # No video-stream fallback on purpose: a container that cannot carry
+        # a subtitle track on its own is not a subtitle target, however well
+        # its muxer handles one alongside picture.
 
     argv += inputs + maps + outputs + ["-strict", "-2", "-f", muxer, out_path]
     started = time.time()
@@ -602,6 +606,10 @@ def run_audit(
         extension = _ext_for(name, catalog)
         container = CONTAINER_HINTS.get(name, {})
         for intent in wanted:
+            if (name, intent) in EXCLUDED_ROWS:
+                results.append(AuditResult(name, intent, EXCLUDED,
+                                           detail=EXCLUDED_ROWS[(name, intent)]))
+                continue
             choices = catalog.encoder_candidates(name, intent, limit=candidates)
             if not choices:
                 results.append(
@@ -750,6 +758,33 @@ def summarise(results: list[AuditResult]) -> dict:
     }
 
 
+def atomic_write(path: str, payload: dict) -> None:
+    """Write a table so a crash leaves the previous one, never half of this one.
+
+    A truncated audit table is not a slow path: load() cannot parse it, so the
+    engine never comes up again. The write goes to a temporary file beside the
+    target and replaces it in one step, and the temporary is removed if the
+    write fails.
+    """
+
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(directory, exist_ok=True)
+    handle_path = os.path.join(directory,
+                               f".{os.path.basename(path)}.tmp-{os.getpid()}")
+    try:
+        with open(handle_path, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=1, ensure_ascii=False)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle_path, path)
+    except BaseException:
+        try:
+            os.remove(handle_path)
+        except OSError:
+            pass
+        raise
+
+
 def write_results(path: str, catalog: Catalog, results: list[AuditResult]) -> dict:
     payload = {
         "schema": "formats-engine/audit/2",
@@ -759,9 +794,7 @@ def write_results(path: str, catalog: Catalog, results: list[AuditResult]) -> di
         "summary": summarise(results),
         "results": [item.as_dict() for item in results],
     }
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=1, ensure_ascii=False)
+    atomic_write(path, payload)
     return payload
 
 

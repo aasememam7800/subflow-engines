@@ -39,9 +39,11 @@ ENGINE_KIND = "formats"
 # recognised state rather than a judgement call.
 EXPIRY_RULE = (
     "a measured number expires at expires_at, and an expired number is never "
-    "used as a value: it is re-measured when the engine can measure without "
-    "doing the work, otherwise it is reported as unknown and the engine is "
-    "routed on capability alone"
+    "used as a value. It is reported as unknown, the engine is routed on "
+    "capability alone, and the row can be measured again on demand through "
+    "measure_cost(), which repeats that row's own attempt and reports how long "
+    "the measurement took; the engine does not re-measure behind the caller's "
+    "back"
 )
 
 TOLERANCE_RULE = (
@@ -49,18 +51,23 @@ TOLERANCE_RULE = (
     "and may be larger: this engine floors it at half the median because three "
     "runs inside one second measure repeatability, not the variation across "
     "minutes and across load, and a zero tolerance claims a cost is exact when "
-    "51% of quiet-machine re-runs fall outside a zero-width range"
+    "51% of quiet-machine re-runs fall outside a zero-width range "
+    "(sample_ref: file:reports/tolerance-evidence.md#idle-remeasure@2026-12-26, "
+    "61 of 120 idle re-runs, 72 of 158 rows zero-width)"
 )
 
 VERIFICATION_RULE = (
-    "verified is true only when all five checks held on the written file, and "
-    "the five are the keys of outputs[].checks: wrote_bytes (the file is not "
+    "verified is true only when all four checks held on the written file, and "
+    "the four are the keys of outputs[].checks: wrote_bytes (the file is not "
     "empty), container_recognised (the bytes parsed as the container they "
-    "claim to be), streams_present (the expected streams are in it), decoded "
-    "(the streams decode to samples) and integrity_checked (the readback found "
-    "no damage). container_recognised and decoded are more than write "
-    "integrity: they establish that the bytes are the format they claim, not "
-    "merely that something was written"
+    "claim to be), streams_present (the stream the intent asks for is in it: "
+    "audio for an audio output, video for a video output, subtitle for a "
+    "subtitle output) and decoded (that stream was decoded before the part "
+    "replaced the target: an audio stream decoded end to end, a video stream "
+    "decoded for its first two seconds, a subtitle stream parsed). "
+    "container_recognised and decoded are more than write integrity: they "
+    "establish that the bytes are the format they claim, not merely that "
+    "something was written"
 )
 
 DOES_NOT_ESTABLISH = [
@@ -72,6 +79,13 @@ DOES_NOT_ESTABLISH = [
     "that any particular player will open it, or that its metadata survived",
     "that the file is safe to process further: it is the bytes FFmpeg wrote "
     "from the bytes it was given",
+    "that the bytes are undamaged: decoded means the stream decodes, and a "
+    "corruption the decoder skips past will not fail it. The readback digest "
+    "is a value the app or the gate can compare between two files; it is not "
+    "evidence this engine gathered about the file",
+    "that every stream decoded when the output carries picture: a video "
+    "stream is decoded for its first two seconds, not end to end, so a fault "
+    "later in the picture is not covered",
 ]
 
 CANCEL_GRACE_SECONDS = 5.0
@@ -164,9 +178,9 @@ OUTPUT_KEYS = ("kind", "path", "size_bytes", "readback", "checks", "format",
 FILE_KINDS = ("text", "structured", "audio", "video", "subtitles", "image")
 INTENT_KINDS = {"audio": "audio", "video": "video", "subtitle": "subtitles"}
 # Five separate facts, never collapsed into one Boolean.
-CHECK_KEYS = ("wrote_bytes", "container_recognised", "streams_present", "decoded",
-              "integrity_checked")
-METRIC_KEYS = ("wall_clock_seconds", "media_seconds", "speed")
+CHECK_KEYS = ("wrote_bytes", "container_recognised", "streams_present", "decoded")
+METRIC_KEYS = ("wall_clock_seconds", "media_seconds", "speed",
+               "measurement_seconds")
 ERROR_KEYS = ("code", "detail")
 REPORT_KEYS = ("schema", "decision")
 PROGRESS_KEYS = ("job_id", "stage", "done", "total", "fraction", "detail")
@@ -446,6 +460,24 @@ def _audit_rows(audit: dict | None) -> list[dict]:
             if row.get("status") == "verified"]
 
 
+OUTPUT_KIND_BY_INTENT = {"audio": "audio", "video": "video",
+                         "subtitle": "subtitles"}
+
+
+def _produces(catalog: Catalog, rows: list[dict]) -> list[dict]:
+    """The file kinds this engine writes, and the extensions measured for each."""
+
+    by_kind: dict[str, set[str]] = {}
+    for row in rows:
+        kind = OUTPUT_KIND_BY_INTENT.get(row.get("intent"))
+        if kind and row.get("extension"):
+            by_kind.setdefault(kind, set()).add(row["extension"])
+    produced = [{"kind": kind, "formats": sorted(formats)}
+                for kind, formats in sorted(by_kind.items())]
+    produced.append({"kind": "report", "formats": ["json"]})
+    return produced
+
+
 def manifest(catalog: Catalog, audit: dict | None) -> dict:
     """What this engine is, generated from the code and the measured table."""
 
@@ -487,10 +519,11 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
                 "text_languages": None,
             }
         ],
-        "produces": [
-            {"kind": "media", "formats": sorted(catalog.write_extensions)},
-            {"kind": "report", "formats": ["json"]},
-        ],
+        # The kinds a conversion actually writes, each with the extensions
+        # the table measured for it. A manifest that declares one kind while
+        # the run result carries another is a document behind the engine: a
+        # caller that reads it refuses a file the engine just produced.
+        "produces": _produces(catalog, rows),
         # This engine handles no text at all: it answers with codes and a
         # developer detail string, and the app owns every word a person reads.
         "languages": None,
@@ -572,7 +605,12 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
                            "the engine enforces no concurrency limit; the caller "
                            "decides how many jobs to run"),
             not_applicable("limits.max_input_bytes",
-                           "the engine enforces no size limit; the filesystem does"),
+                           "the engine enforces no size limit; the filesystem "
+                           "does. Memory is not the constraint either: a "
+                           "conversion streams through FFmpeg and the readback "
+                           "digest is computed in 1 MiB chunks "
+                           "(api.READBACK_CHUNK_BYTES), so the engine's own "
+                           "memory does not grow with the input"),
             not_applicable("limits.max_duration_seconds",
                            "the engine enforces no duration limit; the caller's "
                            "timeout does"),
@@ -709,6 +747,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             build.get("version") == catalog.binaries.version)
     costs = []
     unmeasured = []
+    unreachable: list[dict] = []
     for row in rows:
         entry = {
             "operation": "convert",
@@ -725,6 +764,12 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         }
         entry.update(_cost(row, generated_at))
         entry.update(_cost_state(entry))
+        if not catalog.muxers_for(entry["format"] or ""):
+            # A cost is a promise that the entry point can reach this target.
+            # A row whose extension no muxer in this build answers to is a
+            # number nobody can follow, so it is named, not published.
+            unreachable.append(entry)
+            continue
         if (entry["samples"]["value"] or 0) < MIN_SAMPLES:
             # A median of one observation is not a median. The row is named as
             # unmeasured, with the row's own words, rather than published as a
@@ -741,6 +786,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         # Same key order on every engine, so a reader finds a field where it
         # was last time.
         costs.append({key: entry[key] for key in COST_ROW_KEYS})
+    # Rows whose extension no muxer in this build answers to are dropped from
+    # the published table rather than named: the target is not supported here,
+    # so it is not an operation whose cost is missing, it is not an operation
+    # at all. The audit keeps the row; capabilities does not promise a number
+    # the entry point cannot reach.
     # An expired cost is never handed out as a number. This engine can measure
     # again cheaply, so the answer withholds the value and says how to refresh.
     withheld = 0
@@ -799,12 +849,14 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
                 int(CANCEL_GRACE_SECONDS * 1000), "ms",
                 "the run loop sends terminate, waits up to "
                 f"{CANCEL_GRACE_SECONDS:g} s for the process to exit, then kills "
-                "it and reaps it, so this is the longest a cancellation can "
-                "take before the process is dead. On Windows terminate is "
-                "TerminateProcess, which a child cannot ignore, so the graceful "
-                "phase does not exist there: the process is killed outright, "
-                "the output file can be truncated, and the readback reports the "
-                "job not verified",
+                "it and reaps it, each wait bounded by the same grace, so the "
+                "longest a cancellation can take is twice the grace before the "
+                "run returns. The job writes to a part file and renames only on "
+                "success, so a stopped run leaves a part file and never a "
+                "truncated result under the target name. On Windows terminate "
+                "is TerminateProcess, which a child cannot ignore, so the "
+                "graceful phase does not exist there and the process is killed "
+                "outright",
                 generated_at or _now(), "one cancelled job", "run loop",
             ),
         },
@@ -927,6 +979,10 @@ def run_result(job: dict, decision: dict, routing_block: dict) -> dict:
             "wall_clock_seconds": None,
             "media_seconds": None,
             "speed": None,
+            # Null unless this job paid to measure a row the table did not
+            # already carry, which is the one cost a caller can be charged for
+            # without asking.
+            "measurement_seconds": None,
         },
         "warnings": [],
         "errors": [],

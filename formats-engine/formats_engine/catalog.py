@@ -55,6 +55,18 @@ class CodecChoice:
     candidates_tried: tuple[str, ...] = ()
 
 
+AUDIO_CODEC_ALIASES = {
+    # codec name reported by ffprobe -> decoder names this build may use
+    "dts": ("dca",),
+    "dca": ("dts",),
+    "adpcm_g722": ("g722",),
+    "g722": ("adpcm_g722",),
+    "adpcm_g726": ("g726",),
+    "adpcm_g726le": ("g726le",),
+    "mp3float": ("mp3",),
+}
+
+
 @dataclass
 class Catalog:
     binaries: Binaries
@@ -121,7 +133,22 @@ class Catalog:
         )
 
     def audio_decoder_available(self, codec_name: str) -> bool:
-        return codec_name in self._decoders_by_kind.get("audio", set())
+        """Whether this build can decode that codec name.
+
+        A codec name and a decoder name are not always the same word: ffprobe
+        reports `dts` and `adpcm_g722`, while this build registers the same
+        decoders as `dca` and `g722`. Asking for one name, finding nothing and
+        concluding the build cannot decode it is how two working formats were
+        unpublished.
+        """
+
+        decoders = self._decoders_by_kind.get("audio", set())
+        if codec_name in decoders:
+            return True
+        for alias in AUDIO_CODEC_ALIASES.get(codec_name, ()):
+            if alias in decoders:
+                return True
+        return False
 
     def encoder_available(self, codec_name: str, kind: str) -> bool:
         return codec_name in self._encoders_by_kind.get(kind, set())

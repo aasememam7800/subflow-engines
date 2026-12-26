@@ -713,7 +713,7 @@ class RealMediaTests(unittest.TestCase):
         self.assertEqual(info.status, "damaged")
         self.assertEqual(info.reason, "truncated")
         self.assertIn("last audio packet", info.detail)
-        with mock.patch.object(probe_module, "_tail_check", side_effect=lambda result, _b: result):
+        with mock.patch.object(probe_module, "_tail_check", side_effect=lambda result, *rest: result):
             deep = probe_file(truncated, self.binaries, self.catalog, deep=True)
         self.assertEqual(deep.status, "damaged")
         self.assertEqual(deep.reason, "truncated")
@@ -792,7 +792,7 @@ class RealMediaTests(unittest.TestCase):
 
         # Mutation check: removing the default tail gate lets the same damaged
         # input through, so the passing assertion above depends on this check.
-        with mock.patch.object(probe_module, "_tail_check", side_effect=lambda info, _b: info):
+        with mock.patch.object(probe_module, "_tail_check", side_effect=lambda info, *rest: info):
             mutated_info = probe_file(truncated, self.binaries, self.catalog)
         self.assertEqual(mutated_info.status, "ready")
 
@@ -1287,7 +1287,9 @@ class ContractTests(unittest.TestCase):
     ENGINE = {"build", "capability_generated_at", "audit_generated_at"}
     REASONS = {
         "ok", "file_not_found", "empty_file", "probe_failed", "probe_json_invalid",
-        "no_streams", "no_audio_stream", "undecodable_audio_codec", "truncated",
+        "no_streams", "no_audio_stream", "no_video_stream", "no_subtitle_stream",
+        "video_decode_failed", "tail_unverified", "undecodable_audio_codec",
+        "truncated",
         "decode_failed", "unknown_target", "no_measurement", "audit_failed",
         "no_encoder", "input_no_audio", "input_no_video", "input_no_subtitle",
         "container_needs_video", "same_path", "target_without_extension",
@@ -1614,51 +1616,544 @@ class ShippedManifestTests(unittest.TestCase):
                          "`python3 -m formats_engine.cli manifest`")
 
 
-class BuildIdentityTests(unittest.TestCase):
-    """A table measured on another build must not route."""
+class AdvertisedTargetTests(unittest.TestCase):
+    """Every target the table publishes converts, and the readback asks for
+    the stream the intent promises rather than for audio every time."""
 
-    def test_a_foreign_identity_makes_the_engine_not_live(self):
-        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-targets-")
+        cls.srt = os.path.join(cls.tmp, "in.srt")
+        with open(cls.srt, "w", encoding="utf-8") as handle:
+            handle.write("1\n00:00:00,000 --> 00:00:02,000\nhello\n\n"
+                         "2\n00:00:02,000 --> 00:00:04,000\nworld\n")
+        cls.silent = os.path.join(cls.tmp, "silent.mp4")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i",
+                        "testsrc=size=320x240:rate=25:duration=2",
+                        "-c:v", "mpeg4", "-an", cls.silent], check=True)
+
+    def _run(self, job_id, source, target, intent):
+        out = tempfile.mkdtemp(prefix="formats-engine-targets-out-")
+        return self.engine.run({
+            "job_id": job_id, "operation": "convert",
+            "inputs": [{"kind": "media", "path": source}],
+            "options": {"intent": intent, "target_format": target},
+            "outputs_dir": out,
+        })
+
+    def test_every_published_subtitle_target_converts(self):
+        advertised = sorted({
+            entry["format"] for entry in self.engine.capabilities()["costs"]
+            if entry["intent"] == "subtitle" and entry["cost_state"] == "current"
+        })
+        self.assertGreaterEqual(len(advertised), 5,
+                                "the subtitle table shrank to nothing")
+        for target in advertised:
+            with self.subTest(target=target):
+                result = self._run("sub-" + target, self.srt, target, "subtitle")
+                self.assertEqual(result["status"], "ok",
+                                 (result.get("errors") or [{}])[0].get("detail"))
+                self.assertTrue(result["outputs"][0]["verified"])
+                self.assertTrue(result["outputs"][0]["checks"]["streams_present"],
+                                "a subtitle output was checked for audio")
+
+    def test_a_video_with_no_audio_track_converts(self):
+        for target in ("mp4", "mkv", "webm"):
+            with self.subTest(target=target):
+                result = self._run("silent-" + target, self.silent, target, "video")
+                self.assertEqual(result["status"], "ok",
+                                 (result.get("errors") or [{}])[0].get("detail"))
+                self.assertTrue(result["outputs"][0]["verified"])
+
+    def test_the_verification_rule_names_the_checks_that_are_computed(self):
+        manifest = self.engine.manifest()
+        for key in contract.CHECK_KEYS:
+            self.assertIn(key, manifest["verification_rule"])
+        self.assertNotIn("integrity_checked", manifest["verification_rule"])
+        self.assertEqual(len(contract.CHECK_KEYS), 4)
+
+
+class ManifestKindTests(unittest.TestCase):
+    """A kind the run result carries must be a kind the manifest declares."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.manifest = cls.engine.manifest()
+
+    def test_every_produced_kind_is_declared(self):
+        declared = {entry["kind"] for entry in self.manifest["produces"]}
+        for operation in self.manifest["operations"]:
+            if operation["id"] != "convert":
+                continue
+            missing = set(operation["produces"]) - declared
+            self.assertFalse(
+                missing,
+                "the convert operation produces kinds the manifest does not "
+                f"declare: {sorted(missing)}; declared: {sorted(declared)}")
+
+    def test_a_real_run_carries_only_declared_kinds(self):
+        declared = {entry["kind"] for entry in self.manifest["produces"]}
+        tmp = tempfile.mkdtemp(prefix="formats-engine-kinds-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        picture = os.path.join(tmp, "silent.mp4")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i",
+                        "testsrc=size=160x120:rate=15:duration=1",
+                        "-c:v", "mpeg4", "-an", picture], check=True)
+        for target, intent, media in (("flac", "audio", source),
+                                      ("mkv", "video", picture)):
+            with self.subTest(intent=intent):
+                out = tempfile.mkdtemp(prefix="formats-engine-kinds-out-")
+                result = self.engine.run({
+                    "job_id": "kind-" + target, "operation": "convert",
+                    "inputs": [{"kind": "media", "path": media}],
+                    "options": {"intent": intent, "target_format": target},
+                    "outputs_dir": out})
+                self.assertEqual(result["status"], "ok",
+                                 (result.get("errors") or [{}])[0].get("detail"))
+                for output in result["outputs"]:
+                    self.assertIn(output["kind"], declared,
+                                  "the run produced a kind the manifest does "
+                                  "not declare")
+
+
+class CodecAliasTests(unittest.TestCase):
+    """A codec name and a decoder name are not always the same word."""
+
+    def test_a_codec_known_by_another_name_is_decodeable(self):
+        catalog = load_engine().catalog
+        decoders = catalog._decoders_by_kind.get("audio", set())
+        if "dca" in decoders:
+            self.assertTrue(catalog.audio_decoder_available("dts"),
+                            "dts is not recognised although this build has dca")
+        if "g722" in decoders:
+            self.assertTrue(catalog.audio_decoder_available("adpcm_g722"),
+                            "adpcm_g722 is not recognised although this build "
+                            "has g722")
+
+    def test_a_codec_the_build_lacks_is_still_refused(self):
+        self.assertFalse(load_engine().catalog.audio_decoder_available(
+            "no_such_codec_at_all"))
+
+
+class IdentityContentTests(unittest.TestCase):
+    """The identity must be about the bytes, not the version string."""
+
+    def test_two_shims_of_one_size_have_different_identities(self):
+        from formats_engine.ffmpeg import Binaries, build_identity
+        directory = tempfile.mkdtemp(prefix="formats-engine-shim-")
+        first = os.path.join(directory, "ffmpeg-a")
+        second = os.path.join(directory, "ffmpeg-b")
+        probe_a = os.path.join(directory, "ffprobe-a")
+        probe_b = os.path.join(directory, "ffprobe-b")
+        for path, payload in ((first, b"A" * 4096), (second, b"B" * 4096),
+                              (probe_a, b"C" * 2048), (probe_b, b"C" * 2048)):
+            with open(path, "wb") as handle:
+                handle.write(payload)
+        one = build_identity(Binaries(ffmpeg=first, ffprobe=probe_a,
+                                      version="9.1", configuration="same"))
+        two = build_identity(Binaries(ffmpeg=second, ffprobe=probe_b,
+                                      version="9.1", configuration="same"))
+        self.assertNotEqual(one, two,
+                            "two different binaries of one size got one identity")
+
+
+class TailCheckTests(unittest.TestCase):
+    """A container that cannot be checked is not a container that is damaged."""
+
+    def test_a_container_without_tail_timestamps_is_not_called_damaged(self):
+        from formats_engine.catalog import build_catalog
+        from formats_engine.ffmpeg import locate
+        from formats_engine.probe import probe_file
+        catalog = build_catalog(locate())
+        directory = tempfile.mkdtemp(prefix="formats-engine-tail-")
+        path = os.path.join(directory, "x.apm")
+        subprocess.run([catalog.binaries.ffmpeg, "-hide_banner", "-loglevel",
+                        "error", "-y", "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=0.4", "-map", "0:a:0",
+                        "-c:a", "adpcm_ima_apm", "-strict", "-2", "-f", "apm",
+                        path], check=True)
+        info = probe_file(path, catalog.binaries, catalog)
+        self.assertNotEqual(info.status, "damaged",
+                            "a file with no tail timestamps was called damaged")
+        self.assertEqual(info.reason, "tail_unverified")
+
+
+class TruncationTests(unittest.TestCase):
+    """A cut file must read damaged, not ready, in every container that can be
+    shown to be complete at all."""
+
+    def _probe(self, path):
+        from formats_engine.probe import probe_file
+        engine = load_engine()
+        return probe_file(path, engine.catalog.binaries, engine.catalog,
+                          deep=True)
+
+    def _cut(self, full, fraction, path):
+        size = os.path.getsize(full)
+        with open(full, "rb") as source, open(path, "wb") as target:
+            target.write(source.read(int(size * fraction)))
+        return path
+
+    def test_apm_reads_ready_when_whole_and_damaged_when_cut(self):
+        directory = tempfile.mkdtemp(prefix="formats-engine-cut-")
+        full = os.path.join(directory, "whole.apm")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=10", "-map", "0:a:0",
+                        "-c:a", "adpcm_ima_apm", "-strict", "-2", "-f", "apm",
+                        full], check=True)
+        whole = self._probe(full)
+        self.assertEqual(whole.status, "ready",
+                         "an intact apm file did not read ready")
+        self.assertEqual(whole.reason, "tail_unverified")
+        kept = self._cut(full, 0.9, os.path.join(directory, "cut-90.apm"))
+        self.assertEqual(self._probe(kept).status, "ready",
+                         "an apm file cut to 90% was called damaged")
+        for fraction in (0.8, 0.6):
+            cut = self._cut(full, fraction, os.path.join(
+                directory, f"cut-{int(fraction * 100)}.apm"))
+            info = self._probe(cut)
+            self.assertEqual(info.status, "damaged",
+                             f"an apm file cut to {fraction:.0%} read "
+                             f"{info.status}/{info.reason}")
+
+    def test_a_container_whose_duration_is_not_its_audio_is_not_published(self):
+        """roq and swf cannot be shown complete, so they are not advertised."""
+
+        engine = load_engine()
+        advertised = {(entry["format"], entry["intent"])
+                      for entry in engine.capabilities()["costs"]
+                      if entry["cost_state"] == "current"}
+        for name in ("roq", "swf"):
+            self.assertNotIn((name, "audio"), advertised,
+                             f"{name} audio is published although a truncated "
+                             "file in it cannot be told from a complete one")
+
+
+class LiveMeaningTests(unittest.TestCase):
+    """live means a verified table for this build, not that a run happened."""
+
+    def test_a_table_with_no_verified_row_is_not_live(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-live-")
         engine = Engine.load(state_dir=state)
-        self.assertTrue(engine.live)
+        audit = dict(engine.audit_payload)
+        audit["results"] = []
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        empty = Engine.load(state_dir=state, measure=False)
+        self.assertEqual(empty.build_identity,
+                         (audit.get("build") or {}).get("identity"),
+                         "the identity matched, so this test is about the rows")
+        self.assertFalse(empty.live,
+                         "an engine with no verified row reported itself live")
+        self.assertFalse(empty.capabilities()["live"])
+
+
+class DroppedStreamTests(unittest.TestCase):
+    """A conversion that drops streams says which ones."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-dropped-")
+        cls.source = os.path.join(cls.tmp, "many.mkv")
+        subtitle = os.path.join(cls.tmp, "s.srt")
+        with open(subtitle, "w", encoding="utf-8") as handle:
+            handle.write("1\n00:00:00,000 --> 00:00:01,000\nhello\n")
+        subprocess.run([
+            locate().ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "testsrc=size=160x120:rate=15:duration=1",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+            "-f", "lavfi", "-i", "sine=frequency=880:duration=1",
+            "-i", subtitle, "-map", "0:v:0", "-map", "1:a:0", "-map", "2:a:0",
+            "-map", "3:s:0", "-c:v", "mpeg4", "-c:a", "aac", "-c:s", "srt",
+            cls.source], check=True)
+
+    def test_the_result_names_the_streams_it_did_not_carry(self):
+        out = tempfile.mkdtemp(prefix="formats-engine-dropped-out-")
+        result = self.engine.run({
+            "job_id": "dropped-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "video", "target_format": "mp4"},
+            "outputs_dir": out})
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        text = " ".join(result["warnings"])
+        self.assertIn("audio track", text,
+                      "an audio track was dropped and nothing said so")
+        self.assertIn("subtitle track", text,
+                      "a subtitle track was dropped and nothing said so")
+
+
+class TableRecoveryTests(unittest.TestCase):
+    """A table that cannot be parsed must not brick the engine."""
+
+    def test_a_truncated_audit_table_is_remeasured_not_raised(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-recover-")
+        engine = Engine.load(state_dir=state)
+        audit_path = engine.paths["audit"]
+        with open(audit_path, "r", encoding="utf-8") as handle:
+            whole = handle.read()
+        with open(audit_path, "w", encoding="utf-8") as handle:
+            handle.write(whole[: len(whole) // 2])
+        recovered = Engine.load(state_dir=state)
+        self.assertFalse(recovered.live, "a truncated table was reported live")
+        self.assertFalse(recovered.capabilities()["costs"])
+        # The engine is usable: the first conversion measures its own row and
+        # the table on disk is rewritten through the atomic path.
+        tmp = tempfile.mkdtemp(prefix="formats-engine-recover-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = recovered.run({"job_id": "recover-1", "operation": "convert",
+                                "inputs": [{"kind": "media", "path": source}],
+                                "options": {"intent": "audio",
+                                            "target_format": "flac"},
+                                "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        with open(audit_path, "r", encoding="utf-8") as handle:
+            json.load(handle)
+
+    def test_a_failed_write_leaves_the_previous_table_intact(self):
+        from formats_engine.audit import atomic_write
+        directory = tempfile.mkdtemp(prefix="formats-engine-atomic-")
+        path = os.path.join(directory, "audit.json")
+        atomic_write(path, {"schema": "one", "results": [1, 2, 3]})
+        with open(path, "r", encoding="utf-8") as handle:
+            before = handle.read()
+
+        class Exploding(dict):
+            def items(self):
+                raise RuntimeError("the writer died mid-table")
+
+        with self.assertRaises(RuntimeError):
+            atomic_write(path, Exploding(schema="two"))
+        with open(path, "r", encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), before,
+                             "a failed write damaged the previous table")
+        leftovers = [name for name in os.listdir(directory)
+                     if name.startswith(".") and ".tmp-" in name]
+        self.assertFalse(leftovers, f"a temporary file was left behind: {leftovers}")
+
+
+class OnDemandMeasurementTests(unittest.TestCase):
+    """A target outside the advertised set is measured once, and says so."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-ondemand-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def test_a_target_with_no_measured_row_is_measured_then_run(self):
+        engine = load_engine()
+        dropped = [engine.audit.pop(key) for key in list(engine.audit)
+                   if key[1] == "audio" and key[0] == "flac"]
+        self.assertTrue(dropped, "the flac audio row was not in the table")
+        out = tempfile.mkdtemp(prefix="formats-engine-ondemand-out-")
+        result = engine.run({
+            "job_id": "ondemand-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": out})
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        self.assertIn("measurement_seconds", result["metrics"],
+                      "the measurement the job paid for is not reported")
+        self.assertGreater(result["metrics"]["measurement_seconds"]["value"], 0)
+        self.assertTrue(any("measured before this job ran" in warning
+                            for warning in result["warnings"]))
+
+
+class FailedMeasurementTests(unittest.TestCase):
+    """A measurement that fails leaves the refusal and publishes nothing."""
+
+    def test_a_row_that_does_not_measure_keeps_its_refusal(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-failmeasure-")
+        engine = Engine.load(state_dir=state)
+        for key in [key for key in engine.audit if key[0] == "flac"]:
+            engine.audit.pop(key)
+        tmp = tempfile.mkdtemp(prefix="formats-engine-failmeasure-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+
+        class FailedRow:
+            def as_dict(self):
+                return {"status": "failed", "detail": "the row did not verify"}
+
+        with mock.patch("formats_engine.api.run_audit",
+                        return_value=[FailedRow()]):
+            result = engine.run({
+                "job_id": "failmeasure-1", "operation": "convert",
+                "inputs": [{"kind": "media", "path": source}],
+                "options": {"intent": "audio", "target_format": "flac"},
+                "outputs_dir": tmp})
+        self.assertEqual(result["status"], "failed",
+                         "a failed measurement still returned ok")
+        self.assertTrue(result["errors"], "a failed measurement returned no error")
+        self.assertFalse(engine.verified_here("flac", "audio")["verified"],
+                         "a row was published because a measurement was tried")
+
+
+class StaleClaimTests(unittest.TestCase):
+    """A lock whose process is gone must not make an output unreachable."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-claim-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def _job(self, out, job_id):
+        return {"job_id": job_id, "operation": "convert",
+                "inputs": [{"kind": "media", "path": self.source}],
+                "options": {"intent": "audio", "target_format": "flac"},
+                "outputs_dir": out}
+
+    def test_a_dead_process_lock_is_taken_over(self):
+        out = tempfile.mkdtemp(prefix="formats-engine-claim-out-")
+        lock = os.path.join(out, "in.flac.lock")
+        dead = subprocess.Popen(["true"])
+        dead.wait()
+        with open(lock, "w", encoding="ascii") as handle:
+            handle.write("%d 0\n" % dead.pid)
+        result = self.engine.run(self._job(out, "stale-1"))
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        self.assertFalse(os.path.exists(lock), "the stale claim was left behind")
+
+    def test_a_live_lock_is_refused_and_the_file_is_named(self):
+        out = tempfile.mkdtemp(prefix="formats-engine-claim-out-")
+        lock = os.path.join(out, "in.flac.lock")
+        with open(lock, "w", encoding="ascii") as handle:
+            handle.write("%d 0\n" % os.getpid())
+        result = self.engine.run(self._job(out, "stale-2"))
+        self.assertEqual(result["status"], "failed")
+        codes = [error["code"] for error in result["errors"]]
+        self.assertIn("destination_busy", codes)
+        detail = result["errors"][0]["detail"]
+        self.assertIn(lock, detail, "the refusal does not name the lock file")
+        os.remove(lock)
+
+
+class BuildIdentityTests(unittest.TestCase):
+    """A table measured on another build must not be published, and the launch
+    must not wait for a measurement to say so."""
+
+    def _foreign(self, state):
+        engine = Engine.load(state_dir=state)
         audit = dict(engine.audit_payload)
         build = dict(audit.get("build") or {})
         build["identity"] = "0000000000000000"
         audit["build"] = build
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
+
+    def test_a_matching_table_is_live_and_measures_nothing(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        started = time.monotonic()
+        engine = Engine.load(state_dir=state)
+        elapsed = time.monotonic() - started
+        self.assertTrue(engine.live)
+        self.assertFalse(engine.measured_here, "a valid table was measured again")
+        self.assertLess(elapsed, 10, "a valid table took seconds to load")
+        self.assertTrue(engine.capabilities()["costs"])
+
+    def test_a_foreign_table_makes_the_engine_not_live(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        self._foreign(state)
         other = Engine.load(state_dir=state)
         self.assertFalse(other.live, "a foreign table reported itself live")
         self.assertFalse(other.capabilities()["live"])
+        self.assertFalse(other.capabilities()["costs"],
+                         "a foreign table published its costs for this build")
 
-    def test_a_not_live_engine_is_not_eligible_for_routing(self):
+    def test_a_foreign_table_loads_without_measuring(self):
         state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        self._foreign(state)
+        started = time.monotonic()
+        engine = Engine.load(state_dir=state)
+        elapsed = time.monotonic() - started
+        self.assertFalse(engine.measured_here,
+                         "the launch measured the build before it answered")
+        self.assertLess(elapsed, 5,
+                        "the launch blocked for a measurement the user reads "
+                        "as a hang")
+
+    def test_an_unmeasured_format_is_reported_without_measuring_it(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        self._foreign(state)
+        engine = Engine.load(state_dir=state)
+        status = engine.verified_here("flac", "audio")
+        self.assertFalse(status["verified"])
+        self.assertIn("not_measured_here", status["reason"])
+        self.assertFalse(engine.measured_here, "asking about a format measured it")
+
+    def test_an_unmeasured_format_converts_and_is_remembered(self):
+        """The first use of a format measures it; the next launch knows it."""
+
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        self._foreign(state)
         engine = Engine.load(state_dir=state)
         tmp = tempfile.mkdtemp(prefix="formats-engine-identity-out-")
         source = os.path.join(tmp, "in.wav")
         subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
                         "-y", "-f", "lavfi", "-i", "sine=duration=1",
                         source], check=True)
-        result = engine.run({"job_id": "identity-1", "operation": "convert",
+        result = engine.run({
+            "job_id": "identity-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok",
+                         "an unmeasured format came back as unsupported: "
+                         + str((result.get("errors") or [{}])[0].get("detail")))
+        self.assertGreater(result["metrics"]["measurement_seconds"]["value"], 0)
+        self.assertTrue(engine.verified_here("flac", "audio")["verified"])
+        again = Engine.load(state_dir=state)
+        self.assertTrue(again.live,
+                        "the row measured on demand was not in the table the "
+                        "next launch read")
+        self.assertTrue(again.verified_here("flac", "audio")["verified"])
+        self.assertFalse(again.measured_here)
+
+    def test_routing_never_uses_a_foreign_row(self):
+        """A foreign table must not make a job eligible; a row measured here can."""
+
+        state = tempfile.mkdtemp(prefix="formats-engine-identity-")
+        self._foreign(state)
+        engine = Engine.load(state_dir=state)
+        tmp = tempfile.mkdtemp(prefix="formats-engine-identity-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = engine.run({"job_id": "identity-2", "operation": "convert",
                              "inputs": [{"kind": "media", "path": source}],
                              "options": {"intent": "audio", "target_format": "flac"},
                              "outputs_dir": tmp})
-        self.assertTrue(result["routing"]["eligible"])
-        audit = dict(engine.audit_payload)
-        build = dict(audit.get("build") or {})
-        build["identity"] = "0000000000000000"
-        audit["build"] = build
-        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
-            json.dump(audit, handle)
-        other = Engine.load(state_dir=state)
-        out = tempfile.mkdtemp(prefix="formats-engine-identity-out2-")
-        stale = other.run({"job_id": "identity-2", "operation": "convert",
-                           "inputs": [{"kind": "media", "path": source}],
-                           "options": {"intent": "audio", "target_format": "flac"},
-                           "outputs_dir": out})
-        self.assertFalse(stale["routing"]["eligible"],
-                         "a foreign table was eligible for routing")
-        self.assertIn("different build", stale["routing"]["basis"])
+        self.assertEqual(result["status"], "ok")
+        row = engine.audit[("flac", "audio")]
+        self.assertTrue(row.get("measured_here"),
+                        "the job routed on a row this build did not measure")
+        self.assertTrue(engine.live,
+                        "the engine measured a row and still reported not live")
 
 
 class VerificationStatementTests(unittest.TestCase):
