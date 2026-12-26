@@ -1644,3 +1644,24 @@ def test_a_job_id_longer_than_sixty_four_characters_is_refused(tmp_path, white_p
     result = engine.run(job)
     assert [e["code"] for e in result["errors"]] == ["job_id_unsafe"], result["errors"]
     assert not (tmp_path / "out").exists()
+
+
+def test_a_superscript_device_name_is_refused_too(tmp_path, white_page):
+    """Microsoft's naming document reserves COM¹ COM² COM³ and LPT¹ LPT² LPT³ as well
+    as the ASCII digits, because Windows treats the superscripts as digits.
+
+    The list was ASCII-only, so these six returned ok. Unlike the ASCII names this one
+    is a string list rather than a filesystem property, which is why it can be tested
+    here: the omission was catchable on Linux and was not caught.
+
+    Mutation: drop the six strings and every case below answers ok."""
+    names = ("COM\u00b9", "COM\u00b2", "COM\u00b3", "LPT\u00b9", "LPT\u00b2", "LPT\u00b3")
+    for index, name in enumerate(names):
+        for job_id in (name, name + ".txt"):
+            engine = _engine(tmp_path / f"case{index}-{len(job_id)}")
+            job = _job(white_page)
+            job["job_id"] = job_id
+            job["outputs_dir"] = str(tmp_path / f"out{index}-{len(job_id)}")
+            result = engine.run(job)
+            assert result["status"] == "failed", (job_id, result["status"])
+            assert [e["code"] for e in result["errors"]] == ["job_id_reserved"], (job_id, result["errors"])

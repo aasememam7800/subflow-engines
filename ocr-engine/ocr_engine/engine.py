@@ -987,10 +987,15 @@ def _video_document(job_id, source, fmt, tag, pages, cues, info, timestamps,
 _COUNTER = itertools.count()
 
 
+# Microsoft's naming document lists the reserved device names as CON, PRN, AUX, NUL,
+# COM1-9, LPT1-9 and - in a note under that bullet - COM¹, COM², COM³, LPT¹, LPT² and
+# LPT³, because Windows treats the superscript digits as digits ("echo test > COM¹
+# fails to create a file"). U+00B9, U+00B2, U+00B3, not the ASCII digits.
 _RESERVED_NAMES = frozenset(
     {"CON", "PRN", "AUX", "NUL"}
     | {f"COM{i}" for i in range(1, 10)}
-    | {f"LPT{i}" for i in range(1, 10)})
+    | {f"LPT{i}" for i in range(1, 10)}
+    | {"COM\u00b9", "COM\u00b2", "COM\u00b3", "LPT\u00b9", "LPT\u00b2", "LPT\u00b3"})
 
 
 def _is_reserved_name(name: str) -> bool:
