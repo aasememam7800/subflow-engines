@@ -88,7 +88,14 @@ jobs:
             Copy-Item $shipped $out -Force
             $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
             Write-Output "shipped audit kept at $out, sha256 $hash"
-            python -c "import json,os;d=json.load(open(os.environ['TEMP'] + r'\builder-audit.json'));print('shipped build:', d.get('build'));print('shipped rows:', len(d.get('results') or []))"
+            # Read it back with PowerShell, from the same path it was written to.
+            # An earlier version read $env:TEMP while copying into
+            # $env:RUNNER_TEMP, which are different directories on this image,
+            # so the step failed and every later step without always() was
+            # skipped - including the FFmpeg install and the measurement.
+            $audit = Get-Content $out -Raw | ConvertFrom-Json
+            Write-Output "shipped build: $($audit.build | ConvertTo-Json -Compress)"
+            Write-Output "shipped rows: $(@($audit.results).Count)"
           } else {
             Write-Output "no shipped audit at $shipped, so no diff will be possible"
           }
@@ -221,7 +228,7 @@ jobs:
           if ((Test-Path $shipped) -and (Test-Path data/audit.json)) {
             Write-Output "comparing the builder's audit against this runner's: tools/build-diff.py, from the package itself"
             python tools/build-diff.py $shipped data/audit.json --json (Join-Path $env:RUNNER_TEMP 'build-diff.json')
-            python -c "import json,os,collections;p=os.path.join(os.environ['TEMP'],'build-diff.json');d=json.load(open(p));rows=d if isinstance(d,list) else d.get('rows') or d.get('results') or [];c=collections.Counter(str(r.get('status')) for r in rows);print('diff rows:', len(rows));[print(f'  {k}: {v}') for k,v in c.most_common()]"
+            python -c "import json,os,collections,sys;mine=json.load(open(sys.argv[1]));theirs=json.load(open('data/audit.json'));mb=mine.get('build');tb=theirs.get('build');print('build in the shipped audit:', json.dumps(mb));print('build in the runner audit:', json.dumps(tb));same=(mb==tb);p=os.path.join(os.environ['RUNNER_TEMP'],'build-diff.json');d=json.load(open(p));rows=d if isinstance(d,list) else d.get('rows') or d.get('results') or [];c=collections.Counter(str(r.get('status')) for r in rows);print('diff rows:', len(rows));[print(f'  {k}: {v}') for k,v in c.most_common()];print('REFUSED: the two audits name the same build, so this comparison proves nothing about this runner' if same else 'the two audits name different builds, so the comparison is about this runner');sys.exit(1 if same else 0)" (Join-Path $env:RUNNER_TEMP 'builder-audit.json')
           } else {
             Write-Output 'no shipped audit or no runner audit, so no diff'
           }
