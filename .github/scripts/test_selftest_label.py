@@ -1,0 +1,79 @@
+"""The labeller, driven with synthetic outcomes rather than a broken runner."""
+from __future__ import annotations
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import selftest_label
+
+# The real shape, copied from run 52002089274: the ok column is appended to the
+# last field, so "yes" and "NO" arrive glued to a word.
+CLEAN = """\
+case                              expects                     failing checks                          ok
+--------------------------------------------------------------------------------------------------------
+reference                         no failures                 none                                    yes
+c01-run-without-progress          c01_calls_exist             c01_calls_exist                         yes
+c19d-timestamp-drifts-between-calls -> c19_live_volatileyes   c19_live_volatile fail
+c19d-timestamp-drifts-between-calls -> the finding that firedNO   1 findings, the named one absent
+result: SOME CASES DID NOT BEHAVE AS EXPECTED
+"""
+
+ALL_GOOD = """\
+reference                         no failures                 none                                    yes
+c19d-timestamp-drifts-between-calls -> the finding that firedyes   2 findings, the named one present
+result: every check was seen to fail on its own variant
+"""
+
+TWO_OFF = """\
+c19d-timestamp-drifts-between-calls -> the finding that firedNO   1 findings, the named one absent
+c06-wrong-median                  c06_cost_arithmetic         c06_cost_arithmetic                     NO
+result: SOME CASES DID NOT BEHAVE AS EXPECTED
+"""
+
+OTHER_OFF_ONLY = """\
+c09-lying-verify                  c09_run_result              c09_run_result                          NO
+result: SOME CASES DID NOT BEHAVE AS EXPECTED
+"""
+
+
+class LabellerTests(unittest.TestCase):
+    def test_a_green_run_is_passed_and_never_mentions_a_case(self):
+        verdict, sentence = selftest_label.label(ALL_GOOD, 0)
+        self.assertEqual(verdict, "PASSED")
+        self.assertIn("every check was seen to fail", sentence)
+
+    def test_only_the_clock_case_off_is_a_flake(self):
+        verdict, sentence = selftest_label.label(CLEAN, 1)
+        self.assertEqual(verdict, "FLAKED")
+        self.assertIn("c19d", sentence)
+        self.assertIn("fl ake".replace(" ", ""), sentence)
+
+    def test_a_second_case_off_is_a_failure_and_is_named(self):
+        verdict, sentence = selftest_label.label(TWO_OFF, 1)
+        self.assertEqual(verdict, "FAILED")
+        self.assertIn("c06-wrong-median", sentence)
+        self.assertNotIn("c19d", sentence.split(":", 1)[1])
+
+    def test_a_case_that_is_not_the_clock_case_is_a_failure(self):
+        verdict, sentence = selftest_label.label(OTHER_OFF_ONLY, 1)
+        self.assertEqual(verdict, "FAILED")
+        self.assertIn("c09-lying-verify", sentence)
+
+    def test_a_red_run_that_names_no_case_is_unreadable_not_a_pass(self):
+        verdict, _ = selftest_label.label("result: SOME CASES DID NOT BEHAVE AS EXPECTED\n", 1)
+        self.assertEqual(verdict, "UNREADABLE")
+
+    def test_a_green_run_with_no_output_is_unreadable_not_a_pass(self):
+        verdict, _ = selftest_label.label("   \n", 0)
+        self.assertEqual(verdict, "UNREADABLE")
+
+    def test_yes_and_no_on_one_line_is_not_counted_as_off(self):
+        text = "c19d-... -> c19_live_volatileyes   c19_live_volatile fail\n"
+        self.assertEqual(selftest_label.off_cases(text), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

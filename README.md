@@ -189,7 +189,11 @@ person to add a step will not think of any of them.
   uncancelled read, so it could not tell a cancelled run from a slow one. Inject the
   clock and advance it, or assert the engine's own stop detail instead of a duration.
   A case that has to be re-run until it goes green teaches everyone to re-run until
-  green, which is the habit that lets a real red through.
+  green, which is the habit that lets a real red through. And the same applies to the
+  code that JUDGES such a case: deciding whether a red self-test is a flake or a finding
+  is a pure function in `.github/scripts/selftest_label.py`, driven with synthetic
+  outcomes by its own tests on every run, because a branch that is only reachable when
+  the runner misbehaves is a branch that is never tested on a good day.
 - **A section replacement must name the headings it removes and confirm each one
   survives.** Replacing a range of a document by index is a deletion with a diff that
   reads like an edit: rewriting the CI section took the slice from one heading to the

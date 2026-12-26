@@ -994,6 +994,18 @@ jobs:
             if ($LASTEXITCODE -ne 0) { Write-Error 'the unpacked gate could not be imported'; exit 1 }
           } finally { Pop-Location }
 
+      - name: Drive the self-test labeller with synthetic outcomes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The labeller decides whether a red self-test is a flake or a finding, and the
+          # only way to reach those branches through a real run is for the runner to
+          # misbehave on the night. So it is driven directly: a green run, a run with only
+          # the clock case off, a run with a second case off, and a red run that names no
+          # case at all - which must read as unreadable rather than as a pass.
+          python ../.github/scripts/test_selftest_label.py -v
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the selftest labeller does not say what it is supposed to say'; exit 1 }
+
       - name: Prove every check can fail, the gate's own selftest
         shell: pwsh
         run: |
@@ -1009,27 +1021,20 @@ jobs:
             $code = $LASTEXITCODE
             $elapsed = (Get-Date) - $started
             Write-Output "selftest exit: $code after $([int]$elapsed.TotalSeconds)s"
+            # The decision is a pure function of the output, in its own file with its
+            # own tests, so the FLAKED and FAILED branches can be exercised without
+            # waiting for the runner to misbehave on the night.
+            $label = python ../.github/scripts/selftest_label.py selftest.txt $code
+            $verdict = ($label | Select-String -Pattern '^selftest verdict: (\w+)').Matches.Groups[1].Value
+            Write-Output $label
             if ($code -ne 0) {
-              # A red selftest on this frozen cut has two meanings and a reader cannot
-              # tell them apart from the conclusion alone. c19d reads a wall clock, so on
-              # this platform it has been seen red, green and red with nothing changed: a
-              # red that means nothing trains everyone to ignore red. So the annotation
-              # names which it is. The step still fails either way - the split is not
-              # weakened, only labelled.
-              $off = @(Select-String -Path selftest.txt -Pattern '^\s*\S.*\bNO\b' |
-                       Where-Object { $_.Line -notmatch '\byes\b' })
-              $others = @($off | Where-Object { $_.Line -notmatch 'c19d' })
-              if ($off.Count -gt 0 -and $others.Count -eq 0) {
-                Write-Output "::warning::the gate selftest failed on c19d-timestamp-drifts-between-calls only - the case that reads a wall clock on this platform. That is a flake in the frozen 1.4.5 cut, not a gate finding; the gate itself was still run against the engines."
-                Write-Output "selftest verdict: FLAKED on c19d only, no other case was off"
+              if ($verdict -eq 'FLAKED') {
+                Write-Output "::warning::$($label | Select-Object -Skip 1)"
                 exit 1
               }
-              $named = ($others | ForEach-Object { ($_.Line -split '\s{2,}')[0].Trim() }) -join ', '
-              Write-Output "selftest verdict: FAILED on cases other than c19d: $named"
-              Write-Error "the gate selftest did not pass on this platform"
+              Write-Error "the gate selftest did not pass on this platform ($verdict)"
               exit 1
             }
-            Write-Output 'selftest verdict: PASSED, every check was seen to fail on its own variant'
           } finally { Pop-Location }
 
       - name: Give gate 1.4.5 the shipped artefacts, not the trees
