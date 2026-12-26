@@ -87,6 +87,16 @@ set RUN_LIVE_TTS=1
 python -m pytest tests\test_edge_live.py -q
 ```
 
+## What the first Windows run found
+
+Run [51889453912](https://github.com/aasememam7800/subflow-engines/actions/runs/51889453912), 26 Dec 2026, on `windows-latest` (Windows Server 2025, image `win25-vs2026`):
+
+- Both required engines pass. formats-engine: 39 tests in 38.35 s, none skipped. tts-engine: 36 passed and 3 skipped, the skips named in the log as the live voice file. The end-to-end dub suite: 14 passed with the engine's folder copied under a path with a space and Arabic characters.
+- The runner has one screen (1024x768) and no sound device. Neither engine needs either: both render to files through FFmpeg.
+- The console code pages are 65001 and stdout is utf-8 only because the workflow sets `PYTHONUTF8` and `PYTHONIOENCODING`. On Windows' default ANSI code page the Arabic log output raises, so a step prints Arabic and asserts the encoding.
+- The event loop is `WindowsProactorEventLoopPolicy`, and the async synthesis path runs on it unchanged.
+- The runner's FFmpeg 9.1 essentials build measures 369 demuxers, 187 muxers, 208 write extensions, 229 audio decoders, 86 audio encoders and 11 subtitle encoders. Audit shard 0/8: 33 attempts, 21 verified, 7 excluded, 5 failed. The "Name every container that did not verify" step prints each one with its reason; the artifact keeps the rows.
+
 ## Adding the OCR engine
 
 Drop it in `ocr-engine/` with its own tests, add a `required, offline` job to
