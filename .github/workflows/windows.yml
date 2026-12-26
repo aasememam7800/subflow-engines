@@ -400,6 +400,9 @@ jobs:
           if ($gate -ne 0) { Write-Error "the conformance gate failed (exit $gate)"; exit 1 }
 
       - name: Prove the containment rules on this platform
+        # Always: this is Windows evidence about the gate itself, and it must
+        # not be skipped just because the engines failed the gate above it.
+        if: always()
         working-directory: conformance
         shell: pwsh
         run: |
@@ -424,6 +427,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'the containment cases did not answer as expected on this platform'; exit 1 }
 
       - name: Prove every check can fail on this platform
+        if: always()
         working-directory: conformance
         shell: pwsh
         run: |
