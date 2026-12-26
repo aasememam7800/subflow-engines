@@ -11,10 +11,10 @@
   app reads the answer.
 - **c05 no longer reads the runner's clock.** The regeneration runs with the engine's own
   date reads frozen at the last day its own evidence records, so the same archive no
-  longer gets opposite verdicts either side of midnight. Leaves that differ only as two
-  days differ are counted and named rather than failed: the day a document was built on
-  cannot be re-derived from its code, and c22 and c06 judge whether the dates it claims
-  are true. Any other difference still fails.
+  longer gets opposite verdicts either side of midnight. A `measured_at` that differs
+  only as two days differ is counted and named rather than failed, because c22 asserts
+  that same leaf against the artefact it cites. A date on any other field still fails,
+  `expires_at` included: no check derives an expiry, and a note is not a check.
 - **The reference fixture no longer reads the wall clock.** Its measured envelopes take
   the date their own record carries, and its policy and derived envelopes take a fixed
   build day, so the fixture the gate is proved on is the same document every day.

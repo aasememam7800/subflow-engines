@@ -394,20 +394,29 @@ def _leaf_differences(left, right, path="") -> list:
             out.extend(_leaf_differences(a, b, f"{path}[{index}]"))
     elif left != right:
         out.append({"path": path, "served": left, "generated": right,
-                    "both_days": _both_days(left, right)})
+                    "both_days": _both_days(path, left, right)})
     return out
 
 
-def _both_days(left, right) -> bool:
-    """True when the two values differ only as two days differ.
+# The one field a date-only difference is allowed on: c22 asserts exactly this
+# field against the artefact's recorded_at, so a measured_at that differs only
+# as two days differ is a date the gate already judges elsewhere. Every other
+# field, dates included, is a failure: expires_at, generated_at and recorded_at
+# have no check that asserts their derivation, and a note is not a check.
+DATE_ONLY_FIELD = "measured_at"
 
-    A date leaf cannot be reproduced by a regeneration on another day, and the
-    day a document was built is not something the code can re-derive: a package
-    stamped on its build day says one date, a regeneration today says another,
-    and neither is a statement about the code. Those leaves are counted and
-    named by c05, and their truth is c22's and c06's question. Anything that is
-    not a date on both sides is still a failure.
+
+def _both_days(path, left, right) -> bool:
+    """True when the two values differ only as two days differ, on a field c22 judges.
+
+    A date leaf cannot be reproduced by a regeneration on another day: a package
+    stamped on its build day says one date, a regeneration today says another.
+    That is allowed on measured_at alone, because c22 reads the same leaf against
+    the artefact the envelope cites. On any other field the difference is a
+    finding, including expires_at, which no check derives.
     """
+    if path.split(".")[-1] != DATE_ONLY_FIELD:
+        return False
     return (isinstance(left, str) and isinstance(right, str)
             and bool(DATE_SHAPED.match(left)) and bool(DATE_SHAPED.match(right)))
 

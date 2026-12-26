@@ -139,6 +139,21 @@ compares. So a repeat on another day is a different comparison for tts and ocr, 
 of the same one; and because `expires_at` is computed from the build day, rebuilding without
 a new measurement moves the 90-day expiry forward.
 
+**Two reds gate 1.4.7 produces that are not regressions, so nobody reads them as one.**
+
+- The tts subject (r34) fails `c22_measurement_dates` from 00:00 UTC on 2026-12-27, on one
+  envelope: `capabilities.costs[0].samples` carries `measured_at` equal to the day the
+  capability answer is built, while the artefact it cites records 2026-12-26. The document
+  claims a measurement it did not take, and the claim becomes false when the run date
+  moves. Nothing in the gate changed. The remedy is a re-cut whose dates are derived from
+  the artefacts, which is what r39 does: 1.4.7 on r39 is 21 pass, 0 fail, and c22 is clean
+  on all 101 measured envelopes.
+- The ocr subject (r37) fails `c05_manifest_from_code` on 11 `expires_at` leaves: its
+  capability expiries are computed from the run date rather than from the measurement day,
+  so the document is not reproducible on another day, and no check derives an expiry. That
+  is a package defect with no check behind it yet; the remedy is in the package, or in a
+  check that derives `expires_at` from `measured_at` and the declared rule.
+
 | what | result | build / subject | run |
 | --- | --- | --- | --- |
 | gate 1.4.6 over the three shipped archives | **56 pass, 1 fail, 3 skip, 3 n/a** - formats PASS, ocr PASS, tts FAIL `c19_live_volatile` | formats `1.3.2+8293e07ada59`, tts `0.4.0+c14acfd5e2e9`, ocr `1.0.0+92bad1e6c018` | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239), reproduced in [51998776815](https://github.com/aasememam7800/subflow-engines/actions/runs/51998776815) and [52004055706](https://github.com/aasememam7800/subflow-engines/actions/runs/52004055706) |

@@ -482,12 +482,13 @@ def manifest_from_code(ev, ctx, check: Check) -> Check:
         dated = [leaf for leaf in leaves if leaf.get("both_days")]
         real = [leaf for leaf in leaves if not leaf.get("both_days")]
         if dated:
-            check.note(f"{len(dated)} leaf/leaves differ only as two days differ "
-                       f"({', '.join(leaf['path'] for leaf in dated[:4])}"
+            check.note(f"{len(dated)} measured_at leaf/leaves differ only as two "
+                       f"days differ ({', '.join(leaf['path'] for leaf in dated[:4])}"
                        + (f", and {len(dated) - 4} more" if len(dated) > 4 else "")
-                       + "); a date a document was built on cannot be re-derived "
-                       "from the code, and c22_measurement_dates and c06 judge "
-                       "whether the dates it claims are true")
+                       + "); a build day cannot be re-derived from the code, and "
+                       "c22_measurement_dates asserts that same leaf against the "
+                       "artefact it cites. A date on any other field is a failure "
+                       "here, because no check derives it")
         if real:
             detail = "; ".join(f"{leaf['path']}: served {leaf['served']!r}, generated "
                                f"{leaf['generated']!r}" for leaf in real[:4])

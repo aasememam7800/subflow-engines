@@ -171,8 +171,17 @@ def test_the_contract_set_is_resolved_and_names_its_source():
     from conformance import contract
     nothing = contract.resolve()
     assert nothing["available"] is False and "no contract set" in nothing["source"]
-    resolved = contract.resolve(list(spec.SUPPORTED_CONTRACT_VERSIONS))
-    assert resolved["available"] is True and (1, 3) in resolved["versions"]
+    # a set with more than one version is refused without an implemented one, so
+    # the resolved case says which version it implements; and the versions are
+    # the declared set, not a literal: this assertion said (1, 3) for two contract
+    # versions after the set had moved to 1.4, so it tested that nobody had looked
+    refused = contract.resolve(list(spec.SUPPORTED_CONTRACT_VERSIONS))
+    assert refused["available"] is False and "not the order of a list" in refused["source"]
+    resolved = contract.resolve(list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                                implemented=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    assert resolved["available"] is True
+    assert resolved["versions"] == [contract.pair(v)
+                                    for v in spec.SUPPORTED_CONTRACT_VERSIONS]
     assert "NOT consulted" in resolved["source"]
     asked = contract.resolve(["1.3", "1.4"], implemented="1.4")
     assert asked["versions"] == [(1, 3), (1, 4)]
@@ -194,8 +203,17 @@ def test_versions_compare_as_two_integers():
 
 
 def test_contract_and_gate_versions_moved_together():
-    assert spec.CONTRACT_VERSION == "1.3"
-    assert spec.GATE_VERSION == "1.3.6"
+    """The gate judges the contract versions it declares, and never one it has
+    moved past. Written against the declared values rather than two literals:
+    the literals said 1.3 and 1.3.6 long after both had moved, so the test could
+    only fail for being out of date, which is not a property of the gate."""
+    from conformance import contract
+    assert spec.CONTRACT_VERSION in spec.SUPPORTED_CONTRACT_VERSIONS
+    assert spec.GATE_VERSION.split(".")[:2] == ["1", "4"]
+    assert contract.below(spec.CONTRACT_VERSION, {
+        "implemented": contract.pair(spec.CONTRACT_VERSION)}) is False
+    assert contract.pair(spec.CONTRACT_VERSION) == max(
+        contract.pair(v) for v in spec.SUPPORTED_CONTRACT_VERSIONS)
 
 
 def _job_manifest():
@@ -611,8 +629,12 @@ def test_c17_passes_a_file_kind(tmp_path):
 
 def _rendered(path, engine_id):
     from conformance import report, runner
+    # the implemented version is passed explicitly: a set with more than one
+    # version and no implemented version is refused by the gate, which is the
+    # behaviour these two tests were reading as a failing engine
     report_obj = runner.run_gate([{"id": engine_id, "path": path}],
-                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS))
+                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                                 implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
     return report_obj.to_dict(), report.text(report_obj), report.markdown(report_obj)
 
 

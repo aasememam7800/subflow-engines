@@ -1,8 +1,8 @@
 Gate 1.4.7, the archive this repository's conformance tree now corresponds to.
 
-archive: conformance/gate-archive/conformance-gate-1.4.7.tar-5ac66656-52d2b861.gz
-sha256: 5ac6665652d2b8619b952ac989cfd68efeedb5e988d0b564b451c9d98067decd
-bytes: 155915
+archive: conformance/gate-archive/conformance-gate-1.4.7.tar-03d79e89-ff145dd3.gz
+sha256: 03d79e89aff145dd3fc6125d9bb390ed67bacd975e7974e99f3ff9f880990e89
+bytes: 156530
 unpacks to: gate-1.4.7/
 gate reports: GATE_VERSION 1.4.7 (printed by the job from the unpacked package, not from this file)
 contract set: judges 1.3 to 1.4, implemented 1.4
@@ -27,11 +27,12 @@ evidence; it never compares two documents the engine produced, which is how c05 
 blind to a document that dates its own measurements a day after the artefacts it cites.
 
 c05 stops reading the runner's clock. The regeneration runs with the engine's own date
-reads frozen at the last day its own evidence records. Leaves that differ only as two
-days differ are counted and named in a note and are not a failure: the day a document
-was built on cannot be re-derived from its code, and c22 and c06 judge whether the dates
-it claims are true. Any other difference still fails. This is the property that was
-missing: the same archive no longer gets opposite verdicts either side of midnight.
+reads frozen at the last day its own evidence records. A measured_at leaf that differs
+only as two days differ is counted and named in a note and is not a failure, because c22
+asserts that same leaf against the artefact the envelope cites. A date on any other field
+is a failure, expires_at included: no check derives an expiry. Any other difference still
+fails. This is the property that was missing: the same archive no longer gets opposite
+verdicts either side of midnight.
 
 It does NOT change the required/optional split, the workflow, or any existing check's
 subject. It does NOT normalise dates away: a differing non-date leaf still fails c05.
