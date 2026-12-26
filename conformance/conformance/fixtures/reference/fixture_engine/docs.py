@@ -21,7 +21,7 @@ NOT_APPLICABLE_CAPABILITIES = [
      "reason": "the fixture does not limit input length; the caller does"},
 ]
 
-# contract v1.2: cost_rule is the sentence a person reads. The numbers behind it
+# contract v1.3: cost_rule is the sentence a person reads. The numbers behind it
 # are sibling envelopes at the top level, never inside it.
 COST_RULE = ("value is the median of the ok runs in the sample set, range is their "
              "min and max, tolerance is half that spread, an expired envelope is "
@@ -37,7 +37,7 @@ def _sample_values(state: dict) -> list:
 
 def manifest() -> dict:
     doc = {
-        "contract_version": "1.2",
+        "contract_version": "1.3",
         "id": const.ID,
         "name": const.NAME,
         "version": spec.version(),
@@ -76,6 +76,15 @@ def manifest() -> dict:
                             "reason": "this engine handles text only; it has no "
                                       "concept of an image"}],
         "entry": {"module": "fixture_engine", "factory": "engine"},
+        "verification_rule": ("verified is true when the file read back carries the "
+                              "digest and the byte count of the bytes written, "
+                              "recomputed from the file on disk"),
+        "does_not_establish": [
+            "that the transformation was right: a file that reads back is a file that "
+            "was written, not a file that was written correctly",
+            "that the output is the one the caller wanted: the gate's job is not this "
+            "engine's input",
+        ],
         "streaming": False,
         "translates": False,
     }
@@ -85,7 +94,7 @@ def manifest() -> dict:
 def capabilities(state: dict | None = None, store: str | None = None) -> dict:
     state = state or {}
     return {
-        "contract_version": "1.2",
+        "contract_version": "1.3",
         "engine": const.ID,
         "version": spec.version(),
         "generated_at": datetime.datetime.now(datetime.timezone.utc).replace(

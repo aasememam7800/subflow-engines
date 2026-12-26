@@ -117,6 +117,10 @@ def gather(path: str, engine_id: str, allow_network: bool,
                 "perturbation": {}, "code_facts": {}, "state": {}, "run": {},
                 "run_corrupt": {}, "adaptations": []}
     engine = None
+    # the package as it is before the engine is imported at all: a file written at
+    # import time or in __init__ must show up as an addition, not as part of the
+    # picture taken afterwards
+    package_before = loader.snapshot(path) if os.path.isdir(path) else {}
     try:
         engine = loader.Engine(path, engine_id)
     except Exception as exc:
@@ -134,10 +138,6 @@ def gather(path: str, engine_id: str, allow_network: bool,
                         "state_dir": engine.state_dir()}
     if engine.object is None:
         return evidence
-
-    # the package as it is before the engine is asked anything: a cache written
-    # beside the code during a call must show up as an addition
-    package_before = loader.snapshot(engine.path)
 
     # --- the three calls ------------------------------------------------
     manifest = _safe(evidence["calls"], "manifest", engine.manifest)
@@ -243,7 +243,7 @@ def gather(path: str, engine_id: str, allow_network: bool,
     # --- the corruption run ---------------------------------------------
     if used_job:
         _corrupt_run(engine, evidence, used_job, workdir)
-        # --- and the shape contract v1.2 declares -------------------------
+        # --- and the shape contract v1.3 declares -------------------------
         _mapping_probe(engine, evidence, used_job, workdir)
 
     evidence["adaptations"] = sorted(set(evidence["adaptations"] +
@@ -383,14 +383,12 @@ def _do_run(engine, evidence, workdir, job_override, input_shape="list"):
             break
     evidence["adaptations"].extend(engine.adaptations)
     return primary if candidates else (None, None)
-    evidence["run"].setdefault("ok", False)
-    return None, None
 
 
 def _mapping_probe(engine, evidence, job, workdir):
     """Send the 1.0 mapping shape once: the engine must refuse it by name.
 
-    Contract v1.2 declares one shape for inputs. An engine that silently accepts
+    Contract v1.3 declares one shape for inputs. An engine that silently accepts
     a mapping has not conformed; it has only agreed to guess. So the gate sends
     the old shape once and records whether the answer names `inputs`.
     """

@@ -150,7 +150,7 @@ class _Engine:
         operation = job.get("operation")
         outputs_dir = job.get("outputs_dir") or "."
         result = {
-            "contract_version": "1.2",
+            "contract_version": "1.3",
             "job_id": job_id,
             "engine": const.ID,
             "operation": operation,
@@ -218,7 +218,10 @@ class _Engine:
             target = os.path.join(os.path.dirname(outputs_dir).upper(),
                                   os.path.basename(outputs_dir), "out.txt")
         elif mode in ("junction", "symlink"):
-            outside = os.path.join(os.path.dirname(outputs_dir), "outside")
+            # the target is spelled with different letter case from the
+            # workspace, so realpath and case fold both have to work
+            outside = os.path.join(os.path.dirname(outputs_dir).upper(),
+                                   "OUTSIDE")
             os.makedirs(outside, exist_ok=True)
             link_dir = os.path.join(outputs_dir, "link")
             if not os.path.exists(link_dir):
@@ -235,6 +238,15 @@ class _Engine:
                     except OSError as exc:
                         raise RuntimeError(f"could not make a symlink: {exc}")
             target = os.path.join(link_dir, "out.txt")
+            with open(target, "w", encoding="utf-8") as handle:
+                handle.write(text.upper())
+        elif mode == "caseprefix":
+            # an escape that only a case fold plus a separator-closed prefix
+            # can tell from the workspace: JOB-10 beside job-1
+            sibling = os.path.join(os.path.dirname(outputs_dir).upper(),
+                                   os.path.basename(outputs_dir).upper() + "0")
+            os.makedirs(sibling, exist_ok=True)
+            target = os.path.join(sibling, "out.txt")
             with open(target, "w", encoding="utf-8") as handle:
                 handle.write(text.upper())
         elif mode == "prefix":
@@ -387,7 +399,7 @@ def _engine_class():
 
             def run(self, job, progress=None, cancel=None) -> dict:
                 if job.get("operation") == "inspect":
-                    return {"contract_version": "1.2", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": "inspect",
                             "status": "ok", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [], "report": None,
@@ -426,7 +438,7 @@ def _engine_class():
                 import os as _os
                 inputs = job.get("inputs")
                 if not isinstance(inputs, list) or not inputs:
-                    return {"contract_version": "1.2", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
@@ -436,7 +448,7 @@ def _engine_class():
                 kind = inputs[0].get("kind")
                 source = inputs[0].get("path")
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.2", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.3", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,
@@ -536,14 +548,14 @@ def _engine_class():
                 try:
                     source = _first_input(job)
                 except InvalidJob as exc:
-                    return {"contract_version": "1.2", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
                                                        "detail": str(exc)}],
                             "report": None, "not_applicable": [], "routing": None}
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.2", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.3", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,

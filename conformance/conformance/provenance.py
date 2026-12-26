@@ -50,9 +50,9 @@ def _find_row(doc, name: str):
         if path == wanted:
             return path, node
     for path, node in _walk_records(doc):
-        # a record may be a list entry with an id, or a mapping keyed by its id
-        if path.split(".")[-1] == name or (isinstance(node, dict)
-                                           and str(node.get("id")) == name):
+        # a record may carry its id in an `id` field; a leaf name alone is not a
+        # match, because a leaf called the right thing is not a row
+        if isinstance(node, dict) and str(node.get("id")) == name:
             return path, node
     return None, None
 
@@ -73,7 +73,9 @@ def resolve_file(ref_path: str, record: str | None, roots: list) -> dict:
             return {"ok": False, "why": f"{candidate} does not parse as JSON: {exc}",
                     "where": candidate}
         if not record:
-            return {"ok": True, "why": f"{candidate} exists", "where": candidate}
+            return {"ok": False,
+                    "why": f"{candidate} exists, but the reference names no record in "
+                           f"it: a file reference must name one", "where": candidate}
         path, node = _find_row(doc, record)
         if node is None:
             return {"ok": False,

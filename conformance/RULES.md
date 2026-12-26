@@ -1,11 +1,11 @@
 # What each check asserts, and how it was seen to fail
 
-The gate enforces **CONTRACT v1.2**. Each rule and the check that carries it:
+The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 
 | rule | what it says | check |
 | --- | --- | --- |
 | R1 | basis is measured, derived or policy; a policy number names its rule in `derived_from` | c03 |
-| R2 | `contract_version` is the string `"1.2"` everywhere, compared as two integers | c02 |
+| R2 | `contract_version` is the string `"1.3"` everywhere, compared as two integers | c02 |
 | R3 | `licence` is `{id, path, ...}`; both required; `path` names the LICENSE file | c02 |
 | R4 | `capabilities.state` is `{store, key, files}`; settings live in `settings_state` | c02, c08 |
 | R5 | one `cost` envelope per row, `secondary_costs` optional, `range` on every cost envelope | c02, c06 |
@@ -17,9 +17,12 @@ The gate enforces **CONTRACT v1.2**. Each rule and the check that carries it:
 | R11 | the shipped manifest equals what the code generates | c05 |
 | R12 | every measured envelope carries a resolving `sample_ref` | c12 |
 | R13 | a job's `inputs` is a list of `{kind, path}`; a mapping is refused by name | c14 |
-| R14 | a cost envelope that says `basis: "measured"` carries at least the engine's own `min_samples` | c15 |
+| R14 | a cost envelope that says `basis: "measured"` carries at least `min_samples`, and the floor is the contract's 3 | c15 |
+| R19 | `tolerance` is at least half the spread, more than zero on a zero-spread row, at most ten times the larger of the spread and half the median, and above half the spread only with a stated `tolerance_rule` | c06 |
 | R15 | one primary per `(kind, language)` slot; a second file there is an alternate format of the primary | c16 |
 | R16 | a file output's kind is one of the contract's file kinds; a document is not a file output | c17 |
+| R17 | a verified output carries a digest and byte count the gate recomputes, and its checks enumerated; the manifest says what `verified` does and does not establish | c09, c02 |
+| R18 | `min_samples` has a floor of 3, and every declared operation is priced or explained | c15, c06 |
 
 Field names and shapes are the settled contract. Where the three engines'
 own documents disagree with it, the gate reports the disagreement; it does not
@@ -79,9 +82,9 @@ Every field the contract names is present in both documents, including inside
 envelope. Extra fields are allowed. A field missing from many rows is reported
 once per field with the count.
 
-`contract_version` must be the contract this gate enforces, `"1.2"`, compared as
+`contract_version` must be the contract this gate enforces, `"1.3"`, compared as
 two integers, and must be the same value and type on every engine in the run: a
-dispatcher comparing versions cannot compare `1` with `"1.2"`. An engine still
+dispatcher comparing versions cannot compare `1` with `"1.3"`. An engine still
 declaring `"1.0"` is refused by name, because the shape of a job's inputs and the
 floor under a measured cost both changed in 1.1 and a gate that accepted 1.0 would
 be judging a contract nobody is building to; 1.2 adds `outputs[].primary` and the
@@ -384,10 +387,13 @@ primary's.
 Per run, and per further declared input kind the harness exercised:
 
 - every output's `kind` is one the operation declares in its `produces`;
-- every `path` is a regular file inside the job's `outputs_dir`, after
-  `realpath` then `normcase` (case fold), compared as equal or as a prefix
-  followed by a separator. That is the integration layer's rule, in the layer's
-  order, so an engine cannot pass here and fail there;
+- every `path` is a regular file inside the job's `outputs_dir`. A relative path
+  is joined onto the outputs directory first, exactly as the layer joins it; then
+  `realpath`, then `normcase` (case fold), then equal or a prefix closed by a
+  separator. That is the integration layer's rule, in the layer's order and with
+  the layer's `output_outside_workspace` verdict, so an engine cannot pass here
+  and fail there. A path that does not exist yet is resolved lexically, not
+  refused, because the layer resolves it that way before the file is opened;
 - `size_bytes` equals the real size of the file;
 - every slot has exactly one primary, and no slot has two;
 - every non-primary's `format` differs from its slot's primary, and no two
@@ -402,12 +408,15 @@ reason from the other side.
 Seen to fail: `c16-two-primaries`, `c16-slot-without-primary`,
 `c16-secondary-same-format`, `c16-two-alternates-same-format`,
 `c16-undeclared-kind`, `c16-output-outside` (a real file of the right size,
-written beside the outputs directory) and `c16-output-directory` (a directory
+written beside the outputs directory), `c16-relative-output-escape` (a relative
+`../escaped.txt`, joined and then refused) and `c16-output-directory` (a directory
 reported at the size the OS gives it). Seen to pass: `reference-two-kinds` (text
 and structured from one content), `reference-two-languages` (audio in two
 languages), `reference-primary-and-alternate` (one file primary, a second format
-beside it) and `reference-two-alternates` (primary wav with mp3 and flac
-alternates, so the rule is not a rule against more than one alternate).
+beside it), `reference-two-alternates` (primary wav with mp3 and flac alternates,
+so the rule is not a rule against more than one alternate) and
+`reference-relative-output` (a relative `out.txt`, joined onto the outputs
+directory and accepted).
 
 Case folding is not exercised by this self-test. `os.path.normcase` is a no-op on
 POSIX, so a case-only escape cannot be built on the Linux run: the assertion is
@@ -425,3 +434,106 @@ there is one, is `text` or `structured`.
 
 Seen to fail: `c17-non-file-kind` — a file declared with kind `report`, which the
 manifest does declare, so c16 is satisfied and c17 is the check that catches it.
+
+## The floor, and what it means for an extra field
+
+A document may carry fields the contract does not name. The gate validates the
+fields it names, and it does not reject a name it does not know: a gate that did
+would make the gate the contract, and an engine could not describe itself without
+a gate release.
+
+The envelope and `not_applicable` rules apply to every number and every null in
+the manifest and the capability answer, wherever it sits, including inside a
+field the contract never named. The run result is not walked the same way:
+nothing there inspects an extra field. So a number an app is meant to read must
+live in a field the contract names. An unnamed number is unreadable by
+definition, and a cost hidden in an extra field is a cost nobody can act on.
+
+## A document must not drift from the code it describes
+
+Two engines arrived independently at the same test: formats-engine asserts that
+every name in its `verification_rule` sentence is a key of `outputs[].checks`,
+and the TTS engine asserts that every error code it raises appears in its
+declared list. A document that can drift from the code that produces it is a
+document that lies slowly. The gate cannot see inside an engine, but it requires
+the fields those tests protect (`verification_rule`, `checks`, `does_not_establish`)
+so the sentence and the field have to exist together.
+
+## What the gate cannot see: it imports the engine
+
+The probe imports the engine into the gate's own process and calls it. So an
+engine can detect the gate and behave differently under review, and every document
+the gate reads is produced by the engine at probe time. That is inherent to
+probing a Python package, and it is written down here rather than fixed.
+
+The app-side layer is the same rules written a second time, on purpose: the gate
+runs before an engine ships and the layer runs on a user's machine, and c16's
+containment test is copied from the layer line for line rather than described to
+it. That is why the layer exists as a second pair of eyes at runtime, and why a
+disagreement between the two is a gate bug until proven otherwise.
+
+## A schema is honoured only where the contract puts the report
+
+In the run result, the report's own document may carry a `schema`, and
+`{schema, decision}` exempts `decision`. Anywhere else — the manifest, the
+capability answer, another dict inside the run result — a `schema` is a c10
+finding and exempts nothing. A document that describes itself with an exemption it
+cannot use is describing itself wrongly, and that is the finding.
+
+A schema inside the report is exempt along with the report, and everything in it
+is exempt: the report is the document the exemption exists for, so walking inside
+it would be inconsistent with exempting it at all. That is stated rather than
+checked, and it is the one place where an engine can put a number the gate does
+not walk.
+
+## Whole names, never substrings
+
+Where the gate asks whether a name appears in a list of names, it compares whole
+names. The priced-or-explained rule in c06 was written as a substring match once,
+so a `scope_excluded` entry called `threads` satisfied an unpriced operation called
+`read`; that is the worst kind of finding, because the check reports that it judged
+something it did not. `c06f-unpriced-operation-substring` is the variant that
+keeps it honest.
+
+## A verified output has bytes
+
+A verified file output must be more than zero bytes: the digest of nothing is an
+honest digest of nothing, so a zero-byte file used to pass every check. A
+zero-byte output is a failed run.
+
+## Tolerance: at least half the spread, larger only with a rule
+
+`tolerance` is at least half the spread of the row's own samples. It may be
+larger, but only when the manifest carries a `tolerance_rule` sentence saying why.
+Identical samples have a zero spread, half of zero is zero, and a zero tolerance
+claims the cost is exact, so a zero-spread row must publish a tolerance greater
+than zero and say why.
+
+The cap is ten times the larger of the spread and half the median, and the base is
+never zero, or the floor and the cap would collide on the case they exist for. The
+cap is a bound on a weaker claim rather than a judgement about the sentence: a
+tolerance is a claim about variance and nothing in the dispatcher consumes it, so
+an overstated one is a weaker claim, not a false one. That is why the gate bounds
+it and does not try to evaluate what the rule says.
+
+The six cases the two rules have to agree on, all in the self-test: 25 with no
+rule passes, 26 with no rule fails, 26 with a rule passes, 40 with a rule passes,
+100000 with a rule fails, and zero spread fails at zero while passing at a floored
+tolerance with a rule.
+
+## c06, c09 and c15 after the 1.3 rebuild
+
+c06 judges **every** cost row: there is no cap and no note claiming work the code
+did not do. No cost entries at all is a finding, not a skip, and every operation
+the manifest declares must be priced or explained by a `not_applicable` or
+`scope_excluded` entry naming it.
+
+c09's verification is deterministic. A verified output's `readback` must carry a
+sha256 digest and a byte count; the gate recomputes both from the file on disk, so
+no poller and no timing window is involved. The corrupter remains as an extra
+probe that can add a finding and can never be the pass condition.
+
+c15's floor is the contract's, `spec.MIN_SAMPLES_FLOOR = 3`, not the engine's own
+declaration. A declared `min_samples` below it is a finding and the floor stays 3,
+so an engine cannot exempt its own single-sample costs by declaring 1. An engine
+may declare more than 3; it may never declare less.

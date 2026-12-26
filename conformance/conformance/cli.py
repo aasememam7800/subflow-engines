@@ -42,7 +42,7 @@ def main(argv=None) -> int:
     run.add_argument("--allow-basis", action="append",
                      choices=("measured", "derived", "policy"), default=None,
                      help="adds a basis value to the contract's set; it can never "
-                          "narrow it. Contract v1.2 already admits measured, "
+                          "narrow it. Contract v1.3 already admits measured, "
                           "derived and policy, so no flag is needed for them")
 
     self_test = sub.add_parser(

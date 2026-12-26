@@ -80,8 +80,9 @@ def test_registered_schema_is_validated_not_trusted():
             self.findings.append(args)
 
     check = Check()
-    envelope.validate_document({"schema": "conformance-fixture/decision/1"}, "e", check)
-    assert check.status == "fail"          # missing decision and confidence
+    envelope.validate_document({"schema": "conformance-fixture/decision/1"}, "e", check,
+                               schema_only=True, root=False)
+    assert check.status == "fail"          # missing ok and detail
 
 
 def test_registry_entries_are_themselves_validated():
@@ -167,8 +168,8 @@ def test_shipped_archive_carries_no_bytecode_and_names_itself(tmp_path):
 
 
 def test_contract_and_gate_versions_moved_together():
-    assert spec.CONTRACT_VERSION == "1.2"
-    assert spec.GATE_VERSION == "1.2.1"
+    assert spec.CONTRACT_VERSION == "1.3"
+    assert spec.GATE_VERSION == "1.3.2"
 
 
 def _job_manifest():
@@ -362,6 +363,74 @@ def test_c16_fails_an_alternate_with_the_primary_format(tmp_path):
     assert any(f.field.endswith(".format") for f in check.findings)
 
 
+def _audio(tmp_path, name, fmt, language="en", primary=True, alternate_of=None):
+    row = _output(tmp_path / "out" / name, kind="audio", format=fmt,
+                  language=language, primary=primary)
+    if alternate_of is not None:
+        row["alternate_of"] = alternate_of
+    return row
+
+
+def test_c16_passes_an_alternate_naming_its_primary(tmp_path):
+    (tmp_path / "out").mkdir()
+    wav = _audio(tmp_path, "a.wav", "wav")
+    mp3 = _audio(tmp_path, "a.mp3", "mp3", primary=False,
+                 alternate_of=str(tmp_path / "out" / "a.wav"))
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, [wav, mp3], produces=("audio",)),
+                        {}, check)
+    assert check.status == PASS
+
+
+def test_c16_fails_alternate_of_on_a_primary(tmp_path):
+    (tmp_path / "out").mkdir()
+    wav = _audio(tmp_path, "a.wav", "wav",
+                 alternate_of=str(tmp_path / "out" / "a.mp3"))
+    mp3 = _audio(tmp_path, "a.mp3", "mp3", primary=False)
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, [wav, mp3], produces=("audio",)),
+                        {}, check)
+    assert check.status == FAIL
+    assert any("absent on a primary" in f.expected for f in check.findings)
+
+
+def test_c16_fails_a_dangling_alternate_of(tmp_path):
+    (tmp_path / "out").mkdir()
+    wav = _audio(tmp_path, "a.wav", "wav")
+    mp3 = _audio(tmp_path, "a.mp3", "mp3", primary=False,
+                 alternate_of=str(tmp_path / "out" / "missing.flac"))
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, [wav, mp3], produces=("audio",)),
+                        {}, check)
+    assert check.status == FAIL
+    assert any("resolves to nothing" in f.expected for f in check.findings)
+
+
+def test_c16_fails_alternate_of_naming_itself(tmp_path):
+    (tmp_path / "out").mkdir()
+    wav = _audio(tmp_path, "a.wav", "wav")
+    mp3 = _audio(tmp_path, "a.mp3", "mp3", primary=False,
+                 alternate_of=str(tmp_path / "out" / "a.mp3"))
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, [wav, mp3], produces=("audio",)),
+                        {}, check)
+    assert check.status == FAIL
+    assert any("its own path" in f.found for f in check.findings)
+
+
+def test_c16_fails_alternate_of_naming_a_non_primary(tmp_path):
+    (tmp_path / "out").mkdir()
+    wav = _audio(tmp_path, "a.wav", "wav")
+    mp3 = _audio(tmp_path, "a.mp3", "mp3", primary=False)
+    flac = _audio(tmp_path, "a.flac", "flac", primary=False,
+                  alternate_of=str(tmp_path / "out" / "a.mp3"))
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, [wav, mp3, flac],
+                                       produces=("audio",)), {}, check)
+    assert check.status == FAIL
+    assert any("not the slot's primary" in f.found for f in check.findings)
+
+
 def test_c16_fails_two_alternates_in_one_format(tmp_path):
     outputs_dir = tmp_path / "out"
     outputs_dir.mkdir()
@@ -415,6 +484,29 @@ def test_containment_matches_the_layer_on_a_shared_prefix(tmp_path):
     assert checks._inside(str(root / "job-1"), str(root / "job-1")) is True
     assert checks._inside(None, str(root / "job-1")) is False
     assert checks._inside("", str(root / "job-1")) is False
+
+
+def test_a_relative_path_is_joined_onto_the_workspace_first(tmp_path):
+    """The layer joins, then contains: out.txt is inside, ../escaped.txt is not."""
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    (outputs_dir / "out.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "escaped.txt").write_text("x", encoding="utf-8")
+    joined = os.path.join(str(outputs_dir), "out.txt")
+    assert checks._inside(joined, str(outputs_dir)) is True
+    escaped = os.path.join(str(outputs_dir), "../escaped.txt")
+    assert checks._inside(escaped, str(outputs_dir)) is False
+
+
+def test_containment_resolves_a_path_that_does_not_exist_yet(tmp_path):
+    """realpath, not a refusal: a path the engine has not written is still judged."""
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    missing = os.path.join(str(outputs_dir), "not-written-yet.txt")
+    assert not os.path.exists(missing)
+    assert checks._inside(missing, str(outputs_dir)) is True
+    outside = os.path.join(str(tmp_path), "elsewhere", "not-written-yet.txt")
+    assert checks._inside(outside, str(outputs_dir)) is False
 
 
 def test_containment_resolves_a_symlink_out_of_the_workspace(tmp_path):
@@ -479,7 +571,7 @@ def test_c17_fails_a_file_declared_as_a_report(tmp_path):
     checks.output_file_kind(_slot_evidence(tmp_path, outputs,
                                           produces=("report",)), {}, check)
     assert check.status == FAIL
-    assert "not a file output" in check.findings[0].expected
+    assert any("not a file output" in f.expected for f in check.findings)
 
 
 def test_c17_passes_a_file_kind(tmp_path):
@@ -489,6 +581,63 @@ def test_c17_passes_a_file_kind(tmp_path):
     check = Check("c17_output_file_kind", "t")
     checks.output_file_kind(_slot_evidence(tmp_path, outputs), {}, check)
     assert check.status == PASS
+
+
+def _rendered(path, engine_id):
+    from conformance import report, runner
+    report_obj = runner.run_gate([{"id": engine_id, "path": path}])
+    return report_obj.to_dict(), report.text(report_obj), report.markdown(report_obj)
+
+
+def _check_render_agrees(data, text_out, markdown_out):
+    summary = data["summary"]
+    for engine in data["engines"]:
+        for check in engine["checks"]:
+            want = ("N/A" if check["status"] == "pass" and not check.get("applicable", True)
+                    else check["status"].upper())
+            row = [line for line in markdown_out.splitlines()
+                   if line.startswith(f"| {check['id']} |")]
+            assert row, check["id"]
+            assert row[0].split("|")[2].strip() == want, (check["id"], row[0])
+            line = [l for l in text_out.splitlines() if l.strip().startswith(check["id"])]
+            assert line and line[0].split()[1] == want, (check["id"], line)
+    for field in ("pass", "fail", "skip", "absent", "not_applicable",
+                  "suppressed_findings"):
+        value = summary.get(field, 0)
+        if field == "suppressed_findings":
+            continue
+        assert f"{value} {field.replace('_', ' ')}" in markdown_out or \
+            f"{field.replace('_', '-')} {value}" in markdown_out, field
+        assert f"{field.replace('_', ' ')} {value}" in text_out, (field, text_out)
+    engine_checks = summary.get("engine_checks", summary["pass"])
+    assert f"{engine_checks} checks against the engine" in text_out
+    assert f"{engine_checks} checks against the engine" in markdown_out
+    if summary.get("not_applicable"):
+        c11 = [c for e in data["engines"] for c in e["checks"]
+               if c["id"] == "c11_routing"]
+        if c11 and c11[0]["status"] == "pass" and not c11[0]["applicable"]:
+            assert "| c11_routing | N/A |" in markdown_out
+
+
+def test_the_rendered_reports_agree_with_the_json_on_a_passing_run(tmp_path):
+    data, text_out, markdown_out = _rendered(
+        os.path.join(ROOT, "conformance", "fixtures", "reference"), "reference")
+    assert data["summary"]["verdict"] == "pass"
+    _check_render_agrees(data, text_out, markdown_out)
+
+
+def test_the_rendered_reports_agree_with_the_json_on_a_failing_run(tmp_path):
+    import shutil
+    target = tmp_path / "trap"
+    shutil.copytree(os.path.join(ROOT, "conformance", "fixtures", "reference"), target,
+                    ignore=shutil.ignore_patterns("__pycache__", "mutation.json"))
+    (target / "mutation.json").write_text(json.dumps(
+        {"name": "trap", "check": "c06_cost_arithmetic",
+         "behaviour": "unpriced_operation", "note": "the c06f trap"}), encoding="utf-8")
+    data, text_out, markdown_out = _rendered(str(target), "trap")
+    assert data["summary"]["verdict"] == "fail"
+    assert data["summary"]["fail"] == 1
+    _check_render_agrees(data, text_out, markdown_out)
 
 
 def test_contract_lists_are_not_empty():

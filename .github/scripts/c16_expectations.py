@@ -11,6 +11,8 @@ be exercised instead of merely present:
   symlink   the same through a symlink
   prefix    an output under "job-10" beside a workspace called "job-1" must be
             refused: a prefix that is not closed by a separator is not inside
+  caseprefix  the same prefix escape spelled in a different letter case, which
+            only a case fold followed by a separator-closed prefix refuses
 
 Usage: c16_expectations.py OUTDIR
 """
@@ -18,7 +20,8 @@ import json
 import os
 import sys
 
-EXPECTED = {"fold": "pass", "junction": "fail", "symlink": "fail", "prefix": "fail"}
+EXPECTED = {"fold": "pass", "junction": "fail", "symlink": "fail",
+            "prefix": "fail", "caseprefix": "fail"}
 
 
 def main(argv):

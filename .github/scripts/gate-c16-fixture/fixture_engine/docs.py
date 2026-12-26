@@ -37,7 +37,7 @@ def _sample_values(state: dict) -> list:
 
 def manifest() -> dict:
     doc = {
-        "contract_version": "1.2",
+        "contract_version": "1.3",
         "id": const.ID,
         "name": const.NAME,
         "version": spec.version(),
@@ -78,6 +78,14 @@ def manifest() -> dict:
         "entry": {"module": "fixture_engine", "factory": "engine"},
         "streaming": False,
         "translates": False,
+        "verification_rule": "verified is true only when the output file was "
+                             "reopened and read back with the same bytes the "
+                             "engine wrote",
+        "does_not_establish": ["that the text is correct",
+                              "that the reader this engine used is the one the "
+                              "app will use",
+                              "that a file that read back will open on another "
+                              "machine"],
     }
     return doc
 
@@ -85,7 +93,7 @@ def manifest() -> dict:
 def capabilities(state: dict | None = None, store: str | None = None) -> dict:
     state = state or {}
     return {
-        "contract_version": "1.2",
+        "contract_version": "1.3",
         "engine": const.ID,
         "version": spec.version(),
         "generated_at": datetime.datetime.now(datetime.timezone.utc).replace(

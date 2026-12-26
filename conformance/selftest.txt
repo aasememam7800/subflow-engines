@@ -1,5 +1,5 @@
-conformance gate 1.2.1 self-test
-fixtures: /tmp/gate-fixtures-o2honfu2
+conformance gate 1.3.3 self-test
+fixtures: /tmp/gate-fixtures-uxotgre6
 
 case                              expects                     failing checks                          ok
 --------------------------------------------------------------------------------------------------------
@@ -24,10 +24,43 @@ c06d-no-min-samples               c06_cost_arithmetic         c06_cost_arithmeti
 c14-job-inputs-mapping            c14_job_inputs              c14_job_inputs                          yes
 c15-single-sample-cost            c15_cost_sample_count       c15_cost_sample_count                   yes
 c02c-previous-contract-version    c02_required_fields         c02_required_fields                     yes
+c06e-no-costs                     c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c15b-low-min-samples              c15_cost_sample_count       c15_cost_sample_count                   yes
+c10c-root-schema                  c10_schema_exemption        c10_schema_exemption                    yes
+c09c-readback-without-digest      c09_run_result              c09_run_result                          yes
+c09d-readback-wrong-digest        c09_run_result              c09_run_result                          yes
+c09e-no-checks                    c09_run_result              c09_run_result                          yes
+c02e-no-does-not-establish        c02_required_fields         c02_required_fields                     yes
+c16-path-not-a-string             c16_output_slots            c09_run_result, c16_output_slots        yes
+c16-primary-null                  c16_output_slots            c16_output_slots                        yes
+c16-size-mismatch                 c16_output_slots            c09_run_result, c16_output_slots        yes
+c16-one-file-two-kinds            c16_output_slots            c16_output_slots                        yes
+c08-writes-at-import              c08_state_isolation         c08_state_isolation                     yes
+c08b-state-files-as-list          c08_state_isolation         c08_state_isolation                     yes
+c01b-run-without-cancel           c01_calls_exist             c01_calls_exist                         yes
+c02f-row-not-an-object            c02_required_fields         c02_required_fields                     yes
+c17-produces-report-no-document   c17_output_file_kind        c17_output_file_kind                    yes
+c12-file-ref-without-record       c12_sample_provenance       c12_sample_provenance                   yes
+c12c-state-ref-by-leaf-name       c12_sample_provenance       c12_sample_provenance                   yes
+c02g-licence-path-is-a-directory  c02_required_fields         c02_required_fields                     yes
+c09f-readback-wrong-count         c09_run_result              c09_run_result                          yes
+c09g-zero-byte-output             c09_run_result              c09_run_result                          yes
+c06f-unpriced-operation-substring c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c06g-tolerance-below-half-spread  c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c06h-tolerance-above-without-rule c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c06i-tolerance-over-cap           c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c06k-zero-spread-zero-tolerance   c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c06j-many-bad-costs               c06_cost_arithmetic         c06_cost_arithmetic                     yes
 c16-two-primaries                 c16_output_slots            c16_output_slots                        yes
 c16-slot-without-primary          c16_output_slots            c16_output_slots                        yes
 c16-secondary-same-format         c16_output_slots            c16_output_slots                        yes
 c16-two-alternates-same-format    c16_output_slots            c16_output_slots                        yes
+c16-alt-names-non-primary         c16_output_slots            c16_output_slots                        yes
+c16-alt-names-itself              c16_output_slots            c16_output_slots                        yes
+c16-alt-names-other-slot          c16_output_slots            c16_output_slots                        yes
+c16-alt-on-primary                c16_output_slots            c16_output_slots                        yes
+c16-alt-dangling                  c16_output_slots            c16_output_slots                        yes
+c16-relative-output-escape        c16_output_slots            c16_output_slots                        yes
 c16-undeclared-kind               c16_output_slots            c16_output_slots                        yes
 c16-output-outside                c16_output_slots            c16_output_slots                        yes
 c16-output-directory              c16_output_slots            c16_output_slots                        yes
@@ -48,6 +81,12 @@ reference-populated-codecs        no failures                 none              
 reference-envelope-scalars        no failures                 none                                    yes
 reference-unmeasured-cost         no failures                 none                                    yes
 reference-two-alternates          no failures                 none                                    yes
+reference-tolerance-25-no-rule    no failures                 none                                    yes
+reference-tolerance-26-rule       no failures                 none                                    yes
+reference-tolerance-40-rule       no failures                 none                                    yes
+reference-tolerance-floor         no failures                 none                                    yes
+reference-alternate-of            no failures                 none                                    yes
+reference-relative-output         no failures                 none                                    yes
 reference-two-kinds               no failures                 none                                    yes
 reference-two-languages           no failures                 none                                    yes
 reference-primary-and-alternate   no failures                 none                                    yes
@@ -73,11 +112,11 @@ what each broken variant made the gate say:
       found    missing
     c02_required_fields: c02-missing-licence field=licence.path
       expected a path naming the LICENSE file
-      found    null (required by contract v1.2)
+      found    null (required by contract v1.3)
 
   c02b-old-contract-version  ->  c02_required_fields
     c02_required_fields: c02b-old-contract-version field=contract_version
-      expected the contract this gate enforces (1.2)
+      expected the contract this gate enforces (1.3)
       found    '1.0'
 
   c03-bare-number  ->  c03_numbers_enveloped
@@ -129,9 +168,12 @@ what each broken variant made the gate say:
       found    added: fixture_engine/.cache/catalog.json
 
   c09-lying-verify  ->  c09_run_result
+    c09_run_result: c09-lying-verify field=outputs[0].readback at=outputs[0].readback
+      expected a sha256 digest and a byte count of the bytes read back, so the gate can recompute both from the file
+      found    'assumed written'
     c09_run_result: c09-lying-verify field=outputs[].verified
       expected verified false for a file that was damaged after it was written
-      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-k9vs8x74/out-corrupt/out.txt
+      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-ntjfpzha/out-corrupt/out.txt
 
   c06b-secondary-range  ->  c06_cost_arithmetic
     c06_cost_arithmetic: c06b-secondary-range field=costs[0].secondary_costs[0].range
@@ -155,7 +197,7 @@ what each broken variant made the gate say:
 
   c14-job-inputs-mapping  ->  c14_job_inputs
     c14_job_inputs: c14-job-inputs-mapping field=inputs at=run.inputs
-      expected a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})
+      expected a named refusal of a mapping-shaped inputs (contract v1.3 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
 
   c15-single-sample-cost  ->  c15_cost_sample_count
@@ -168,8 +210,182 @@ what each broken variant made the gate say:
 
   c02c-previous-contract-version  ->  c02_required_fields
     c02_required_fields: c02c-previous-contract-version field=contract_version
-      expected the contract this gate enforces (1.2)
-      found    '1.1'
+      expected the contract this gate enforces (1.3)
+      found    '1.2'
+
+  c06e-no-costs  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06e-no-costs field=costs
+      expected a cost envelope for every operation, or a not_applicable entry with a reason; no costs is a finding, never a skip
+      found    no cost entries at all, for operations ['transform']
+
+  c15b-low-min-samples  ->  c15_cost_sample_count
+    c15_cost_sample_count: c15b-low-min-samples field=min_samples
+      expected at least the contract's floor of 3 ok runs: an engine may declare more, never fewer
+      found    1
+
+  c10c-root-schema  ->  c10_schema_exemption
+    c10_schema_exemption: c10c-root-schema field=schema at=capabilities.schema
+      expected no schema: an exemption belongs to the report of the run result, and this document is walked in full
+      found    'conformance-fixture/decision/1' in capabilities
+
+  c09c-readback-without-digest  ->  c09_run_result
+    c09_run_result: c09c-readback-without-digest field=outputs[0].readback at=outputs[0].readback
+      expected a sha256 digest and a byte count of the bytes read back, so the gate can recompute both from the file
+      found    'read back 43 characters'
+
+  c09d-readback-wrong-digest  ->  c09_run_result
+    c09_run_result: c09d-readback-wrong-digest field=outputs[0].readback at=outputs[0].readback
+      expected the digest of the file on disk, sha256:6694a9c27915f34132f57736f5c346eb5d74dfd5ab92f8b017a06e77760ccafa
+      found    the readback claims 0000000000000000000000000000000000000000000000000000000000000000
+
+  c09e-no-checks  ->  c09_run_result
+    c09_run_result: c09e-no-checks field=outputs[0].checks
+      expected present
+      found    missing
+    c09_run_result: c09e-no-checks field=outputs[0].checks
+      expected the checks that passed, enumerated, so a reader can see what verified establishes
+      found    None
+
+  c02e-no-does-not-establish  ->  c02_required_fields
+    c02_required_fields: c02e-no-does-not-establish field=does_not_establish at=manifest.does_not_establish
+      expected a required manifest field
+      found    missing
+    c02_required_fields: c02e-no-does-not-establish field=does_not_establish
+      expected a non-empty list of sentences naming what verified does not prove
+      found    None
+
+  c16-path-not-a-string  ->  c16_output_slots
+    c16_output_slots: c16-path-not-a-string field=run.outputs[0].path at=run.outputs[0].path
+      expected a non-empty string path, because containment and size cannot be judged without one
+      found    None
+
+  c16-primary-null  ->  c16_output_slots
+    c16_output_slots: c16-primary-null field=run.outputs[0].primary at=run.outputs[0].primary
+      expected a boolean
+      found    output_primary_not_a_boolean: None
+
+  c16-size-mismatch  ->  c16_output_slots
+    c16_output_slots: c16-size-mismatch field=run.outputs[0].size_bytes at=run.outputs[0].size_bytes
+      expected the size of the file on disk, 43
+      found    50
+
+  c16-one-file-two-kinds  ->  c16_output_slots
+    c16_output_slots: c16-one-file-two-kinds field=run.outputs[1].path at=run.outputs[1].path
+      expected one file per slot: the same file cannot be claimed by two kinds, because an app gets one file for two renderers
+      found    outputs[1] kind 'structured' and outputs[0] kind 'text' are the same file
+
+  c08-writes-at-import  ->  c08_state_isolation
+    c08_state_isolation: c08-writes-at-import field=package
+      expected no file beside the engine's own code is added by a run
+      found    added: fixture_engine/.cache/import.json
+
+  c08b-state-files-as-list  ->  c08_state_isolation
+    c08_state_isolation: c08b-state-files-as-list field=state.files.[0]
+      expected an absolute path inside the state directory the app gave it
+      found    'engine-state.json' is relative, so it resolves beside the code, not in the state directory
+
+  c01b-run-without-cancel  ->  c01_calls_exist
+    c01_calls_exist: c01b-run-without-cancel field=run(job, cancel=...)
+      expected the keyword cancel
+      found    run() does not accept a cancel callback, so a running job cannot be stopped
+
+  c02f-row-not-an-object  ->  c02_required_fields
+    c02_required_fields: c02f-row-not-an-object field=accepts[]
+      expected an object
+      found    str
+
+  c17-produces-report-no-document  ->  c17_output_file_kind
+    c17_output_file_kind: c17-produces-report-no-document field=run.operation at=run.operation
+      expected an operation that produces a file kind the contract names, or a document in the run result: a kind the app cannot render and nothing delivered leaves the app with nothing
+      found    produces 'report' and the run result carries no document
+
+  c12-file-ref-without-record  ->  c12_sample_provenance
+    c12_sample_provenance: c12-file-ref-without-record field=sample_ref at=capabilities.costs[0].cost
+      expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
+      found    'file:measurements.json': /tmp/gate-fixtures-uxotgre6/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one
+
+  c12c-state-ref-by-leaf-name  ->  c12_sample_provenance
+    c12_sample_provenance: c12c-state-ref-by-leaf-name field=sample_ref at=capabilities.costs[0].samples
+      expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
+      found    'state:txt': no row named 'txt' in the state store (engine-state.json, engine-state.json)
+
+  c02g-licence-path-is-a-directory  ->  c02_required_fields
+    c02_required_fields: c02g-licence-path-is-a-directory field=licence.path
+      expected a file that exists in the package
+      found    '.' is not a file
+
+  c09f-readback-wrong-count  ->  c09_run_result
+    c09_run_result: c09f-readback-wrong-count field=outputs[0].readback at=outputs[0].readback
+      expected the byte count of the file on disk, 43 bytes
+      found    the readback claims 48 bytes
+
+  c09g-zero-byte-output  ->  c09_run_result
+    c09_run_result: c09g-zero-byte-output field=outputs[0].size_bytes
+      expected more than zero bytes: a zero-byte output is a failed run, not a verified one
+      found    0 bytes
+
+  c06f-unpriced-operation-substring  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06f-unpriced-operation-substring field=costs[read]
+      expected a cost envelope for this operation, or a not_applicable entry with a reason
+      found    neither
+
+  c06g-tolerance-below-half-spread  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06g-tolerance-below-half-spread field=costs[0].tolerance.value
+      expected at least half the spread, 25.0
+      found    5.0
+
+  c06h-tolerance-above-without-rule  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06h-tolerance-above-without-rule field=costs[0].tolerance.value
+      expected half the spread, 25.0, or a stated tolerance_rule in the manifest when it is larger
+      found    26.0 with no tolerance_rule
+
+  c06i-tolerance-over-cap  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06i-tolerance-over-cap field=costs[0].tolerance.value
+      expected at most 10 times the larger of the spread and half the median, 500.0: beyond that the samples are the problem, not the tolerance
+      found    100000.0 with a spread of 50.0
+
+  c06k-zero-spread-zero-tolerance  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06k-zero-spread-zero-tolerance field=costs[0].tolerance.value
+      expected more than zero when the samples do not vary, with the tolerance_rule saying why
+      found    0.0
+
+  c06j-many-bad-costs  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[0].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[1].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[2].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[3].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[4].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[5].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[6].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[7].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[8].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[9].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[10].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+    c06_cost_arithmetic: c06j-many-bad-costs field=costs[11].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
 
   c16-two-primaries  ->  c16_output_slots
     c16_output_slots: c16-two-primaries field=run.outputs[1].primary at=run.outputs[1].primary
@@ -191,6 +407,36 @@ what each broken variant made the gate say:
       expected a format no other alternate in this slot already carries, because two alternates in one format leave an app choosing between them
       found    'mp3', the same as outputs[1]
 
+  c16-alt-names-non-primary  ->  c16_output_slots
+    c16_output_slots: c16-alt-names-non-primary field=run.outputs[2].alternate_of at=run.outputs[2].alternate_of
+      expected the path of its slot's primary, so an app holding the alternate can find the file to read
+      found    '/tmp/gate-c16-alt-names-non-primary-mfi9ofif/out-transform-text/out.mp3', outputs[1], not the slot's primary
+
+  c16-alt-names-itself  ->  c16_output_slots
+    c16_output_slots: c16-alt-names-itself field=run.outputs[1].alternate_of at=run.outputs[1].alternate_of
+      expected the path of its slot's primary, so an app holding the alternate can find the file to read
+      found    '/tmp/gate-c16-alt-names-itself-vdh0iukh/out-transform-text/out.mp3', its own path
+
+  c16-alt-names-other-slot  ->  c16_output_slots
+    c16_output_slots: c16-alt-names-other-slot field=run.outputs[1].alternate_of at=run.outputs[1].alternate_of
+      expected the path of its slot's primary, so an app holding the alternate can find the file to read
+      found    '/tmp/gate-c16-alt-names-other-slot-qxecbu9h/out-transform-text/out-ar.wav', outputs[2], not the slot's primary
+
+  c16-alt-on-primary  ->  c16_output_slots
+    c16_output_slots: c16-alt-on-primary field=run.outputs[0].alternate_of at=run.outputs[0].alternate_of
+      expected absent on a primary: the primary is the file the alternates point at
+      found    '/tmp/gate-c16-alt-on-primary-17y1tqv6/out-transform-text/out.mp3'
+
+  c16-alt-dangling  ->  c16_output_slots
+    c16_output_slots: c16-alt-dangling field=run.outputs[1].alternate_of at=run.outputs[1].alternate_of
+      expected the path of an output the same run carries, because a reference that resolves to nothing is not a reference
+      found    '/tmp/gate-c16-alt-dangling-1_6rs22m/out-transform-text/missing.flac' names no output this run carries
+
+  c16-relative-output-escape  ->  c16_output_slots
+    c16_output_slots: c16-relative-output-escape field=run.outputs[0].path at=run.outputs[0].path
+      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-123xx1t2/out-transform-text)
+      found    output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-123xx1t2/escaped.txt'
+
   c16-undeclared-kind  ->  c16_output_slots
     c16_output_slots: c16-undeclared-kind field=run.outputs[0].kind at=run.outputs[0].kind
       expected a kind this operation declares in produces (text)
@@ -198,8 +444,8 @@ what each broken variant made the gate say:
 
   c16-output-outside  ->  c16_output_slots
     c16_output_slots: c16-output-outside field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-39mu4p_c/out-transform-text)
-      found    '/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt'
+      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-ml0ivpux/out-transform-text)
+      found    output_outside_workspace: '/tmp/gate-c16-output-outside-ml0ivpux/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-ml0ivpux/escape/out.txt'
 
   c16-output-directory  ->  c16_output_slots
     c16_output_slots: c16-output-directory field=run.outputs[0].path at=run.outputs[0].path
@@ -219,7 +465,7 @@ what each broken variant made the gate say:
   c12-fabricated-file-ref  ->  c12_sample_provenance
     c12_sample_provenance: c12-fabricated-file-ref field=sample_ref at=capabilities.costs[0].cost
       expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
-      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-o2honfu2/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
+      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-uxotgre6/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
 
   c12b-state-ref-with-no-row  ->  c12_sample_provenance
     c12_sample_provenance: c12b-state-ref-with-no-row field=sample_ref at=capabilities.costs[0].samples
@@ -256,9 +502,9 @@ what each broken variant made the gate say:
   c14b-harness-sends-mapping  ->  c14_job_inputs
     c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
       expected the declared shape, list of {kind, path}
-      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-83siafwb/input.txt'})
+      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-e9w65zac/input.txt'})
     c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
-      expected a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})
+      expected a named refusal of a mapping-shaped inputs (contract v1.3 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
 
 result: every check was seen to fail on its own variant

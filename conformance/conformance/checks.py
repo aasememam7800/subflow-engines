@@ -7,8 +7,10 @@ path. A check that cannot be exercised says so; it never passes by default.
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import os
+import re
 
 from . import envelope, provenance, router, spec
 from .model import FAIL, PASS, SKIP, Check
@@ -40,6 +42,12 @@ def _contract_pair(value):
     return int(parts[0]), int(parts[1])
 
 
+def _names(field, name) -> bool:
+    """Does this entry name this operation as a whole name, not as a substring?"""
+    return bool(re.search(r"(^|[^0-9A-Za-z_])" + re.escape(str(name)) +
+                          r"([^0-9A-Za-z_]|$)", str(field or "")))
+
+
 def _present(node, keys):
     return [key for key in keys if key not in (node or {})]
 
@@ -50,7 +58,10 @@ def _is_envelope(node):
 
 def _null_paths(doc, path="$"):
     out = []
-    if _is_envelope(doc) or isinstance(doc, dict) and "schema" in doc:
+    if _is_envelope(doc):
+        return out
+    if isinstance(doc, dict) and "schema" in doc and path != "$":
+        # a registered schema exempts the document it names, never the root
         return out
     if isinstance(doc, dict):
         for key, value in doc.items():
@@ -141,6 +152,9 @@ def calls_exist(ev, ctx, check: Check) -> Check:
         elif "progress" in adaptation:
             check.fail(engine, "run(job, progress=...)", "the keyword progress",
                        adaptation)
+        elif "cancel" in adaptation:
+            check.fail(engine, "run(job, cancel=...)", "the keyword cancel",
+                       adaptation)
     declared = ev.get("load", {}).get("declared_entry") or {}
     if declared and not ev["load"].get("entry_matches_declared"):
         check.fail(engine, "manifest.entry",
@@ -167,8 +181,15 @@ def required_fields(ev, ctx, check: Check) -> Check:
     def rows(rows_value, required, label):
         """One finding per missing field shape, with how many rows repeat it."""
         counts, total = {}, 0
+        if rows_value is not None and not isinstance(rows_value, list):
+            check.fail(engine, f"{label}[]", "a list of objects",
+                       type(rows_value).__name__)
+            return
         for row in rows_value or []:
             total += 1
+            if not isinstance(row, dict):
+                check.fail(engine, f"{label}[]", "an object", type(row).__name__)
+                continue
             for field in _present(row, required):
                 counts[field] = counts.get(field, 0) + 1
         for field, count in sorted(counts.items()):
@@ -208,6 +229,18 @@ def required_fields(ev, ctx, check: Check) -> Check:
                     if value is not None and not isinstance(value, str):
                         check.fail(engine, f"accepts[{index}].codecs.{key}",
                                    "a codec name or null", repr(value)[:120])
+    rule = man.get("verification_rule")
+    if not (isinstance(rule, str) and rule.strip()):
+        check.fail(engine, "verification_rule",
+                   "a sentence saying what the verified flag establishes", repr(rule))
+    not_establish = man.get("does_not_establish")
+    if not isinstance(not_establish, list) or not not_establish:
+        check.fail(engine, "does_not_establish",
+                   "a non-empty list of sentences naming what verified does not prove",
+                   repr(not_establish))
+    elif not all(isinstance(row, str) and row.strip() for row in not_establish):
+        check.fail(engine, "does_not_establish", "a list of non-empty sentences",
+                   repr(not_establish)[:160])
     resources = man.get("resources")
     resources = resources if isinstance(resources, dict) else {}
     for field in _present(resources, spec.RESOURCE_REQUIRED):
@@ -265,13 +298,13 @@ def required_fields(ev, ctx, check: Check) -> Check:
     for field, count in sorted(envelope_counts.items()):
         check.fail(engine, f"costs[].cost.{field}", "a cost envelope field",
                    f"missing in {count} of {cost_total} rows")
-    # R2: the contract's version, the string "1.2", compared as two integers
+    # R2: the contract's version, the string "1.3", compared as two integers
     mine = man.get("contract_version")
     mine_pair = _contract_pair(mine)
     if not isinstance(mine, str):
-        check.fail(engine, "contract_version", 'the string "1.2"', repr(mine))
+        check.fail(engine, "contract_version", 'the string "1.3"', repr(mine))
     elif mine_pair is None:
-        check.fail(engine, "contract_version", 'the string "1.2"', repr(mine))
+        check.fail(engine, "contract_version", 'the string "1.3"', repr(mine))
     elif mine_pair != _contract_pair(spec.CONTRACT_VERSION):
         check.fail(engine, "contract_version",
                    f"the contract this gate enforces ({spec.CONTRACT_VERSION})",
@@ -290,14 +323,14 @@ def required_fields(ev, ctx, check: Check) -> Check:
     path = licence.get("path")
     if path is None:
         check.fail(engine, "licence.path", "a path naming the LICENSE file",
-                   "null (required by contract v1.2)")
+                   "null (required by contract v1.3)")
     elif isinstance(path, str):
         root = (ev.get("load") or {}).get("root") or ""
         candidate = (path if os.path.isabs(path)
                      else os.path.join(root, *[p for p in _norm(path).split("/") if p]))
-        if not os.path.exists(candidate):
+        if not os.path.isfile(candidate):
             check.fail(engine, "licence.path", "a file that exists in the package",
-                       f"{path!r} does not exist")
+                       f"{path!r} is not a file")
     return check
 
 
@@ -497,9 +530,34 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
                    type(costs).__name__)
         return check
     if not costs:
-        check.skip("the engine reports no cost entries, so no arithmetic could be "
-                   "checked; the gate cannot pass a cost rule it never saw")
+        operations = [row.get("id") for row in man.get("operations") or []
+                      if isinstance(row, dict) and row.get("id")]
+        check.fail(engine, "costs",
+                   "a cost envelope for every operation, or a not_applicable entry "
+                   "with a reason; no costs is a finding, never a skip",
+                   "no cost entries at all"
+                   + (f", for operations {operations}" if operations else ""))
         return check
+    # every declared operation is priced or explained: an engine cannot pass by
+    # leaving an operation's cost out of the document entirely
+    priced = {row.get("operation") for row in costs if isinstance(row, dict)}
+    explained = {str(field or "") for _, field, _ in _entries(caps, man)}
+    for document in (caps, man):
+        excluded = document.get("scope_excluded")
+        rows = ([{"field": f} for f in excluded] if isinstance(excluded, dict)
+                else excluded if isinstance(excluded, list) else [])
+        for row in rows:
+            if isinstance(row, dict) and row.get("field"):
+                explained.add(str(row["field"]))
+    for row in man.get("operations") or []:
+        operation = row.get("id") if isinstance(row, dict) else None
+        if not operation or operation in priced:
+            continue
+        if any(_names(field, operation) for field in explained):
+            continue
+        check.fail(engine, f"costs[{operation}]",
+                   "a cost envelope for this operation, or a not_applicable entry with "
+                   "a reason", "neither")
     now = datetime.datetime.now(datetime.timezone.utc)
     for index, row in enumerate(costs):
         label = f"costs[{index}]"
@@ -507,19 +565,15 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
             check.fail(engine, label, "a cost entry object", type(row).__name__)
             continue
         try:
-            _judge_cost_row(engine, row, label, check, minimum, now)
+            _judge_cost_row(engine, row, label, check, minimum, now, man)
         except Exception as exc:      # nothing in a document may raise
             check.fail(engine, label, "a cost entry the gate can read",
                        f"the check could not read it: {type(exc).__name__}: {exc}")
-        if index >= 3:
-            check.note(f"costs beyond the first four are not printed: {len(costs)} "
-                       f"entries in this document, the same rules applied to each")
-            break
     return check
 
 
 def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
-                    minimum: int, now) -> None:
+                    minimum: int, now, man: dict | None = None) -> None:
     for name in COST_MEMBER_TYPES:
         _member(row, name, engine, label, check)
 
@@ -579,14 +633,42 @@ def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
                        repr(value))
         tolerance = row.get("tolerance")
         tol_value = _n(_d(tolerance).get("value"))
-        expected_tolerance = round((high - low) * spec.TOLERANCE_FRACTION, 1)
+        spread = high - low
+        expected_tolerance = round(spread * spec.TOLERANCE_FRACTION, 1)
         if tol_value is None:
             check.fail(engine, f"{label}.tolerance", "half the spread", "missing")
         elif not isinstance(tol_value, (int, float)):
             check.fail(engine, f"{label}.tolerance.value", "a number", repr(tol_value))
-        elif abs(float(tol_value) - expected_tolerance) > spec.TOLERANCE_ABS_TOLERANCE:
+        elif float(tol_value) < expected_tolerance - spec.TOLERANCE_ABS_TOLERANCE:
             check.fail(engine, f"{label}.tolerance.value",
-                       f"half the spread, {expected_tolerance}", repr(tol_value))
+                       f"at least half the spread, {expected_tolerance}", repr(tol_value))
+        elif spread == 0 and float(tol_value) <= 0:
+            # identical samples: half of zero is zero, and a zero tolerance claims the
+            # cost is exact, which is the case the rule exists for
+            check.fail(engine, f"{label}.tolerance.value",
+                       "more than zero when the samples do not vary, with the "
+                       "tolerance_rule saying why", repr(tol_value))
+        elif float(tol_value) > expected_tolerance + spec.TOLERANCE_ABS_TOLERANCE:
+            # larger is allowed, but only with a stated rule: a tolerance is a claim
+            # about how much the number moves, and a reader judges the claim
+            rule = (man or {}).get("tolerance_rule")
+            if not (isinstance(rule, str) and rule.strip()):
+                check.fail(engine, f"{label}.tolerance.value",
+                           f"half the spread, {expected_tolerance}, or a stated "
+                           f"tolerance_rule in the manifest when it is larger",
+                           f"{tol_value!r} with no tolerance_rule")
+            else:
+                # the cap base is never zero, or the floor and the cap would collide
+                # on the very case they exist for: identical samples
+                median = abs(float(value)) if isinstance(value, (int, float)) else 0.0
+                base = max(spread, median / 2.0)
+                cap = spec.TOLERANCE_CAP_FACTOR * base
+                if float(tol_value) > cap + spec.TOLERANCE_ABS_TOLERANCE:
+                    check.fail(engine, f"{label}.tolerance.value",
+                               f"at most {spec.TOLERANCE_CAP_FACTOR} times the larger of "
+                               f"the spread and half the median, {cap}: beyond that the "
+                               f"samples are the problem, not the tolerance",
+                               f"{tol_value!r} with a spread of {spread}")
 
     if sample_count is None:
         check.fail(engine, f"{label}.samples", "the size of the sample set", "missing")
@@ -647,8 +729,6 @@ def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
             check.fail(engine, f"{where}.sample_ref", "an artefact that resolves",
                        "missing")
 
-    gate_runs = 1 if (row.get("_gate_run") or False) else 0
-
 
 # -- 7 ---------------------------------------------------------------------
 def declared_flags(ev, ctx, check: Check) -> Check:
@@ -689,7 +769,7 @@ def state_isolation(ev, ctx, check: Check) -> Check:
         if field in state:
             check.fail(engine, f"state.{field}",
                        "engine settings in a separate field named settings_state",
-                       f"state carries {field!r} (contract v1.2 R4)")
+                       f"state carries {field!r} (contract v1.3 R4)")
     if not str(state.get("key") or "").strip():
         check.fail(engine, "state.key", "the key it writes under", repr(state.get("key")))
     diff = (ev.get("state") or {}).get("package_diff") or {}
@@ -716,8 +796,21 @@ def state_isolation(ev, ctx, check: Check) -> Check:
                        f"({state_dir}), and declares no state files, so where its "
                        f"state lives could not be confirmed")
     if isinstance(declared_files, dict):
-        for name, path in declared_files.items():
+        declared_pairs = list(declared_files.items())
+    elif isinstance(declared_files, list):
+        declared_pairs = []
+        for position, row in enumerate(declared_files):
+            if isinstance(row, dict):
+                declared_pairs.append((row.get("name") or f"[{position}]",
+                                       row.get("path")))
+            else:
+                declared_pairs.append((f"[{position}]", row))
+    else:
+        declared_pairs = []
+    if declared_pairs:
+        for name, path in declared_pairs:
             if not isinstance(path, str):
+                check.fail(engine, f"state.files.{name}", "a path string", repr(path))
                 continue
             foreign = _norm(path).startswith("/") or ":" in _norm(path)[:3]
             if not os.path.isabs(path) and not foreign:
@@ -729,9 +822,9 @@ def state_isolation(ev, ctx, check: Check) -> Check:
             matched = _tail_match(path, written)
             if matched:
                 if foreign and not _norm(path).startswith(_norm(state_dir).rstrip("/") + "/"):
-                    check.note(f"state.files.{name} is written in another platform's "
-                               f"style ({path!r}); it names {matched!r} inside the "
-                               f"state directory, so it is accepted")
+                    check.note(f"state.files.{name} is an absolute path whose trailing "
+                               f"components ({path!r}) name {matched!r} inside the state "
+                               f"directory, so it is accepted as a tail match")
                 continue
             check.fail(engine, f"state.files.{name}",
                        "a path inside the state directory the app gave it",
@@ -755,6 +848,42 @@ def _declared_produces(manifest_doc: dict, operation) -> tuple:
             files = [kind for kind in kinds if kind in spec.FILE_KINDS]
             return bool(kinds), kinds, files
     return True, [], list(spec.FILE_KINDS)
+
+
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+_BYTES = re.compile(r"(\d+)\s*bytes?\b")
+
+
+def _judge_readback(engine: str, check: Check, label: str, output: dict,
+                    readback: str) -> None:
+    """The readback has to be checkable: a digest and a byte count the gate recomputes.
+
+    A sentence is not evidence. The gate takes the sha256 and the byte count out of
+    the readback and recomputes both from the file on disk, so verification is a
+    fact about bytes rather than about how fast the engine was.
+    """
+    digest = _SHA256.search(readback)
+    count = _BYTES.search(readback)
+    if not digest or not count:
+        check.fail(engine, f"{label}.readback",
+                   "a sha256 digest and a byte count of the bytes read back, so the "
+                   "gate can recompute both from the file",
+                   repr(readback)[:200], f"{label}.readback")
+        return
+    path = output.get("path")
+    if not isinstance(path, str) or not os.path.isfile(path):
+        return
+    with open(path, "rb") as handle:
+        blob = handle.read()
+    actual_digest = hashlib.sha256(blob).hexdigest()
+    if actual_digest != digest.group(0):
+        check.fail(engine, f"{label}.readback",
+                   f"the digest of the file on disk, sha256:{actual_digest}",
+                   f"the readback claims {digest.group(0)}", f"{label}.readback")
+    if int(count.group(1)) != len(blob):
+        check.fail(engine, f"{label}.readback",
+                   f"the byte count of the file on disk, {len(blob)} bytes",
+                   f"the readback claims {count.group(1)} bytes", f"{label}.readback")
 
 
 def _judge_result(engine: str, result: dict, check: Check, label: str = "",
@@ -795,11 +924,29 @@ def _judge_result(engine: str, result: dict, check: Check, label: str = "",
                 check.fail(engine, field(f"outputs[{index}].readback"),
                            "the sentence from the readback that verified the file",
                            repr(readback))
+            else:
+                _judge_readback(engine, check, field(f"outputs[{index}]"),
+                                output, readback)
+            checks_made = output.get("checks")
+            if not (isinstance(checks_made, dict) and checks_made) and not (
+                    isinstance(checks_made, list) and checks_made):
+                check.fail(engine, field(f"outputs[{index}].checks"),
+                           "the checks that passed, enumerated, so a reader can see "
+                           "what verified establishes", repr(checks_made)[:160])
+        if "size_bytes" in output and not (isinstance(output.get("path"), str)
+                                           and output.get("path", "").strip()):
+            check.fail(engine, field(f"outputs[{index}].path"),
+                       "a path a size can be checked against: a size with no path is "
+                       "an unverified claim", repr(output.get("path")))
+        if output.get("verified") is True and output.get("size_bytes") == 0:
+            check.fail(engine, field(f"outputs[{index}].size_bytes"),
+                       "more than zero bytes: a zero-byte output is a failed run, not "
+                       "a verified one", "0 bytes")
         size = output.get("size_bytes")
         if "size_bytes" in output and (not isinstance(size, int)
                                        or isinstance(size, bool)):
             check.fail(engine, field(f"outputs[{index}].size_bytes"),
-                       "a plain integer (contract v1.2 R6)", repr(size))
+                       "a plain integer (contract v1.3 R6)", repr(size))
         elif isinstance(size, int) and isinstance(output.get("path"), str) \
                 and os.path.exists(output["path"]):
             actual = os.path.getsize(output["path"])
@@ -822,7 +969,7 @@ def _judge_result(engine: str, result: dict, check: Check, label: str = "",
         for path, value in envelope.walk_numbers(metrics, "metrics"):
             check.fail(engine, field(path.rsplit(".", 1)[-1]),
                        "an envelope: the gate cannot check this number against the "
-                       "artefact (contract v1.2 R6)", f"a bare number {value!r}",
+                       "artefact (contract v1.3 R6)", f"a bare number {value!r}",
                        field(path))
     routing = result.get("routing")
     if "routing" in result and routing is not None:
@@ -901,14 +1048,15 @@ def run_result(ev, ctx, check: Check) -> Check:
 # -- 10 --------------------------------------------------------------------
 def schema_exemption(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
-    docs = [("manifest", manifest(ev), True),
-            ("capabilities", capabilities(ev), True),
+    docs = [("manifest", manifest(ev), False),
+            ("capabilities", capabilities(ev), False),
             ("run result", (ev.get("run") or {}).get("result"), True)]
-    for label, doc, schema_only in docs:
+    for label, doc, is_result in docs:
         if not doc:
             continue
         for note in envelope.validate_document(doc, engine, check, label,
-                                               schema_only=schema_only):
+                                               schema_only=True,
+                                               report_at=is_result):
             check.note(note)
     return check
 
@@ -955,14 +1103,14 @@ def routing(ev, ctx, check: Check) -> Check:
     if shared:
         check.note("real fleet: applicable, and exercised on it: " + "; ".join(shared))
     else:
-        check.note(
-            "real fleet: not applicable, because the surfaces of the engines in this "
+        check.not_applicable(
+            "the surfaces of the engines in this "
             "run are disjoint by design ("
             + ("; ".join(surfaces) or "no engine was probed")
             + "), so no request can reach two of them: no two of them declare the "
-              "same operation, input kind and format. The check stays in place for "
-              "the day an engine gains an overlapping operation, input kind and "
-              "format; until then it is exercised on the gate's own pair")
+              "same operation, input kind and format. It stays in place for the day an "
+              "engine gains an overlapping operation, input kind and format; until "
+              "then it is exercised on the gate's own pair")
     return check
 
 
@@ -1064,7 +1212,7 @@ def state_location(ev, ctx, check: Check) -> Check:
 def job_inputs(ev, ctx, check: Check) -> Check:
     """The harness sends the declared shape, and a mapping is refused by name.
 
-    Contract v1.2 declares one shape for a job's inputs: a list of {kind, path}.
+    Contract v1.3 declares one shape for a job's inputs: a list of {kind, path}.
     Two things are asserted, and both of them can fail:
 
     1. every job the harness built carries that shape (a harness that regressed
@@ -1122,7 +1270,7 @@ def job_inputs(ev, ctx, check: Check) -> Check:
                    f"it raised {probe.get('message')}", "run.inputs")
     else:
         check.fail(engine, "inputs",
-                   "a named refusal of a mapping-shaped inputs (contract v1.2 declares "
+                   "a named refusal of a mapping-shaped inputs (contract v1.3 declares "
                    "one shape: a list of {kind, path})",
                    f"it answered with status {probe.get('status')!r} and "
                    f"{'named' if probe.get('message') else 'said nothing about'} the "
@@ -1193,6 +1341,12 @@ def cost_sample_count(ev, ctx, check: Check) -> Check:
         check.skip("the engine declares no min_samples, so there is no floor to apply "
                    "to a measured cost; c06 names the missing declaration")
         return check
+    if minimum < spec.MIN_SAMPLES_FLOOR:
+        check.fail(engine, "min_samples",
+                   f"at least the contract's floor of {spec.MIN_SAMPLES_FLOOR} ok runs: "
+                   f"an engine may declare more, never fewer",
+                   str(minimum))
+        minimum = spec.MIN_SAMPLES_FLOOR
     costs = caps.get("costs")
     if not isinstance(costs, list) or not costs:
         check.skip("the engine reports no cost entries, so no sample count could be "
@@ -1236,6 +1390,19 @@ def _inside(path, directory) -> bool:
     return target == root or target.startswith(root + os.sep)
 
 
+def _output_path(value, directory) -> str:
+    """An output path, resolved the way the layer resolves it.
+
+    Joined onto the workspace when it is relative, then realpath, then case fold.
+    One function for the path and for `alternate_of`, so a reference is compared
+    the same way the file it names is found.
+    """
+    if not isinstance(value, str) or not value or not directory:
+        return ""
+    joined = value if os.path.isabs(value) else os.path.join(directory, value)
+    return os.path.normcase(os.path.realpath(joined))
+
+
 def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
                    man: dict) -> None:
     outputs = result.get("outputs")
@@ -1245,6 +1412,8 @@ def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
     declared = [kind for kind in kinds if isinstance(kind, str)]
     directory = (job or {}).get("outputs_dir") if isinstance(job, dict) else None
     slots = {}
+    resolved = {}
+    carried = {}
     for index, output in enumerate(outputs):
         label = f"{prefix}.outputs[{index}]"
         if not isinstance(output, dict):
@@ -1255,8 +1424,11 @@ def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
         entry = slots.setdefault((kind, language), {"primary": [], "others": []})
         primary = output.get("primary")
         if "primary" in output and not isinstance(primary, bool):
-            check.fail(engine, f"{label}.primary", "a boolean", repr(primary),
-                       f"{label}.primary")
+            # null is a type violation, not "unmarked": one defect, one finding,
+            # and the slot's no-primary finding is suppressed for this slot
+            entry["bad_primary"] = True
+            check.fail(engine, f"{label}.primary", "a boolean",
+                       f"output_primary_not_a_boolean: {primary!r}", f"{label}.primary")
         if primary is True:
             entry["primary"].append(index)
         else:
@@ -1271,21 +1443,42 @@ def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
                        "an operation the manifest declares, so its kinds can be read",
                        f"the manifest declares no operation {result.get('operation')!r}",
                        f"{label}.kind")
+        # alternate_of, when it carries one
+        if "alternate_of" in output and output.get("alternate_of") is not None:
+            if primary is True:
+                check.fail(engine, f"{label}.alternate_of",
+                           "absent on a primary: the primary is the file the alternates "
+                           "point at",
+                           repr(output.get("alternate_of")),
+                           f"{label}.alternate_of")
+            else:
+                carried[index] = output.get("alternate_of")
         path = output.get("path")
-        if isinstance(path, str) and directory:
-            if not _inside(path, directory):
+        if not (isinstance(path, str) and path.strip()):
+            check.fail(engine, f"{label}.path",
+                       "a non-empty string path, because containment and size cannot "
+                       "be judged without one",
+                       repr(path), f"{label}.path")
+        elif directory:
+            # the layer joins a relative path onto the workspace before it resolves
+            # anything, so a relative out.txt is inside and a relative ../escaped.txt
+            # is not. The gate joins first for the same reason, and only then applies
+            # realpath, normcase and the separator-closed prefix test.
+            target = _output_path(path, directory)
+            resolved[index] = target
+            if not _inside(target, directory):
                 check.fail(engine, f"{label}.path",
                            "a path inside the job's outputs_dir after realpath and case "
                            f"fold ({directory})",
-                           f"{path!r} resolves to {os.path.realpath(path)!r}",
-                           f"{label}.path")
-            elif not os.path.isfile(path):
+                           f"output_outside_workspace: {path!r} resolves to "
+                           f"{os.path.realpath(target)!r}", f"{label}.path")
+            elif not os.path.isfile(target):
                 check.fail(engine, f"{label}.path", "a regular file at that path",
                            "it is not a regular file", f"{label}.path")
             else:
                 size = output.get("size_bytes")
                 if isinstance(size, int) and not isinstance(size, bool):
-                    actual = os.path.getsize(path)
+                    actual = os.path.getsize(target)
                     if actual != size:
                         check.fail(engine, f"{label}.size_bytes",
                                    f"the size of the file on disk, {actual}", str(size),
@@ -1299,7 +1492,7 @@ def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
                        "exactly one primary per slot (kind, language)",
                        f"{len(entry['primary'])} primaries in kind {kind!r} language "
                        f"{language!r} ({entry['primary']})", f"{where}[{index}].primary")
-        elif not entry["primary"]:
+        elif not entry["primary"] and not entry.get("bad_primary"):
             index = entry["others"][0]
             check.fail(engine, f"{where}[{index}].primary",
                        "exactly one primary per slot (kind, language), because an app "
@@ -1307,7 +1500,7 @@ def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
                        f"no primary in kind {kind!r} language {language!r}, so "
                        f"{len(entry['others'])} file(s) claim the slot and none is the "
                        f"one to read", f"{where}[{index}].primary")
-        else:
+        elif len(entry["primary"]) == 1:
             first = entry["primary"][0]
             primary_format = (outputs[first] or {}).get("format")
             formats = {}
@@ -1329,7 +1522,54 @@ def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
                                f"{where}[{other}].format")
                 else:
                     formats[other_format] = other
-
+    # one file, one slot: a path claimed by two kinds is one file handed to two
+    # renderers, which is the family this check exists for
+    by_path = {}
+    for index, target in resolved.items():
+        output = outputs[index] if isinstance(outputs[index], dict) else {}
+        slot = (output.get("kind"), output.get("language"))
+        by_path.setdefault(target, []).append((index, slot))
+    for target, claims in by_path.items():
+        if len(claims) < 2:
+            continue
+        if len({slot for _, slot in claims}) < 2:
+            continue                      # the same slot twice is judged above
+        index, slot = claims[1]
+        first_index, first_slot = claims[0]
+        check.fail(engine, f"{prefix}.outputs[{index}].path",
+                   "one file per slot: the same file cannot be claimed by two kinds, "
+                   "because an app gets one file for two renderers",
+                   f"outputs[{index}] kind {slot[0]!r} and outputs[{first_index}] kind "
+                   f"{first_slot[0]!r} are the same file",
+                   f"{prefix}.outputs[{index}].path")
+    # alternate_of: a reference has to resolve, and to resolve to the primary
+    paths = {value for value in resolved.values() if value}
+    for index, value in sorted(carried.items()):
+        output = outputs[index] if isinstance(outputs[index], dict) else {}
+        entry = slots.get((output.get("kind"), output.get("language"))) or {}
+        if len(entry.get("primary") or []) != 1:
+            continue          # the slot finding above already says what is wrong
+        primary_index = entry["primary"][0]
+        label = f"{prefix}.outputs[{index}].alternate_of"
+        named = _output_path(value, directory)
+        if not named:
+            check.fail(engine, label, "the path of its slot's primary", repr(value),
+                       label)
+        elif named not in paths:
+            check.fail(engine, label,
+                       "the path of an output the same run carries, because a reference "
+                       "that resolves to nothing is not a reference",
+                       f"{value!r} names no output this run carries", label)
+        elif named != resolved.get(primary_index):
+            if named == resolved.get(index):
+                found = f"{value!r}, its own path"
+            else:
+                other = next((position for position, path in resolved.items()
+                              if path == named), "?")
+                found = f"{value!r}, outputs[{other}], not the slot's primary"
+            check.fail(engine, label,
+                       "the path of its slot's primary, so an app holding the alternate "
+                       "can find the file to read", found, label)
 
 def output_slots(ev, ctx, check: Check) -> Check:
     """One primary per slot, declared kinds, and files where the job put them."""
@@ -1373,9 +1613,22 @@ def output_file_kind(ev, ctx, check: Check) -> Check:
     for variant in run.get("variants") or []:
         judged.append((f"run({variant.get('kind')})", variant.get("result")))
     seen = 0
+    man = manifest(ev)
     for prefix, result in judged:
         if not isinstance(result, dict):
             continue
+        declares, kinds, files = _declared_produces(man, result.get("operation"))
+        document = result.get("report")
+        delivered = isinstance(document, (dict, list)) and bool(document)
+        for kind in kinds:
+            if kind in spec.FILE_KINDS or delivered:
+                continue
+            check.fail(engine, f"{prefix}.operation",
+                       "an operation that produces a file kind the contract names, or a "
+                       "document in the run result: a kind the app cannot render and "
+                       "nothing delivered leaves the app with nothing",
+                       f"produces {kind!r} and the run result carries no document",
+                       f"{prefix}.operation")
         outputs = result.get("outputs")
         if not isinstance(outputs, list):
             continue

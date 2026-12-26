@@ -411,8 +411,17 @@ jobs:
           # realpath and case fold. os.path.normcase is a no-op on Linux, so the
           # fold half of that rule has never been exercised anywhere. Each mode
           # below is one of the shapes the rule exists for, and the expectation
-          # for each is written in the checker rather than in a comment.
-          foreach ($mode in @('fold', 'junction', 'symlink', 'prefix')) {
+          # for each is written in the checker rather than in a comment:
+          #   fold       a path inside the workspace, spelled in another case
+          #   junction   a junction inside the workspace whose target is outside,
+          #              with the target spelled in another case
+          #   caseprefix an escape that only a case fold plus a separator-closed
+          #              prefix refuses: JOB-10 beside job-1
+          #   prefix     the same escape in one case
+          #   symlink    the junction case through a symlink
+          # A green on fold and a red on the escapes is the result that says the
+          # check works; green on everything would mean the escapes never reach it.
+          foreach ($mode in @('fold', 'junction', 'symlink', 'prefix', 'caseprefix')) {
             Write-Output "== containment case: $mode"
             $env:GATE_C16_MODE = $mode
             python -m conformance run `

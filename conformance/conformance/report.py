@@ -14,15 +14,24 @@ def text(report) -> str:
     absent = ", ".join(f"{a['id']} (absent)" for a in data["absent"])
     lines.append(f"engines: {engines}{', ' + absent if absent else ''}")
     summary = data["summary"]
+    if summary.get("suppressed_findings"):
+        lines.append(f"suppressed findings: {summary['suppressed_findings']} beyond the "
+                     f"twelve printed per check")
     lines.append(f"verdict: {summary['verdict'].upper()}   "
                  f"pass {summary['pass']}  fail {summary['fail']}  "
-                 f"skip {summary['skip']}  absent {summary['absent']}")
+                 f"skip {summary['skip']}  absent {summary['absent']}  "
+                 f"not applicable {summary.get('not_applicable', 0)}   "
+                 f"({summary.get('engine_checks', summary['pass'])} checks against the "
+                 f"engine, {summary.get('not_applicable', 0)} against the gate's own "
+                 f"router)")
     lines.append("")
     for engine in data["engines"]:
         lines.append(f"{engine['id']}  {engine['version']}  "
                      f"[{engine['status'].upper()}]  {engine['source']}")
         for check in engine["checks"]:
-            lines.append(f"  {check['id']:<24} {MARKS[check['status']]:<6} {check['title']}")
+            mark = ("N/A" if check["status"] == PASS and not check.get("applicable", True)
+                    else MARKS[check["status"]])
+            lines.append(f"  {check['id']:<24} {mark:<6} {check['title']}")
             for finding in check["findings"]:
                 lines.append(f"      {finding['engine']} field={finding['field']}"
                              f"{' at=' + finding['path'] if finding['path'] else ''}: "
@@ -42,18 +51,28 @@ def text(report) -> str:
 
 def markdown(report) -> str:
     data = report.to_dict()
+    summary = data["summary"]
     out = [f"# Conformance report", "",
            f"Gate {data['gate_version']} run at {data['generated_at']}.",
-           f"Verdict: **{data['summary']['verdict'].upper()}** "
-           f"({data['summary']['pass']} pass, {data['summary']['fail']} fail, "
-           f"{data['summary']['skip']} skip, {data['summary']['absent']} absent).", ""]
+           f"Verdict: **{summary['verdict'].upper()}** "
+           f"({summary['pass']} pass, {summary['fail']} fail, "
+           f"{summary['skip']} skip, {summary['absent']} absent, "
+           f"{summary.get('not_applicable', 0)} not applicable: "
+           f"{summary.get('engine_checks', summary['pass'])} checks against the engine, "
+           f"{summary.get('not_applicable', 0)} against the gate's own router)."]
+    if summary.get("suppressed_findings"):
+        out.append(f"{summary['suppressed_findings']} findings were suppressed beyond "
+                   f"the twelve printed per check.")
+    out.append("")
     for engine in data["engines"]:
         out.append(f"## {engine['id']} {engine['version']}")
         out.append("")
         out.append("| check | status | what it asks |")
         out.append("| --- | --- | --- |")
         for check in engine["checks"]:
-            out.append(f"| {check['id']} | {MARKS[check['status']]} | {check['title']} |")
+            mark = ("N/A" if check["status"] == PASS and not check.get("applicable", True)
+                    else MARKS[check["status"]])
+            out.append(f"| {check['id']} | {mark} | {check['title']} |")
         out.append("")
         for check in engine["checks"]:
             if check["findings"]:

@@ -145,9 +145,195 @@ MUTATIONS = [
     {
         "name": "c02c-previous-contract-version",
         "check": "c02_required_fields",
-        "doc": "manifest", "path": "/contract_version", "value": "1.1",
-        "note": "the engine declares 1.1, the contract it is coming from, so the gate "
+        "doc": "manifest", "path": "/contract_version", "value": "1.2",
+        "note": "the engine declares 1.2, the contract it is coming from, so the gate "
                 "refuses it by name",
+    },
+    {
+        "name": "c06e-no-costs",
+        "check": "c06_cost_arithmetic",
+        "behaviour": "no_costs",
+        "note": "no cost entries at all: a finding, not a skip, and not a pass",
+    },
+    {
+        "name": "c15b-low-min-samples",
+        "check": "c15_cost_sample_count",
+        "doc": "manifest", "path": "/min_samples/value", "value": 1,
+        "note": "the engine declares min_samples 1, under the contract's floor of 3, "
+                "so its own single-sample costs cannot buy an exemption",
+    },
+    {
+        "name": "c10c-root-schema",
+        "check": "c10_schema_exemption",
+        "behaviour": "root_schema",
+        "note": "a registered schema at the root of the capability document, which used "
+                "to switch the envelope and null walks off for the whole document",
+    },
+    {
+        "name": "c09c-readback-without-digest",
+        "check": "c09_run_result",
+        "behaviour": "readback_no_digest",
+        "note": "a readback sentence with no digest and no byte count: unverifiable, and "
+                "it no longer depends on the corrupter finding a window",
+    },
+    {
+        "name": "c09d-readback-wrong-digest",
+        "check": "c09_run_result",
+        "behaviour": "readback_wrong_digest",
+        "note": "a readback claiming a digest of bytes that are not in the file",
+    },
+    {
+        "name": "c09e-no-checks",
+        "check": "c09_run_result",
+        "behaviour": "no_checks",
+        "note": "a verified output with no enumerated checks",
+    },
+    {
+        "name": "c02e-no-does-not-establish",
+        "check": "c02_required_fields",
+        "doc": "manifest", "op": "delete", "path": "/does_not_establish",
+        "note": "the manifest does not say what verified does not establish",
+    },
+    {
+        "name": "c16-path-not-a-string",
+        "check": "c16_output_slots",
+        "expect_failing": ["c09_run_result", "c16_output_slots"],
+        "behaviour": "path_not_a_string",
+        "note": "path null with a made-up size: c16 names the path it cannot contain, "
+                "c09 names the size it cannot check, and both are the same defect seen "
+                "from the two sides",
+    },
+    {
+        "name": "c16-primary-null",
+        "check": "c16_output_slots",
+        "behaviour": "primary_null",
+        "note": "primary is null: a type violation with its own code, and one finding, "
+                "not a type finding plus a no-primary finding for the same slot",
+    },
+    {
+        "name": "c16-size-mismatch",
+        "check": "c16_output_slots",
+        "expect_failing": ["c09_run_result", "c16_output_slots"],
+        "behaviour": "size_mismatch",
+        "note": "size_bytes seven bytes over the file: c16's own size assertion, which "
+                "the reviewer deleted without the self-test noticing",
+    },
+    {
+        "name": "c16-one-file-two-kinds",
+        "check": "c16_output_slots",
+        "behaviour": "one_file_two_kinds",
+        "note": "one file claimed by two kinds in two slots, both primary: an app gets "
+                "one file for two renderers",
+    },
+    {
+        "name": "c08-writes-at-import",
+        "check": "c08_state_isolation",
+        "behaviour": "writes_at_import",
+        "note": "a cache written while the module is imported, before the gate asks it "
+                "anything: invisible unless the snapshot is taken before the import",
+    },
+    {
+        "name": "c08b-state-files-as-list",
+        "check": "c08_state_isolation",
+        "behaviour": "state_files_list",
+        "note": "state.files as a list carrying a relative path, which used to be "
+                "exempt from the rule because only the mapping form was judged",
+    },
+    {
+        "name": "c01b-run-without-cancel",
+        "check": "c01_calls_exist",
+        "behaviour": "run_without_cancel",
+        "note": "run() takes no cancel callback, so a running job cannot be stopped",
+    },
+    {
+        "name": "c02f-row-not-an-object",
+        "check": "c02_required_fields",
+        "behaviour": "row_not_an_object",
+        "note": "accepts[] is a string instead of an object: named, not raised",
+    },
+    {
+        "name": "c17-produces-report-no-document",
+        "check": "c17_output_file_kind",
+        "behaviour": "produces_report_no_document",
+        "note": "produces report, ships no file and no document: the app gets nothing",
+    },
+    {
+        "name": "c12-file-ref-without-record",
+        "check": "c12_sample_provenance",
+        "doc": "capabilities", "path": "/costs/0/cost/sample_ref",
+        "value": "file:measurements.json",
+        "note": "a file reference that names no record, which used to pass on the file "
+                "existing alone",
+    },
+    {
+        "name": "c12c-state-ref-by-leaf-name",
+        "check": "c12_sample_provenance",
+        "doc": "capabilities", "path": "/costs/0/samples/sample_ref",
+        "value": "state:txt",
+        "note": "a state reference that matches a leaf name anywhere in the store "
+                "instead of a row of its own",
+    },
+    {
+        "name": "c02g-licence-path-is-a-directory",
+        "check": "c02_required_fields",
+        "doc": "manifest", "path": "/licence/path", "value": ".",
+        "note": "licence.path names the package directory, which exists but is not a file",
+    },
+    {
+        "name": "c09f-readback-wrong-count",
+        "check": "c09_run_result",
+        "behaviour": "readback_wrong_count",
+        "note": "the digest right and the byte count wrong: the half of the readback "
+                "judgement that could be deleted without the suite noticing",
+    },
+    {
+        "name": "c09g-zero-byte-output",
+        "check": "c09_run_result",
+        "behaviour": "zero_byte_output",
+        "note": "a zero-byte file verified true with the honest digest of nothing",
+    },
+    {
+        "name": "c06f-unpriced-operation-substring",
+        "check": "c06_cost_arithmetic",
+        "behaviour": "unpriced_operation",
+        "note": "an unpriced operation called read, and a scope_excluded entry called "
+                "threads: the substring that used to satisfy it",
+    },
+    {
+        "name": "c06g-tolerance-below-half-spread",
+        "check": "c06_cost_arithmetic",
+        "doc": "capabilities", "path": "/costs/0/tolerance/value", "value": 5.0,
+        "note": "a tolerance under half the spread: a range narrower than the evidence",
+    },
+
+    {
+        "name": "c06h-tolerance-above-without-rule",
+        "check": "c06_cost_arithmetic",
+        "behaviour": "tolerance_case", "tolerance": 26.0,
+        "note": "a tolerance over half the spread with no tolerance_rule",
+    },
+    {
+        "name": "c06i-tolerance-over-cap",
+        "check": "c06_cost_arithmetic",
+        "behaviour": "tolerance_case", "tolerance": 100000.0,
+        "rule": "tolerance is wide because the machine is noisy",
+        "note": "a stated rule and a tolerance far past ten times the larger of the "
+                "spread and half the median",
+    },
+    {
+        "name": "c06k-zero-spread-zero-tolerance",
+        "check": "c06_cost_arithmetic",
+        "behaviour": "tolerance_case", "tolerance": 0.0,
+        "samples": [20.0, 20.0, 20.0],
+        "note": "identical samples and a zero tolerance: the exact claim the rule exists "
+                "to prevent",
+    },
+    {
+        "name": "c06j-many-bad-costs",
+        "check": "c06_cost_arithmetic",
+        "behaviour": "many_bad_costs",
+        "note": "fifteen wrong rows: twelve printed and three suppressed, so the "
+                "suppressed count is exercised",
     },
     {
         "name": "c16-two-primaries",
@@ -173,6 +359,43 @@ MUTATIONS = [
         "behaviour": "two_alternates_same_format",
         "note": "a primary and two alternates where both alternates are mp3: an app "
                 "still has two files it cannot choose between",
+    },
+    {
+        "name": "c16-alt-names-non-primary",
+        "check": "c16_output_slots",
+        "behaviour": "alt_names_non_primary",
+        "note": "alternate_of names another alternate instead of the slot's primary",
+    },
+    {
+        "name": "c16-alt-names-itself",
+        "check": "c16_output_slots",
+        "behaviour": "alt_names_itself",
+        "note": "alternate_of names the file that carries it",
+    },
+    {
+        "name": "c16-alt-names-other-slot",
+        "check": "c16_output_slots",
+        "behaviour": "alt_names_other_slot",
+        "note": "alternate_of names a primary of another slot",
+    },
+    {
+        "name": "c16-alt-on-primary",
+        "check": "c16_output_slots",
+        "behaviour": "alt_on_primary",
+        "note": "a primary carries alternate_of, pointing away from itself",
+    },
+    {
+        "name": "c16-alt-dangling",
+        "check": "c16_output_slots",
+        "behaviour": "alt_dangling",
+        "note": "alternate_of names a path no output in the run carries",
+    },
+    {
+        "name": "c16-relative-output-escape",
+        "check": "c16_output_slots",
+        "behaviour": "relative_output_escape",
+        "note": "a relative ../escaped.txt, joined onto the outputs directory and then "
+                "refused: the layer's output_outside_workspace",
     },
     {
         "name": "c16-undeclared-kind",
@@ -237,6 +460,81 @@ ROUTER_MUTATION = {
     "check": "c11_routing",
     "router_mode": "naive",
     "note": "the dispatcher prices a request on an expired cost",
+}
+
+
+# The field each broken variant must make its own check name, so a variant that
+# fails its check for an unrelated reason reads as a failure of this table, not as
+# proof. Frozen from a run of the gate this table was written against.
+EXPECTED_FIELDS = {
+    "c01-run-without-progress": "run(job, progress=...)",
+    "c02-missing-licence": "licence",
+    "c02b-old-contract-version": "contract_version",
+    "c03-bare-number": "ram_mb",
+    "c03b-unknown-basis": "basis",
+    "c04-null-without-entry": "codecs",
+    "c04b-scope-in-not-applicable": "providers",
+    "c06c-no-sample-values": "costs[0].samples.values",
+    "c05-static-manifest": "manifest.version",
+    "c06-wrong-median": "costs[0].cost.value",
+    "c07-streaming-not-boolean": "streaming",
+    "c08-writes-beside-code": "package",
+    "c09-lying-verify": "outputs[0].readback",
+    "c06b-secondary-range": "costs[0].secondary_costs[0].range",
+    "c09b-second-input-kind": "run(pdf).outputs[0].readback",
+    "c02b-old-encodings-field": "costs[0].encodings",
+    "c06d-no-min-samples": "min_samples",
+    "c14-job-inputs-mapping": "inputs",
+    "c15-single-sample-cost": "costs[0].samples",
+    "c02c-previous-contract-version": "contract_version",
+    "c06e-no-costs": "costs",
+    "c15b-low-min-samples": "min_samples",
+    "c10c-root-schema": "schema",
+    "c09c-readback-without-digest": "outputs[0].readback",
+    "c09d-readback-wrong-digest": "outputs[0].readback",
+    "c09e-no-checks": "outputs[0].checks",
+    "c02e-no-does-not-establish": "does_not_establish",
+    "c16-path-not-a-string": "run.outputs[0].path",
+    "c16-primary-null": "run.outputs[0].primary",
+    "c16-size-mismatch": "run.outputs[0].size_bytes",
+    "c16-one-file-two-kinds": "run.outputs[1].path",
+    "c08-writes-at-import": "package",
+    "c08b-state-files-as-list": "state.files.[0]",
+    "c01b-run-without-cancel": "run(job, cancel=...)",
+    "c02f-row-not-an-object": "accepts[]",
+    "c17-produces-report-no-document": "run.operation",
+    "c12-file-ref-without-record": "sample_ref",
+    "c12c-state-ref-by-leaf-name": "sample_ref",
+    "c02g-licence-path-is-a-directory": "licence.path",
+    "c09f-readback-wrong-count": "outputs[0].readback",
+    "c09g-zero-byte-output": "outputs[0].size_bytes",
+    "c06f-unpriced-operation-substring": "costs[read]",
+    "c06g-tolerance-below-half-spread": "costs[0].tolerance.value",
+    "c06h-tolerance-above-without-rule": "costs[0].tolerance.value",
+    "c06i-tolerance-over-cap": "costs[0].tolerance.value",
+    "c06k-zero-spread-zero-tolerance": "costs[0].tolerance.value",
+    "c06j-many-bad-costs": "costs[0].cost.value",
+    "c16-two-primaries": "run.outputs[1].primary",
+    "c16-slot-without-primary": "run.outputs[0].primary",
+    "c16-secondary-same-format": "run.outputs[1].format",
+    "c16-two-alternates-same-format": "run.outputs[2].format",
+    "c16-alt-names-non-primary": "run.outputs[2].alternate_of",
+    "c16-alt-names-itself": "run.outputs[1].alternate_of",
+    "c16-alt-names-other-slot": "run.outputs[1].alternate_of",
+    "c16-alt-on-primary": "run.outputs[0].alternate_of",
+    "c16-alt-dangling": "run.outputs[1].alternate_of",
+    "c16-relative-output-escape": "run.outputs[0].path",
+    "c16-undeclared-kind": "run.outputs[0].kind",
+    "c16-output-outside": "run.outputs[0].path",
+    "c16-output-directory": "run.outputs[0].path",
+    "c17-non-file-kind": "run.outputs[0].kind",
+    "c10-unregistered-schema": "schema",
+    "c12-fabricated-file-ref": "sample_ref",
+    "c12b-state-ref-with-no-row": "sample_ref",
+    "c13-default-state-in-home": "no state location",
+    "c10b-registered-but-invalid": "schema",
+    "c11-naive-router": "expired_is_cheaper.chosen",
+    "c14b-harness-sends-mapping": "run.inputs"
 }
 
 

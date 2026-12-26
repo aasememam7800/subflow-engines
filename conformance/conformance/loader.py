@@ -88,9 +88,6 @@ def _accepts(func, name: str) -> bool:
 
 def _call_adapted(func, kwargs: dict, attempts: list):
     """Call func with the keyword the contract names, else the engine's name."""
-    for name in list(kwargs):
-        if name not in kwargs:
-            continue
     tried = []
     for name, value in kwargs.items():
         if _accepts(func, name):
@@ -257,6 +254,10 @@ class Engine:
                 if _accepts(func, name):
                     kwargs[name] = cancel
                     break
+            else:
+                self.adaptations.append(
+                    "run() does not accept a cancel callback, so a running job cannot "
+                    "be stopped")
         with in_directory(self.path):
             return func(job, **kwargs)
 

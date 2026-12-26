@@ -7,7 +7,7 @@ import os
 import shutil
 import tempfile
 
-from . import runner, spec
+from . import report as render, runner, spec
 from .fixtures import build as fixtures
 from .model import FAIL
 
@@ -31,6 +31,31 @@ def _run(engine, router_mode, allow_basis=None, input_shape="list"):
                            absent=[], allow_network=False,
                            router_mode=router_mode, probe_timeout=300,
                            allowed_basis=allow_basis, input_shape=input_shape)
+
+
+def _from_dict(data):
+    """A Report rebuilt from its own dict, so the renderer is what is under test."""
+    from .model import Check, EngineReport, Report
+    out = Report(gate_version=data["gate_version"])
+    out.generated_at = data["generated_at"]
+    out.absent = data["absent"]
+    for engine in data["engines"]:
+        entry = EngineReport(id=engine["id"], status=engine["status"],
+                             source=engine["source"], version=engine["version"])
+        for check in engine["checks"]:
+            built = Check(check["id"], check["title"])
+            built.status = check["status"]
+            built.applicable = check.get("applicable", True)
+            built.suppressed = check.get("suppressed_findings", 0)
+            built.notes = list(check["notes"])
+            from .model import Finding
+            built.findings = [Finding(**{k: f[k] for k in ("engine", "field",
+                                                           "expected", "found",
+                                                           "path", "check")})
+                              for f in check["findings"]]
+            entry.checks.append(built)
+        out.engines.append(entry)
+    return out
 
 
 def _statuses(report):
@@ -148,6 +173,45 @@ def main(args) -> int:
                   "check": None,
                   "note": "primary wav plus mp3 and flac: more than one alternate is "
                           "allowed when each is a different format"})
+    _nested_shape(destination, "relative-output",
+                  {"name": "relative-output", "check": None,
+                   "behaviour": "relative_output_inside",
+                   "note": "a relative out.txt, joined onto the outputs directory: inside"})
+    _nested_shape(destination, "alternate-of",
+                  {"name": "alternate-of", "check": None, "behaviour": "alt_honest",
+                   "note": "a secondary carrying alternate_of, naming its primary"})
+    _nested_shape(destination, "tolerance-floor",
+                  {"name": "tolerance-floor", "check": None,
+                   "behaviour": "tolerance_floor_with_rule",
+                   "note": "identical samples, a floored tolerance and the rule"})
+    for name, tolerance, rule, samples in (
+            ("tolerance-25-no-rule", 25.0, None, None),
+            ("tolerance-26-rule", 26.0, "half the spread is a floor, not the number",
+             None),
+            ("tolerance-40-rule", 40.0, "the machine was noisy during the runs", None)):
+        _nested_shape(destination, name,
+                      {"name": name, "check": None, "behaviour": "tolerance_case",
+                       "tolerance": tolerance, "rule": rule, "samples": samples,
+                       "note": f"tolerance {tolerance}, rule {bool(rule)}"})
+        cases.append({"id": "reference-" + name,
+                      "path": os.path.join(destination, name), "check": None,
+                      "note": f"tolerance {tolerance} with "
+                              f"{'a' if rule else 'no'} stated rule"})
+    cases.append({"id": "reference-tolerance-floor",
+                  "path": os.path.join(destination, "tolerance-floor"),
+                  "check": None,
+                  "note": "zero spread, a tolerance floored at half the median, and a "
+                          "tolerance_rule saying why: passes"})
+    cases.append({"id": "reference-alternate-of",
+                  "path": os.path.join(destination, "alternate-of"),
+                  "check": None,
+                  "note": "wav primary plus mp3 alternate whose alternate_of names the "
+                          "wav: an app can find the file to read"})
+    cases.append({"id": "reference-relative-output",
+                  "path": os.path.join(destination, "relative-output"),
+                  "check": None,
+                  "note": "a relative path that stays inside the outputs directory: "
+                          "joined, resolved, accepted"})
     cases.append({"id": "reference-two-kinds",
                   "path": os.path.join(destination, "two-kinds"),
                   "check": None,
@@ -182,6 +246,14 @@ def main(args) -> int:
         else:
             wanted = sorted({expected} | set(case.get("expect_failing") or []))
             ok = failing == wanted
+        wanted_field = fixtures.EXPECTED_FIELDS.get(case["id"])
+        if ok and expected and wanted_field:
+            named = [f.field for check in report.engines[0].checks
+                     if check.id == expected for f in check.findings]
+            if not any(wanted_field in (field or "") for field in named):
+                ok = False
+                print(f"{case['id']}: {expected} failed without naming "
+                      f"{wanted_field!r}; it named {named}")
         ok_all = ok_all and ok
         rows.append({"case": case["id"], "expected": expected or "none",
                      "expect_failing": case.get("expect_failing") or [],
@@ -218,6 +290,47 @@ def main(args) -> int:
             print(f"      found    {finding['found']}")
         if not shown:
             print("    (no finding: the check failed without naming a field)")
+    # the rendered artefacts are the ones a person reads, so they are asserted here
+    # and not only in a test runner the package does not require
+    for row in rows:
+        data = row["report"]
+        text_out = render.text(_from_dict(data))
+        md_out = render.markdown(_from_dict(data))
+        summary = data["summary"]
+        for engine in data["engines"]:
+            for check in engine["checks"]:
+                want = ("N/A" if check["status"] == "pass"
+                        and not check.get("applicable", True)
+                        else check["status"].upper())
+                md_row = [line for line in md_out.splitlines()
+                          if line.startswith(f"| {check['id']} |")]
+                txt_row = [line for line in text_out.splitlines()
+                           if line.strip().startswith(check["id"] + " ")]
+                if not md_row or md_row[0].split("|")[2].strip() != want:
+                    ok_all = False
+                    print(f"render: {row['case']} {check['id']} markdown mark is not "
+                          f"{want}")
+                if not txt_row or txt_row[0].split()[1] != want:
+                    ok_all = False
+                    print(f"render: {row['case']} {check['id']} text mark is not {want}")
+                for finding in check["findings"]:
+                    if finding["field"] and finding["field"] not in md_out:
+                        ok_all = False
+                        print(f"render: {row['case']} {check['id']} finding "
+                              f"{finding['field']!r} is missing from markdown")
+                    if finding["field"] and finding["field"] not in text_out:
+                        ok_all = False
+                        print(f"render: {row['case']} {check['id']} finding "
+                              f"{finding['field']!r} is missing from the text report")
+                if check.get("suppressed_findings") and "suppressed" not in md_out:
+                    ok_all = False
+                    print(f"render: {row['case']} {check['id']} suppressed count is "
+                          f"missing from markdown")
+        for field in ("pass", "fail", "skip", "absent", "not_applicable"):
+            value = summary.get(field, 0)
+            if f"{field.replace('_', ' ')} {value}" not in text_out:
+                ok_all = False
+                print(f"render: {row['case']} text report does not carry {field} {value}")
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:
             json.dump({"cases": rows, "all_ok": ok_all}, handle, indent=1,

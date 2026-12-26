@@ -86,7 +86,8 @@ def validate_registry() -> List[str]:
 
 def validate_document(doc, engine: str, check, path: str = "$",
                      schema_only: bool = False,
-                     allowed_basis=spec.BASIS_ALLOWED) -> List[str]:
+                     allowed_basis=spec.BASIS_ALLOWED, root: bool = True,
+                     exempt: bool = False, report_at: bool = False) -> List[str]:
     """Walk one document: envelope every number, validate registered schemas.
 
     Returns notes for the parts that were exempted, so the report says what was
@@ -102,6 +103,7 @@ def validate_document(doc, engine: str, check, path: str = "$",
         return notes
     if isinstance(doc, dict):
         schema = doc.get("schema")
+        entry = None
         if isinstance(schema, str):
             entry = spec.REGISTERED_SCHEMAS.get(schema)
             if entry is None:
@@ -109,45 +111,64 @@ def validate_document(doc, engine: str, check, path: str = "$",
                            f"{schema!r} is not registered, so the document gets no "
                            f"exemption and is walked", f"{path}.schema")
             else:
-                # the schema-carrying document may be the wrapper
-                # (report = {schema, decision}) or the document itself
-                # (report.decision carries its own schema). Follow the
-                # registered path only when this dict actually holds it.
-                node = doc
-                at = entry.get("at")
-                if at and isinstance(doc, dict) and isinstance(doc.get(at), dict):
-                    node = doc[at]
-                node = node if isinstance(node, dict) else {}
-                missing = [k for k in entry["required"] if k not in node]
-                wrong = []
-                for key, kind in (entry.get("types") or {}).items():
-                    if key in node and not isinstance(node[key], kind):
-                        wrong.append(f"{key} is {type(node[key]).__name__}, "
-                                     f"expected {kind.__name__}")
-                if missing:
-                    check.fail(engine, "schema", f"a document satisfying {schema!r} "
-                               f"(required: {', '.join(entry['required'])})",
-                               f"missing {', '.join(missing)}", f"{path}")
-                if wrong:
-                    check.fail(engine, "schema", f"a document satisfying {schema!r}",
-                               "; ".join(wrong), f"{path}")
-                if not missing and not wrong:
-                    where = f" at {entry['at']}" if entry.get("at") else ""
-                    notes.append(f"{path}: exempt from the envelope walk as "
-                                 f"registered schema {schema!r} and validated "
-                                 f"against it ({len(entry['required'])} required "
-                                 f"keys{where})")
-                return notes
+                # an exemption is for the report travelling in the run result, and for
+                # nothing else: the manifest and the capability answer are walked in
+                # full, always, and a schema there is a finding
+                node = None
+                if not exempt:
+                    if schema_only:
+                        check.fail(engine, "schema",
+                                   "no schema: an exemption belongs to the report of the "
+                                   "run result, and this document is walked in full",
+                                   f"{schema!r} in {path}", f"{path}.schema")
+                elif not root:
+                    at = entry.get("at")
+                    if at and isinstance(doc.get(at), dict):
+                        node = doc[at]
+                    else:
+                        node = doc
+                elif schema_only:
+                    check.fail(engine, "schema",
+                               "no schema at the root of the run result: the exemption "
+                               "is for the report it carries",
+                               f"{schema!r} at {path}", f"{path}.schema")
+                if node is not None:
+                    missing = [k for k in entry["required"] if k not in node]
+                    wrong = []
+                    for key, kind in (entry.get("types") or {}).items():
+                        if key in node and not isinstance(node[key], kind):
+                            wrong.append(f"{key} is {type(node[key]).__name__}, "
+                                         f"expected {kind.__name__}")
+                    if missing:
+                        check.fail(engine, "schema", f"a document satisfying {schema!r} "
+                                   f"(required: {', '.join(entry['required'])})",
+                                   f"missing {', '.join(missing)}", f"{path}")
+                    if wrong:
+                        check.fail(engine, "schema",
+                                   f"a document satisfying {schema!r}", "; ".join(wrong),
+                                   f"{path}")
+                    if not missing and not wrong:
+                        where = f" at {entry['at']}" if entry.get("at") else ""
+                        notes.append(f"{path}: exempt from the envelope walk as "
+                                     f"registered schema {schema!r} and validated "
+                                     f"against it ({len(entry['required'])} required "
+                                     f"keys{where})")
+                    if node is doc:
+                        return notes
         for key, value in doc.items():
             if key in spec.IDENTIFIER_KEYS:
                 continue
-            notes.extend(validate_document(value, engine, check, f"{path}.{key}",
-                                           schema_only, allowed_basis))
+            if entry and node is not None and key == entry.get("at"):
+                continue
+            notes.extend(validate_document(
+                value, engine, check, f"{path}.{key}", schema_only, allowed_basis,
+                root=False, exempt=exempt or (report_at and key == "report")))
         return notes
     if isinstance(doc, list):
         for index, value in enumerate(doc):
             notes.extend(validate_document(value, engine, check, f"{path}[{index}]",
-                                           schema_only, allowed_basis))
+                                           schema_only, allowed_basis, root=False,
+                                           exempt=exempt))
         return notes
     if _is_number(doc) and not schema_only:
         check.fail(engine, _leaf(path), "an envelope {value, unit, basis, ...}",

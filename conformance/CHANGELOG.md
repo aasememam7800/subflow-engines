@@ -1,5 +1,85 @@
 # Changes an engine has to make
 
+## 1.3.3 — the tolerance floor and its cap
+
+- **A zero-spread row may not publish a zero tolerance.** When the samples are
+  identical, half the spread is zero, and a zero tolerance claims the cost is
+  exact. Publish a tolerance greater than zero, and say why in `tolerance_rule`.
+- **The tolerance is capped at ten times the larger of the spread and half the
+  median.** Above that the samples are the problem, not the tolerance. Between
+  half the spread and the cap, `tolerance_rule` is still required.
+
+## 1.3.2 — the tolerance rule, and a report that is tested
+
+- **`tolerance` may be larger than half the spread, with a rule.** At least half
+  the spread always; above that, a `tolerance_rule` sentence in the manifest.
+
+
+## 1.3.1 — two rules stated where they were only implied
+
+Contract stays 1.3. Two engine-facing consequences of the review of 1.3.0:
+
+- **A verified file output has bytes.** `size_bytes` must be greater than zero.
+  A zero-byte output is a failed run, not a verified one: the digest of nothing is
+  an honest digest of nothing, which is why it used to pass.
+- **`tolerance` may be larger than half the spread, with a rule.** It must be at
+  least half the spread of the row's samples; above that it needs a
+  `tolerance_rule` sentence in the manifest. Identical samples have a zero spread,
+  and a zero tolerance would claim the cost is exact.
+- **A schema is honoured only where the contract puts the report.** In the run
+  result, the report's own document may carry a `schema`; `{schema, decision}`
+  exempts `decision`. Anywhere else — the manifest, the capability answer, another
+  dict in the run result — a `schema` is a finding, because a document describing
+  itself with an exemption it cannot use is describing itself wrongly.
+
+
+## 1.3.0 — contract 1.3: verification you can check, and a floor under a cost
+
+Fourteen findings from the independent review of 1.2.1 are closed in the gate,
+and four of them change what an engine has to do.
+
+- **`contract_version` is `"1.3"`.** Compared as two integers, against the version
+  this gate enforces.
+- **Verification is checkable.** A verified output's `readback` must carry a
+  sha256 digest and a byte count of the bytes the engine read back; the gate
+  recomputes both from the file on disk. `verified: true` also requires
+  `outputs[].checks`, the checks that passed, enumerated. The manifest carries a
+  required `verification_rule` sentence and a required, non-empty
+  `does_not_establish` list: what the flag establishes, and what it does not.
+  `verified` stays one name across the fleet; its strength varies by operation,
+  and the obligation to enumerate it does not.
+- **`min_samples` has a floor of 3.** An engine may declare more; it may not
+  declare 1 and thereby exempt its own single-sample costs.
+- **Every operation is priced or explained.** A cost row for every operation the
+  manifest declares, or a `not_applicable`/`scope_excluded` entry naming it.
+  Publishing no costs at all is a finding, not a skip.
+- **A schema exempts only the document it names**, never the container that
+  carries the key: `{schema, decision}` exempts `decision`; a schema at the root
+  of a manifest or capability document is a finding and the walks continue.
+- **`primary` is a JSON boolean.** `null` is a type violation with its own code,
+  not "unmarked", and one defect produces one finding.
+- **One file, one slot.** A path claimed by two kinds is one file handed to two
+  renderers, and fails.
+- **`alternate_of`**, optional on a non-primary, names the path of its slot's
+  primary and must name an output the same run carries.
+
+
+## 1.2.2 — a relative output path is joined onto the outputs directory
+
+The contract stays 1.2. The gate now resolves an output path the way the
+integration layer does, and one consequence is engine-facing: **a relative path
+is joined onto the job's `outputs_dir` before it is resolved**, so `out.txt` is
+inside the directory and accepted, and `../escaped.txt` is not and is refused
+with the layer's `output_outside_workspace`. Before this build the gate resolved a
+relative path against its own working directory and refused every relative path;
+the layer joined it and accepted the ones that stay inside, so the two disagreed
+on exactly that case. The runtime is what runs on a user's machine, so the gate
+follows it.
+
+Nothing else changes for an engine. The rest of this entry list is the 1.2.0
+change, which is still what an engine has to do.
+
+
 ## 1.2.1 — an alternate is a second format, not a second copy
 
 The contract stays 1.2: the slot rule already said an alternate is a second

@@ -8,6 +8,17 @@ import time
 from . import const, docs
 
 
+def _readback(path: str) -> str:
+    """The readback sentence: a digest and a byte count the gate recomputes."""
+    import hashlib
+    with open(path, "rb") as handle:
+        blob = handle.read()
+    return (f"sha256:{hashlib.sha256(blob).hexdigest()} {len(blob)} bytes read back")
+
+
+CHECKS_MADE = {"exists": True, "size_matches": True, "digest_matches": True}
+
+
 def _mutation() -> dict:
     """The one deliberate break this copy of the package carries, if any."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,13 +56,13 @@ class StateLocationMissing(RuntimeError):
 
 
 class InvalidJob(ValueError):
-    """A job whose inputs are not the shape contract v1.2 declares."""
+    """A job whose inputs are not the shape contract v1.3 declares."""
 
 
 def _first_input(job: dict) -> str:
     """The input path, from the one shape the contract declares.
 
-    Contract v1.2: `inputs` is a list of {kind, path}. A mapping is refused by
+    Contract v1.3: `inputs` is a list of {kind, path}. A mapping is refused by
     name rather than guessed at, because guessing is how a harness and an engine
     drift apart without either of them noticing.
     """
@@ -59,12 +70,12 @@ def _first_input(job: dict) -> str:
     if isinstance(inputs, dict):
         raise InvalidJob(
             "job.inputs must be a list of {kind, path} objects; a mapping of kind "
-            "to path is not the shape contract v1.2 declares, so this engine "
+            "to path is not the shape contract v1.3 declares, so this engine "
             "refuses it rather than guess which entry the caller meant")
     if not isinstance(inputs, list) or not inputs:
         raise InvalidJob(
             f"job.inputs must be a non-empty list of {{kind, path}} objects "
-            f"(contract v1.2); found {type(inputs).__name__}")
+            f"(contract v1.3); found {type(inputs).__name__}")
     first = inputs[0]
     if not isinstance(first, dict) or not isinstance(first.get("kind"), str) \
             or not isinstance(first.get("path"), str):
@@ -150,7 +161,7 @@ class _Engine:
         operation = job.get("operation")
         outputs_dir = job.get("outputs_dir") or "."
         result = {
-            "contract_version": "1.2",
+            "contract_version": "1.3",
             "job_id": job_id,
             "engine": const.ID,
             "operation": operation,
@@ -202,7 +213,7 @@ class _Engine:
                     back = handle.read()
                 if not back:
                     raise ValueError("the file read back empty")
-                readback = f"read back {len(back)} characters"
+                readback = _readback(target)
             except (OSError, ValueError) as exc:
                 verified = False
                 readback = f"could not read the file back: {exc}"
@@ -212,6 +223,7 @@ class _Engine:
             "kind": "text", "path": target, "size_bytes": size,
             "format": "txt", "language": "en", "verified": verified,
             "readback": readback, "primary": True,
+            "checks": dict(CHECKS_MADE),
         }]
         result["status"] = "ok" if verified else "failed"
         result["metrics"] = {
@@ -347,11 +359,14 @@ def _engine_class():
                 doc = super().capabilities(live)
                 doc["operations"] = [{"id": "transform", "available": True},
                                      {"id": "inspect", "available": True}]
+                doc["scope_excluded"] = doc.get("scope_excluded", []) + [
+                    {"field": "costs[inspect]",
+                     "reason": "inspect writes nothing, so there is no cost to measure"}]
                 return doc
 
             def run(self, job, progress=None, cancel=None) -> dict:
                 if job.get("operation") == "inspect":
-                    return {"contract_version": "1.2", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": "inspect",
                             "status": "ok", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [], "report": None,
@@ -390,7 +405,7 @@ def _engine_class():
                 import os as _os
                 inputs = job.get("inputs")
                 if not isinstance(inputs, list) or not inputs:
-                    return {"contract_version": "1.2", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
@@ -400,7 +415,7 @@ def _engine_class():
                 kind = inputs[0].get("kind")
                 source = inputs[0].get("path")
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.2", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.3", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,
@@ -421,7 +436,8 @@ def _engine_class():
                           "size_bytes": _os.path.getsize(target), "format": "txt",
                           "language": None, "verified": True, "primary": True}
                 if kind != "pdf":
-                    output["readback"] = "read back the digest"
+                    output["readback"] = _readback(target)
+                output["checks"] = dict(CHECKS_MADE)
                 result["outputs"] = [output]
                 result["status"] = "ok"
                 result["metrics"] = {"wall_ms": docs.spec.measured(
@@ -500,14 +516,14 @@ def _engine_class():
                 try:
                     source = _first_input(job)
                 except InvalidJob as exc:
-                    return {"contract_version": "1.2", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
                                                        "detail": str(exc)}],
                             "report": None, "not_applicable": [], "routing": None}
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.2", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.3", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,
@@ -539,7 +555,7 @@ def _engine_class():
                         back = handle.read()
                     if not back.strip():
                         raise ValueError("the file read back empty")
-                    verified, readback = True, f"read back {len(back)} characters"
+                    verified, readback = True, _readback(target)
                 except (OSError, ValueError) as exc:
                     verified, readback = False, f"could not read back: {exc}"
                     result["errors"] = [{"code": "readback_failed",
@@ -548,7 +564,8 @@ def _engine_class():
                                       "size_bytes": _os.path.getsize(target),
                                       "format": "txt", "language": None,
                                       "verified": verified, "readback": readback,
-                                      "primary": True}]
+                                      "primary": True,
+                                      "checks": dict(CHECKS_MADE)}]
                 result["status"] = "ok" if verified else "failed"
                 result["metrics"] = {
                     "wall_ms": docs.spec.measured(
@@ -566,9 +583,20 @@ def _engine_class():
         # why c06 cannot see it: a median of one and a spread of zero are correct
         # for one sample.
         class Engine(_Engine):
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                doc["tolerance_rule"] = "one sample, so the floor is half the median"
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
             def capabilities(self, live: bool = False) -> dict:
                 doc = super().capabilities(live)
-                doc["costs"] = [docs.spec.cost_entry([20.0])]
+                row = docs.spec.cost_entry([20.0])
+                row["tolerance"] = docs.spec.derived(10.0, "ms per job",
+                                                     ["half the median"])
+                doc["costs"] = [row]
                 return doc
         return Engine
     if behaviour == "unmeasured_cost":
@@ -587,8 +615,18 @@ def _engine_class():
                 row["secondary_costs"] = []
                 row["note"] = ("not measured yet: fewer than 3 ok runs, so no number "
                                "is offered")
+                row["tolerance"] = docs.spec.derived(10.0, "ms per job",
+                                                     ["half the median"])
                 doc["costs"] = [row]
                 return doc
+
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                doc["tolerance_rule"] = "one sample, so the floor is half the median"
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
         return Engine
     if behaviour == "accepts_mapping_inputs":
         # the engine that has not conformed: it takes the old 1.0 mapping shape
@@ -603,7 +641,7 @@ def _engine_class():
                     job["inputs"] = [{"kind": kind, "path": path}]
                 return super().run(job, progress, cancel)
         return Engine
-    # -- contract 1.2: output slots -------------------------------------
+    # -- contract 1.3: output slots -------------------------------------
     if behaviour in ("two_primaries", "slot_without_primary",
                      "secondary_same_format", "primary_and_alternate"):
         # one slot, two files: the four ways an engine can get that right or wrong
@@ -618,7 +656,7 @@ def _engine_class():
                     handle.write("the same text, as markdown\n")
                 second = dict(first, path=second_path, format="md",
                               size_bytes=os.path.getsize(second_path),
-                              readback="read back the markdown")
+                              readback=_readback(second_path))
                 if behaviour == "two_primaries":
                     second["primary"] = True
                 elif behaviour == "slot_without_primary":
@@ -674,7 +712,8 @@ def _engine_class():
                 with open(target, "w", encoding="utf-8") as handle:
                     handle.write("written outside the outputs directory\n")
                 result["outputs"][0].update(
-                    path=target, size_bytes=os.path.getsize(target))
+                    path=target, size_bytes=os.path.getsize(target),
+                    readback=_readback(target))
                 return result
         return Engine
     if behaviour == "output_directory":
@@ -716,8 +755,8 @@ def _engine_class():
                     "kind": "structured", "path": target,
                     "size_bytes": os.path.getsize(target), "format": "json",
                     "language": "en", "verified": True,
-                    "readback": f"read back {os.path.getsize(target)} bytes",
-                    "primary": True})
+                    "readback": _readback(target),
+                    "primary": True, "checks": dict(CHECKS_MADE)})
                 return result
         return Engine
     if behaviour == "two_languages":
@@ -746,8 +785,8 @@ def _engine_class():
                         "kind": "audio", "path": target,
                         "size_bytes": os.path.getsize(target), "format": "wav",
                         "language": language, "verified": True,
-                        "readback": f"read back {os.path.getsize(target)} bytes",
-                        "primary": True})
+                        "readback": _readback(target),
+                        "primary": True, "checks": dict(CHECKS_MADE)})
                 result["outputs"] = outputs
                 return result
         return Engine
@@ -782,10 +821,317 @@ def _engine_class():
                         "kind": "audio", "path": target,
                         "size_bytes": os.path.getsize(target), "format": fmt,
                         "language": "en", "verified": True,
-                        "readback": f"read back {os.path.getsize(target)} bytes",
-                        "primary": primary})
+                        "readback": _readback(target),
+                        "primary": primary, "checks": dict(CHECKS_MADE)})
                 result["outputs"] = outputs
                 return result
+        return Engine
+    if behaviour in ("relative_output_inside", "relative_output_escape"):
+        # a relative path, joined onto the outputs directory the way the layer joins
+        # it: out.txt stays inside, ../escaped.txt does not
+        class Engine(_Engine):
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if result.get("status") != "ok" or "-corrupt" in str(job.get("job_id")):
+                    return result
+                if behaviour == "relative_output_inside":
+                    result["outputs"][0]["path"] = "out.txt"
+                    return result
+                target = os.path.join(os.path.dirname(job["outputs_dir"]),
+                                      "escaped.txt")
+                with open(target, "w", encoding="utf-8") as handle:
+                    handle.write("written one directory up\n")
+                result["outputs"][0].update(path="../escaped.txt",
+                                            size_bytes=os.path.getsize(target))
+                return result
+        return Engine
+    if behaviour in ("alt_honest", "alt_names_non_primary", "alt_names_itself",
+                     "alt_names_other_slot", "alt_on_primary", "alt_dangling"):
+        # alternate_of: the reference an app follows from a secondary to its primary
+        class Engine(_Engine):
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                doc["operations"] = [{"id": "transform", "accepts": ["text"],
+                                      "produces": ["audio"]}]
+                doc["produces"] = [{"kind": "audio", "formats": ["wav"]}]
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if result.get("status") != "ok" or "-corrupt" in str(job.get("job_id")):
+                    return result
+
+                def make(name, fmt, language, primary, alternate_of=None):
+                    target = os.path.join(job["outputs_dir"], name)
+                    with open(target, "wb") as handle:
+                        handle.write(b"RIFF" + b"\x00" * 64)
+                    row = {"kind": "audio", "path": target,
+                           "size_bytes": os.path.getsize(target), "format": fmt,
+                           "language": language, "verified": True,
+                           "readback": _readback(target),
+                           "primary": primary, "checks": dict(CHECKS_MADE)}
+                    if alternate_of is not None:
+                        row["alternate_of"] = alternate_of
+                    return row, target
+
+                wav, wav_path = make("out.wav", "wav", "en", True)
+                mp3, mp3_path = make("out.mp3", "mp3", "en", False)
+                flac, flac_path = make("out.flac", "flac", "en", False)
+                arabic, arabic_path = make("out-ar.wav", "wav", "ar", True)
+                if behaviour == "alt_honest":
+                    mp3["alternate_of"] = wav_path
+                    outputs = [wav, mp3]
+                elif behaviour == "alt_names_non_primary":
+                    flac["alternate_of"] = mp3_path
+                    outputs = [wav, mp3, flac]
+                elif behaviour == "alt_names_itself":
+                    mp3["alternate_of"] = mp3_path
+                    outputs = [wav, mp3]
+                elif behaviour == "alt_names_other_slot":
+                    mp3["alternate_of"] = arabic_path
+                    outputs = [wav, mp3, arabic]
+                elif behaviour == "alt_on_primary":
+                    wav["alternate_of"] = mp3_path
+                    outputs = [wav, mp3]
+                else:                          # alt_dangling
+                    mp3["alternate_of"] = os.path.join(job["outputs_dir"],
+                                                       "missing.flac")
+                    outputs = [wav, mp3]
+                result["outputs"] = outputs
+                return result
+        return Engine
+    if behaviour == "no_costs":
+        # formats-engine's real defect: no cost entries at all, which used to pass
+        # because a skip is not a fail
+        class Engine(_Engine):
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                doc["costs"] = []
+                doc["not_applicable"] = [
+                    row for row in doc.get("not_applicable") or []
+                    if isinstance(row, dict) and "costs" not in str(row.get("field"))]
+                return doc
+        return Engine
+    if behaviour in ("root_schema", "readback_no_digest", "readback_wrong_digest",
+                     "no_checks"):
+        # the verification and exemption defects: a schema at the root, a readback
+        # that carries no digest, a digest of other bytes, and no enumerated checks
+        class Engine(_Engine):
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                if behaviour == "root_schema":
+                    doc["schema"] = "conformance-fixture/decision/1"
+                return doc
+
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if result.get("status") != "ok" or "-corrupt" in str(job.get("job_id")):
+                    return result
+                output = result["outputs"][0]
+                if behaviour == "readback_no_digest":
+                    output["readback"] = f"read back {output['size_bytes']} characters"
+                elif behaviour == "readback_wrong_digest":
+                    output["readback"] = ("sha256:" + "0" * 64 + f" "
+                                          f"{output['size_bytes']} bytes read back")
+                elif behaviour == "no_checks":
+                    output.pop("checks", None)
+                return result
+        return Engine
+    if behaviour in ("path_not_a_string", "one_file_two_kinds", "primary_null",
+                     "size_mismatch"):
+        class Engine(_Engine):
+            def manifest(self) -> dict:
+                if behaviour != "one_file_two_kinds":
+                    return docs.manifest()
+                doc = docs.manifest()
+                doc["operations"] = [{"id": "transform", "accepts": ["text"],
+                                      "produces": ["text", "structured"]}]
+                doc["produces"] = [{"kind": "text", "formats": ["txt"]},
+                                   {"kind": "structured", "formats": ["json"]}]
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if result.get("status") != "ok" or "-corrupt" in str(job.get("job_id")):
+                    return result
+                first = result["outputs"][0]
+                if behaviour == "path_not_a_string":
+                    first["path"] = None
+                    return result
+                if behaviour == "primary_null":
+                    first["primary"] = None
+                    return result
+                if behaviour == "size_mismatch":
+                    first["size_bytes"] = first["size_bytes"] + 7
+                    return result
+                second = dict(first, kind="structured", format="json",
+                              checks=dict(CHECKS_MADE))
+                result["outputs"] = [first, second]
+                return result
+        return Engine
+    if behaviour == "writes_at_import":
+        # written while the module is imported, before the gate can look: the
+        # snapshot has to be taken before the import, or this is invisible
+        target = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              ".cache", "import.json")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write('{"written": "at import"}')
+    if behaviour == "run_without_cancel":
+        # run() takes no cancel callback at all, so a running job cannot be stopped
+        class Engine(_Engine):
+            def run(self, job, progress=None) -> dict:
+                return super().run(job, progress, None)
+        return Engine
+    if behaviour in ("state_files_list", "produces_report_no_document",
+                     "row_not_an_object"):
+        class Engine(_Engine):
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                if behaviour == "produces_report_no_document":
+                    doc["operations"] = [{"id": "transform", "accepts": ["text"],
+                                          "produces": ["report"]}]
+                    doc["produces"] = [{"kind": "report", "formats": ["txt"]}]
+                if behaviour == "row_not_an_object":
+                    doc["accepts"] = ["text"]
+                    doc["not_applicable"] = [
+                        row for row in doc.get("not_applicable") or []
+                        if "accepts" not in str(row.get("field"))]
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                if behaviour == "state_files_list":
+                    store = doc.get("state") or {}
+                    doc["state"] = dict(store, files=["engine-state.json"])
+                return doc
+
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if behaviour == "produces_report_no_document" and \
+                        result.get("status") == "ok":
+                    result["outputs"] = []
+                    result["report"] = None
+                return result
+        return Engine
+    if behaviour in ("readback_wrong_count", "zero_byte_output", "unpriced_operation"):
+        if behaviour == "unpriced_operation":
+            import fixture_engine as _package
+            const.OPERATIONS = ("transform", "read")
+            _package.OPERATIONS = ("transform", "read")
+
+        class Engine(_Engine):
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                if behaviour == "unpriced_operation":
+                    doc["operations"] = [
+                        {"id": "transform", "accepts": ["text"], "produces": ["text"]},
+                        {"id": "read", "accepts": ["text"], "produces": ["text"]}]
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                if behaviour == "unpriced_operation":
+                    doc["operations"] = [{"id": "transform", "available": True},
+                                         {"id": "read", "available": True}]
+                    doc["scope_excluded"] = doc.get("scope_excluded", []) + [
+                        {"field": "threads",
+                         "reason": "this engine keeps no thread state; the word is here "
+                                   "to catch a substring match"}]
+                return doc
+
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if result.get("status") != "ok" or "-corrupt" in str(job.get("job_id")):
+                    return result
+                output = result["outputs"][0]
+                if behaviour == "readback_wrong_count":
+                    import hashlib
+                    with open(output["path"], "rb") as handle:
+                        blob = handle.read()
+                    output["readback"] = (f"sha256:{hashlib.sha256(blob).hexdigest()} "
+                                          f"{len(blob) + 5} bytes read back")
+                elif behaviour == "zero_byte_output":
+                    import hashlib
+                    with open(output["path"], "wb"):
+                        pass
+                    output.update(size_bytes=0, readback=(
+                        f"sha256:{hashlib.sha256(b'').hexdigest()} 0 bytes read back"))
+                return result
+        return Engine
+    if behaviour == "tolerance_floor_with_rule":
+        # identical samples: the spread is zero, a zero tolerance would claim the cost
+        # is exact, and the engine floors it and says why
+        class Engine(_Engine):
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                doc["tolerance_rule"] = ("tolerance is at least half the spread, and "
+                                         "never less than half the median, because a "
+                                         "zero spread is a quiet machine, not an exact "
+                                         "cost")
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                row = docs.spec.cost_entry([20.0, 20.0, 20.0])
+                row["tolerance"] = docs.spec.derived(
+                    10.0, "ms per job", ["half the median, the floor in the manifest's "
+                                         "tolerance_rule"])
+                doc["costs"] = [row]
+                return doc
+        return Engine
+    if behaviour == "tolerance_case":
+        # the published tolerance and whether the manifest carries the rule come from
+        # the mutation, so the six cases the two rules have to agree on are fixtures
+        class Engine(_Engine):
+            def manifest(self) -> dict:
+                doc = docs.manifest()
+                rule = self.mutation.get("rule")
+                if rule:
+                    doc["tolerance_rule"] = rule
+                return doc
+
+            def build_manifest(self) -> dict:
+                return self.manifest()
+
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                values = self.mutation.get("samples") or None
+                row = docs.spec.cost_entry(values)
+                row["tolerance"] = docs.spec.derived(
+                    self.mutation.get("tolerance", 25.0), "ms per job",
+                    ["the tolerance this fixture publishes"])
+                doc["costs"] = [row]
+                return doc
+        return Engine
+    if behaviour == "many_bad_costs":
+        # fifteen rows whose median is wrong: twelve printed, three suppressed
+        class Engine(_Engine):
+            def capabilities(self, live: bool = False) -> dict:
+                doc = super().capabilities(live)
+                rows = []
+                for index in range(15):
+                    row = docs.spec.cost_entry()
+                    row["format"] = f"fmt{index}"
+                    row["cost"]["value"] = 25.0
+                    rows.append(row)
+                doc["costs"] = rows
+                return doc
         return Engine
     if behaviour == "run_without_progress":
         # the call the app makes is run(job, progress=..., cancel=...)

@@ -6,11 +6,11 @@ gate on it, and requires the named check to be the only failure.
 
 | case | expected failing check | what was broken |
 | --- | --- | --- |
-| reference | none | the conformant engine: all seventeen pass |
+| reference | none | the conformant engine: seventeen checks, 16 checks against the engine and 1 against the gate's own router |
 | c01-run-without-progress | c01_calls_exist | `run()` has no `progress` parameter |
 | c02-missing-licence | c02_required_fields | no `licence` block in the manifest |
 | c02b-old-contract-version | c02_required_fields | `contract_version` is still `"1.0"` |
-| c02c-previous-contract-version | c02_required_fields | `contract_version` is still `"1.1"` |
+| c02c-previous-contract-version | c02_required_fields | `contract_version` is still `"1.2"` |
 | c03-bare-number | c03_numbers_enveloped | `resources.ram_mb` is `70` |
 | c04-null-without-entry | c04_not_applicable | `limits.max_minutes` null with no entry |
 | c05-static-manifest | c05_manifest_from_code | hand-written manifest literal |
@@ -35,9 +35,48 @@ gate on it, and requires the named check to be the only failure.
 | c16-two-alternates-same-format | c16_output_slots | two alternates in one slot, both mp3 |
 | c16-undeclared-kind | c16_output_slots | a file kind the operation never declared |
 | c16-output-outside | c16_output_slots | a file written outside `outputs_dir` |
+| c16-relative-output-escape | c16_output_slots | a relative `../escaped.txt`, joined then refused |
 | c16-output-directory | c16_output_slots | a directory claimed as an output |
 | c17-non-file-kind | c17_output_file_kind | a file declared `kind: report` |
 | reference-two-kinds | none | text and structured from one content: both pass |
 | reference-two-languages | none | audio in two languages: both pass |
 | reference-primary-and-alternate | none | a primary plus a second format: passes |
 | reference-two-alternates | none | primary wav with mp3 and flac alternates: passes |
+| c06e-no-costs | c06_cost_arithmetic | no cost entries at all |
+| c15b-low-min-samples | c15_cost_sample_count | `min_samples` 1, under the floor of 3 |
+| c10c-root-schema | c10_schema_exemption | a registered schema at the root of a document |
+| c09c-readback-without-digest | c09_run_result | a readback with no digest or byte count |
+| c09d-readback-wrong-digest | c09_run_result | a readback digest of other bytes |
+| c09e-no-checks | c09_run_result | a verified output with no enumerated checks |
+| c02e-no-does-not-establish | c02_required_fields | no `does_not_establish` |
+| c02f-row-not-an-object | c02_required_fields | `accepts[]` is a string |
+| c02g-licence-path-is-a-directory | c02_required_fields | `licence.path` is a directory |
+| c01b-run-without-cancel | c01_calls_exist | `run()` takes no cancel callback |
+| c08-writes-at-import | c08_state_isolation | a file written at import time |
+| c08b-state-files-as-list | c08_state_isolation | `state.files` as a list with a relative path |
+| c12-file-ref-without-record | c12_sample_provenance | a `file:` ref naming no record |
+| c12c-state-ref-by-leaf-name | c12_sample_provenance | a `state:` ref matching a leaf name |
+| c17-produces-report-no-document | c17_output_file_kind | produces `report`, delivers nothing |
+| c16-path-not-a-string | c09, c16 | `path` null with a size claim |
+| c16-primary-null | c16_output_slots | `primary` null: a type finding, one only |
+| c16-size-mismatch | c09, c16 | `size_bytes` over the file |
+| c16-one-file-two-kinds | c16_output_slots | one file in two slots |
+| c16-alt-names-non-primary | c16_output_slots | `alternate_of` names an alternate |
+| c16-alt-names-itself | c16_output_slots | `alternate_of` names itself |
+| c16-alt-names-other-slot | c16_output_slots | `alternate_of` names another slot's primary |
+| c16-alt-on-primary | c16_output_slots | a primary carries `alternate_of` |
+| c16-alt-dangling | c16_output_slots | `alternate_of` names no output |
+| c06g-tolerance-below-half-spread | c06_cost_arithmetic | a tolerance under half the spread |
+| c06h-tolerance-above-without-rule | c06_cost_arithmetic | tolerance 26 over half the spread, no rule |
+| c06i-tolerance-over-cap | c06_cost_arithmetic | tolerance 100000 with a rule |
+| c06k-zero-spread-zero-tolerance | c06_cost_arithmetic | identical samples, zero tolerance |
+| c06j-many-bad-costs | c06_cost_arithmetic | fifteen wrong rows, three suppressed |
+| reference-tolerance-25-no-rule | none | tolerance 25, no rule: passes |
+| reference-tolerance-26-rule | none | tolerance 26 with a rule: passes |
+| reference-tolerance-40-rule | none | tolerance 40 with a rule: passes |
+| reference-tolerance-floor | none | zero spread, floored tolerance, stated rule: passes |
+| c09f-readback-wrong-count | c09_run_result | the digest right, the byte count wrong |
+| c09g-zero-byte-output | c09_run_result | a zero-byte file verified true |
+| c06f-unpriced-operation-substring | c06_cost_arithmetic | `read` unpriced, `threads` in scope_excluded |
+| reference-alternate-of | none | an alternate naming its primary: passes |
+| reference-relative-output | none | a relative `out.txt`, joined and accepted: passes |

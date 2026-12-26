@@ -33,6 +33,7 @@ class Check:
     notes: typing.List[str] = dataclasses.field(default_factory=list)
     suppressed: int = 0
     limit: int = 12
+    applicable: bool = True
 
     def fail(self, engine: str, field: str, expected: str, found: str,
              path: str = "") -> None:
@@ -45,6 +46,11 @@ class Check:
     def note(self, text: str) -> None:
         self.notes.append(text)
 
+    def not_applicable(self, text: str) -> None:
+        """This check had nothing to judge, and the reason is a fact about the fleet."""
+        self.applicable = False
+        self.notes.append("not applicable: " + text)
+
     def skip(self, text: str) -> None:
         if self.status != FAIL:
             self.status = SKIP
@@ -53,6 +59,7 @@ class Check:
     def to_dict(self) -> dict:
         return {
             "id": self.id, "title": self.title, "status": self.status,
+            "applicable": self.applicable,
             "findings": [dataclasses.asdict(f) for f in self.findings],
             "suppressed_findings": self.suppressed,
             "notes": self.notes,
@@ -85,8 +92,15 @@ class Report:
 
     def to_dict(self) -> dict:
         counts = {PASS: 0, FAIL: 0, SKIP: 0, ABSENT: 0, ERROR: 0}
+        not_applicable = 0
+        suppressed = 0
         for engine in self.engines:
             for check in engine.checks:
+                suppressed += check.suppressed
+                if check.status == PASS and not check.applicable:
+                    not_applicable += 1
+                    continue          # a check against the gate's own router is not
+                                      # a check against the engine
                 counts[check.status] = counts.get(check.status, 0) + 1
             if engine.status == ABSENT:
                 counts[ABSENT] += 1
@@ -98,6 +112,9 @@ class Report:
                 "engines": len(self.engines) + len(self.absent),
                 "pass": counts[PASS], "fail": counts[FAIL],
                 "skip": counts[SKIP], "absent": counts[ABSENT],
+                "not_applicable": not_applicable,
+                "engine_checks": counts[PASS] + counts[FAIL] + counts[SKIP],
+                "suppressed_findings": suppressed,
                 "gate_errors": counts[ERROR],
                 "verdict": "pass" if counts[FAIL] == 0 and counts[ERROR] == 0
                            else "fail",

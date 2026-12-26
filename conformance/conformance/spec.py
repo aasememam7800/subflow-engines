@@ -7,17 +7,29 @@ Sources: the contract Aasem settled (three engines, one interface), the TTS
 CONTRACT.md, and formats-engine docs/CONTRACT.md. Where the three disagree,
 the disagreement is a finding the gate reports; the lists below are the
 settled contract, not any one engine's reading of it.
+
+Contract 1.3, the floor: a document may carry fields the contract does not name.
+The gate validates the fields it names, and it does not reject a name it does not
+know - a gate that did would make the gate the contract, and an engine could not
+describe itself without a gate release. The envelope and not_applicable rules
+apply to every number and every null in the manifest and the capability answer,
+wherever it sits, including inside a field the contract never named.
+
+The run result is not walked the same way: nothing there inspects an extra field.
+So a number an app is meant to read must live in a field the contract names. An
+unnamed number is unreadable by definition, and a cost hidden in an extra field
+is a cost nobody can act on.
 """
 
-CONTRACT_VERSION = "1.2"
-GATE_VERSION = "1.2.1"
+CONTRACT_VERSION = "1.3"
+GATE_VERSION = "1.3.3"
 
 # --- manifest --------------------------------------------------------------
 MANIFEST_REQUIRED = (
     "contract_version", "id", "name", "version", "kind", "operations",
     "accepts", "produces", "languages", "resources", "licence", "providers",
     "limits", "not_applicable", "entry", "expiry_rule", "cost_rule",
-    "min_samples",
+    "min_samples", "verification_rule", "does_not_establish",
 )
 OPERATION_REQUIRED = ("id", "accepts", "produces")
 ACCEPT_REQUIRED = ("kind", "formats", "encodings", "text_languages")
@@ -48,14 +60,18 @@ RUN_REQUIRED = ("contract_version", "job_id", "engine", "operation", "status",
                 "not_applicable", "routing")
 # R6: size_bytes is a plain integer the gate can check against the file itself;
 # a number it cannot check needs an envelope
-# contract 1.2: `primary` says which file in a slot the app reads. A slot is
+# contract 1.3: `primary` says which file in a slot the app reads. A slot is
 # (kind, language); a second file there is an alternate format of the primary.
 OUTPUT_REQUIRED = ("kind", "path", "size_bytes", "format", "language", "verified",
-                   "primary")
+                   "primary", "checks")
+# contract 1.3: optional on an output, and judged when present. It names the path
+# of the primary of the same slot, so an app holding the alternate can find the
+# file to read without reconstructing the slot.
+OUTPUT_OPTIONAL = ("alternate_of",)
 ERROR_REQUIRED = ("code", "detail")
 STATUSES = ("ok", "failed", "cancelled")
 
-# contract v1.2 R6/R7: outputs[] are files. These are the produced kinds that are
+# contract v1.3 R6/R7: outputs[] are files. These are the produced kinds that are
 # files; anything else (a decision, a report document) travels inside the result.
 # A kind outside this tuple is not a file output at all, whatever the manifest
 # declares: an app handed a file it has no renderer for is the defect.
@@ -64,7 +80,7 @@ FILE_KINDS = ("text", "structured", "audio", "video", "subtitles", "image")
 # --- envelopes -------------------------------------------------------------
 ENVELOPE_REQUIRED = ("value", "unit", "basis", "measured_at", "sample",
                      "source", "derived_from")
-# contract v1.2 R1: a policy number names its rule in derived_from, exactly as a
+# contract v1.3 R1: a policy number names its rule in derived_from, exactly as a
 # derived one names its inputs
 BASIS_ALLOWED = ("measured", "derived", "policy")
 # a measured envelope must say what was measured and where; a derived one must
@@ -74,11 +90,17 @@ DERIVED_REQUIRES = ("derived_from",)
 
 # --- cost rule -------------------------------------------------------------
 TOLERANCE_FRACTION = 0.5
+# contract 1.3.3: a tolerance may be larger than half the spread only with a rule,
+# and never more than this many times the spread: the samples would be the problem.
+TOLERANCE_CAP_FACTOR = 10
 DEFAULT_MIN_SAMPLES = 3
+# contract 1.3: the floor is the contract's, not the engine's. An engine may
+# declare a higher min_samples; it may not lower the floor under a measured cost.
+MIN_SAMPLES_FLOOR = 3
 TOLERANCE_ABS_TOLERANCE = 0.051  # rounding: engines round to 1 decimal
 
 # --- the job a harness sends ----------------------------------------------
-# contract v1.2: one shape, a list of {kind, path}. A mapping is not the
+# contract v1.3: one shape, a list of {kind, path}. A mapping is not the
 # declared shape, and an engine must refuse it by name rather than guess.
 INPUT_SHAPE = "list of {kind, path}"
 INPUT_REQUIRED = ("kind", "path")
