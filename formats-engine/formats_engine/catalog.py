@@ -30,6 +30,22 @@ ENCODER_PREFERENCE: dict[str, tuple[str, ...]] = {
 
 INTENT_KINDS = {"audio": "audio", "video": "video", "subtitle": "subtitle"}
 
+# When a muxer names a codec whose encoder is called something else, this is
+# the name bridge. It is a naming fact about FFmpeg, not a capability claim:
+# every target is still checked against the build's encoder list.
+CODEC_TO_ENCODER: dict[str, str] = {
+    "vorbis": "libvorbis",
+    "opus": "libopus",
+    "theora": "libtheora",
+    "mp3": "libmp3lame",
+    "webp": "libwebp",
+    "h264": "libx264",
+    "hevc": "libx265",
+    "av1": "libaom-av1",
+    "vp8": "libvpx",
+    "vp9": "libvpx-vp9",
+}
+
 
 @dataclass(frozen=True)
 class CodecChoice:
@@ -110,19 +126,6 @@ class Catalog:
     def encoder_available(self, codec_name: str, kind: str) -> bool:
         return codec_name in self._encoders_by_kind.get(kind, set())
 
-    def codec_name_known(self, name: str) -> bool:
-        """A muxer may name a codec whose encoder has a different name.
-
-        `-c:a adpcm_g726` still works: ffmpeg resolves the codec to its
-        encoder. So a declared codec name counts as usable even when it is
-        not itself in the encoder list.
-        """
-
-        return any(
-            name in names
-            for names in (*self._encoders_by_kind.values(), *self._decoders_by_kind.values())
-        )
-
     def muxer_defaults(self, muxer: str) -> dict[str, str]:
         return dict(self.inventory.muxer_info.get(muxer, {}))
 
@@ -140,6 +143,9 @@ class Catalog:
         ordered: list[str] = []
         if declared:
             ordered.append(declared)
+            bridged = CODEC_TO_ENCODER.get(declared)
+            if bridged:
+                ordered.append(bridged)
         ordered.extend(ENCODER_PREFERENCE.get(kind, ()))
         choices: list[CodecChoice] = []
         seen: set[str] = set()
@@ -175,6 +181,15 @@ class Catalog:
         return CodecChoice(None, kind, "none", tuple(tried))
 
     # -- serialisation ---------------------------------------------------
+    def _demuxer_declared_extensions(self) -> set[str]:
+        declared: set[str] = set()
+        for entry in self.inventory.demuxers:
+            declared |= {alias.lower() for alias in entry.aliases}
+            declared |= _split_extensions(
+                self.inventory.demuxer_info.get(entry.name, {}).get("extensions", "")
+            )
+        return declared
+
     def counts(self) -> dict[str, int]:
         return {
             "demuxers": len(self.inventory.demuxers),
@@ -214,6 +229,12 @@ class Catalog:
             "extensions": {
                 "read": {k: sorted(v) for k, v in sorted(self._read_ext.items())},
                 "write": {k: sorted(v) for k, v in sorted(self._write_ext.items())},
+            },
+            "extension_sources": {
+                "demuxer_declared": sorted(self._demuxer_declared_extensions()),
+                "muxer_declared_only": sorted(
+                    set(self._read_ext) - self._demuxer_declared_extensions()
+                ),
             },
             "demuxer_extensions": {
                 name: info.get("extensions", "")

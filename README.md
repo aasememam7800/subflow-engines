@@ -14,7 +14,7 @@ Nothing here is secret: it holds no keys, no credentials and no build output.
 
 | folder | piece | what it does | its own tests |
 | --- | --- | --- | --- |
-| `formats-engine/` | formats engine 1.0.0 | measures the FFmpeg build it is pointed at: can this build read this file, can it write this container (proved by a real write-and-read-back), what command converts one to the other | 39 `unittest` tests, half of them against real media made with the local FFmpeg |
+| `formats-engine/` | formats engine 1.0.0 | measures the FFmpeg build it is pointed at: can this build read this file, can it write this container (proved by a real write-and-read-back), what command converts one to the other | 74 `unittest` tests, many of them against real media made with the local FFmpeg |
 | `tts-engine/` | TTS engine | subtitle file to a spoken track whose speech lands on the cue timings, retimed subtitles, word-level VTT, and a verifier that re-reads the rendered audio | 36 offline `pytest` tests; 3 live tests behind a switch |
 | `ocr-engine/` | OCR engine | not built yet. The folder is a placeholder so it lands in its own place instead of in someone else's | — |
 
@@ -28,7 +28,7 @@ which kind each one is:
 
 | job | kind | what it proves |
 | --- | --- | --- |
-| `formats-engine (required, offline)` | required | the engine's own suite, then a real catalog of the runner's FFmpeg, a container audit round trip and the report; then a read of a file sitting in a path with a space and Arabic characters |
+| `formats-engine (required, offline)` | required | the engine's own suite, then a full catalog of the runner's FFmpeg, a round trip through every container that build offers, the report, and a read of a file sitting in a path with a space and Arabic characters |
 | `tts-engine (required, offline)` | required | the offline suite (the live file skips itself and the log says so), then the end-to-end dub run again with the engine's own folder copied under a path with a space and Arabic characters |
 | `tts-live (optional, network)` | optional | the three live tests that call Microsoft's Edge voice service. Never runs on a push or a pull request; runs only when the workflow is dispatched with `run_live_tts`; `continue-on-error`, so it cannot turn this workflow red |
 | `report (required, offline)` | required | per-engine pass/fail in the run summary, and it fails the run if a required engine job failed |

@@ -85,11 +85,14 @@ def build_report(capability: dict, audit: dict | None) -> str:
         out.append("## What the engine verified by writing and reading back")
         out.append("")
         out.append(
-            f"{summary.get('attempts', 0)} attempts across "
-            f"{summary.get('muxers_attempted', 0)} containers: "
-            f"{len(verified)} verified, {len(failed)} could not be written, "
+            f"{summary.get('checks', len(results))} checks over "
+            f"{summary.get('containers_attempted', 0)} containers: "
+            f"{len(verified)} verified, {summary.get('failed_declared', 0)} could "
+            f"not be written on a kind the container claims, "
+            f"{summary.get('failed_probed', 0)} on a kind it never claimed, "
             f"{len(unreadable)} written but not readable back, "
-            f"{len(excluded)} excluded."
+            f"{len(excluded)} excluded. Rows and containers are different counts: "
+            f"one container can hold several kinds of stream."
         )
         out.append("")
         rows = []
@@ -108,11 +111,24 @@ def build_report(capability: dict, audit: dict | None) -> str:
             ["intent", "verified", "written not readable", "failed", "excluded"], rows
         ))
         out.append("")
-        muxers_all = summary.get("muxers_attempted", 0)
+        containers = summary.get("containers_attempted", 0)
         out.append(
-            f"At least one stream written and read back: "
-            f"{summary.get('muxers_verified', 0)} of {muxers_all} containers attempted."
+            f"Containers with at least one stream written and read back: "
+            f"{summary.get('containers_verified', 0)} of {containers}. "
+            f"{summary.get('containers_written_unreadable_only', 0)} more were "
+            "written but never read back, so they count in the denominator and "
+            "not in the verified number."
         )
+        headerless = summary.get("headerless_verified", 0)
+        if headerless:
+            out.append("")
+            out.append(
+                f"{headerless} of the verified rows are headerless formats (raw "
+                "PCM and the like). Their files carry no header, so the read-back "
+                "named the format explicitly: those rows prove the muxer wrote "
+                "bytes that decode as that raw format, not that the file "
+                "identifies itself."
+            )
         out.append("")
 
         if unreadable:
@@ -143,15 +159,27 @@ def build_report(capability: dict, audit: dict | None) -> str:
                 "container is unusable in another build."
             )
             out.append("")
+            declared_failures = [item for item in failed if item.get("declared", True)]
+            probed_failures = [item for item in failed if not item.get("declared", True)]
             rows = [
                 [item["muxer"], item["intent"], item["extension"],
-                 (item["detail"] or "").replace("\n", " ")[:160]]
-                for item in sorted(failed, key=lambda item: (item["intent"], item["muxer"]))
+                 (item["detail"] or "").replace("\n", " ")[:140]]
+                for item in sorted(declared_failures,
+                                   key=lambda item: (item["intent"], item["muxer"]))
             ]
             out.append(_table(["container", "intent", "ext", "reason"], rows[:60]))
             if len(rows) > 60:
                 out.append("")
                 out.append(f"{len(rows) - 60} more failures are in `data/audit.json`.")
+            if probed_failures:
+                out.append("")
+                out.append(
+                    f"{len(probed_failures)} more failures were on kinds the "
+                    "container never claimed to take (for example a subtitle "
+                    "track in an audio container). They are recorded, and they "
+                    "are the reason plan refuses those targets, but they are not "
+                    "a fault in the build."
+                )
             out.append("")
 
         if excluded:
@@ -176,7 +204,12 @@ def build_report(capability: dict, audit: dict | None) -> str:
             item["extension"] for item in verified if item.get("extension")
         })
         out.append(
-            f"Extensions proven by a file this engine wrote and read back: "
+            f"Extensions with a file this engine wrote and read back: "
+            f"{len(proven_extensions)}. For the {headerless} headerless rows the "
+            "read-back named the format, so those extensions prove the muxer "
+            "wrote bytes, not that the file identifies itself."
+            if headerless else
+            f"Extensions with a file this engine wrote and read back: "
             f"{len(proven_extensions)}."
         )
         out.append("")
@@ -189,12 +222,15 @@ def build_report(capability: dict, audit: dict | None) -> str:
         }
     out.append("## What this lets the app claim")
     out.append("")
+    sources = capability.get("extension_sources", {})
+    demuxer_declared = len(sources.get("demuxer_declared", []))
+    muxer_only = len(sources.get("muxer_declared_only", []))
     out.append(
-        f"- **Reading: {counts['read_extensions']} declared file extensions.** "
-        "That is the build's own list. At runtime the engine probes the actual "
-        "file, so a file whose extension is missing from the list still opens "
-        "when its content is recognised - the extension list is a fast check, "
-        "not the gate."
+        f"- **Reading: {counts['read_extensions']} declared file extensions** "
+        f"({demuxer_declared} named by a demuxer, {muxer_only} named only by the "
+        "matching muxer). At runtime the engine probes the actual file, so a file "
+        "whose extension is missing from the list still opens when its content is "
+        "recognised - the extension list is a fast check, not the gate."
     )
     out.append(
         f"- **Writing: {counts['write_extensions']} declared extensions, "
@@ -206,7 +242,7 @@ def build_report(capability: dict, audit: dict | None) -> str:
             "- **\"300 formats\" is defensible as a reading claim and not as a "
             "writing claim.** The number that can be stood behind for writing is "
             f"{len(proven)} extensions, or "
-            f"{audit.get('summary', {}).get('muxers_verified', 0)} containers if "
+            f"{audit.get('summary', {}).get('containers_verified', 0)} containers if "
             "the claim is about containers rather than extensions."
         )
     else:
@@ -259,8 +295,9 @@ def write_report(path: str, capability: dict, audit: dict | None) -> None:
 
 def write_audit_csv(path: str, audit: dict) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    fields = ["muxer", "intent", "status", "extension", "audio_codec", "video_codec",
-              "subtitle_codec", "output_bytes", "elapsed_s", "readback", "detail"]
+    fields = ["muxer", "intent", "status", "extension", "declared", "audio_codec",
+              "video_codec", "subtitle_codec", "params", "identified",
+              "output_bytes", "elapsed_s", "readback", "detail"]
     with open(path, "w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
@@ -271,6 +308,9 @@ def write_audit_csv(path: str, audit: dict) -> None:
                 "intent": item["intent"],
                 "status": item["status"],
                 "extension": item.get("extension", ""),
+                "declared": item.get("declared", True),
+                "params": json.dumps(item.get("params", {}), sort_keys=True),
+                "identified": ",".join(item.get("identified", [])),
                 "audio_codec": codecs.get("audio", ""),
                 "video_codec": codecs.get("video", ""),
                 "subtitle_codec": codecs.get("subtitle", ""),
@@ -298,10 +338,15 @@ def merge_audits(paths: list[str]) -> dict:
             status=item["status"],
             extension=item.get("extension", ""),
             codecs=item.get("codecs", {}),
+            params=item.get("params", {}),
             output_bytes=item.get("output_bytes", 0),
             elapsed_s=item.get("elapsed_s", 0.0),
             readback=item.get("readback", ""),
             detail=item.get("detail", ""),
+            attempts=item.get("attempts", 0),
+            identified=item.get("identified", []),
+            declared=item.get("declared", True),
+            headerless=item.get("headerless", False),
         )
         for item in results
     ]

@@ -52,7 +52,7 @@ def cmd_catalog(args) -> int:
 
 def cmd_probe(args) -> int:
     catalog = _catalog(args)
-    info = probe_file(args.path, catalog.binaries, catalog)
+    info = probe_file(args.path, catalog.binaries, catalog, deep=args.deep)
     if args.json:
         print(json.dumps(info.as_dict(), indent=2, ensure_ascii=False))
     else:
@@ -68,7 +68,7 @@ def cmd_probe(args) -> int:
 
 def cmd_plan(args) -> int:
     catalog = _catalog(args)
-    info = probe_file(args.path, catalog.binaries, catalog) if args.probe else None
+    info = probe_file(args.path, catalog.binaries, catalog, deep=args.deep) if args.probe else None
     audit = None
     if os.path.exists(args.audit):
         audit = audit_index(load_audit(args.audit)["results"])
@@ -99,7 +99,7 @@ def cmd_audit(args) -> int:
     )
     payload = write_results(args.out, catalog, results)
     summary = payload["summary"]
-    print(f"attempts {summary['attempts']}  status {summary['by_status']}")
+    print(f"attempts {summary['checks']}  status {summary['by_status']}")
     print(f"wrote {args.out}")
     return 0
 
@@ -143,6 +143,8 @@ def build_parser() -> argparse.ArgumentParser:
     probe = sub.add_parser("probe", help="decide whether one file can be processed")
     probe.add_argument("path")
     probe.add_argument("--json", action="store_true")
+    probe.add_argument("--deep", action="store_true",
+                       help="decode the whole file and compare with its header")
     probe.add_argument("--capability", default=DEFAULT_CAPABILITY)
     probe.add_argument("--rebuild", action="store_true")
     probe.set_defaults(func=cmd_probe)
@@ -156,6 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--no-strict", action="store_true",
                       help="ignore measured audit failures")
     plan.add_argument("--json", action="store_true")
+    plan.add_argument("--deep", action="store_true",
+                      help="probe the input with a full decode")
     plan.add_argument("--capability", default=DEFAULT_CAPABILITY)
     plan.add_argument("--audit", default=DEFAULT_AUDIT)
     plan.add_argument("--rebuild", action="store_true")

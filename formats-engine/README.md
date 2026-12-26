@@ -4,9 +4,10 @@ A standalone piece that answers three questions about media formats with
 measurements taken from the FFmpeg build it is pointed at, not from a table
 someone typed:
 
-1. **Can this build read this file?** `probe` runs ffprobe on the actual file
-   and reports whether the audio can be decoded, with a machine-readable
-   reason when it cannot.
+1. **Can this build read this file?** `probe` runs ffprobe on the actual file,
+   confirms the audio codec has a decoder, and checks the packet tail with one
+   bounded seek for a large shortfall. It does not decode the whole file unless
+   `deep=True` is requested.
 2. **Can this build write this format?** `audit` writes a real file in every
    container the build offers, then reads it back and decodes it. A format
    counts as supported only after that round trip.
@@ -21,6 +22,22 @@ the SubFlow tree and nothing here is part of a build.
 - Python 3.10 or newer, standard library only.
 - `ffmpeg` and `ffprobe` on `PATH`, or passed with `--ffmpeg` / `--ffprobe`
   (or `FORMATS_ENGINE_FFMPEG` / `FORMATS_ENGINE_FFPROBE`).
+
+## The call the application uses
+
+```python
+from formats_engine.api import Engine
+
+engine = Engine.load()                                  # once
+answer = engine.decide("C:/videos/talk.mkv", "C:/out/talk.flac")
+if answer["ok"]:
+    run(answer["command"])                              # exact argv
+else:
+    show(answer["refusal"], answer["detail"])           # why not
+```
+
+`decide` is the only entry point a program needs; its shape and reason codes
+are frozen in `docs/API.md`. Everything else in this package is internal.
 
 ## Use
 
@@ -80,12 +97,13 @@ formats_engine/
   ffmpeg.py     locate and call ffmpeg/ffprobe
   inventory.py  parse -formats, -decoders, -encoders, -h muxer/demuxer
   catalog.py    extension maps, codec choices, serialisation
-  probe.py      read one file and decide
+  probe.py      read one file and decide, with a bounded tail check
   plan.py       build a conversion command or refuse
   audit.py      write and read back every container
   report.py     compose the report
   cli.py        command line
-tests/          38 tests; parsing, decisions, and real round trips
+api.py         the single entry point a program calls
+tests/          69 tests; parsing, decisions, the API, real round trips
 ```
 
 ## Licence and ownership

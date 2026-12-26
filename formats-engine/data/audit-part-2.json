@@ -1,6 +1,6 @@
 {
- "schema": "formats-engine/audit/1",
- "generated_at": "2026-12-26T02:53:23+00:00",
+ "schema": "formats-engine/audit/2",
+ "generated_at": "2026-12-26T03:49:21+00:00",
  "build": {
   "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
   "ffprobe": "/opt/instinct/media/bin/ffprobe",
@@ -8,11 +8,13 @@
   "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma"
  },
  "summary": {
-  "attempts": 29,
+  "failed_declared": 3,
+  "failed_probed": 7,
+  "checks": 37,
   "by_status": {
-   "written_unreadable": 3,
-   "failed": 5,
-   "verified": 15,
+   "written_unreadable": 4,
+   "failed": 10,
+   "verified": 17,
    "excluded": 6
   },
   "by_intent": {
@@ -21,20 +23,23 @@
     "verified": 7,
     "excluded": 2
    },
-   "audio": {
-    "failed": 3,
-    "verified": 8,
-    "excluded": 2,
-    "written_unreadable": 1
-   },
    "subtitle": {
-    "failed": 2,
+    "failed": 9,
+    "written_unreadable": 2,
+    "excluded": 2
+   },
+   "audio": {
+    "verified": 10,
+    "failed": 1,
     "excluded": 2,
     "written_unreadable": 1
    }
   },
-  "muxers_verified": 13,
-  "muxers_attempted": 18
+  "containers_verified": 15,
+  "containers_attempted": 21,
+  "containers_written_unreadable_only": 3,
+  "headerless_verified": 1,
+  "failed_containers": 10
  },
  "results": [
   {
@@ -45,25 +50,73 @@
    "codecs": {
     "video": "a64_multi"
    },
+   "params": {
+    "video_codec": "a64_multi",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   },
    "output_bytes": 16194,
-   "elapsed_s": 0.055,
+   "elapsed_s": 0.053,
    "readback": "",
    "detail": "written file does not probe: work/probe-a64-video.a64: Invalid data found when processing input",
-   "attempts": 1
+   "attempts": 37,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
-   "muxer": "alp",
-   "intent": "audio",
+   "muxer": "a64",
+   "intent": "subtitle",
    "status": "failed",
-   "extension": "tun",
+   "extension": "a64",
    "codecs": {
-    "audio": "adpcm_ima_alp"
+    "subtitle": "srt",
+    "video": "a64_multi"
+   },
+   "params": {
+    "video_codec": "a64_multi",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "subtitle_codec": "srt"
    },
    "output_bytes": 0,
    "elapsed_s": 0.007,
    "readback": "",
-   "detail": "[out#0/alp @ 0x5582c947cd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
-   "attempts": 1
+   "detail": "[out#0/a64 @ 0x55903abc4a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
+  },
+  {
+   "muxer": "alp",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "pcm",
+   "codecs": {
+    "audio": "adpcm_ima_alp"
+   },
+   "params": {
+    "audio_codec": "adpcm_ima_alp",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
+   "output_bytes": 8840,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 1,
+   "identified": [
+    "alp"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "argo_asf",
@@ -73,25 +126,80 @@
    "codecs": {
     "audio": "adpcm_argo"
    },
+   "params": {
+    "audio_codec": "adpcm_argo",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 9428,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.02,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "argo_asf"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "avif",
    "intent": "video",
    "status": "verified",
-   "extension": "png",
+   "extension": "avif",
    "codecs": {
     "video": "av1"
    },
+   "params": {
+    "video_codec": "av1",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   },
    "output_bytes": 1389,
-   "elapsed_s": 0.731,
+   "elapsed_s": 0.742,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 37,
+   "identified": [
+    "mov",
+    "mp4",
+    "m4a",
+    "3gp",
+    "3g2",
+    "mj2"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "avif",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "avif",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "av1"
+   },
+   "params": {
+    "video_codec": "av1",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.576,
+   "readback": "",
+   "detail": "  Stream #1:0 -> #0:1 (subrip (srt) -> subrip (srt)) | [libaom-av1 @ 0x563c9434a2c0] v3.15.3 | [libaom-av1 @ 0x563c9434a2c0] Neither bitrate nor constrained quality specified, using default CRF of 32",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "codec2raw",
@@ -101,25 +209,49 @@
    "codecs": {
     "audio": "codec2"
    },
+   "params": {
+    "audio_codec": "codec2",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[aost#0:0 @ 0x5602c23a08c0] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
-   "attempts": 1
+   "detail": "[aost#0:0 @ 0x564911dae540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
+   "attempts": 1,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "dts",
    "intent": "audio",
-   "status": "failed",
+   "status": "verified",
    "extension": "dts",
    "codecs": {
     "audio": "dts"
    },
-   "output_bytes": 0,
-   "elapsed_s": 0.007,
-   "readback": "",
-   "detail": "[out#0/dts @ 0x55a5bd7f1d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
-   "attempts": 1
+   "params": {
+    "audio_codec": "dts",
+    "audio_opts": [
+     "-ac",
+     "1",
+     "-ar",
+     "48000"
+    ]
+   },
+   "output_bytes": 71592,
+   "elapsed_s": 0.011,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 1,
+   "identified": [
+    "dts"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "f64be",
@@ -129,11 +261,23 @@
    "codecs": {
     "audio": "pcm_f64be"
    },
+   "params": {
+    "audio_codec": "pcm_f64be",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 141120,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "readback": "probed with format hint+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "f64be"
+   ],
+   "declared": true,
+   "headerless": true
   },
   {
    "muxer": "flv",
@@ -143,11 +287,23 @@
    "codecs": {
     "audio": "mp3"
    },
+   "params": {
+    "audio_codec": "mp3",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 4045,
-   "elapsed_s": 0.009,
+   "elapsed_s": 0.008,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "flv"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "flv",
@@ -158,11 +314,51 @@
     "video": "flv1",
     "audio": "mp3"
    },
+   "params": {
+    "video_codec": "flv1",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "audio_codec": "mp3",
+    "audio_opts": []
+   },
    "output_bytes": 27857,
-   "elapsed_s": 0.017,
+   "elapsed_s": 0.013,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "flv"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "flv",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "flv",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "flv1"
+   },
+   "params": {
+    "video_codec": "flv1",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/flv @ 0x55f1b3fcfa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "gif",
@@ -172,25 +368,95 @@
    "codecs": {
     "video": "gif"
    },
+   "params": {
+    "video_codec": "gif",
+    "video_opts": []
+   },
    "output_bytes": 62638,
-   "elapsed_s": 0.019,
+   "elapsed_s": 0.016,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 37,
+   "identified": [
+    "gif"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "gif",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "gif",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "gif"
+   },
+   "params": {
+    "video_codec": "gif",
+    "video_opts": [],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/gif @ 0x55cf71523a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "hevc",
    "intent": "video",
    "status": "verified",
-   "extension": "hevc",
+   "extension": "265",
    "codecs": {
     "video": "hevc"
    },
+   "params": {
+    "video_codec": "hevc",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   },
    "output_bytes": 5649,
-   "elapsed_s": 0.058,
+   "elapsed_s": 0.053,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 37,
+   "identified": [
+    "hevc"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "hevc",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "265",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "hevc"
+   },
+   "params": {
+    "video_codec": "hevc",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.011,
+   "readback": "",
+   "detail": " | encoded 0 frames | Conversion failed!",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "ircam",
@@ -200,11 +466,23 @@
    "codecs": {
     "audio": "pcm_s16le"
    },
+   "params": {
+    "audio_codec": "pcm_s16le",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 36304,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "ircam"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "m4v",
@@ -214,11 +492,49 @@
    "codecs": {
     "video": "mpeg4"
    },
+   "params": {
+    "video_codec": "mpeg4",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   },
    "output_bytes": 21010,
    "elapsed_s": 0.013,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 37,
+   "identified": [
+    "m4v"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "m4v",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "m4v",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "mpeg4"
+   },
+   "params": {
+    "video_codec": "mpeg4",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "[out#0/m4v @ 0x561770b8fa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "mmf",
@@ -228,11 +544,23 @@
    "codecs": {
     "audio": "adpcm_yamaha"
    },
+   "params": {
+    "audio_codec": "adpcm_yamaha",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 9308,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "mmf"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "mpegts",
@@ -242,11 +570,23 @@
    "codecs": {
     "audio": "mp2"
    },
+   "params": {
+    "audio_codec": "mp2",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 22748,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "mpegts"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "mpegts",
@@ -257,11 +597,61 @@
     "video": "mpeg2video",
     "audio": "mp2"
    },
-   "output_bytes": 91368,
-   "elapsed_s": 0.025,
+   "params": {
+    "video_codec": "mpeg2video",
+    "video_opts": [
+     "-s",
+     "720x576",
+     "-pix_fmt",
+     "yuv422p",
+     "-b:v",
+     "50M"
+    ],
+    "audio_codec": "mp2",
+    "audio_opts": []
+   },
+   "output_bytes": 91556,
+   "elapsed_s": 0.02,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "mpegts"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "mpegts",
+   "intent": "subtitle",
+   "status": "written_unreadable",
+   "extension": "ts",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "mpeg2video"
+   },
+   "params": {
+    "video_codec": "mpeg2video",
+    "video_opts": [
+     "-s",
+     "720x576",
+     "-pix_fmt",
+     "yuv422p",
+     "-b:v",
+     "50M"
+    ],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 70876,
+   "elapsed_s": 0.02,
+   "readback": "",
+   "detail": "written file has streams ['data', 'video']",
+   "attempts": 1,
+   "identified": [
+    "mpegts"
+   ],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "obu",
@@ -271,11 +661,49 @@
    "codecs": {
     "video": "av1"
    },
+   "params": {
+    "video_codec": "av1",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ]
+   },
    "output_bytes": 2628,
-   "elapsed_s": 1.395,
+   "elapsed_s": 1.405,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 37,
+   "identified": [
+    "obu"
+   ],
+   "declared": true,
+   "headerless": false
+  },
+  {
+   "muxer": "obu",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "obu",
+   "codecs": {
+    "subtitle": "srt",
+    "video": "av1"
+   },
+   "params": {
+    "video_codec": "av1",
+    "video_opts": [
+     "-pix_fmt",
+     "yuv420p"
+    ],
+    "subtitle_codec": "srt"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.012,
+   "readback": "",
+   "detail": "[out#0/obu @ 0x55f7a1bcfa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 1,
+   "identified": [],
+   "declared": false,
+   "headerless": false
   },
   {
    "muxer": "rcwt",
@@ -285,11 +713,17 @@
    "codecs": {
     "subtitle": "eia_608"
    },
+   "params": {
+    "subtitle_codec": "eia_608"
+   },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55f936ab36c0] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
-   "attempts": 1
+   "detail": "[sost#0:0 @ 0x55a70f13b300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
+   "attempts": 1,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "s16le",
@@ -299,11 +733,23 @@
    "codecs": {
     "audio": "pcm_s16le"
    },
+   "params": {
+    "audio_codec": "pcm_s16le",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 35280,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "s16le"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "scc",
@@ -313,11 +759,17 @@
    "codecs": {
     "subtitle": "eia_608"
    },
+   "params": {
+    "subtitle_codec": "eia_608"
+   },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55980a17eac0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
-   "attempts": 1
+   "detail": "[sost#0:0 @ 0x5651f909f4c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
+   "attempts": 1,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "stream_segment",
@@ -325,11 +777,15 @@
    "status": "excluded",
    "extension": "",
    "codecs": {},
+   "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
    "readback": "",
    "detail": "segmenter, writes a tree of files",
-   "attempts": 0
+   "attempts": 0,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "stream_segment",
@@ -337,11 +793,15 @@
    "status": "excluded",
    "extension": "",
    "codecs": {},
+   "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
    "readback": "",
    "detail": "segmenter, writes a tree of files",
-   "attempts": 0
+   "attempts": 0,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "stream_segment",
@@ -349,11 +809,15 @@
    "status": "excluded",
    "extension": "",
    "codecs": {},
+   "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
    "readback": "",
    "detail": "segmenter, writes a tree of files",
-   "attempts": 0
+   "attempts": 0,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "ttml",
@@ -363,11 +827,17 @@
    "codecs": {
     "subtitle": "ttml"
    },
+   "params": {
+    "subtitle_codec": "ttml"
+   },
    "output_bytes": 838,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.005,
    "readback": "",
    "detail": "written file does not probe: work/probe-ttml-subtitle.ttml: Invalid data found when processing input",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "uncodedframecrc",
@@ -375,11 +845,15 @@
    "status": "excluded",
    "extension": "",
    "codecs": {},
+   "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
    "readback": "",
    "detail": "checksum sink, not a media file",
-   "attempts": 0
+   "attempts": 0,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "uncodedframecrc",
@@ -387,11 +861,15 @@
    "status": "excluded",
    "extension": "",
    "codecs": {},
+   "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
    "readback": "",
    "detail": "checksum sink, not a media file",
-   "attempts": 0
+   "attempts": 0,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "uncodedframecrc",
@@ -399,11 +877,15 @@
    "status": "excluded",
    "extension": "",
    "codecs": {},
+   "params": {},
    "output_bytes": 0,
    "elapsed_s": 0.0,
    "readback": "",
    "detail": "checksum sink, not a media file",
-   "attempts": 0
+   "attempts": 0,
+   "identified": [],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "w64",
@@ -413,11 +895,23 @@
    "codecs": {
     "audio": "pcm_s16le"
    },
+   "params": {
+    "audio_codec": "pcm_s16le",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 35384,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "w64"
+   ],
+   "declared": true,
+   "headerless": false
   },
   {
    "muxer": "wsaud",
@@ -427,11 +921,23 @@
    "codecs": {
     "audio": "adpcm_ima_ws"
    },
+   "params": {
+    "audio_codec": "adpcm_ima_ws",
+    "audio_opts": [
+     "-ac",
+     "1"
+    ]
+   },
    "output_bytes": 8904,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
    "readback": "",
    "detail": "written file does not decode",
-   "attempts": 1
+   "attempts": 1,
+   "identified": [
+    "wsaud"
+   ],
+   "declared": true,
+   "headerless": false
   }
  ]
 }

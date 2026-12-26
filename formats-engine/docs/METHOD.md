@@ -25,8 +25,27 @@ For every muxer that is not excluded, the audit:
 3. probes the written file,
 4. decodes it (to the null muxer for audio and video, to SRT for subtitles).
 
-All four steps have to pass. A file that is written but does not probe or
-decode is recorded as `written_unreadable`, separately from a refusal.
+All four steps have to pass. The probe must also identify the file as the
+container that was asked for, using the names the build itself gives that
+container and its extension family. A file that is written but does not probe,
+does not decode, or identifies as something else is recorded as
+`written_unreadable`, separately from a refusal.
+
+Rows are also marked `declared` or not: a declared row is a kind of stream the
+muxer itself says it takes, so a failure there is a real limitation of this
+build. The audit also tries the subtitle kind on video containers whose help
+names no subtitle codec, because mp4 and mov carry subtitle tracks without
+saying so; a failure on one of those undeclared rows means the container does
+not take that kind, not that the build is broken.
+
+A video row is proven with sound first and only then without it. The codec a
+muxer declares is a codec name, not always an encoder name in this build
+(matroska declares `vorbis`; the encoder is `libvorbis`), so the audio side of
+a video row walks the same encoder candidates an audio row does. A row proven
+with `-an` plans a conversion that drops the sound, so a container that can
+carry both streams is never recorded as if it could not. Containers that
+really cannot hold sound next to video (gif, mjpeg, m4v, h264, obu, image2)
+fall back to the video-only row, and that fallback is what the row records.
 
 Headerless formats (raw PCM, raw video) cannot be probed without being told
 their format, so the read-back retries with `-f <muxer>`; that is recorded as
@@ -62,4 +81,35 @@ python -m formats_engine.cli audit --shard 0/4 ...
 python -m formats_engine.cli report
 ```
 
-The audit writes about 280 short files into `work/` and deletes nothing else.
+The audit writes a few hundred short files into `work/` and deletes nothing
+else. Count them with `ls work | wc -l` after a run.
+
+## Decisions recorded here, not left open
+
+- **Deep truncation threshold is 0.9 of the audio stream's own duration.**
+  Below that the full-decode check calls the file damaged. The figure it is
+  measured against is the audio stream's duration, including the Matroska,
+  WebM and NUT `DURATION` tag, never the container's: a video track that runs
+  past the sound is healthy. The container duration is a stand-in only when
+  there is no video stream that could outlast the audio. The line is
+  deliberately loose because a variable-bitrate file can legitimately decode
+  slightly less than its header estimate. A successful decode that produces
+  no audio while the header promises duration is always damaged, whatever the
+  threshold.
+- **The default probe makes one bounded tail seek.** It reads packets near the
+  declared audio end without decoding them. It uses the audio stream's duration
+  (including Matroska/WebM/NUT `DURATION` tags); it falls back to container
+  duration only when no video stream can extend beyond the audio. No
+  timestamped tail packets, or a packet timestamp more than 2% of the expected
+  duration behind the header (with a 1-second minimum tolerance), is reported
+  as truncated. This is a quick large-shortfall check, not proof that all
+  packets decode.
+- **A subtitle-only file into a container measured with video is refused.**
+  The audit proved that shape as video plus subtitle; it never measured a
+  subtitle-only mkv, mp4 or mov. The engine's rule is no row means no plan, so
+  the refusal stays and the sentence says which measurement is missing. Lifting
+  it would mean adding that shape to the audit, not loosening the rule.
+- **A full decode remains opt-in.** The default packet-tail seek is a quick
+  shortfall check, not proof every packet decodes. `deep=True` decodes the
+  stream and compares durations; it reports `damaged` on a failed decode or
+  when the 0.9 threshold is crossed.

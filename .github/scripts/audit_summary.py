@@ -1,9 +1,14 @@
-"""Print what an audit shard measured, and name every container that did not verify.
+"""Print what an audit measured, name every container that did not verify, and
+show a chosen set of containers whether or not they verified.
 
 The audit writes one row per attempt. The counts alone say a build failed
 somewhere; the row's own `detail` says where. This prints both, so a surprising
 audit can be read straight out of the job log instead of out of an artifact
 download.
+
+`--show` exists for the containers a change was made for. A container that
+verifies prints nothing in the failure list, so without it a run cannot say
+whether the thing that was fixed is still fixed on that build.
 
 It exits 0 even when containers failed: which containers a given FFmpeg build
 can write is data the engine exists to measure, not a test result. The test
@@ -11,28 +16,50 @@ suite is what decides whether a run passes.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 
 
-def main(path: str) -> int:
-    with open(path, encoding="utf-8") as fh:
+def row_line(row: dict) -> str:
+    codecs = row.get("codecs") or {}
+    audio = codecs.get("audio") or "-"
+    video = codecs.get("video") or "-"
+    detail = " ".join(str(row.get("detail") or "").split())[:160]
+    return (f"  {str(row.get('status')):<18} {str(row.get('muxer')):<16} "
+            f"{str(row.get('intent')):<8} audio={audio:<12} video={video:<12} {detail}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", default="data/audit.json")
+    parser.add_argument("--show", default="",
+                        help="comma-separated muxers to print whether or not they verified")
+    args = parser.parse_args()
+
+    with open(args.path, encoding="utf-8") as fh:
         doc = json.load(fh)
     rows = doc.get("results", [])
     build = doc.get("build") or {}
     print(f"build: {build.get('version') or build}")
-    print(f"attempts: {len(rows)}  summary: {doc.get('summary')}")
+    print(f"checks: {len(rows)}  summary: {doc.get('summary')}")
+
+    watched = [m.strip() for m in args.show.split(",") if m.strip()]
+    if watched:
+        print(f"watched containers ({', '.join(watched)}):")
+        for row in rows:
+            if row.get("muxer") in watched:
+                print(row_line(row))
+
     bad = [r for r in rows if r.get("status") != "verified"]
     if not bad:
         print("every attempt verified")
         return 0
-    print(f"{len(bad)} container(s) did not verify:")
+    print(f"{len(bad)} row(s) did not verify:")
     for row in sorted(bad, key=lambda r: (str(r.get("status")), str(r.get("muxer")))):
-        detail = " ".join(str(row.get("detail") or "").split())[:200]
-        print(f"  {str(row.get('status')):<18} {str(row.get('muxer')):<16} "
-              f"{str(row.get('intent')):<7} {detail}")
+        print(row_line(row))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "data/audit-win-part-0.json"))
+    sys.exit(main())

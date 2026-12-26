@@ -1,9 +1,9 @@
 """Prove, per container, that this build can actually write it.
 
 A format counts as supported here only after the engine has written a real
-file with it and read the file back. Anything that fails is recorded as a
-failure with the tool's own message, and anything not attempted is recorded
-as excluded with the reason for skipping it.
+file with it, identified the file as that container, and decoded it. Anything
+that fails is recorded with the tool's own message, and anything not attempted
+is recorded as excluded with the reason for skipping it.
 """
 
 from __future__ import annotations
@@ -24,22 +24,15 @@ WRITTEN_UNREADABLE = "written_unreadable"
 
 # Muxers that cannot be checked by writing one local file: network endpoints,
 # pipes, and sinks that are not media files. Skipping them is a decision, not
-# a result, and it is reported as such.
+# a result, and it is reported as such. Only names that are muxers in this
+# build belong here; `stale_exclusions` checks that.
 EXCLUDED_MUXERS: dict[str, str] = {
-    "rtmp": "network endpoint",
-    "rtmpe": "network endpoint",
-    "rtmps": "network endpoint",
-    "rtmpt": "network endpoint",
-    "rtmpte": "network endpoint",
-    "rtmpts": "network endpoint",
-    "rtsp": "network endpoint",
-    "whip": "network ingest endpoint",
     "hls": "network playlist, needs a segment tree and a server path",
     "dash": "network playlist, needs a segment tree and a server path",
     "sap": "network announce",
+    "rtsp": "network endpoint",
     "rtp": "network endpoint",
     "rtp_mpegts": "network endpoint",
-    "icecast": "network endpoint",
     "smoothstreaming": "network playlist",
     "webm_chunk": "chunked stream output",
     "webm_dash_manifest": "stream manifest",
@@ -48,9 +41,8 @@ EXCLUDED_MUXERS: dict[str, str] = {
     "stream_segment": "segmenter, writes a tree of files",
     "tee": "fan-out to other outputs",
     "fifo": "named pipe",
-    "udp": "network endpoint",
-    "tcp": "network endpoint",
     "image2pipe": "pipe output",
+    "whip": "network ingest endpoint",
     "null": "discards the output, so nothing can be read back",
     "md5": "checksum sink, not a media file",
     "framecrc": "checksum sink, not a media file",
@@ -62,9 +54,7 @@ EXCLUDED_MUXERS: dict[str, str] = {
     "crc": "checksum sink, not a media file",
     "mkvtimestamp_v2": "timestamp text file, not a media container",
     "ffmetadata": "metadata file, not a media container",
-    "chromaprint": "fingerprint file, not a media container",
     "data": "raw data sink",
-    "crypto": "needs a key and iv supplied by the caller",
 }
 
 # Encoders that need a particular sample rate or channel layout to accept input.
@@ -84,16 +74,36 @@ ENCODER_INPUT_HINTS: dict[str, tuple[str, ...]] = {
     "g722": ("-ar", "16000", "-ac", "1"),
     "g723_1": ("-ar", "8000", "-ac", "1"),
     "g726": ("-ar", "8000", "-ac", "1"),
+    "g726le": ("-ar", "8000", "-ac", "1"),
     "adpcm_g726": ("-ar", "8000", "-ac", "1"),
     "adpcm_g726le": ("-ar", "8000", "-ac", "1"),
-    "g726le": ("-ar", "8000", "-ac", "1"),
     "ilbc": ("-ar", "8000", "-ac", "1"),
     "wmav1": ("-ar", "44100"),
     "wmav2": ("-ar", "44100"),
     "lc3": ("-ar", "48000", "-ac", "1"),
+    "roq_dpcm": ("-ar", "22050", "-ac", "1"),
+    "dts": ("-ar", "48000"),
 }
 
-IMAGE_MUXERS = {"image2", "webp", "avif", "ico", "apng"}
+# Containers whose own rules go beyond the codec's: a sample rate the muxer
+# demands, a raster it demands, or a video stream it will not do without.
+CONTAINER_HINTS: dict[str, dict[str, object]] = {
+    "mxf": {"audio": ("-ar", "48000")},
+    "mxf_d10": {"audio": ("-ar", "48000")},
+    "mxf_opatom": {"audio": ("-ar", "48000")},
+    "gxf": {"audio": ("-ar", "48000")},
+    "dv": {"audio": ("-ar", "48000", "-ac", "2")},
+    "dts": {"audio": ("-ar", "48000")},
+    "roq": {"audio": ("-ar", "22050", "-ac", "1")},
+    "psp": {"needs_video": True},
+    "amv": {"needs_video": True},
+    "ico": {"video": ("-s", "256x256")},
+}
+
+IMAGE_MUXERS = {"image2", "webp", "avif", "ico", "apng", "mjpeg"}
+# ffprobe names a single-image file after the pipe demuxer that reads it.
+IMAGE_PIPE_NAMES = {"jpeg_pipe", "png_pipe", "webp_pipe", "gif_pipe", "bmp_pipe",
+                    "tiff_pipe", "pnm_pipe", "sgi_pipe", "sunrast_pipe"}
 IMAGE_VIDEO_CODECS = {"png", "mjpeg", "bmp", "gif", "webp", "tiff", "jpeg2000", "ljpeg"}
 
 # Video encoders that only accept particular frame sizes or bit rates. These
@@ -138,11 +148,15 @@ class AuditResult:
     status: str
     extension: str = ""
     codecs: dict = field(default_factory=dict)
+    params: dict = field(default_factory=dict)
     output_bytes: int = 0
     elapsed_s: float = 0.0
     readback: str = ""
     detail: str = ""
     attempts: int = 0
+    identified: list = field(default_factory=list)
+    declared: bool = True
+    headerless: bool = False
 
     @property
     def ok(self) -> bool:
@@ -155,22 +169,54 @@ class AuditResult:
             "status": self.status,
             "extension": self.extension,
             "codecs": dict(self.codecs),
+            "params": dict(self.params),
             "output_bytes": self.output_bytes,
             "elapsed_s": round(self.elapsed_s, 3),
             "readback": self.readback,
             "detail": self.detail[:600],
             "attempts": self.attempts,
+            "identified": list(self.identified),
+            "declared": self.declared,
+            "headerless": self.headerless,
         }
 
 
+@dataclass
+class Attempt:
+    ok: bool
+    wrote: bool
+    codecs: dict = field(default_factory=dict)
+    params: dict = field(default_factory=dict)
+    out_path: str = ""
+    detail: str = ""
+    elapsed: float = 0.0
+    headerless: bool = False
+    identified: list = field(default_factory=list)
+
+
+def stale_exclusions(catalog: Catalog) -> list[str]:
+    """Exclusion entries that name something this build does not mux."""
+
+    muxers = {entry.name for entry in catalog.inventory.muxers}
+    return sorted(set(EXCLUDED_MUXERS) - muxers)
+
+
 def _ext_for(muxer: str, catalog: Catalog) -> str:
-    if muxer in IMAGE_MUXERS:
+    if muxer == "image2":
+        # image2 is a sequence writer; a single frame needs a real image format.
         return "png"
     declared = catalog.muxer_defaults(muxer).get("extensions", "")
-    for part in declared.split(","):
-        cleaned = part.strip().lower().lstrip(".")
-        if cleaned.isalnum():
-            return cleaned
+    candidates = [
+        part.strip().lower().lstrip(".")
+        for part in declared.split(",")
+        if part.strip().lstrip(".").isalnum()
+    ]
+    if candidates:
+        # The most specific extension: the one fewest other muxers claim.
+        return sorted(
+            candidates,
+            key=lambda ext: (len(catalog.muxers_for(ext)), len(ext), ext),
+        )[0]
     entry = catalog.format_entry(muxer)
     if entry and entry.aliases:
         for alias in entry.aliases:
@@ -178,6 +224,18 @@ def _ext_for(muxer: str, catalog: Catalog) -> str:
                 return alias
         return entry.aliases[0]
     return muxer if muxer.isalnum() else "bin"
+
+
+def _container_names(catalog: Catalog, muxer: str, extension: str) -> set[str]:
+    """Container names a file written by this muxer may legitimately carry."""
+
+    names = {muxer}
+    entry = catalog.format_entry(muxer)
+    if entry:
+        names |= set(entry.aliases)
+    names |= set(catalog.demuxers_for(extension))
+    names |= set(catalog.muxers_for(extension))
+    return names
 
 
 def _probe(binaries: Binaries, path: str, timeout: float, forced_format: str | None = None):
@@ -216,28 +274,57 @@ def _decodes(
     return completed.returncode == 0 and "error" not in completed.stderr.lower()
 
 
-def _verify(binaries, out_path, muxer, intent, timeout) -> tuple[bool, str, str]:
-    """Read the written file back. Headerless formats need their format named."""
+def _verify(
+    binaries: Binaries,
+    out_path: str,
+    muxer: str,
+    intent: str,
+    timeout: float,
+    allowed_formats: set[str] | None = None,
+    expected_formats: set[str] | None = None,
+) -> tuple[bool, str, str, list]:
+    """Read the written file back and check it is the container asked for.
+
+    Headerless formats (raw PCM, raw video) cannot be probed without being told
+    their format, so the read-back retries with the format named. Those rows
+    are marked headerless because the file carries no header to check.
+    """
 
     payload, error = _probe(binaries, out_path, timeout)
     readback = "probed"
+    hinted = False
     if payload is None:
         payload, forced_error = _probe(binaries, out_path, timeout, forced_format=muxer)
         if payload is None:
-            return False, "", f"written file does not probe: {error or forced_error}"
+            return False, "", f"written file does not probe: {error or forced_error}", []
         readback = "probed with format hint"
+        hinted = True
     kinds = {stream.get("codec_type") for stream in payload.get("streams", [])}
+    identified = [
+        name for name in
+        (payload.get("format", {}) or {}).get("format_name", "").split(",") if name
+    ]
     if intent == "audio" and "audio" not in kinds:
-        return False, readback, f"written file has streams {sorted(kinds)}"
+        return False, readback, f"written file has streams {sorted(k for k in kinds if k)}", identified
     if intent == "video" and "video" not in kinds:
-        return False, readback, f"written file has streams {sorted(kinds)}"
+        return False, readback, f"written file has streams {sorted(k for k in kinds if k)}", identified
     if intent == "subtitle" and "subtitle" not in kinds:
-        return False, readback, f"written file has streams {sorted(kinds)}"
+        return False, readback, f"written file has streams {sorted(k for k in kinds if k)}", identified
+    image_written = bool(set(identified) & IMAGE_PIPE_NAMES)
+    if allowed_formats is not None and not (set(identified) & allowed_formats) and not image_written:
+        if expected_formats:
+            return (
+                False, readback,
+                f"written file identifies as {identified or ['unknown']}, "
+                f"not as {sorted(expected_formats)}",
+                identified,
+            )
+        readback = f"{readback}, written as {','.join(identified) or 'unknown'}"
     if not _decodes(
-        binaries, out_path, muxer if readback != "probed" else None, timeout, intent
+        binaries, out_path, muxer if hinted else None, timeout, intent
     ):
-        return False, readback, "written file does not decode"
-    return True, f"{readback}+decoded", ""
+        return False, readback, "written file does not decode", identified
+    return True, f"{readback}+decoded", "", identified
 
 
 def _attempt(
@@ -249,50 +336,101 @@ def _attempt(
     timeout: float,
     choice: CodecChoice,
     with_audio: bool = True,
-) -> tuple[bool, bool, dict, str, str, float]:
+    with_video: bool = False,
+    audio_choice: CodecChoice | None = None,
+) -> Attempt:
     binaries = catalog.binaries
     out_path = os.path.join(workdir, f"probe-{muxer}-{intent}.{extension}")
     if os.path.exists(out_path):
         os.remove(out_path)
     codecs: dict = {}
-    argv: list[str] = [binaries.ffmpeg, "-hide_banner", "-nostdin", "-y", "-strict", "-2"]
-    experimental = {entry.name for entry in catalog.inventory.encoders if entry.experimental}
+    params: dict = {}
+    container = CONTAINER_HINTS.get(muxer, {})
+    argv: list[str] = [binaries.ffmpeg, "-hide_banner", "-nostdin", "-y"]
+    inputs: list[str] = []
+    maps: list[str] = []
+    outputs: list[str] = []
+
+    def merge_options(*groups: list[str]) -> list[str]:
+        merged: list[str] = []
+        seen: set[str] = set()
+        for group in groups:
+            index = 0
+            while index < len(group):
+                flag = group[index]
+                value = group[index + 1] if index + 1 < len(group) else None
+                if flag not in seen:
+                    seen.add(flag)
+                    merged.append(flag)
+                    if value is not None:
+                        merged.append(value)
+                index += 2
+        return merged
+
+    def video_options(codec: str) -> list[str]:
+        hints = list(VIDEO_CODEC_HINTS.get(codec, {}).get("video", ()))
+        if not hints and codec not in IMAGE_VIDEO_CODECS:
+            hints = ["-pix_fmt", "yuv420p"]
+        extra = container.get("video", ())
+        return merge_options(hints, list(extra) if isinstance(extra, tuple) else [])
+
+    def audio_options(codec: str) -> list[str]:
+        hints = list(ENCODER_INPUT_HINTS.get(codec, ()))
+        if "-ac" not in hints and intent != "video":
+            hints = ["-ac", "1", *hints]
+        extra = container.get("audio", ())
+        # The codec's own requirement wins over the container's preference.
+        return merge_options(hints, list(extra) if isinstance(extra, tuple) else [])
 
     if intent == "audio":
         codecs["audio"] = choice.name
-        hints = ENCODER_INPUT_HINTS.get(choice.name, ())
-        argv += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-        if "-ac" not in hints:
-            argv += ["-ac", "1"]
-        argv += [*hints, "-c:a", choice.name]
-        if choice.name in experimental:
-            argv += ["-strict", "-2"]
+        built_with_video = False
+        if with_video:
+            video_choice = catalog.pick_encoder(muxer, "video")
+            if video_choice.name:
+                inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE]
+                inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
+                vopts = video_options(video_choice.name)
+                aopts = audio_options(choice.name)
+                maps = ["-map", "0:v:0", "-map", "1:a:0"]
+                outputs = ["-c:v", video_choice.name, *vopts, "-c:a", choice.name, *aopts]
+                codecs["video"] = video_choice.name
+                params = {"video_codec": video_choice.name, "video_opts": vopts,
+                          "audio_codec": choice.name, "audio_opts": aopts}
+                built_with_video = True
+        if not built_with_video:
+            inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
+            aopts = audio_options(choice.name)
+            maps = ["-map", "0:a:0"]
+            outputs = ["-c:a", choice.name, *aopts]
+            params = {"audio_codec": choice.name, "audio_opts": aopts}
     elif intent == "video":
         codecs["video"] = choice.name
-        argv += ["-f", "lavfi", "-i", VIDEO_SOURCE]
+        inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE]
+        vopts = video_options(choice.name)
+        params = {"video_codec": choice.name, "video_opts": vopts}
         if with_audio:
-            audio_choice = catalog.pick_encoder(muxer, "audio")
-            if audio_choice.name:
-                argv += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-                codecs["audio"] = audio_choice.name
-                argv += ["-c:a", audio_choice.name, *ENCODER_INPUT_HINTS.get(audio_choice.name, ())]
-                if audio_choice.name in experimental:
-                    argv += ["-strict", "-2"]
+            # The muxer's declared audio codec is a codec name, not necessarily
+            # an encoder name (matroska declares `vorbis`, this build encodes
+            # it as `libvorbis`), so the caller supplies the candidate to try.
+            sound = audio_choice or catalog.pick_encoder(muxer, "audio")
+            if sound is not None and sound.name:
+                inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
+                aopts = audio_options(sound.name)
+                maps = ["-map", "0:v:0", "-map", "1:a:0"]
+                outputs = ["-c:v", choice.name, *vopts, "-c:a", sound.name,
+                           *aopts, "-shortest"]
+                codecs["audio"] = sound.name
+                params.update({"audio_codec": sound.name, "audio_opts": aopts})
             else:
                 with_audio = False
-        hints = VIDEO_CODEC_HINTS.get(choice.name, {})
-        if "video" in hints:
-            argv += list(hints["video"])
-        elif choice.name not in IMAGE_VIDEO_CODECS:
-            argv += ["-pix_fmt", "yuv420p"]
-        if with_audio and "audio" in hints:
-            argv += list(hints["audio"])
-        argv += ["-c:v", choice.name]
-        argv += ["-shortest"] if with_audio else ["-an"]
+        if not with_audio:
+            maps = ["-map", "0:v:0"]
+            outputs = ["-c:v", choice.name, *vopts, "-an"]
         if muxer in IMAGE_MUXERS:
-            argv += ["-frames:v", "1"]
+            outputs += ["-frames:v", "1"]
             if muxer == "image2":
-                argv += ["-update", "1"]
+                outputs += ["-update", "1"]
     else:
         codecs["subtitle"] = choice.name
         sample = os.path.join(workdir, "sample.srt")
@@ -302,32 +440,45 @@ def _attempt(
         video_declared = catalog.muxer_defaults(muxer).get("video")
         video_choice = catalog.pick_encoder(muxer, "video") if video_declared else None
         if video_choice and video_choice.name:
+            inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE, "-i", sample]
+            vopts = video_options(video_choice.name)
+            maps = ["-map", "0:v:0", "-map", "1:s:0"]
+            outputs = ["-c:v", video_choice.name, *vopts, "-c:s", choice.name]
             codecs["video"] = video_choice.name
-            argv += ["-f", "lavfi", "-i", VIDEO_SOURCE, "-i", sample]
-            argv += ["-map", "0:v:0", "-map", "1:s:0"]
-            argv += ["-pix_fmt", "yuv420p", "-c:v", video_choice.name]
-            argv += ["-c:s", choice.name]
+            params = {"video_codec": video_choice.name, "video_opts": vopts,
+                      "subtitle_codec": choice.name}
         else:
-            argv += ["-i", sample, "-map", "0:s:0", "-c:s", choice.name]
+            inputs += ["-i", sample]
+            maps = ["-map", "0:s:0"]
+            outputs = ["-c:s", choice.name]
+            params = {"subtitle_codec": choice.name}
 
-    argv += ["-f", muxer, out_path]
+    argv += inputs + maps + outputs + ["-strict", "-2", "-f", muxer, out_path]
     started = time.time()
     try:
         completed = run(argv, check=False, timeout=timeout)
     except FFmpegError as exc:
-        return False, False, codecs, out_path, str(exc)[:400], time.time() - started
+        return Attempt(False, False, codecs, params, out_path, str(exc)[:400],
+                       time.time() - started)
     elapsed = time.time() - started
     if completed.returncode != 0:
         detail = " | ".join(
             line for line in completed.stderr.strip().splitlines()[-3:]
         )[:400]
-        return False, False, codecs, out_path, detail, elapsed
+        return Attempt(False, False, codecs, params, out_path, detail, elapsed)
     if not os.path.exists(out_path) or os.path.getsize(out_path) == 0:
-        return False, False, codecs, out_path, "ffmpeg reported success but wrote no bytes", elapsed
-    ok, readback, detail = _verify(binaries, out_path, muxer, intent, timeout)
+        return Attempt(False, False, codecs, params, out_path,
+                       "ffmpeg reported success but wrote no bytes", elapsed)
+    ok, readback, detail, identified = _verify(
+        binaries, out_path, muxer, intent, timeout,
+        allowed_formats=_container_names(catalog, muxer, extension),
+        expected_formats=set(catalog.demuxers_for(extension)),
+    )
     if not ok:
-        return False, True, codecs, out_path, detail, elapsed
-    return True, True, codecs, out_path, readback, elapsed
+        return Attempt(False, True, codecs, params, out_path, detail, elapsed,
+                       identified=identified)
+    return Attempt(True, True, codecs, params, out_path, readback, elapsed,
+                   headerless="hint" in readback, identified=identified)
 
 
 def run_audit(
@@ -358,6 +509,10 @@ def run_audit(
         defaults = catalog.muxer_defaults(name)
         declared = [kind for kind in ("audio", "video", "subtitle") if defaults.get(kind)]
         wanted = [intent for intent in intents if intent in declared] or list(intents)
+        if "subtitle" in intents and "subtitle" not in wanted and defaults.get("video"):
+            # A video container carries a subtitle track even when its help
+            # does not name a default subtitle codec (mp4 and mov do not).
+            wanted.append("subtitle")
         if (
             "video" in wanted
             and defaults.get("video") in IMAGE_VIDEO_CODECS
@@ -372,6 +527,7 @@ def run_audit(
             )
             wanted = [intent for intent in wanted if intent != "video"]
         extension = _ext_for(name, catalog)
+        container = CONTAINER_HINTS.get(name, {})
         for intent in wanted:
             choices = catalog.encoder_candidates(name, intent, limit=candidates)
             if not choices:
@@ -380,47 +536,92 @@ def run_audit(
                                 detail="this build has no encoder for that kind of stream")
                 )
                 continue
+            modes: list[dict] = [{}]
+            if intent == "audio" and (defaults.get("video") or container.get("needs_video")):
+                # Some containers only carry audio next to a video stream.
+                modes.append({"with_video": True})
+            elif intent == "video":
+                # A video row is proven with sound first, then without. A row
+                # proven with `-an` plans a conversion that silently drops the
+                # audio, so whether the container can carry sound has to be
+                # measured rather than assumed from its declared default.
+                modes = [{"with_audio": True}, {"with_audio": False}]
+
             attempts = 0
             first: AuditResult | None = None
             chosen: AuditResult | None = None
-            declared_audio = bool(defaults.get("audio"))
-            for choice in choices:
-                modes = (
-                    (True, False) if intent == "video" and declared_audio
-                    else (False,) if intent == "video"
-                    else (True,)
-                )
-                for with_audio in modes:
+            unreadable: AuditResult | None = None
+            plain: AuditResult | None = None
+            for mode in modes:
+                carries_extra = bool(mode.get("with_audio") or mode.get("with_video"))
+                audio_choices: list[CodecChoice | None] = [None]
+                if intent == "video" and mode.get("with_audio"):
+                    audio_choices = list(
+                        catalog.encoder_candidates(name, "audio", limit=candidates)
+                    ) or [None]
+                pairs = [
+                    (choice, sound)
+                    for choice in choices
+                    for sound in audio_choices
+                ]
+                for choice, sound in pairs:
                     attempts += 1
-                    ok, wrote, codecs, out_path, detail, elapsed = _attempt(
+                    attempt = _attempt(
                         catalog, name, intent, extension, workdir, timeout,
-                        choice=choice, with_audio=with_audio,
+                        choice=choice, with_audio=mode.get("with_audio", False),
+                        with_video=mode.get("with_video", False),
+                        audio_choice=sound,
                     )
-                    size = os.path.getsize(out_path) if os.path.exists(out_path) else 0
+                    size = (os.path.getsize(attempt.out_path)
+                            if os.path.exists(attempt.out_path) else 0)
                     result = AuditResult(
-                        name, intent, VERIFIED if ok else (
-                            WRITTEN_UNREADABLE if wrote else FAILED
+                        name, intent,
+                        VERIFIED if attempt.ok else (
+                            WRITTEN_UNREADABLE if attempt.wrote else FAILED
                         ),
-                        extension=extension, codecs=codecs, output_bytes=size,
-                        elapsed_s=elapsed,
-                        readback=detail if ok else "",
-                        detail="" if ok else detail, attempts=attempts,
+                        extension=extension, codecs=attempt.codecs,
+                        params=attempt.params, output_bytes=size,
+                        elapsed_s=attempt.elapsed,
+                        readback=attempt.detail if attempt.ok else "",
+                        detail="" if attempt.ok else attempt.detail,
+                        attempts=attempts,
+                        identified=list(attempt.identified),
+                        declared=intent in declared,
+                        headerless=attempt.headerless,
                     )
                     if first is None:
                         first = result
-                    if ok:
+                    if not carries_extra and plain is None:
+                        plain = result
+                    if attempt.ok:
                         chosen = result
                         break
-                    if wrote:
+                    if attempt.wrote:
+                        if intent == "video" and mode.get("with_audio"):
+                            # A file written with sound that does not read back
+                            # is not this container's answer yet: the sound may
+                            # be why it failed, and the row without sound may
+                            # still verify. Keep it as the fallback.
+                            if unreadable is None:
+                                unreadable = result
+                            continue
                         # The muxer produced a file: that is its answer, and
                         # another codec will not make the build read it back.
                         chosen = result
                         break
-                    if intent == "video" and with_audio and "audio" not in codecs:
-                        break
                 if chosen is not None:
                     break
-            results.append(chosen or first)
+            if chosen is not None and chosen.status == VERIFIED:
+                results.append(chosen)
+            else:
+                # Nothing verified. A file that was written is a stronger fact
+                # than a refusal, and the attempt without an extra stream is
+                # the container's own answer.
+                written = [
+                    item for item in (plain, unreadable, chosen)
+                    if item is not None and item.status == WRITTEN_UNREADABLE
+                ]
+                results.append(written[0] if written else (plain or chosen or first))
     return results
 
 
@@ -431,20 +632,31 @@ def summarise(results: list[AuditResult]) -> dict:
         by_status[item.status] = by_status.get(item.status, 0) + 1
         bucket = by_intent.setdefault(item.intent, {})
         bucket[item.status] = bucket.get(item.status, 0) + 1
-    muxers_verified = {item.muxer for item in results if item.status == VERIFIED}
+    verified = {item.muxer for item in results if item.status == VERIFIED}
+    unreadable = {item.muxer for item in results if item.status == WRITTEN_UNREADABLE}
+    failed = {item.muxer for item in results if item.status == FAILED}
+    headerless = [item for item in results if item.status == VERIFIED and item.headerless]
+    failed_declared = [item for item in results
+                       if item.status == FAILED and item.declared]
+    failed_probed = [item for item in results
+                     if item.status == FAILED and not item.declared]
     return {
-        "attempts": len(results),
+        "failed_declared": len(failed_declared),
+        "failed_probed": len(failed_probed),
+        "checks": len(results),
         "by_status": by_status,
         "by_intent": by_intent,
-        "muxers_verified": len(muxers_verified),
-        "muxers_attempted": len({item.muxer for item in results
-                                 if item.status in (VERIFIED, FAILED)}),
+        "containers_verified": len(verified),
+        "containers_attempted": len(verified | unreadable | failed),
+        "containers_written_unreadable_only": len(unreadable - verified),
+        "headerless_verified": len(headerless),
+        "failed_containers": len(failed),
     }
 
 
 def write_results(path: str, catalog: Catalog, results: list[AuditResult]) -> dict:
     payload = {
-        "schema": "formats-engine/audit/1",
+        "schema": "formats-engine/audit/2",
         "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
         "build": catalog.binaries.as_dict(),
         "summary": summarise(results),

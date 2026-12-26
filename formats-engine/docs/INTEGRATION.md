@@ -4,24 +4,22 @@ Nothing is wired into SubFlow today. This is the shape the integration would
 take when someone decides to add it, so the decision can be made on the
 interface rather than on guesswork.
 
-## Two calls
+## One call
 
 ```python
-from formats_engine.catalog import build_catalog
-from formats_engine.probe import probe_file
-from formats_engine.plan import plan_transcode
+from formats_engine.api import Engine
 
-catalog = build_catalog(locate())            # once at start-up, ~3 s
-info = probe_file(path, catalog.binaries, catalog)
-if not info.ok:
-    show_message(info.reason)                # machine-readable, see below
+engine = Engine.load()                       # once, at start-up
+answer = engine.decide(path, target, intent="audio")
+if answer["ok"]:
+    run(answer["command"])                   # exact argv, already measured
 else:
-    plan = plan_transcode(catalog, path, target, intent="audio", info=info)
-    if not plan.ok:
-        show_message(plan.refusal)
-    else:
-        run(plan.argv)
+    show_message(answer["refusal"])          # machine-readable, see below
 ```
+
+The contract, the full response shape and the reason codes are in
+`docs/API.md`. That document is the boundary: internals can change, the
+response shape does not.
 
 ## Reasons a file is refused
 
@@ -45,9 +43,11 @@ else:
 
 ## Rules the integration must keep
 
-- Regenerate `capability.json` on the machine that runs the app. A table
-  measured on another FFmpeg build describes another program.
-- Keep `--no-strict` off in the app. Strict means the app refuses what the
-  audit measured as failing instead of writing a file it cannot read back.
+- Regenerate `capability.json` and `audit.json` on the machine that runs the
+  app. A table measured on another FFmpeg build describes another program.
+- Do not build the ffmpeg command yourself from `codecs`. Use `command`: it is
+  the argv the audit proved, including the frame size and sample rate the
+  container demands.
+- Do not treat `ok: false` as an error. It is an answer with a reason.
 - Do not add formats to the table by hand. If a format matters and the build
   lacks it, the answer is a different FFmpeg build, not a longer list.

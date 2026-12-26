@@ -158,9 +158,6 @@ def parse_format_help(text: str) -> dict[str, str]:
     return info
 
 
-# Backwards-compatible name used by the audit and plan modules.
-parse_muxer_help = parse_format_help
-
 
 def _help(binaries: Binaries, kind: str, name: str) -> dict[str, str]:
     completed = run(

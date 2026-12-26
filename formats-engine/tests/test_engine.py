@@ -8,27 +8,87 @@ FFmpeg and check the engine's answers against what the tool actually does.
 
 from __future__ import annotations
 
+import ast
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from formats_engine.api import DECISION_SCHEMA, Engine, EngineUnavailable, decide  # noqa: E402
 from formats_engine.audit import (  # noqa: E402
-    FAILED, VERIFIED, WRITTEN_UNREADABLE, AuditResult, _decodes, _verify,
-    run_audit, summarise,
+    EXCLUDED_MUXERS, FAILED, VERIFIED, WRITTEN_UNREADABLE, AuditResult, _decodes,
+    _verify, run_audit, stale_exclusions, summarise, write_results,
 )
-from formats_engine.catalog import Catalog, build_catalog, catalog_from_dict  # noqa: E402
+from formats_engine.catalog import (  # noqa: E402
+    Catalog, CodecChoice, build_catalog, catalog_from_dict,
+)
 from formats_engine.ffmpeg import Binaries, locate  # noqa: E402
 from formats_engine.inventory import (  # noqa: E402
     CodecEntry, FormatEntry, Inventory, parse_codecs, parse_format_help, parse_formats,
 )
 from formats_engine.plan import audit_index, plan_transcode  # noqa: E402
 from formats_engine.probe import probe_file  # noqa: E402
-from formats_engine.report import build_report  # noqa: E402
+from formats_engine import probe as probe_module  # noqa: E402
+from formats_engine.report import build_report, merge_audits  # noqa: E402
+
+PACKAGE_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "formats_engine"
+)
+API_DOC = os.path.join(os.path.dirname(PACKAGE_DIR), "docs", "API.md")
+
+
+def documented_reason_codes(path: str = API_DOC) -> set[str]:
+    """The reason codes in the table in docs/API.md."""
+
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    codes = set()
+    for line in text.splitlines():
+        if line.startswith("| `") and line.count("|") >= 3:
+            codes.add(line.split("`")[1])
+    return codes
+
+
+def source_reason_codes(package_dir: str = PACKAGE_DIR) -> set[str]:
+    """Every string the package itself uses as a status reason or a refusal.
+
+    Read out of the source rather than kept as a list here, so that renaming a
+    reason in the code without changing the documentation fails the contract
+    test instead of passing it.
+    """
+
+    codes: set[str] = set()
+    for name in sorted(os.listdir(package_dir)):
+        if not name.endswith(".py"):
+            continue
+        path = os.path.join(package_dir, name)
+        with open(path, encoding="utf-8") as handle:
+            tree = ast.parse(handle.read(), filename=path)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                for keyword in node.keywords:
+                    if (
+                        keyword.arg in ("reason", "refusal")
+                        and isinstance(keyword.value, ast.Constant)
+                        and isinstance(keyword.value.value, str)
+                    ):
+                        codes.add(keyword.value.value)
+            elif isinstance(node, ast.Dict):
+                for key, value in zip(node.keys, node.values):
+                    if (
+                        isinstance(key, ast.Constant)
+                        and key.value in ("reason", "refusal")
+                        and isinstance(value, ast.Constant)
+                        and isinstance(value.value, str)
+                    ):
+                        codes.add(value.value)
+    return codes
 
 FORMATS_SAMPLE = """File formats:
  D.. = Demuxing supported
@@ -225,6 +285,15 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(names[0], "flac")
         self.assertIn("libmp3lame", names)
 
+    def test_read_extensions_include_the_muxer_help_union(self):
+        # The wav and mpegts demuxers declare no common extensions of their
+        # own; their extensions come from the matching muxer's help. Dropping
+        # that union silently shrinks the readable set.
+        catalog = build_catalog(locate())
+        self.assertTrue(catalog.demuxers_for("wav"))
+        self.assertTrue(catalog.demuxers_for("ts"))
+        self.assertIn("wav", catalog.demuxers_for("wav"))
+
     def test_saved_catalog_round_trip(self):
         catalog = build_catalog(locate())
         payload = json.loads(json.dumps(catalog.to_dict()))
@@ -234,17 +303,73 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(restored.demuxers_for("mp4"), catalog.demuxers_for("mp4"))
 
 
+def audit_row(muxer, intent, status=VERIFIED, codecs=None, params=None, detail=""):
+    return {
+        "muxer": muxer,
+        "intent": intent,
+        "status": status,
+        "codecs": codecs or {"audio": "flac"},
+        "params": params or {},
+        "detail": detail,
+    }
+
+
 class PlanTests(unittest.TestCase):
-    def test_plan_for_known_target(self):
-        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", intent="audio")
-        self.assertTrue(plan.ok)
-        self.assertEqual(plan.muxer, "flac")
-        self.assertIn("0:a:0", plan.argv)
-        self.assertEqual(plan.argv[-1], "out.flac")
+    """A plan is built from a measured row, or refused. It is not re-derived."""
+
+    def test_plan_takes_codecs_and_parameters_from_the_row(self):
+        audit = audit_index([audit_row(
+            "flac", "audio",
+            codecs={"audio": "flac"},
+            params={"audio_codec": "flac", "audio_opts": ["-ar", "44100"]},
+        )])
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit)
+        self.assertTrue(plan.ok, plan.detail)
+        self.assertTrue(plan.measured)
+        self.assertIn("flac", plan.argv)
+        self.assertIn("-ar", plan.argv)
+
+    def test_plan_refuses_without_an_audit(self):
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac")
+        self.assertFalse(plan.ok)
+        self.assertEqual(plan.refusal, "no_measurement")
+
+    def test_plan_refuses_when_the_pair_was_never_measured(self):
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit_index([]))
+        self.assertEqual(plan.refusal, "no_measurement")
+        self.assertIn("never measured", plan.detail)
+
+    def test_plan_refuses_when_the_audit_failed(self):
+        audit = audit_index([audit_row("flac", "audio", status=FAILED,
+                                       detail="the muxer refused")])
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit)
+        self.assertEqual(plan.refusal, "audit_failed")
+        self.assertIn("the muxer refused", plan.detail)
+
+    def test_plan_refuses_a_written_but_unreadable_row(self):
+        audit = audit_index([audit_row("flac", "audio", status=WRITTEN_UNREADABLE,
+                                       detail="does not probe")])
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit)
+        self.assertEqual(plan.refusal, "audit_failed")
+
+    def test_audio_plan_for_a_container_that_needs_video(self):
+        audit = audit_index([audit_row(
+            "wav", "audio",
+            codecs={"audio": "pcm_s16le", "video": "libx264"},
+            params={"audio_codec": "pcm_s16le", "video_codec": "libx264"},
+        )])
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.wav", audit=audit)
+        self.assertTrue(plan.ok, plan.detail)
+        self.assertIn("0:v:0", plan.argv)
+
+    def test_unmeasured_mode_plans_but_says_so(self):
+        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", strict=False)
+        self.assertTrue(plan.ok, plan.detail)
+        self.assertFalse(plan.measured)
+        self.assertTrue(any("unmeasured" in warning for warning in plan.warnings))
 
     def test_unknown_target_is_refused(self):
         plan = plan_transcode(fake_catalog(), "in.mp3", "out.xyz")
-        self.assertFalse(plan.ok)
         self.assertEqual(plan.refusal, "unknown_target")
 
     def test_target_without_extension_is_refused(self):
@@ -255,11 +380,26 @@ class PlanTests(unittest.TestCase):
         plan = plan_transcode(fake_catalog(), "a.wav", "a.wav")
         self.assertEqual(plan.refusal, "same_path")
 
-    def test_missing_encoder_is_refused(self):
-        catalog = fake_catalog_with(muxer_info={"wav": {"extensions": "wav"}},
-                                    encoders=())
-        plan = plan_transcode(catalog, "in.mp3", "out.wav")
-        self.assertEqual(plan.refusal, "no_encoder")
+    def test_video_plan_maps_both_streams(self):
+        catalog = fake_catalog_with(
+            formats=(FormatEntry(("mp4",), demux=True, mux=True),),
+            muxer_info={"mp4": {"extensions": "mp4", "video": "libx264",
+                                "audio": "aac"}},
+            encoders=(CodecEntry("libx264", "video", False, ""),
+                      CodecEntry("aac", "audio", False, "")),
+        )
+        audit = audit_index([audit_row(
+            "mp4", "video",
+            codecs={"video": "libx264", "audio": "aac"},
+            params={"video_codec": "libx264", "video_opts": ["-pix_fmt", "yuv420p"],
+                    "audio_codec": "aac", "audio_opts": []},
+        )])
+        plan = plan_transcode(catalog, "in.mkv", "out.mp4", intent="video", audit=audit)
+        self.assertTrue(plan.ok, plan.detail)
+        self.assertEqual(plan.video_codec, "libx264")
+        self.assertEqual(plan.audio_codec, "aac")
+        self.assertIn("0:v:0", plan.argv)
+        self.assertIn("0:a:0?", plan.argv)
 
     def test_audit_rows_are_judged_by_status_not_by_a_missing_key(self):
         audit = audit_index([
@@ -268,38 +408,99 @@ class PlanTests(unittest.TestCase):
         ])
         self.assertTrue(audit[("flac", "audio")]["ok"])
         self.assertFalse(audit[("wav", "audio")]["ok"])
-        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit)
-        self.assertTrue(plan.ok, plan.detail)
 
-    def test_measured_failure_blocks_the_plan(self):
-        audit = audit_index([
-            {"muxer": "flac", "intent": "audio", "status": FAILED, "ok": False,
-             "detail": "muxer refused"},
-        ])
-        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit)
-        self.assertEqual(plan.refusal, "audit_failed")
 
-    def test_measured_success_allows_the_plan(self):
-        audit = audit_index([
-            {"muxer": "flac", "intent": "audio", "status": VERIFIED, "ok": True},
-        ])
-        plan = plan_transcode(fake_catalog(), "in.mp3", "out.flac", audit=audit)
-        self.assertTrue(plan.ok)
+class AuditGateTests(unittest.TestCase):
+    """The gates inside the audit, tested without depending on one build."""
 
-    def test_video_plan_uses_two_streams(self):
-        catalog = fake_catalog_with(
-            formats=(FormatEntry(("mp4",), demux=True, mux=True),),
-            muxer_info={"mp4": {"extensions": "mp4", "video": "libx264",
-                                "audio": "aac"}},
-            encoders=(CodecEntry("libx264", "video", False, ""),
-                      CodecEntry("aac", "audio", False, "")),
+    @classmethod
+    def setUpClass(cls):
+        cls.binaries = locate()
+        cls.catalog = build_catalog(cls.binaries)
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-gate-")
+
+    def _good_wav(self) -> str:
+        path = os.path.join(self.tmp, "good.wav")
+        subprocess.run(
+            [self.binaries.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+             "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2", path],
+            check=True,
         )
-        plan = plan_transcode(catalog, "in.mkv", "out.mp4", intent="video")
+        return path
+
+    def test_a_file_that_does_not_decode_is_not_verified(self):
+        path = self._good_wav()
+        with mock.patch("formats_engine.audit._decodes", return_value=False):
+            ok, _, detail, _ = _verify(
+                self.binaries, path, "wav", "audio", 20,
+                allowed_formats={"wav"}, expected_formats={"wav"},
+            )
+        self.assertFalse(ok)
+        self.assertIn("does not decode", detail)
+
+    def test_a_written_file_that_fails_verification_is_not_verified(self):
+        # If the read-back fails after the muxer wrote something, the row must
+        # be written_unreadable, never verified.
+        with mock.patch(
+            "formats_engine.audit._verify",
+            return_value=(False, "probed", "written file does not decode", []),
+        ):
+            results = run_audit(self.catalog, self.tmp, intents=("audio",), only="wav")
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].status, WRITTEN_UNREADABLE)
+        self.assertGreater(results[0].output_bytes, 0)
+
+    def test_exclusions_all_name_real_muxers(self):
+        self.assertEqual(stale_exclusions(self.catalog), [])
+
+
+class ArtifactTests(unittest.TestCase):
+    """An artifact must read back the same through the path that consumes it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.binaries = locate()
+        cls.catalog = build_catalog(cls.binaries)
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-artifacts-")
+
+    def test_a_merged_audit_keeps_every_field_plan_needs(self):
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "w"),
+                         intents=("audio",), only="flac")
+        rows += run_audit(self.catalog, os.path.join(self.tmp, "w"),
+                          intents=("audio",), only="wav")
+        self.assertEqual(len(rows), 2)
+        shard_a = os.path.join(self.tmp, "a.json")
+        shard_b = os.path.join(self.tmp, "b.json")
+        write_results(shard_a, self.catalog, rows[:1])
+        write_results(shard_b, self.catalog, rows[1:])
+        merged = merge_audits([shard_a, shard_b])
+        stored = {(item["muxer"], item["intent"]): item for item in merged["results"]}
+        for original in rows:
+            written = original.as_dict()
+            back = stored[(original.muxer, original.intent)]
+            for field in ("status", "codecs", "params", "identified",
+                          "declared", "output_bytes", "extension", "readback"):
+                self.assertEqual(back[field], written[field],
+                                 f"{original.muxer}/{field} changed on the way through")
+        plan = plan_transcode(
+            self.catalog, "in.mp3", os.path.join(self.tmp, "x.flac"),
+            audit=audit_index(merged["results"]),
+        )
         self.assertTrue(plan.ok, plan.detail)
-        self.assertEqual(plan.video_codec, "libx264")
-        self.assertEqual(plan.audio_codec, "aac")
-        self.assertIn("0:v:0", plan.argv)
-        self.assertIn("0:a:0?", plan.argv)
+        self.assertEqual(plan.muxer, "flac")
+
+    def test_a_headerless_row_is_marked_and_counted(self):
+        # f32le has no header, so the read-back has to name the format.
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "h"),
+                         intents=("audio",), only="f32le")
+        self.assertEqual(rows[0].status, VERIFIED)
+        self.assertTrue(rows[0].headerless)
+        summary = summarise(rows)
+        self.assertEqual(summary["headerless_verified"], 1)
+
+    def test_stale_exclusions_are_detected(self):
+        with mock.patch.dict(EXCLUDED_MUXERS, {"not_a_real_muxer": "test entry"}):
+            self.assertEqual(stale_exclusions(self.catalog), ["not_a_real_muxer"])
 
 
 class RealMediaTests(unittest.TestCase):
@@ -348,6 +549,124 @@ class RealMediaTests(unittest.TestCase):
         info = probe_file(path, self.binaries, self.catalog)
         self.assertEqual(info.status, "empty_file")
 
+    def test_default_probe_catches_header_only_truncated_mkv(self):
+        full = self._make("long.mkv", "-f", "lavfi", "-i",
+                          "sine=frequency=440:duration=4", "-c:a", "libmp3lame")
+        truncated = os.path.join(self.tmp, "trunc.mkv")
+        with open(full, "rb") as handle:
+            data = handle.read()
+        with open(truncated, "wb") as handle:
+            handle.write(data[: int(len(data) * 0.03)])
+        info = probe_file(truncated, self.binaries, self.catalog)
+        self.assertEqual(info.status, "damaged")
+        self.assertEqual(info.reason, "truncated")
+        self.assertIn("last audio packet", info.detail)
+        with mock.patch.object(probe_module, "_tail_check", side_effect=lambda result, _b: result):
+            deep = probe_file(truncated, self.binaries, self.catalog, deep=True)
+        self.assertEqual(deep.status, "damaged")
+        self.assertEqual(deep.reason, "truncated")
+        self.assertLess(deep.decoded_duration, deep.duration)
+
+    def test_default_probe_respects_audio_stream_duration_tags_in_mkv(self):
+        engine = Engine(self.catalog, None)
+        for gap in (1, 3, 8):
+            path = self._make(
+                f"video20-audio-gap{gap}.mkv",
+                "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=20",
+                "-f", "lavfi", "-i", f"sine=frequency=440:duration={20-gap}",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-f", "matroska",
+            )
+            info = probe_file(path, self.binaries, self.catalog)
+            self.assertEqual(info.status, "ready", f"{gap}s gap: {info.detail}")
+            self.assertIsNotNone(info.audio_stream.duration)
+            self.assertTrue(engine.decide(path)["ok"], f"{gap}s gap")
+
+    def test_deep_probe_accepts_audio_that_ends_before_the_video(self):
+        """A fade-out or credit roll is healthy, however far the sound stops short.
+
+        The deep decode measures the audio it produced against the audio
+        stream's own duration, not against the container's: an mkv whose
+        sound ends 1, 3 or 8 seconds before the picture is whole.
+        """
+
+        engine = Engine(self.catalog, None)
+        paths = {}
+        for gap in (1, 3, 8):
+            path = self._make(
+                f"deep-gap{gap}.mkv",
+                "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=20",
+                "-f", "lavfi", "-i", f"sine=frequency=440:duration={20 - gap}",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                "-f", "matroska",
+            )
+            paths[gap] = path
+            shallow = probe_file(path, self.binaries, self.catalog)
+            deep = probe_file(path, self.binaries, self.catalog, deep=True)
+            self.assertEqual(shallow.status, "ready", f"{gap}s gap: {shallow.detail}")
+            self.assertEqual(deep.status, "ready", f"{gap}s gap: {deep.detail}")
+            self.assertLess(deep.decoded_duration, deep.duration)
+            self.assertTrue(engine.decide(path, deep=True)["ok"], f"{gap}s gap")
+
+        # Mutation check: measuring the decode against the container duration,
+        # which is what the deep check did before, calls the same healthy file
+        # damaged. The assertions above depend on the audio stream's duration.
+        with mock.patch.object(
+            probe_module, "_audio_expected_duration", return_value=20.0
+        ):
+            mutated = probe_file(paths[8], self.binaries, self.catalog, deep=True)
+        self.assertEqual(mutated.status, "damaged")
+        self.assertEqual(mutated.reason, "truncated")
+
+    def test_default_probe_catches_90_percent_vbr_mp3_cut_and_keeps_healthy_vbr(self):
+        full = self._make(
+            "healthy-vbr.mp3", "-f", "lavfi", "-i",
+            "anoisesrc=color=pink:sample_rate=44100:duration=20",
+            "-c:a", "libmp3lame", "-q:a", "4", "-write_xing", "1",
+        )
+        truncated = os.path.join(self.tmp, "truncated-vbr.mp3")
+        with open(full, "rb") as handle:
+            data = handle.read()
+        with open(truncated, "wb") as handle:
+            handle.write(data[: int(len(data) * 0.9)])
+
+        healthy_info = probe_file(full, self.binaries, self.catalog)
+        healthy_deep_info = probe_file(full, self.binaries, self.catalog, deep=True)
+        damaged_info = probe_file(truncated, self.binaries, self.catalog)
+        self.assertEqual(healthy_info.status, "ready", healthy_info.detail)
+        self.assertEqual(healthy_deep_info.status, "ready", healthy_deep_info.detail)
+        self.assertEqual(damaged_info.status, "damaged", damaged_info.detail)
+        self.assertEqual(damaged_info.reason, "truncated")
+
+        # Mutation check: removing the default tail gate lets the same damaged
+        # input through, so the passing assertion above depends on this check.
+        with mock.patch.object(probe_module, "_tail_check", side_effect=lambda info, _b: info):
+            mutated_info = probe_file(truncated, self.binaries, self.catalog)
+        self.assertEqual(mutated_info.status, "ready")
+
+    def test_deep_probe_rejects_no_decoded_audio_with_promised_duration(self):
+        info = probe_module.MediaInfo(
+            path="header-only.mkv", status="ready", reason="ok",
+            streams=(probe_module.Stream(
+                index=0, kind="audio", codec_name="mp3", codec_long_name="",
+                duration=None,
+            ),),
+            duration=4.0,
+        )
+        no_output = subprocess.CompletedProcess([], 0, "out_time_us=0", "")
+        with mock.patch.object(probe_module, "run", return_value=no_output):
+            deep = probe_module._deep_check(info, self.binaries, timeout=5)
+        self.assertEqual(deep.status, "damaged")
+        self.assertEqual(deep.reason, "truncated")
+        self.assertIsNone(deep.decoded_duration)
+
+    def test_deep_probe_leaves_a_whole_file_ready(self):
+        full = self._make("whole.mkv", "-f", "lavfi", "-i",
+                          "sine=frequency=440:duration=1", "-c:a", "libmp3lame")
+        info = probe_file(full, self.binaries, self.catalog, deep=True)
+        self.assertEqual(info.status, "ready")
+        self.assertIsNotNone(info.decoded_duration)
+
     def test_missing_file_is_reported(self):
         info = probe_file(os.path.join(self.tmp, "nope.wav"), self.binaries)
         self.assertEqual(info.reason, "file_not_found")
@@ -356,9 +675,13 @@ class RealMediaTests(unittest.TestCase):
         source = self._make("tone2.wav", "-f", "lavfi", "-i",
                             "sine=frequency=440:duration=0.2")
         info = probe_file(source, self.binaries, self.catalog)
-        plan = plan_transcode(self.catalog, source, os.path.join(self.tmp, "o.flac"),
-                              info=info)
-        self.assertTrue(plan.ok)
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "audit"),
+                         intents=("audio",), only="flac")
+        plan = plan_transcode(
+            self.catalog, source, os.path.join(self.tmp, "o.flac"),
+            info=info, audit=audit_index(rows),
+        )
+        self.assertTrue(plan.ok, plan.detail)
         completed = subprocess.run(plan.argv, capture_output=True, text=True)
         self.assertEqual(completed.returncode, 0, completed.stderr[-400:])
         back = probe_file(plan.argv[-1], self.binaries, self.catalog)
@@ -400,9 +723,12 @@ class AuditTests(unittest.TestCase):
             AuditResult("ttml", "subtitle", WRITTEN_UNREADABLE),
         ]
         summary = summarise(results)
-        self.assertEqual(summary["attempts"], 4)
+        self.assertEqual(summary["checks"], 4)
         self.assertEqual(summary["by_status"][VERIFIED], 1)
-        self.assertEqual(summary["muxers_verified"], 1)
+        self.assertEqual(summary["containers_verified"], 1)
+        # a container that was only written-but-unreadable still counts as tried
+        self.assertEqual(summary["containers_attempted"], 3)
+        self.assertEqual(summary["containers_written_unreadable_only"], 1)
 
 
 class VerificationTests(unittest.TestCase):
@@ -421,7 +747,7 @@ class VerificationTests(unittest.TestCase):
              "-c:v", "libx264", "-pix_fmt", "yuv420p", path],
             check=True,
         )
-        ok, _, detail = _verify(self.binaries, path, "mp4", "audio", 20)
+        ok, _, detail, _ = _verify(self.binaries, path, "mp4", "audio", 20)
         self.assertFalse(ok)
         self.assertIn("streams", detail)
 
@@ -429,7 +755,7 @@ class VerificationTests(unittest.TestCase):
         path = os.path.join(self.tmp, "truncated.wav")
         with open(path, "wb") as handle:
             handle.write(b"RIFF0000WAVE")
-        ok, _, detail = _verify(self.binaries, path, "wav", "audio", 20)
+        ok, _, detail, _ = _verify(self.binaries, path, "wav", "audio", 20)
         self.assertFalse(ok)
         self.assertTrue(detail)
 
@@ -440,15 +766,369 @@ class VerificationTests(unittest.TestCase):
              "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2", path],
             check=True,
         )
-        ok, readback, detail = _verify(self.binaries, path, "wav", "audio", 20)
+        ok, readback, detail, identified = _verify(
+            self.binaries, path, "wav", "audio", 20,
+            allowed_formats={"wav"}, expected_formats={"wav"},
+        )
         self.assertTrue(ok, detail)
         self.assertIn("decoded", readback)
+        self.assertIn("wav", identified)
+
+    def test_a_file_of_the_wrong_container_is_rejected(self):
+        # The reviewer's case: a real mp4 offered as a flac, and an mp3 as a wav.
+        mp4 = os.path.join(self.tmp, "real.mp4")
+        subprocess.run(
+            [self.binaries.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+             "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=0.2",
+             "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+             "-shortest", mp4],
+            check=True,
+        )
+        ok, _, detail, _ = _verify(
+            self.binaries, mp4, "flac", "audio", 20,
+            allowed_formats={"flac"}, expected_formats={"flac"},
+        )
+        self.assertFalse(ok)
+        self.assertIn("identifies as", detail)
+
+        mp3 = os.path.join(self.tmp, "real.mp3")
+        subprocess.run(
+            [self.binaries.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+             "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2", mp3],
+            check=True,
+        )
+        ok, _, detail, _ = _verify(
+            self.binaries, mp3, "wav", "audio", 20,
+            allowed_formats={"wav"}, expected_formats={"wav"},
+        )
+        self.assertFalse(ok)
+        self.assertIn("identifies as", detail)
+
+    def test_a_headerless_file_is_marked_headerless(self):
+        path = os.path.join(self.tmp, "raw.s16le")
+        subprocess.run(
+            [self.binaries.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+             "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2",
+             "-c:a", "pcm_s16le", "-f", "s16le", path],
+            check=True,
+        )
+        ok, readback, detail, _ = _verify(
+            self.binaries, path, "s16le", "audio", 20,
+            allowed_formats={"s16le"}, expected_formats=set(),
+        )
+        self.assertTrue(ok, detail)
+        self.assertIn("hint", readback)
 
     def test_decodes_rejects_a_broken_file(self):
         path = os.path.join(self.tmp, "broken.wav")
         with open(path, "wb") as handle:
             handle.write(b"not audio at all")
         self.assertFalse(_decodes(self.binaries, path, "wav", 20))
+
+
+class ApiTests(unittest.TestCase):
+    """The single entry point the application calls."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.binaries = locate()
+        cls.catalog = build_catalog(cls.binaries)
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-api-")
+        cls.capability = os.path.join(cls.tmp, "capability.json")
+        with open(cls.capability, "w", encoding="utf-8") as handle:
+            json.dump(cls.catalog.to_dict(), handle)
+        rows = []
+        for muxer in ("flac", "wav", "mp3", "matroska", "mp4"):
+            rows += run_audit(cls.catalog, os.path.join(cls.tmp, "audit"),
+                              intents=("audio", "video"), only=muxer)
+        cls.audit = os.path.join(cls.tmp, "audit.json")
+        write_results(cls.audit, cls.catalog, rows)
+        cls.engine = Engine.load(cls.capability, cls.audit)
+
+    def _make(self, name, *args):
+        path = os.path.join(self.tmp, name)
+        subprocess.run(
+            [self.binaries.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+             *args, path], check=True,
+        )
+        return path
+
+    def test_a_decision_has_the_documented_shape(self):
+        source = self._make("api.wav", "-f", "lavfi", "-i",
+                            "sine=frequency=440:duration=0.2")
+        decision = self.engine.decide(source, os.path.join(self.tmp, "api.flac"))
+        self.assertEqual(decision["schema"], DECISION_SCHEMA)
+        for key in ("ok", "intent", "input", "target", "command", "codecs",
+                    "refusal", "detail", "warnings", "measured", "engine"):
+            self.assertIn(key, decision)
+        self.assertTrue(decision["ok"], decision["detail"])
+        self.assertTrue(decision["measured"])
+        self.assertEqual(decision["command"][0], self.binaries.ffmpeg)
+        self.assertTrue(decision["input"]["usable"])
+
+    def test_the_command_it_returns_runs(self):
+        source = self._make("api2.wav", "-f", "lavfi", "-i",
+                            "sine=frequency=440:duration=0.2")
+        target = os.path.join(self.tmp, "api2.flac")
+        decision = self.engine.decide(source, target)
+        self.assertTrue(decision["ok"], decision["detail"])
+        completed = subprocess.run(decision["command"], capture_output=True, text=True)
+        self.assertEqual(completed.returncode, 0, completed.stderr[-300:])
+        self.assertGreater(os.path.getsize(target), 0)
+
+    def test_an_impossible_target_is_a_refusal_not_an_exception(self):
+        source = self._make("api3.wav", "-f", "lavfi", "-i",
+                            "sine=frequency=440:duration=0.2")
+        decision = self.engine.decide(source, os.path.join(self.tmp, "x.zzz"))
+        self.assertFalse(decision["ok"])
+        self.assertEqual(decision["refusal"], "unknown_target")
+        self.assertIsNone(decision["command"])
+
+    def test_a_missing_file_is_a_refusal(self):
+        decision = self.engine.decide(os.path.join(self.tmp, "nope.wav"))
+        self.assertFalse(decision["ok"])
+        self.assertEqual(decision["refusal"], "file_not_found")
+        self.assertFalse(decision["input"]["usable"])
+
+    def test_a_subtitle_file_can_be_taken(self):
+        path = os.path.join(self.tmp, "api.srt")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("1\n00:00:00,000 --> 00:00:00,300\nhi\n")
+        decision = self.engine.decide(path)
+        self.assertTrue(decision["ok"], decision["detail"])
+        self.assertEqual(decision["input"]["streams"]["subtitle"]["codec"], "subrip")
+
+    def test_a_video_only_file_cannot_give_audio(self):
+        path = self._make("api.mp4", "-f", "lavfi", "-i",
+                          "testsrc=size=160x120:rate=10:duration=0.2",
+                          "-c:v", "libx264", "-pix_fmt", "yuv420p")
+        decision = self.engine.decide(path, os.path.join(self.tmp, "api.m4a"))
+        self.assertFalse(decision["ok"])
+        self.assertEqual(decision["refusal"], "input_no_audio")
+
+    def test_intent_is_inferred_from_a_subtitle_target(self):
+        source = self._make("api4.wav", "-f", "lavfi", "-i",
+                            "sine=frequency=440:duration=0.2")
+        decision = self.engine.decide(source, os.path.join(self.tmp, "x.srt"))
+        self.assertEqual(decision["intent"], "subtitle")
+
+    def test_every_decision_that_says_ok_produces_a_file(self):
+        # The surface the application uses, end to end: if decide says ok, the
+        # command it returns must actually write the target.
+        audio = self._make("sweep.wav", "-f", "lavfi", "-i",
+                           "sine=frequency=440:duration=0.3")
+        video = self._make("sweep.mp4", "-f", "lavfi", "-i",
+                           "testsrc=size=160x120:rate=10:duration=0.3",
+                           "-f", "lavfi", "-i", "sine=frequency=440:duration=0.3",
+                           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                           "-shortest")
+        targets = [
+            (audio, "flac", "audio"), (audio, "wav", "audio"),
+            (audio, "mp3", "audio"), (audio, "mkv", "audio"),
+            (video, "mp4", "video"), (video, "mkv", "video"),
+        ]
+        answered_ok = 0
+        for source, extension, intent in targets:
+            target = os.path.join(self.tmp, f"sweep-out.{extension}")
+            decision = self.engine.decide(source, target, intent=intent)
+            if not decision["ok"]:
+                continue
+            answered_ok += 1
+            completed = subprocess.run(decision["command"], capture_output=True,
+                                       text=True)
+            self.assertEqual(completed.returncode, 0,
+                             f"{extension}/{intent}: {completed.stderr[-200:]}")
+            self.assertGreater(os.path.getsize(target), 0)
+        self.assertGreaterEqual(answered_ok, 4)
+
+    def test_a_missing_table_is_an_explicit_error(self):
+        with self.assertRaises(EngineUnavailable):
+            Engine.load(os.path.join(self.tmp, "absent.json"), self.audit)
+
+
+class VideoRowAudioTests(unittest.TestCase):
+    """A video row proven with `-an` plans a conversion that drops the sound.
+
+    The audit asks for every video row with sound first, and walks the audio
+    encoder candidates, because the codec a muxer declares is a codec name
+    and not always an encoder name in this build (matroska declares `vorbis`;
+    the encoder is `libvorbis`). A container that can hold both streams must
+    be proven with both, or `decide` answers ok and writes one stream.
+    """
+
+    # Containers that carry video and sound. Each was proven with `-an` before
+    # the video mode walked the audio encoder candidates.
+    CARRIES_AUDIO = ("matroska", "nut", "ogg", "ogv", "3gp", "3g2")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.binaries = locate()
+        cls.catalog = build_catalog(cls.binaries)
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-video-audio-")
+        cls.workdir = os.path.join(cls.tmp, "audit")
+        cls.source = os.path.join(cls.tmp, "av.mp4")
+        subprocess.run(
+            [cls.binaries.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+             "-f", "lavfi", "-i", "testsrc=size=320x240:rate=25:duration=2",
+             "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+             "-f", "mp4", cls.source],
+            check=True,
+        )
+        cls.rows = []
+        for muxer in cls.CARRIES_AUDIO:
+            cls.rows += run_audit(cls.catalog, cls.workdir, intents=("video",),
+                                  only=muxer)
+        cls.audit = audit_index(cls.rows)
+
+    def _row(self, muxer):
+        return next(row for row in self.rows if row.muxer == muxer)
+
+    def test_every_container_that_can_hold_sound_is_proven_with_it(self):
+        for muxer in self.CARRIES_AUDIO:
+            with self.subTest(muxer=muxer):
+                row = self._row(muxer)
+                self.assertEqual(row.status, VERIFIED, row.detail)
+                audio = (row.params or {}).get("audio_codec")
+                self.assertTrue(audio, f"{muxer} was proven without audio")
+                self.assertTrue(self.catalog.encoder_available(audio, "audio"))
+
+    def test_a_video_conversion_writes_both_streams(self):
+        for muxer in self.CARRIES_AUDIO:
+            with self.subTest(muxer=muxer):
+                row = self._row(muxer)
+                target = os.path.join(self.tmp, f"out-{muxer}.{row.extension}")
+                engine = Engine(self.catalog, self.audit)
+                decision = engine.decide(self.source, target, intent="video")
+                self.assertTrue(decision["ok"], decision["detail"])
+                self.assertTrue(decision["measured"])
+                self.assertIsNotNone(decision["codecs"]["audio"],
+                                     decision["detail"])
+                self.assertNotIn("-an", decision["command"])
+                completed = subprocess.run(decision["command"],
+                                           capture_output=True, text=True)
+                self.assertEqual(completed.returncode, 0, completed.stderr[-300:])
+                back = probe_file(target, self.binaries, self.catalog)
+                self.assertTrue(back.has_audio,
+                                f"{muxer}: the written file carries no audio")
+                self.assertTrue(
+                    any(stream.kind == "video" for stream in back.streams),
+                    f"{muxer}: the written file carries no video",
+                )
+
+    def test_the_row_would_lose_its_audio_with_only_the_declared_codec(self):
+        """Mutation check: the fix is the candidate walk, not a wider default."""
+
+        real = self.catalog.encoder_candidates
+
+        def declared_only(muxer, intent, limit=3):
+            if intent != "audio":
+                return real(muxer, intent, limit=limit)
+            declared = self.catalog.muxer_defaults(muxer).get("audio")
+            return [CodecChoice(declared, "audio", "muxer-default")] if declared else []
+
+        with mock.patch.object(self.catalog, "encoder_candidates",
+                               side_effect=declared_only):
+            rows = run_audit(self.catalog, os.path.join(self.tmp, "mutated"),
+                             intents=("video",), only="matroska")
+        row = rows[0]
+        self.assertEqual(row.status, VERIFIED, row.detail)
+        self.assertIsNone((row.params or {}).get("audio_codec"),
+                          "the declared codec alone proved the row with audio")
+
+
+class ContractTests(unittest.TestCase):
+    """The response shape and the reason vocabulary are frozen here."""
+
+    TOP_LEVEL = {"schema", "ok", "intent", "input", "target", "command",
+                 "codecs", "refusal", "detail", "warnings", "measured", "engine"}
+    INPUT = {"path", "usable", "status", "reason", "container", "duration",
+             "decoded_duration", "size_bytes", "detail", "streams"}
+    STREAM_KINDS = {"audio", "video", "subtitle"}
+    AUDIO = {"codec", "channels", "sample_rate", "language"}
+    VIDEO = {"codec", "width", "height"}
+    SUBTITLE = {"codec", "language"}
+    TARGET = {"path", "extension", "containers"}
+    CODECS = {"video", "audio", "subtitle"}
+    ENGINE = {"build", "capability_generated_at", "audit_generated_at"}
+    REASONS = {
+        "ok", "file_not_found", "empty_file", "probe_failed", "probe_json_invalid",
+        "no_streams", "no_audio_stream", "undecodable_audio_codec", "truncated",
+        "decode_failed", "unknown_target", "no_measurement", "audit_failed",
+        "no_encoder", "input_no_audio", "input_no_video", "input_no_subtitle",
+        "container_needs_video", "same_path", "target_without_extension",
+        "input_unreadable",
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = Engine.load()
+
+    def test_the_response_keys_are_frozen(self):
+        decision = self.engine.decide("/nonexistent/file.wav")
+        self.assertEqual(set(decision), self.TOP_LEVEL)
+        self.assertEqual(set(decision["input"]), self.INPUT)
+        self.assertEqual(set(decision["input"]["streams"]), self.STREAM_KINDS)
+        self.assertEqual(set(decision["target"]), self.TARGET)
+        self.assertEqual(set(decision["codecs"]), self.CODECS)
+        self.assertEqual(set(decision["engine"]), self.ENGINE)
+
+    def test_the_stream_keys_are_frozen(self):
+        wav = os.path.join(tempfile.mkdtemp(), "s.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                        "-f", "lavfi", "-i", "sine=frequency=440:duration=0.2", wav],
+                       check=True)
+        decision = self.engine.decide(wav)
+        self.assertEqual(set(decision["input"]["streams"]["audio"]), self.AUDIO)
+
+    def test_every_documented_reason_code_is_in_the_table(self):
+        documented = documented_reason_codes()
+        used = source_reason_codes()
+        self.assertEqual(
+            used, documented,
+            "a reason code was added, removed or renamed without updating the table",
+        )
+        self.assertEqual(used, self.REASONS,
+                         "the reason vocabulary changed without being recorded here")
+
+    def test_a_renamed_reason_code_fails_this_contract(self):
+        """Mutation check: the table is compared with the code, not with itself."""
+
+        original = sorted(source_reason_codes())[0]
+        renamed_code = f"{original}_renamed"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = os.path.join(tmp, "formats_engine")
+            shutil.copytree(PACKAGE_DIR, copy)
+            for name in sorted(os.listdir(copy)):
+                if not name.endswith(".py"):
+                    continue
+                path = os.path.join(copy, name)
+                with open(path, encoding="utf-8") as handle:
+                    text = handle.read()
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write(text.replace(f'"{original}"', f'"{renamed_code}"'))
+            renamed = source_reason_codes(copy)
+        self.assertIn(renamed_code, renamed)
+        self.assertNotIn(original, renamed)
+        self.assertNotEqual(renamed, documented_reason_codes(),
+                            "a renamed reason code passed the table comparison")
+
+    def test_the_audit_wires_the_container_check_into_the_read_back(self):
+        binaries = locate()
+        catalog = build_catalog(binaries)
+        seen = {}
+        real = _verify
+
+        def spy(*args, **kwargs):
+            seen["allowed"] = kwargs.get("allowed_formats")
+            seen["expected"] = kwargs.get("expected_formats")
+            return real(*args, **kwargs)
+
+        with mock.patch("formats_engine.audit._verify", side_effect=spy):
+            run_audit(catalog, tempfile.mkdtemp(), intents=("audio",), only="wav")
+        self.assertIsNotNone(seen.get("allowed"))
+        self.assertIsNotNone(seen.get("expected"))
 
 
 class ReportTests(unittest.TestCase):
@@ -466,7 +1146,7 @@ class ReportTests(unittest.TestCase):
             "formats": [], "extensions": {"read": {}, "write": {}}, "codecs": {},
         }
         audit = {
-            "summary": {"attempts": 2, "muxers_attempted": 2, "muxers_verified": 1,
+            "summary": {"checks": 2, "containers_attempted": 2, "containers_verified": 1,
                         "by_status": {VERIFIED: 1, FAILED: 1},
                         "by_intent": {"audio": {VERIFIED: 1, FAILED: 1}}},
             "results": [
