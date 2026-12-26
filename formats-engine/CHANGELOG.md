@@ -1,31 +1,5 @@
 # Changelog
 
-## r40 - 26 December 2026
-
-**The liveness probe no longer terminates the process it probes.** The stale-lock
-check used `os.kill(pid, 0)` as a liveness probe. On POSIX that is a probe. On
-Windows it is not: any signal other than `CTRL_C_EVENT` or `CTRL_BREAK_EVENT`
-goes to `TerminateProcess` with the exit code set to the signal, so a probe of a
-live pid kills it - and the pid in a lock can be the caller's own, which makes
-two conversions to one destination in one process kill that process. That is a
-product defect, not a test artefact, and it explains the runs that died at the
-same test with no summary and a green step.
-
-`process_is_alive(pid)` now asks the operating system instead of signalling it:
-on Windows `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` and
-`GetExitCodeProcess`, which has no effect on the process it asks about; on POSIX
-`os.kill(pid, 0)` as before. `os.kill` is not reachable on Windows under any
-branch.
-
-Three tests: the probe is asked about the current process and the process
-survives, with a spy on Windows that fails if `os.kill` is called at all; two
-conversions to one destination in one process both return, which is the product
-behaviour the defect broke; and staleness is decided by asking, so a lock naming
-this process is live, a lock naming an impossible pid is stale, and a lock with
-garbage or nothing in it is stale - none of which needs a signal to be
-deliverable.
-
-
 ## r39 - 26 December 2026
 
 **The exclusion set is one contract constant.** A path with a component named
