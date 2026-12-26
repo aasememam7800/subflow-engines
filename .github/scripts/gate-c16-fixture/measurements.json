@@ -1,0 +1,17 @@
+{
+  "note": "The records every measured envelope in this fixture points at. A record is only believable if it says when it was taken, what the evidence was, and how to reproduce it.",
+  "records": [
+    {"id": "cpu-cores", "recorded_at": "2026-12-26T04:00:00+00:00",
+     "evidence": "one job, one process: top showed 100% of a single core for the whole run",
+     "how_to_reproduce": "run one transform job on a 2 kB text file and watch %CPU of the process"},
+    {"id": "ram-mb", "recorded_at": "2026-12-26T04:02:00+00:00",
+     "evidence": "peak RSS 40 MB measured with /usr/bin/time -v over 20 runs",
+     "how_to_reproduce": "/usr/bin/time -v python -m fixture_engine.cli transform input.txt"},
+    {"id": "disk-per-minute", "recorded_at": "2026-12-26T04:03:00+00:00",
+     "evidence": "output size of one minute of text, 0.5 MB across 10 runs",
+     "how_to_reproduce": "transform a 60-second subtitle file and measure the output directory"},
+    {"id": "max-parallel", "recorded_at": "2026-12-26T04:04:00+00:00",
+     "evidence": "the engine runs one job per process, measured with 3 concurrent callers",
+     "how_to_reproduce": "start three jobs at once and observe they serialise"}
+  ]
+}

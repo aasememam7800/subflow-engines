@@ -243,7 +243,7 @@ def gather(path: str, engine_id: str, allow_network: bool,
     # --- the corruption run ---------------------------------------------
     if used_job:
         _corrupt_run(engine, evidence, used_job, workdir)
-        # --- and the shape contract v1.1 declares -------------------------
+        # --- and the shape contract v1.2 declares -------------------------
         _mapping_probe(engine, evidence, used_job, workdir)
 
     evidence["adaptations"] = sorted(set(evidence["adaptations"] +
@@ -390,7 +390,7 @@ def _do_run(engine, evidence, workdir, job_override, input_shape="list"):
 def _mapping_probe(engine, evidence, job, workdir):
     """Send the 1.0 mapping shape once: the engine must refuse it by name.
 
-    Contract v1.1 declares one shape for inputs. An engine that silently accepts
+    Contract v1.2 declares one shape for inputs. An engine that silently accepts
     a mapping has not conformed; it has only agreed to guess. So the gate sends
     the old shape once and records whether the answer names `inputs`.
     """

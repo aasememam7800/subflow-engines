@@ -72,7 +72,7 @@ The JSON report is the same information for a machine: `summary.verdict` is
 | `conformance/probe.py` | gathers evidence from one engine, in its own process |
 | `conformance/probe_home.py` | what the engine does when nobody says where state lives |
 | `conformance/loader.py` | finds the package, resolves the declared factory, adapts call signatures (recording every adaptation) |
-| `conformance/checks.py` | the fifteen checks |
+| `conformance/checks.py` | the seventeen checks |
 | `conformance/provenance.py` | resolves `sample_ref` to a record or a state row |
 | `conformance/router.py` | the dispatcher check 11 tests |
 | `conformance/fixtures/` | the reference engine, the mutation table, the routing pair |

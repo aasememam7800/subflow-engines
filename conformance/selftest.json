@@ -8,11 +8,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:01+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:17+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -148,7 +148,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -159,6 +159,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -186,11 +206,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:01+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:17+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -201,7 +221,7 @@
      {
       "id": "c01-run-without-progress",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c01-run-without-progress",
+      "source": "/tmp/gate-fixtures-o2honfu2/c01-run-without-progress",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -336,7 +356,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -347,6 +367,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -394,15 +434,15 @@
      "field": "licence.path",
      "path": "",
      "expected": "a path naming the LICENSE file",
-     "found": "null (required by contract v1.1)"
+     "found": "null (required by contract v1.2)"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:01+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:17+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -413,7 +453,7 @@
      {
       "id": "c02-missing-licence",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c02-missing-licence",
+      "source": "/tmp/gate-fixtures-o2honfu2/c02-missing-licence",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -458,7 +498,7 @@
           "engine": "c02-missing-licence",
           "field": "licence.path",
           "expected": "a path naming the LICENSE file",
-          "found": "null (required by contract v1.1)",
+          "found": "null (required by contract v1.2)",
           "path": "",
           "check": "c02_required_fields"
          }
@@ -571,7 +611,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -582,6 +622,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -604,16 +664,16 @@
      "engine": "c02b-old-contract-version",
      "field": "contract_version",
      "path": "",
-     "expected": "the contract this gate enforces (1.1)",
+     "expected": "the contract this gate enforces (1.2)",
      "found": "'1.0'"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:01+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:18+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -624,7 +684,7 @@
      {
       "id": "c02b-old-contract-version",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c02b-old-contract-version",
+      "source": "/tmp/gate-fixtures-o2honfu2/c02b-old-contract-version",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -644,7 +704,7 @@
          {
           "engine": "c02b-old-contract-version",
           "field": "contract_version",
-          "expected": "the contract this gate enforces (1.1)",
+          "expected": "the contract this gate enforces (1.2)",
           "found": "'1.0'",
           "path": "",
           "check": "c02_required_fields"
@@ -758,7 +818,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -769,6 +829,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -796,11 +876,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:02+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:18+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -811,7 +891,7 @@
      {
       "id": "c03-bare-number",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c03-bare-number",
+      "source": "/tmp/gate-fixtures-o2honfu2/c03-bare-number",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -945,7 +1025,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -956,6 +1036,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -983,11 +1083,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:02+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:18+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -998,7 +1098,7 @@
      {
       "id": "c03b-unknown-basis",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c03b-unknown-basis",
+      "source": "/tmp/gate-fixtures-o2honfu2/c03b-unknown-basis",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1132,7 +1232,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -1143,6 +1243,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -1170,11 +1290,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:02+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:18+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -1185,7 +1305,7 @@
      {
       "id": "c04-null-without-entry",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c04-null-without-entry",
+      "source": "/tmp/gate-fixtures-o2honfu2/c04-null-without-entry",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1319,7 +1439,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -1330,6 +1450,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -1365,11 +1505,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:02+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:19+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -1380,7 +1520,7 @@
      {
       "id": "c04b-scope-in-not-applicable",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c04b-scope-in-not-applicable",
+      "source": "/tmp/gate-fixtures-o2honfu2/c04b-scope-in-not-applicable",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1522,7 +1662,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -1533,6 +1673,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -1560,11 +1720,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:03+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:19+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -1575,7 +1735,7 @@
      {
       "id": "c06c-no-sample-values",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c06c-no-sample-values",
+      "source": "/tmp/gate-fixtures-o2honfu2/c06c-no-sample-values",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1709,7 +1869,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -1720,6 +1880,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -1747,11 +1927,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:03+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:19+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -1762,7 +1942,7 @@
      {
       "id": "c05-static-manifest",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c05-static-manifest",
+      "source": "/tmp/gate-fixtures-o2honfu2/c05-static-manifest",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1896,7 +2076,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -1907,6 +2087,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -1934,11 +2134,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:03+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:19+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -1949,7 +2149,7 @@
      {
       "id": "c06-wrong-median",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c06-wrong-median",
+      "source": "/tmp/gate-fixtures-o2honfu2/c06-wrong-median",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2083,7 +2283,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -2094,6 +2294,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -2121,11 +2341,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:03+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:20+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -2136,7 +2356,7 @@
      {
       "id": "c07-streaming-not-boolean",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c07-streaming-not-boolean",
+      "source": "/tmp/gate-fixtures-o2honfu2/c07-streaming-not-boolean",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2270,7 +2490,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -2281,6 +2501,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -2308,11 +2548,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:04+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:20+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -2323,7 +2563,7 @@
      {
       "id": "c08-writes-beside-code",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c08-writes-beside-code",
+      "source": "/tmp/gate-fixtures-o2honfu2/c08-writes-beside-code",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2457,7 +2697,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -2468,6 +2708,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -2491,15 +2751,15 @@
      "field": "outputs[].verified",
      "path": "",
      "expected": "verified false for a file that was damaged after it was written",
-     "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-cuv8nu4o/out-corrupt/out.txt"
+     "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-k9vs8x74/out-corrupt/out.txt"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:04+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:20+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -2510,7 +2770,7 @@
      {
       "id": "c09-lying-verify",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c09-lying-verify",
+      "source": "/tmp/gate-fixtures-o2honfu2/c09-lying-verify",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2587,7 +2847,7 @@
           "engine": "c09-lying-verify",
           "field": "outputs[].verified",
           "expected": "verified false for a file that was damaged after it was written",
-          "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-cuv8nu4o/out-corrupt/out.txt",
+          "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-k9vs8x74/out-corrupt/out.txt",
           "path": "",
           "check": "c09_run_result"
          }
@@ -2642,7 +2902,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -2653,6 +2913,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -2680,11 +2960,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:04+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:21+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -2695,7 +2975,7 @@
      {
       "id": "c06b-secondary-range",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c06b-secondary-range",
+      "source": "/tmp/gate-fixtures-o2honfu2/c06b-secondary-range",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2829,7 +3109,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -2840,6 +3120,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -2867,11 +3167,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:04+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:21+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -2882,7 +3182,7 @@
      {
       "id": "c09b-second-input-kind",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c09b-second-input-kind",
+      "source": "/tmp/gate-fixtures-o2honfu2/c09b-second-input-kind",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3030,6 +3330,26 @@
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
         ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 2 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
+        ]
        }
       ]
      }
@@ -3056,11 +3376,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:04+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:21+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -3071,7 +3391,7 @@
      {
       "id": "c02b-old-encodings-field",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c02b-old-encodings-field",
+      "source": "/tmp/gate-fixtures-o2honfu2/c02b-old-encodings-field",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3205,7 +3525,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -3217,6 +3537,26 @@
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
         ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
        }
       ]
      }
@@ -3227,40 +3567,28 @@
   {
    "case": "c06d-no-min-samples",
    "expected": "c06_cost_arithmetic",
-   "expect_failing": [
-    "c02_required_fields",
-    "c06_cost_arithmetic"
-   ],
+   "expect_failing": [],
    "failing": [
-    "c02_required_fields",
     "c06_cost_arithmetic"
    ],
    "ok": true,
    "findings": [
-    {
-     "check": "c02_required_fields",
-     "engine": "c06d-no-min-samples",
-     "field": "min_samples",
-     "path": "manifest.min_samples",
-     "expected": "a required manifest field",
-     "found": "missing"
-    },
     {
      "check": "c06_cost_arithmetic",
      "engine": "c06d-no-min-samples",
      "field": "min_samples",
      "path": "",
      "expected": "an envelope at the top level of the manifest, with the number of ok runs a range needs",
-     "found": "missing"
+     "found": "'three ok runs'"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:05+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:21+00:00",
     "summary": {
      "engines": 1,
-     "pass": 12,
-     "fail": 2,
+     "pass": 15,
+     "fail": 1,
      "skip": 1,
      "absent": 0,
      "gate_errors": 0,
@@ -3270,7 +3598,7 @@
      {
       "id": "c06d-no-min-samples",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c06d-no-min-samples",
+      "source": "/tmp/gate-fixtures-o2honfu2/c06d-no-min-samples",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3285,17 +3613,8 @@
        {
         "id": "c02_required_fields",
         "title": "required field names are present",
-        "status": "fail",
-        "findings": [
-         {
-          "engine": "c06d-no-min-samples",
-          "field": "min_samples",
-          "expected": "a required manifest field",
-          "found": "missing",
-          "path": "manifest.min_samples",
-          "check": "c02_required_fields"
-         }
-        ],
+        "status": "pass",
+        "findings": [],
         "suppressed_findings": 0,
         "notes": []
        },
@@ -3332,7 +3651,7 @@
           "engine": "c06d-no-min-samples",
           "field": "min_samples",
           "expected": "an envelope at the top level of the manifest, with the number of ok runs a range needs",
-          "found": "missing",
+          "found": "'three ok runs'",
           "path": "",
           "check": "c06_cost_arithmetic"
          }
@@ -3413,7 +3732,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -3424,6 +3743,26 @@
         "suppressed_findings": 0,
         "notes": [
          "not exercised: the engine declares no min_samples, so there is no floor to apply to a measured cost; c06 names the missing declaration"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -3446,16 +3785,16 @@
      "engine": "c14-job-inputs-mapping",
      "field": "inputs",
      "path": "run.inputs",
-     "expected": "a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})",
+     "expected": "a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})",
      "found": "it answered with status 'ok' and said nothing about the shape: no error at all"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:05+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:21+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -3466,7 +3805,7 @@
      {
       "id": "c14-job-inputs-mapping",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c14-job-inputs-mapping",
+      "source": "/tmp/gate-fixtures-o2honfu2/c14-job-inputs-mapping",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3592,7 +3931,7 @@
          {
           "engine": "c14-job-inputs-mapping",
           "field": "inputs",
-          "expected": "a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})",
+          "expected": "a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})",
           "found": "it answered with status 'ok' and said nothing about the shape: no error at all",
           "path": "run.inputs",
           "check": "c14_job_inputs"
@@ -3609,6 +3948,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -3644,11 +4003,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:05+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:22+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -3659,7 +4018,7 @@
      {
       "id": "c15-single-sample-cost",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c15-single-sample-cost",
+      "source": "/tmp/gate-fixtures-o2honfu2/c15-single-sample-cost",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3784,7 +4143,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -3807,6 +4166,1873 @@
           "found": "1 sample",
           "path": "capabilities.costs[0].secondary_costs[0].samples",
           "check": "c15_cost_sample_count"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c02c-previous-contract-version",
+   "expected": "c02_required_fields",
+   "expect_failing": [],
+   "failing": [
+    "c02_required_fields"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c02_required_fields",
+     "engine": "c02c-previous-contract-version",
+     "field": "contract_version",
+     "path": "",
+     "expected": "the contract this gate enforces (1.2)",
+     "found": "'1.1'"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:22+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c02c-previous-contract-version",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c02c-previous-contract-version",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c02c-previous-contract-version",
+          "field": "contract_version",
+          "expected": "the contract this gate enforces (1.2)",
+          "found": "'1.1'",
+          "path": "",
+          "check": "c02_required_fields"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c02c-previous-contract-version takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-two-primaries",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-two-primaries",
+     "field": "run.outputs[1].primary",
+     "path": "run.outputs[1].primary",
+     "expected": "exactly one primary per slot (kind, language)",
+     "found": "2 primaries in kind 'text' language 'en' ([0, 1])"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:22+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-two-primaries",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-two-primaries",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-two-primaries takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-two-primaries",
+          "field": "run.outputs[1].primary",
+          "expected": "exactly one primary per slot (kind, language)",
+          "found": "2 primaries in kind 'text' language 'en' ([0, 1])",
+          "path": "run.outputs[1].primary",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-slot-without-primary",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-slot-without-primary",
+     "field": "run.outputs[0].primary",
+     "path": "run.outputs[0].primary",
+     "expected": "exactly one primary per slot (kind, language), because an app reads the primary and has nothing else to choose by",
+     "found": "no primary in kind 'text' language 'en', so 2 file(s) claim the slot and none is the one to read"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:23+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-slot-without-primary",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-slot-without-primary",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-slot-without-primary takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-slot-without-primary",
+          "field": "run.outputs[0].primary",
+          "expected": "exactly one primary per slot (kind, language), because an app reads the primary and has nothing else to choose by",
+          "found": "no primary in kind 'text' language 'en', so 2 file(s) claim the slot and none is the one to read",
+          "path": "run.outputs[0].primary",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-secondary-same-format",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-secondary-same-format",
+     "field": "run.outputs[1].format",
+     "path": "run.outputs[1].format",
+     "expected": "a format different from its slot's primary, because an alternate is a second format of the same file",
+     "found": "'txt', the same as outputs[0]"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:23+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-secondary-same-format",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-secondary-same-format",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-secondary-same-format takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-secondary-same-format",
+          "field": "run.outputs[1].format",
+          "expected": "a format different from its slot's primary, because an alternate is a second format of the same file",
+          "found": "'txt', the same as outputs[0]",
+          "path": "run.outputs[1].format",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-two-alternates-same-format",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-two-alternates-same-format",
+     "field": "run.outputs[2].format",
+     "path": "run.outputs[2].format",
+     "expected": "a format no other alternate in this slot already carries, because two alternates in one format leave an app choosing between them",
+     "found": "'mp3', the same as outputs[1]"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:23+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-two-alternates-same-format",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-two-alternates-same-format",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test not exercised: no delivered output could be damaged before the engine read it back"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-two-alternates-same-format takes text and produces audio), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-two-alternates-same-format",
+          "field": "run.outputs[2].format",
+          "expected": "a format no other alternate in this slot already carries, because two alternates in one format leave an app choosing between them",
+          "found": "'mp3', the same as outputs[1]",
+          "path": "run.outputs[2].format",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 3 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-undeclared-kind",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-undeclared-kind",
+     "field": "run.outputs[0].kind",
+     "path": "run.outputs[0].kind",
+     "expected": "a kind this operation declares in produces (text)",
+     "found": "'image'"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:23+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-undeclared-kind",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-undeclared-kind",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-undeclared-kind takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-undeclared-kind",
+          "field": "run.outputs[0].kind",
+          "expected": "a kind this operation declares in produces (text)",
+          "found": "'image'",
+          "path": "run.outputs[0].kind",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-output-outside",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-output-outside",
+     "field": "run.outputs[0].path",
+     "path": "run.outputs[0].path",
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-39mu4p_c/out-transform-text)",
+     "found": "'/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt'"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:24+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-output-outside",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-output-outside",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-output-outside takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-output-outside",
+          "field": "run.outputs[0].path",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-39mu4p_c/out-transform-text)",
+          "found": "'/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt'",
+          "path": "run.outputs[0].path",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c16-output-directory",
+   "expected": "c16_output_slots",
+   "expect_failing": [],
+   "failing": [
+    "c16_output_slots"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c16_output_slots",
+     "engine": "c16-output-directory",
+     "field": "run.outputs[0].path",
+     "path": "run.outputs[0].path",
+     "expected": "a regular file at that path",
+     "found": "it is not a regular file"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:24+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c16-output-directory",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c16-output-directory",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c16-output-directory takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c16-output-directory",
+          "field": "run.outputs[0].path",
+          "expected": "a regular file at that path",
+          "found": "it is not a regular file",
+          "path": "run.outputs[0].path",
+          "check": "c16_output_slots"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c17-non-file-kind",
+   "expected": "c17_output_file_kind",
+   "expect_failing": [],
+   "failing": [
+    "c17_output_file_kind"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c17_output_file_kind",
+     "engine": "c17-non-file-kind",
+     "field": "run.outputs[0].kind",
+     "path": "run.outputs[0].kind",
+     "expected": "a file kind the contract names (text, structured, audio, video, subtitles, image); anything else is not a file output, and the document belongs in the run result",
+     "found": "'report'"
+    }
+   ],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:24+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 16,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c17-non-file-kind",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-o2honfu2/c17-non-file-kind",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (c17-non-file-kind takes text and produces report), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "fail",
+        "findings": [
+         {
+          "engine": "c17-non-file-kind",
+          "field": "run.outputs[0].kind",
+          "expected": "a file kind the contract names (text, structured, audio, video, subtitles, image); anything else is not a file output, and the document belongs in the run result",
+          "found": "'report'",
+          "path": "run.outputs[0].kind",
+          "check": "c17_output_file_kind"
          }
         ],
         "suppressed_findings": 0,
@@ -3837,11 +6063,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:06+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:24+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -3852,7 +6078,7 @@
      {
       "id": "c10-unregistered-schema",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c10-unregistered-schema",
+      "source": "/tmp/gate-fixtures-o2honfu2/c10-unregistered-schema",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3984,7 +6210,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -3995,6 +6221,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -4018,15 +6264,15 @@
      "field": "sample_ref",
      "path": "capabilities.costs[0].cost",
      "expected": "a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)",
-     "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-7zfcben9/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'"
+     "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-o2honfu2/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:06+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:25+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -4037,7 +6283,7 @@
      {
       "id": "c12-fabricated-file-ref",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c12-fabricated-file-ref",
+      "source": "/tmp/gate-fixtures-o2honfu2/c12-fabricated-file-ref",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4144,7 +6390,7 @@
           "engine": "c12-fabricated-file-ref",
           "field": "sample_ref",
           "expected": "a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)",
-          "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-7zfcben9/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'",
+          "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-o2honfu2/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'",
           "path": "capabilities.costs[0].cost",
           "check": "c12_sample_provenance"
          }
@@ -4169,7 +6415,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -4180,6 +6426,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -4207,11 +6473,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:06+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:25+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -4222,7 +6488,7 @@
      {
       "id": "c12b-state-ref-with-no-row",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c12b-state-ref-with-no-row",
+      "source": "/tmp/gate-fixtures-o2honfu2/c12b-state-ref-with-no-row",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4354,7 +6620,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -4365,6 +6631,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -4400,11 +6686,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:06+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:25+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -4415,7 +6701,7 @@
      {
       "id": "c13-default-state-in-home",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c13-default-state-in-home",
+      "source": "/tmp/gate-fixtures-o2honfu2/c13-default-state-in-home",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4555,7 +6841,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -4566,6 +6852,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -4593,11 +6899,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:07+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:25+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -4608,7 +6914,7 @@
      {
       "id": "c10b-registered-but-invalid",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c10b-registered-but-invalid",
+      "source": "/tmp/gate-fixtures-o2honfu2/c10b-registered-but-invalid",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4740,7 +7046,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -4751,6 +7057,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -4802,11 +7128,11 @@
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:07+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:26+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -4975,7 +7301,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -4986,6 +7312,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -5009,23 +7355,23 @@
      "field": "run.inputs",
      "path": "run.inputs",
      "expected": "the declared shape, list of {kind, path}",
-     "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-2kw_iror/input.txt'})"
+     "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-83siafwb/input.txt'})"
     },
     {
      "check": "c14_job_inputs",
      "engine": "c14b-harness-sends-mapping",
      "field": "inputs",
      "path": "run.inputs",
-     "expected": "a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})",
+     "expected": "a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})",
      "found": "it answered with status 'ok' and said nothing about the shape: no error at all"
     }
    ],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:07+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:26+00:00",
     "summary": {
      "engines": 1,
-     "pass": 14,
+     "pass": 16,
      "fail": 1,
      "skip": 0,
      "absent": 0,
@@ -5036,7 +7382,7 @@
      {
       "id": "c14b-harness-sends-mapping",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-7zfcben9/c14-job-inputs-mapping",
+      "source": "/tmp/gate-fixtures-o2honfu2/c14-job-inputs-mapping",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5163,14 +7509,14 @@
           "engine": "c14b-harness-sends-mapping",
           "field": "run.inputs",
           "expected": "the declared shape, list of {kind, path}",
-          "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-2kw_iror/input.txt'})",
+          "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-83siafwb/input.txt'})",
           "path": "run.inputs",
           "check": "c14_job_inputs"
          },
          {
           "engine": "c14b-harness-sends-mapping",
           "field": "inputs",
-          "expected": "a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})",
+          "expected": "a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})",
           "found": "it answered with status 'ok' and said nothing about the shape: no error at all",
           "path": "run.inputs",
           "check": "c14_job_inputs"
@@ -5188,6 +7534,26 @@
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
         ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
        }
       ]
      }
@@ -5203,11 +7569,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:07+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:26+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -5218,7 +7584,7 @@
      {
       "id": "reference-schema-inside-decision",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/schema-inside-decision",
+      "source": "/tmp/gate-fixtures-o2honfu2/schema-inside-decision",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5343,7 +7709,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -5354,6 +7720,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -5370,11 +7756,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:08+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:27+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -5385,7 +7771,7 @@
      {
       "id": "reference-image-only-engine",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/image-only",
+      "source": "/tmp/gate-fixtures-o2honfu2/image-only",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5510,7 +7896,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -5521,6 +7907,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -5537,11 +7943,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:08+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:27+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -5552,7 +7958,7 @@
      {
       "id": "reference-windows-state-path",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/windows-state-path",
+      "source": "/tmp/gate-fixtures-o2honfu2/windows-state-path",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5679,7 +8085,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -5690,6 +8096,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -5706,11 +8132,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:08+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:27+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -5721,7 +8147,7 @@
      {
       "id": "reference-probe-operation",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/probe-operation",
+      "source": "/tmp/gate-fixtures-o2honfu2/probe-operation",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5848,7 +8274,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -5859,6 +8285,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 2 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -5875,13 +8321,13 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:09+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:27+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 16,
      "fail": 0,
-     "skip": 0,
+     "skip": 1,
      "absent": 0,
      "gate_errors": 0,
      "verdict": "pass"
@@ -5890,7 +8336,7 @@
      {
       "id": "reference-decision-only",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/decision-only",
+      "source": "/tmp/gate-fixtures-o2honfu2/decision-only",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6016,7 +8462,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -6027,6 +8473,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "skip",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not exercised: no output was available, so no file kind could be judged"
         ]
        }
       ]
@@ -6043,11 +8509,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:09+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:28+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -6058,7 +8524,7 @@
      {
       "id": "reference-populated-codecs",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/populated-codecs",
+      "source": "/tmp/gate-fixtures-o2honfu2/populated-codecs",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6183,7 +8649,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -6194,6 +8660,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -6210,11 +8696,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:09+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:28+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -6225,7 +8711,7 @@
      {
       "id": "reference-envelope-scalars",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/scalar-envelope",
+      "source": "/tmp/gate-fixtures-o2honfu2/scalar-envelope",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6350,7 +8836,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -6361,6 +8847,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -6377,11 +8883,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:09+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:28+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -6392,7 +8898,7 @@
      {
       "id": "reference-unmeasured-cost",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-7zfcben9/unmeasured-cost",
+      "source": "/tmp/gate-fixtures-o2honfu2/unmeasured-cost",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6517,7 +9023,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -6528,6 +9034,774 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "reference-two-alternates",
+   "expected": "none",
+   "expect_failing": [],
+   "failing": [],
+   "ok": true,
+   "findings": [],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:28+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 17,
+     "fail": 0,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "pass"
+    },
+    "engines": [
+     {
+      "id": "reference-two-alternates",
+      "status": "pass",
+      "source": "/tmp/gate-fixtures-o2honfu2/two-alternates",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test not exercised: no delivered output could be damaged before the engine read it back"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (reference-two-alternates takes text and produces audio), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 3 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "reference-two-kinds",
+   "expected": "none",
+   "expect_failing": [],
+   "failing": [],
+   "ok": true,
+   "findings": [],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:29+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 17,
+     "fail": 0,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "pass"
+    },
+    "engines": [
+     {
+      "id": "reference-two-kinds",
+      "status": "pass",
+      "source": "/tmp/gate-fixtures-o2honfu2/two-kinds",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (reference-two-kinds takes text and produces text/structured), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "reference-two-languages",
+   "expected": "none",
+   "expect_failing": [],
+   "failing": [],
+   "ok": true,
+   "findings": [],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:29+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 17,
+     "fail": 0,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "pass"
+    },
+    "engines": [
+     {
+      "id": "reference-two-languages",
+      "status": "pass",
+      "source": "/tmp/gate-fixtures-o2honfu2/two-languages",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test not exercised: no delivered output could be damaged before the engine read it back"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (reference-two-languages takes text and produces audio), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "reference-primary-and-alternate",
+   "expected": "none",
+   "expect_failing": [],
+   "failing": [],
+   "ok": true,
+   "findings": [],
+   "report": {
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:29+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 17,
+     "fail": 0,
+     "skip": 0,
+     "absent": 0,
+     "gate_errors": 0,
+     "verdict": "pass"
+    },
+    "engines": [
+     {
+      "id": "reference-primary-and-alternate",
+      "status": "pass",
+      "source": "/tmp/gate-fixtures-o2honfu2/primary-and-alternate",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (reference-primary-and-alternate takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 2 output(s) is of a file kind the contract names"
         ]
        }
       ]
@@ -6544,11 +9818,11 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.1.0",
-    "generated_at": "2026-12-26T05:37:10+00:00",
+    "gate_version": "1.2.1",
+    "generated_at": "2026-12-26T06:21:29+00:00",
     "summary": {
      "engines": 1,
-     "pass": 15,
+     "pass": 17,
      "fail": 0,
      "skip": 0,
      "absent": 0,
@@ -6684,7 +9958,7 @@
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
-         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
         ]
        },
        {
@@ -6695,6 +9969,26 @@
         "suppressed_findings": 0,
         "notes": [
          "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
         ]
        }
       ]

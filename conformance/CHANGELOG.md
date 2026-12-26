@@ -1,5 +1,69 @@
 # Changes an engine has to make
 
+## 1.2.1 — an alternate is a second format, not a second copy
+
+The contract stays 1.2: the slot rule already said an alternate is a second
+format of the same file, and this build states the consequence it always had.
+
+**No two alternates in one slot may share a format.** Primary `wav`, alternate
+`mp3`, alternate `mp3` again is the original defect wearing a primary: the app
+still has two files it cannot choose between. If you ship more than one
+alternate, each one is a different format — `wav` primary with `mp3` and `flac`
+alternates is fine and is a self-test case, because the rule is not a rule
+against convenience.
+
+Nothing else changes for an engine in 1.2.1. The rest of this entry list is the
+1.2.0 change, which is still what an engine has to do.
+
+
+## 1.2.0 — contract v1.2: an output slot, and which file in it to read
+
+The contract moved to 1.2 because `outputs[]` was ambiguous. An engine may ship
+the same audio or the same report in more than one format, and that is a
+convenience worth keeping; what it may not do is leave an app to guess which file
+to read. So a slot is the pair `(kind, language)`, exactly one file in a slot is
+marked primary, and any other file there is an alternate format of it.
+
+What an engine has to change:
+
+- **`contract_version` is `"1.2"`.** Still compared as two integers, still
+  compared against the version this gate enforces. An engine still declaring
+  `"1.1"` — the contract it is coming from — fails c02 by name, and so does one
+  still on `"1.0"`.
+- **Every output carries `primary`.** A boolean. Exactly one output per
+  `(kind, language)` slot is `true`; a slot with none, or with two, fails c16.
+- **A second file in a slot is an alternate format.** `primary: false`, and its
+  `format` must differ from the primary's. `dub_en.wav` primary plus
+  `dub_en.mp3` alternate is exactly what the rule is for; two files that both
+  claim to be the slot's audio are not.
+- **Every output's kind is one the operation declares** in its `produces`, and it
+  is one of the contract's file kinds: text, structured, audio, video,
+  subtitles, image.
+- **Every output's path is a regular file inside the job's `outputs_dir`**, after
+  `realpath` and a case fold, and `size_bytes` is its real size. This is the
+  integration layer's own rule in the layer's own order: a file the gate accepts
+  and the layer rejects was the disagreement the gate exists to prevent.
+
+### `report` is not a file kind
+
+A file output declared `kind: "report"` is off-contract however the manifest
+declares it. `report` is not a file kind, so the app has no renderer for it; the
+decision document belongs in the run result's `report`, and the file, if there is
+one, is `text` or `structured`. c17 asserts this on its own, because it is not a
+slot question: it is an app being handed a file it cannot render.
+
+TTS was off-contract twice on the same run: once for two files in one slot
+(`report_en.md` and `report_en.json`, both `kind: report`, nothing marking which
+the app should read), and once for calling a file a report at all. The second one
+is the one that would have reached a user, because an app rendering a report kind
+gets a file it cannot render. Both are now named failures: c16 for the slot, c17
+for the kind.
+
+The two pass cases that keep the rule honest: `text` and `structured` from the
+same content, and audio in two languages. And `primary_and_alternate`, the case
+the rule must not be a rule against: one file primary, a second format beside it.
+
+
 ## 1.1.0 — contract v1.1: one input shape, and a measured cost has to be measured
 
 The contract moved to 1.1 and the gate moved with it. Nothing else in the

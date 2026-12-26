@@ -265,13 +265,13 @@ def required_fields(ev, ctx, check: Check) -> Check:
     for field, count in sorted(envelope_counts.items()):
         check.fail(engine, f"costs[].cost.{field}", "a cost envelope field",
                    f"missing in {count} of {cost_total} rows")
-    # R2: the contract's version, the string "1.1", compared as two integers
+    # R2: the contract's version, the string "1.2", compared as two integers
     mine = man.get("contract_version")
     mine_pair = _contract_pair(mine)
     if not isinstance(mine, str):
-        check.fail(engine, "contract_version", 'the string "1.1"', repr(mine))
+        check.fail(engine, "contract_version", 'the string "1.2"', repr(mine))
     elif mine_pair is None:
-        check.fail(engine, "contract_version", 'the string "1.1"', repr(mine))
+        check.fail(engine, "contract_version", 'the string "1.2"', repr(mine))
     elif mine_pair != _contract_pair(spec.CONTRACT_VERSION):
         check.fail(engine, "contract_version",
                    f"the contract this gate enforces ({spec.CONTRACT_VERSION})",
@@ -290,7 +290,7 @@ def required_fields(ev, ctx, check: Check) -> Check:
     path = licence.get("path")
     if path is None:
         check.fail(engine, "licence.path", "a path naming the LICENSE file",
-                   "null (required by contract v1.1)")
+                   "null (required by contract v1.2)")
     elif isinstance(path, str):
         root = (ev.get("load") or {}).get("root") or ""
         candidate = (path if os.path.isabs(path)
@@ -689,7 +689,7 @@ def state_isolation(ev, ctx, check: Check) -> Check:
         if field in state:
             check.fail(engine, f"state.{field}",
                        "engine settings in a separate field named settings_state",
-                       f"state carries {field!r} (contract v1.1 R4)")
+                       f"state carries {field!r} (contract v1.2 R4)")
     if not str(state.get("key") or "").strip():
         check.fail(engine, "state.key", "the key it writes under", repr(state.get("key")))
     diff = (ev.get("state") or {}).get("package_diff") or {}
@@ -799,7 +799,7 @@ def _judge_result(engine: str, result: dict, check: Check, label: str = "",
         if "size_bytes" in output and (not isinstance(size, int)
                                        or isinstance(size, bool)):
             check.fail(engine, field(f"outputs[{index}].size_bytes"),
-                       "a plain integer (contract v1.1 R6)", repr(size))
+                       "a plain integer (contract v1.2 R6)", repr(size))
         elif isinstance(size, int) and isinstance(output.get("path"), str) \
                 and os.path.exists(output["path"]):
             actual = os.path.getsize(output["path"])
@@ -822,7 +822,7 @@ def _judge_result(engine: str, result: dict, check: Check, label: str = "",
         for path, value in envelope.walk_numbers(metrics, "metrics"):
             check.fail(engine, field(path.rsplit(".", 1)[-1]),
                        "an envelope: the gate cannot check this number against the "
-                       "artefact (contract v1.1 R6)", f"a bare number {value!r}",
+                       "artefact (contract v1.2 R6)", f"a bare number {value!r}",
                        field(path))
     routing = result.get("routing")
     if "routing" in result and routing is not None:
@@ -1064,7 +1064,7 @@ def state_location(ev, ctx, check: Check) -> Check:
 def job_inputs(ev, ctx, check: Check) -> Check:
     """The harness sends the declared shape, and a mapping is refused by name.
 
-    Contract v1.1 declares one shape for a job's inputs: a list of {kind, path}.
+    Contract v1.2 declares one shape for a job's inputs: a list of {kind, path}.
     Two things are asserted, and both of them can fail:
 
     1. every job the harness built carries that shape (a harness that regressed
@@ -1122,7 +1122,7 @@ def job_inputs(ev, ctx, check: Check) -> Check:
                    f"it raised {probe.get('message')}", "run.inputs")
     else:
         check.fail(engine, "inputs",
-                   "a named refusal of a mapping-shaped inputs (contract v1.1 declares "
+                   "a named refusal of a mapping-shaped inputs (contract v1.2 declares "
                    "one shape: a list of {kind, path})",
                    f"it answered with status {probe.get('status')!r} and "
                    f"{'named' if probe.get('message') else 'said nothing about'} the "
@@ -1217,6 +1217,187 @@ def cost_sample_count(ev, ctx, check: Check) -> Check:
     return check
 
 
+# -- 16 --------------------------------------------------------------------
+def _inside(path, directory) -> bool:
+    """Inside the directory, exactly as the integration layer decides it.
+
+    Mirrors engine_link/run.py `_inside`, line for line: realpath on both sides,
+    then normcase on both sides, then equal or a prefix closed by a separator.
+    The gate holds the layer's rule rather than a similar one, so an engine
+    cannot pass here and fail there. `root + os.sep` and not a bare startswith,
+    so /out/job-1 does not contain /out/job-10; and no joining of a relative path
+    onto the workspace, because the layer does not join either: a relative path
+    resolves against the process's working directory on both sides.
+    """
+    if not path or not directory:
+        return False
+    root = os.path.normcase(os.path.realpath(str(directory)))
+    target = os.path.normcase(os.path.realpath(str(path)))
+    return target == root or target.startswith(root + os.sep)
+
+
+def _judge_outputs(engine: str, check: Check, prefix: str, job, result: dict,
+                   man: dict) -> None:
+    outputs = result.get("outputs")
+    if not isinstance(outputs, list) or not outputs:
+        return
+    declares, kinds, files = _declared_produces(man, result.get("operation"))
+    declared = [kind for kind in kinds if isinstance(kind, str)]
+    directory = (job or {}).get("outputs_dir") if isinstance(job, dict) else None
+    slots = {}
+    for index, output in enumerate(outputs):
+        label = f"{prefix}.outputs[{index}]"
+        if not isinstance(output, dict):
+            check.fail(engine, label, "an output object", repr(type(output).__name__),
+                       label)
+            continue
+        kind, language = output.get("kind"), output.get("language")
+        entry = slots.setdefault((kind, language), {"primary": [], "others": []})
+        primary = output.get("primary")
+        if "primary" in output and not isinstance(primary, bool):
+            check.fail(engine, f"{label}.primary", "a boolean", repr(primary),
+                       f"{label}.primary")
+        if primary is True:
+            entry["primary"].append(index)
+        else:
+            entry["others"].append(index)
+        # a kind the operation declares
+        if declared and kind not in declared:
+            check.fail(engine, f"{label}.kind",
+                       f"a kind this operation declares in produces "
+                       f"({', '.join(declared)})", repr(kind), f"{label}.kind")
+        elif not declared:
+            check.fail(engine, f"{label}.kind",
+                       "an operation the manifest declares, so its kinds can be read",
+                       f"the manifest declares no operation {result.get('operation')!r}",
+                       f"{label}.kind")
+        path = output.get("path")
+        if isinstance(path, str) and directory:
+            if not _inside(path, directory):
+                check.fail(engine, f"{label}.path",
+                           "a path inside the job's outputs_dir after realpath and case "
+                           f"fold ({directory})",
+                           f"{path!r} resolves to {os.path.realpath(path)!r}",
+                           f"{label}.path")
+            elif not os.path.isfile(path):
+                check.fail(engine, f"{label}.path", "a regular file at that path",
+                           "it is not a regular file", f"{label}.path")
+            else:
+                size = output.get("size_bytes")
+                if isinstance(size, int) and not isinstance(size, bool):
+                    actual = os.path.getsize(path)
+                    if actual != size:
+                        check.fail(engine, f"{label}.size_bytes",
+                                   f"the size of the file on disk, {actual}", str(size),
+                                   f"{label}.size_bytes")
+    for (kind, language), entry in sorted(slots.items(),
+                                          key=lambda item: str(item[0])):
+        where = f"{prefix}.outputs"
+        if len(entry["primary"]) > 1:
+            index = entry["primary"][1]
+            check.fail(engine, f"{where}[{index}].primary",
+                       "exactly one primary per slot (kind, language)",
+                       f"{len(entry['primary'])} primaries in kind {kind!r} language "
+                       f"{language!r} ({entry['primary']})", f"{where}[{index}].primary")
+        elif not entry["primary"]:
+            index = entry["others"][0]
+            check.fail(engine, f"{where}[{index}].primary",
+                       "exactly one primary per slot (kind, language), because an app "
+                       "reads the primary and has nothing else to choose by",
+                       f"no primary in kind {kind!r} language {language!r}, so "
+                       f"{len(entry['others'])} file(s) claim the slot and none is the "
+                       f"one to read", f"{where}[{index}].primary")
+        else:
+            first = entry["primary"][0]
+            primary_format = (outputs[first] or {}).get("format")
+            formats = {}
+            for other in entry["others"]:
+                other_format = (outputs[other] or {}).get("format")
+                if other_format == primary_format:
+                    check.fail(engine, f"{where}[{other}].format",
+                               "a format different from its slot's primary, because an "
+                               "alternate is a second format of the same file",
+                               f"{primary_format!r}, the same as outputs[{first}]",
+                               f"{where}[{other}].format")
+                elif other_format in formats:
+                    check.fail(engine, f"{where}[{other}].format",
+                               "a format no other alternate in this slot already carries, "
+                               "because two alternates in one format leave an app "
+                               "choosing between them",
+                               f"{other_format!r}, the same as "
+                               f"outputs[{formats[other_format]}]",
+                               f"{where}[{other}].format")
+                else:
+                    formats[other_format] = other
+
+
+def output_slots(ev, ctx, check: Check) -> Check:
+    """One primary per slot, declared kinds, and files where the job put them."""
+    engine = ev["engine_id"]
+    man = manifest(ev)
+    run = ev.get("run") or {}
+    judged = [("run", run.get("job"), run.get("result"))]
+    for variant in run.get("variants") or []:
+        judged.append((f"run({variant.get('kind')})", variant.get("job"),
+                       variant.get("result")))
+    seen = 0
+    for prefix, job, result in judged:
+        if not isinstance(result, dict):
+            continue
+        seen += 1
+        try:
+            _judge_outputs(engine, check, prefix, job, result, man)
+        except Exception as exc:      # nothing in a document may raise
+            check.fail(engine, prefix, "a run result the gate can read",
+                       f"the check could not read it: {type(exc).__name__}: {exc}")
+    if not seen:
+        check.skip("no run result was available, so no output slot could be judged")
+    elif check.status == PASS:
+        check.note(f"every slot in {seen} run result(s) has exactly one primary, every "
+                   f"kind is one its operation declares, every path is a regular file "
+                   f"inside the job's outputs_dir, and every size matches the file")
+    return check
+
+
+# -- 17 --------------------------------------------------------------------
+def output_file_kind(ev, ctx, check: Check) -> Check:
+    """A file output's kind is a kind the contract knows how to render.
+
+    Not a slot question: `report` is not a file kind, so a file declared as one
+    reaches an app that has no renderer for it. The document belongs in the run
+    result, and the file, if there is one, is text or structured.
+    """
+    engine = ev["engine_id"]
+    run = ev.get("run") or {}
+    judged = [("run", run.get("result"))]
+    for variant in run.get("variants") or []:
+        judged.append((f"run({variant.get('kind')})", variant.get("result")))
+    seen = 0
+    for prefix, result in judged:
+        if not isinstance(result, dict):
+            continue
+        outputs = result.get("outputs")
+        if not isinstance(outputs, list):
+            continue
+        for index, output in enumerate(outputs):
+            if not isinstance(output, dict):
+                continue
+            seen += 1
+            kind = output.get("kind")
+            if kind not in spec.FILE_KINDS:
+                check.fail(engine, f"{prefix}.outputs[{index}].kind",
+                           "a file kind the contract names ("
+                           + ", ".join(spec.FILE_KINDS) + "); anything else is not a "
+                           "file output, and the document belongs in the run result",
+                           repr(kind), f"{prefix}.outputs[{index}].kind")
+    if not seen:
+        check.skip("no output was available, so no file kind could be judged")
+    elif check.status == PASS:
+        check.note(f"every one of {seen} output(s) is of a file kind the contract "
+                   f"names")
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -1242,4 +1423,8 @@ ALL = [
                        "refused by name", job_inputs),
     ("c15_cost_sample_count", "a measured cost carries the engine's declared "
                               "min_samples", cost_sample_count),
+    ("c16_output_slots", "one primary per slot, declared kinds, files inside the "
+                         "job's outputs_dir", output_slots),
+    ("c17_output_file_kind", "a file output's kind is a kind the contract renders",
+     output_file_kind),
 ]

@@ -21,7 +21,7 @@ NOT_APPLICABLE_CAPABILITIES = [
      "reason": "the fixture does not limit input length; the caller does"},
 ]
 
-# contract v1.1: cost_rule is the sentence a person reads. The numbers behind it
+# contract v1.2: cost_rule is the sentence a person reads. The numbers behind it
 # are sibling envelopes at the top level, never inside it.
 COST_RULE = ("value is the median of the ok runs in the sample set, range is their "
              "min and max, tolerance is half that spread, an expired envelope is "
@@ -37,7 +37,7 @@ def _sample_values(state: dict) -> list:
 
 def manifest() -> dict:
     doc = {
-        "contract_version": "1.1",
+        "contract_version": "1.2",
         "id": const.ID,
         "name": const.NAME,
         "version": spec.version(),
@@ -85,7 +85,7 @@ def manifest() -> dict:
 def capabilities(state: dict | None = None, store: str | None = None) -> dict:
     state = state or {}
     return {
-        "contract_version": "1.1",
+        "contract_version": "1.2",
         "engine": const.ID,
         "version": spec.version(),
         "generated_at": datetime.datetime.now(datetime.timezone.utc).replace(

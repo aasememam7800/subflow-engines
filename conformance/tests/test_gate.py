@@ -167,8 +167,8 @@ def test_shipped_archive_carries_no_bytecode_and_names_itself(tmp_path):
 
 
 def test_contract_and_gate_versions_moved_together():
-    assert spec.CONTRACT_VERSION == "1.1"
-    assert spec.GATE_VERSION == "1.1.0"
+    assert spec.CONTRACT_VERSION == "1.2"
+    assert spec.GATE_VERSION == "1.2.1"
 
 
 def _job_manifest():
@@ -296,6 +296,199 @@ def test_the_fleet_note_records_an_overlap_as_applicable():
     checks.routing({"engine_id": "e"}, _routing_context(shared, []), check)
     assert "applicable" in " ".join(check.notes)
     assert "both declare operation" in " ".join(check.notes)
+
+
+def _output(path, **overrides):
+    path.write_text("x", encoding="utf-8")
+    row = {"kind": "text", "path": str(path), "size_bytes": path.stat().st_size,
+           "format": "txt", "language": "en", "verified": True,
+           "readback": "read back 1 character", "primary": True}
+    row.update(overrides)
+    return row
+
+
+def _slot_evidence(tmp_path, outputs, produces=("text",)):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir(exist_ok=True)
+    return {"engine_id": "e",
+            "calls": {"manifest": {"value": {"operations": [
+                {"id": "transform", "accepts": ["text"],
+                 "produces": list(produces)}]}}},
+            "run": {"job": {"outputs_dir": str(outputs_dir)},
+                    "result": {"operation": "transform", "status": "ok",
+                               "outputs": outputs}}}
+
+
+def test_c16_passes_a_primary_and_an_alternate_format(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt"),
+               _output(outputs_dir / "a.md", format="md", primary=False)]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == PASS
+
+
+def test_c16_fails_two_primaries_in_one_slot(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt"),
+               _output(outputs_dir / "a.md", format="md")]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == FAIL
+    assert any("exactly one primary" in f.expected for f in check.findings)
+
+
+def test_c16_fails_a_slot_with_no_primary(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt", primary=False),
+               _output(outputs_dir / "a.md", format="md", primary=False)]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == FAIL
+    assert any("no primary" in f.found for f in check.findings)
+
+
+def test_c16_fails_an_alternate_with_the_primary_format(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt"),
+               _output(outputs_dir / "b.txt", primary=False)]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == FAIL
+    assert any(f.field.endswith(".format") for f in check.findings)
+
+
+def test_c16_fails_two_alternates_in_one_format(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.wav", kind="audio", format="wav"),
+               _output(outputs_dir / "a.mp3", kind="audio", format="mp3",
+                       primary=False),
+               _output(outputs_dir / "b.mp3", kind="audio", format="mp3",
+                       primary=False)]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs, produces=("audio",)),
+                        {}, check)
+    assert check.status == FAIL
+    assert any("no other alternate" in f.expected for f in check.findings)
+
+
+def test_c16_passes_two_alternates_in_different_formats(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.wav", kind="audio", format="wav"),
+               _output(outputs_dir / "a.mp3", kind="audio", format="mp3",
+                       primary=False),
+               _output(outputs_dir / "a.flac", kind="audio", format="flac",
+                       primary=False)]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs, produces=("audio",)),
+                        {}, check)
+    assert check.status == PASS
+
+
+def test_c16_fails_an_undeclared_kind(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt", kind="image")]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == FAIL
+    assert any("declares in produces" in f.expected for f in check.findings)
+
+
+def test_containment_matches_the_layer_on_a_shared_prefix(tmp_path):
+    """The layer tests root + os.sep, so /out/job-1 does not contain /out/job-10."""
+    root = tmp_path / "out"
+    (root / "job-1").mkdir(parents=True)
+    (root / "job-10").mkdir()
+    inside = root / "job-1" / "a.txt"
+    outside = root / "job-10" / "a.txt"
+    inside.write_text("x", encoding="utf-8")
+    outside.write_text("x", encoding="utf-8")
+    assert checks._inside(str(inside), str(root / "job-1")) is True
+    assert checks._inside(str(outside), str(root / "job-1")) is False
+    assert checks._inside(str(root / "job-1"), str(root / "job-1")) is True
+    assert checks._inside(None, str(root / "job-1")) is False
+    assert checks._inside("", str(root / "job-1")) is False
+
+
+def test_containment_resolves_a_symlink_out_of_the_workspace(tmp_path):
+    root = tmp_path / "out"
+    root.mkdir()
+    escape = tmp_path / "escape"
+    escape.mkdir()
+    (escape / "a.txt").write_text("x", encoding="utf-8")
+    (root / "link").symlink_to(escape / "a.txt")
+    assert checks._inside(str(root / "link"), str(root)) is False
+
+
+def test_c16_fails_a_path_outside_the_outputs_dir(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outside = tmp_path / "escape"
+    outside.mkdir()
+    outputs = [_output(outside / "a.txt")]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == FAIL
+    assert any("outputs_dir" in f.expected for f in check.findings)
+
+
+def test_c16_fails_a_directory_claimed_as_an_output(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    directory = outputs_dir / "report-dir"
+    directory.mkdir()
+    outputs = [{"kind": "text", "path": str(directory),
+                "size_bytes": directory.stat().st_size, "format": "txt",
+                "language": "en", "verified": True, "readback": "r", "primary": True}]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == FAIL
+    assert any("regular file" in f.expected for f in check.findings)
+
+
+def test_c16_passes_two_kinds_and_two_languages(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt"),
+               _output(outputs_dir / "a.json", kind="structured", format="json")]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, outputs,
+                                      produces=("text", "structured")), {}, check)
+    assert check.status == PASS
+    audio = [_output(outputs_dir / "en.wav", kind="audio", format="wav",
+                     language="en"),
+             _output(outputs_dir / "ar.wav", kind="audio", format="wav",
+                     language="ar")]
+    check = Check("c16_output_slots", "t")
+    checks.output_slots(_slot_evidence(tmp_path, audio, produces=("audio",)), {}, check)
+    assert check.status == PASS
+
+
+def test_c17_fails_a_file_declared_as_a_report(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt", kind="report")]
+    check = Check("c17_output_file_kind", "t")
+    checks.output_file_kind(_slot_evidence(tmp_path, outputs,
+                                          produces=("report",)), {}, check)
+    assert check.status == FAIL
+    assert "not a file output" in check.findings[0].expected
+
+
+def test_c17_passes_a_file_kind(tmp_path):
+    outputs_dir = tmp_path / "out"
+    outputs_dir.mkdir()
+    outputs = [_output(outputs_dir / "a.txt")]
+    check = Check("c17_output_file_kind", "t")
+    checks.output_file_kind(_slot_evidence(tmp_path, outputs), {}, check)
+    assert check.status == PASS
 
 
 def test_contract_lists_are_not_empty():

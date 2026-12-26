@@ -1,6 +1,6 @@
-conformance gate 1.1.0   2026-12-26T05:37:12+00:00
+conformance gate 1.2.1   2026-12-26T06:21:30+00:00
 engines: reference-fixture 1.0.0
-verdict: PASS   pass 15  fail 0  skip 0  absent 0
+verdict: PASS   pass 17  fail 0  skip 0  absent 0
 
 reference-fixture  1.0.0  [PASS]  conformance/fixtures/reference
   c01_calls_exist          PASS   the three calls exist and answer
@@ -22,6 +22,10 @@ reference-fixture  1.0.0  [PASS]  conformance/fixtures/reference
   c13_state_location       PASS   with no state location the engine refuses
       note: with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home
   c14_job_inputs           PASS   the harness sends the declared input list and a mapping is refused by name
-      note: a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller 
+      note: a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller 
   c15_cost_sample_count    PASS   a measured cost carries the engine's declared min_samples
       note: every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples
+  c16_output_slots         PASS   one primary per slot, declared kinds, files inside the job's outputs_dir
+      note: every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file
+  c17_output_file_kind     PASS   a file output's kind is a kind the contract renders
+      note: every one of 1 output(s) is of a file kind the contract names

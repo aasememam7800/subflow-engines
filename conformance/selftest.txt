@@ -1,5 +1,5 @@
-conformance gate 1.1.0 self-test
-fixtures: /tmp/gate-fixtures-7zfcben9
+conformance gate 1.2.1 self-test
+fixtures: /tmp/gate-fixtures-o2honfu2
 
 case                              expects                     failing checks                          ok
 --------------------------------------------------------------------------------------------------------
@@ -20,9 +20,18 @@ c09-lying-verify                  c09_run_result              c09_run_result    
 c06b-secondary-range              c06_cost_arithmetic         c06_cost_arithmetic                     yes
 c09b-second-input-kind            c09_run_result              c09_run_result                          yes
 c02b-old-encodings-field          c02_required_fields         c02_required_fields                     yes
-c06d-no-min-samples               c06_cost_arithmetic         c02_required_fields, c06_cost_arithmeticyes
+c06d-no-min-samples               c06_cost_arithmetic         c06_cost_arithmetic                     yes
 c14-job-inputs-mapping            c14_job_inputs              c14_job_inputs                          yes
 c15-single-sample-cost            c15_cost_sample_count       c15_cost_sample_count                   yes
+c02c-previous-contract-version    c02_required_fields         c02_required_fields                     yes
+c16-two-primaries                 c16_output_slots            c16_output_slots                        yes
+c16-slot-without-primary          c16_output_slots            c16_output_slots                        yes
+c16-secondary-same-format         c16_output_slots            c16_output_slots                        yes
+c16-two-alternates-same-format    c16_output_slots            c16_output_slots                        yes
+c16-undeclared-kind               c16_output_slots            c16_output_slots                        yes
+c16-output-outside                c16_output_slots            c16_output_slots                        yes
+c16-output-directory              c16_output_slots            c16_output_slots                        yes
+c17-non-file-kind                 c17_output_file_kind        c17_output_file_kind                    yes
 c10-unregistered-schema           c10_schema_exemption        c10_schema_exemption                    yes
 c12-fabricated-file-ref           c12_sample_provenance       c12_sample_provenance                   yes
 c12b-state-ref-with-no-row        c12_sample_provenance       c12_sample_provenance                   yes
@@ -38,6 +47,10 @@ reference-decision-only           no failures                 none              
 reference-populated-codecs        no failures                 none                                    yes
 reference-envelope-scalars        no failures                 none                                    yes
 reference-unmeasured-cost         no failures                 none                                    yes
+reference-two-alternates          no failures                 none                                    yes
+reference-two-kinds               no failures                 none                                    yes
+reference-two-languages           no failures                 none                                    yes
+reference-primary-and-alternate   no failures                 none                                    yes
 reference-with-allow-basis        no failures                 none                                    yes
 
 
@@ -60,11 +73,11 @@ what each broken variant made the gate say:
       found    missing
     c02_required_fields: c02-missing-licence field=licence.path
       expected a path naming the LICENSE file
-      found    null (required by contract v1.1)
+      found    null (required by contract v1.2)
 
   c02b-old-contract-version  ->  c02_required_fields
     c02_required_fields: c02b-old-contract-version field=contract_version
-      expected the contract this gate enforces (1.1)
+      expected the contract this gate enforces (1.2)
       found    '1.0'
 
   c03-bare-number  ->  c03_numbers_enveloped
@@ -118,7 +131,7 @@ what each broken variant made the gate say:
   c09-lying-verify  ->  c09_run_result
     c09_run_result: c09-lying-verify field=outputs[].verified
       expected verified false for a file that was damaged after it was written
-      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-cuv8nu4o/out-corrupt/out.txt
+      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-k9vs8x74/out-corrupt/out.txt
 
   c06b-secondary-range  ->  c06_cost_arithmetic
     c06_cost_arithmetic: c06b-secondary-range field=costs[0].secondary_costs[0].range
@@ -138,11 +151,11 @@ what each broken variant made the gate say:
   c06d-no-min-samples  ->  c06_cost_arithmetic
     c06_cost_arithmetic: c06d-no-min-samples field=min_samples
       expected an envelope at the top level of the manifest, with the number of ok runs a range needs
-      found    missing
+      found    'three ok runs'
 
   c14-job-inputs-mapping  ->  c14_job_inputs
     c14_job_inputs: c14-job-inputs-mapping field=inputs at=run.inputs
-      expected a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})
+      expected a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
 
   c15-single-sample-cost  ->  c15_cost_sample_count
@@ -153,6 +166,51 @@ what each broken variant made the gate say:
       expected at least 3 samples behind a cost envelope that says basis 'measured' (the engine's own min_samples)
       found    1 sample
 
+  c02c-previous-contract-version  ->  c02_required_fields
+    c02_required_fields: c02c-previous-contract-version field=contract_version
+      expected the contract this gate enforces (1.2)
+      found    '1.1'
+
+  c16-two-primaries  ->  c16_output_slots
+    c16_output_slots: c16-two-primaries field=run.outputs[1].primary at=run.outputs[1].primary
+      expected exactly one primary per slot (kind, language)
+      found    2 primaries in kind 'text' language 'en' ([0, 1])
+
+  c16-slot-without-primary  ->  c16_output_slots
+    c16_output_slots: c16-slot-without-primary field=run.outputs[0].primary at=run.outputs[0].primary
+      expected exactly one primary per slot (kind, language), because an app reads the primary and has nothing else to choose by
+      found    no primary in kind 'text' language 'en', so 2 file(s) claim the slot and none is the one to read
+
+  c16-secondary-same-format  ->  c16_output_slots
+    c16_output_slots: c16-secondary-same-format field=run.outputs[1].format at=run.outputs[1].format
+      expected a format different from its slot's primary, because an alternate is a second format of the same file
+      found    'txt', the same as outputs[0]
+
+  c16-two-alternates-same-format  ->  c16_output_slots
+    c16_output_slots: c16-two-alternates-same-format field=run.outputs[2].format at=run.outputs[2].format
+      expected a format no other alternate in this slot already carries, because two alternates in one format leave an app choosing between them
+      found    'mp3', the same as outputs[1]
+
+  c16-undeclared-kind  ->  c16_output_slots
+    c16_output_slots: c16-undeclared-kind field=run.outputs[0].kind at=run.outputs[0].kind
+      expected a kind this operation declares in produces (text)
+      found    'image'
+
+  c16-output-outside  ->  c16_output_slots
+    c16_output_slots: c16-output-outside field=run.outputs[0].path at=run.outputs[0].path
+      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-39mu4p_c/out-transform-text)
+      found    '/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-39mu4p_c/escape/out.txt'
+
+  c16-output-directory  ->  c16_output_slots
+    c16_output_slots: c16-output-directory field=run.outputs[0].path at=run.outputs[0].path
+      expected a regular file at that path
+      found    it is not a regular file
+
+  c17-non-file-kind  ->  c17_output_file_kind
+    c17_output_file_kind: c17-non-file-kind field=run.outputs[0].kind at=run.outputs[0].kind
+      expected a file kind the contract names (text, structured, audio, video, subtitles, image); anything else is not a file output, and the document belongs in the run result
+      found    'report'
+
   c10-unregistered-schema  ->  c10_schema_exemption
     c10_schema_exemption: c10-unregistered-schema field=schema at=run result.report.schema
       expected a schema registered with the gate
@@ -161,7 +219,7 @@ what each broken variant made the gate say:
   c12-fabricated-file-ref  ->  c12_sample_provenance
     c12_sample_provenance: c12-fabricated-file-ref field=sample_ref at=capabilities.costs[0].cost
       expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
-      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-7zfcben9/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
+      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-o2honfu2/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
 
   c12b-state-ref-with-no-row  ->  c12_sample_provenance
     c12_sample_provenance: c12b-state-ref-with-no-row field=sample_ref at=capabilities.costs[0].samples
@@ -198,9 +256,9 @@ what each broken variant made the gate say:
   c14b-harness-sends-mapping  ->  c14_job_inputs
     c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
       expected the declared shape, list of {kind, path}
-      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-2kw_iror/input.txt'})
+      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-83siafwb/input.txt'})
     c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
-      expected a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})
+      expected a named refusal of a mapping-shaped inputs (contract v1.2 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
 
 result: every check was seen to fail on its own variant

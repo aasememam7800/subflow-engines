@@ -126,6 +126,41 @@ def main(args) -> int:
                   "note": "a cost envelope that says it is not measured, with one "
                           "sample behind it: c15 must pass it, because lacking data "
                           "is not the defect"})
+    _nested_shape(destination, "two-kinds",
+                  {"name": "two-kinds", "check": None, "behaviour": "two_kinds",
+                   "note": "text and structured from one content: two kinds, two "
+                           "slots, both primaries"})
+    _nested_shape(destination, "two-languages",
+                  {"name": "two-languages", "check": None, "behaviour": "two_languages",
+                   "note": "audio in two languages: one kind, two slots, and language "
+                           "is what tells them apart"})
+    _nested_shape(destination, "primary-and-alternate",
+                  {"name": "primary-and-alternate", "check": None,
+                   "behaviour": "primary_and_alternate",
+                   "note": "one file primary and a second format beside it: the case "
+                           "the rule must not be a rule against"})
+    _nested_shape(destination, "two-alternates",
+                  {"name": "two-alternates", "check": None,
+                   "behaviour": "two_alternates_distinct",
+                   "note": "one primary and two alternates in different formats"})
+    cases.append({"id": "reference-two-alternates",
+                  "path": os.path.join(destination, "two-alternates"),
+                  "check": None,
+                  "note": "primary wav plus mp3 and flac: more than one alternate is "
+                          "allowed when each is a different format"})
+    cases.append({"id": "reference-two-kinds",
+                  "path": os.path.join(destination, "two-kinds"),
+                  "check": None,
+                  "note": "one run emitting text and structured from the same "
+                          "content: both pass"})
+    cases.append({"id": "reference-two-languages",
+                  "path": os.path.join(destination, "two-languages"),
+                  "check": None,
+                  "note": "one run emitting audio in two languages: both pass"})
+    cases.append({"id": "reference-primary-and-alternate",
+                  "path": os.path.join(destination, "primary-and-alternate"),
+                  "check": None,
+                  "note": "one file primary plus a second format of it: passes"})
     cases.append({"id": "reference-with-allow-basis", "path": fixtures.REFERENCE,
                   "check": None, "allow_basis": ["policy"],
                   "note": "the conformant engine run with --allow-basis policy"})

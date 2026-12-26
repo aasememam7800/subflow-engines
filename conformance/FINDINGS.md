@@ -1,23 +1,31 @@
-# What this build exercised — gate 1.1.0, contract v1.1
+# What this build exercised — gate 1.2.1, contract v1.2
 
 **The three real engine packages were not available to this build**, so nothing
 here is a claim about them. What was exercised is the gate itself, against the
 fixtures it ships:
 
 - `report.txt`, `report.json`, `report.md`: a run against
-  `conformance/fixtures/reference` — 15 checks, 15 pass, verdict PASS. That is
+  `conformance/fixtures/reference` — 17 checks, 17 pass, verdict PASS. That is
   the conformant fixture, not a product engine.
-- `selftest.txt`, `selftest.json`: 35 cases, all as expected. The reference
-  passes all fifteen checks; each broken variant fails its own check and nothing
-  else, including the two new checks and the two fault injections into the gate
-  itself (`--router-mode naive`, `--input-shape mapping`).
-- `reference-unmeasured-cost` is the case that proves check 15 does not punish an
-  engine for having no data: a cost the engine has not measured, and says so,
-  passes.
+- `selftest.txt`, `selftest.json`: 49 cases, all as expected. The reference
+  passes all seventeen checks; each broken variant fails its own check and
+  nothing else, including the eight for contract 1.2's output rules and the two
+  fault injections into the gate itself (`--router-mode naive`,
+  `--input-shape mapping`).
+- The pass cases that keep the new rules honest: `reference-two-kinds` (text and
+  structured from one content), `reference-two-languages` (audio in two
+  languages), `reference-primary-and-alternate` (one file primary, a second
+  format beside it), `reference-two-alternates` (primary wav with mp3 and flac
+  alternates) and `reference-unmeasured-cost` (a cost the engine has not
+  measured, and says so).
+- **Unexercised on this platform:** the case fold in c16's containment rule.
+  `os.path.normcase` is a no-op on POSIX, so a case-only escape cannot be built
+  on the Linux run. The assertion is present and unexercised here, which is not
+  the same as passing; the Windows runner exercises it.
 
 The 1.0.4 run against the real engines is kept below as history. It was not
 re-run, because the engine packages are not here, and none of its findings have
-been re-checked against contract v1.1.
+been re-checked against contract v1.2.
 
 ---
 

@@ -123,10 +123,10 @@ MUTATIONS = [
     {
         "name": "c06d-no-min-samples",
         "check": "c06_cost_arithmetic",
-        "expect_failing": ["c02_required_fields", "c06_cost_arithmetic"],
-        "doc": "manifest", "op": "delete", "path": "/min_samples",
-        "note": "cost_rule is a sentence and min_samples is nowhere: c06 names "
-                "min_samples instead of raising",
+        "doc": "manifest", "path": "/min_samples", "value": "three ok runs",
+        "note": "min_samples is a sentence where its envelope belongs, the same mistake "
+                "cost_rule makes: the field is present so c02 is satisfied, and c06 "
+                "names it instead of raising",
     },
     {
         "name": "c14-job-inputs-mapping",
@@ -141,6 +141,62 @@ MUTATIONS = [
         "behaviour": "single_sample_cost",
         "note": "a cost envelope that says basis 'measured' with one sample behind it, "
                 "against the engine's own declared min_samples of three",
+    },
+    {
+        "name": "c02c-previous-contract-version",
+        "check": "c02_required_fields",
+        "doc": "manifest", "path": "/contract_version", "value": "1.1",
+        "note": "the engine declares 1.1, the contract it is coming from, so the gate "
+                "refuses it by name",
+    },
+    {
+        "name": "c16-two-primaries",
+        "check": "c16_output_slots",
+        "behaviour": "two_primaries",
+        "note": "two files in one slot, both marked primary, so an app has two answers",
+    },
+    {
+        "name": "c16-slot-without-primary",
+        "check": "c16_output_slots",
+        "behaviour": "slot_without_primary",
+        "note": "two files in one slot, neither marked primary: nothing to read",
+    },
+    {
+        "name": "c16-secondary-same-format",
+        "check": "c16_output_slots",
+        "behaviour": "secondary_same_format",
+        "note": "a non-primary declaring the same format as its slot's primary",
+    },
+    {
+        "name": "c16-two-alternates-same-format",
+        "check": "c16_output_slots",
+        "behaviour": "two_alternates_same_format",
+        "note": "a primary and two alternates where both alternates are mp3: an app "
+                "still has two files it cannot choose between",
+    },
+    {
+        "name": "c16-undeclared-kind",
+        "check": "c16_output_slots",
+        "behaviour": "undeclared_kind",
+        "note": "an output of a file kind the operation never declared",
+    },
+    {
+        "name": "c16-output-outside",
+        "check": "c16_output_slots",
+        "behaviour": "output_outside",
+        "note": "a real file, the right size, written outside the job's outputs_dir",
+    },
+    {
+        "name": "c16-output-directory",
+        "check": "c16_output_slots",
+        "behaviour": "output_directory",
+        "note": "a directory claimed as an output, reported at the size the OS gives",
+    },
+    {
+        "name": "c17-non-file-kind",
+        "check": "c17_output_file_kind",
+        "behaviour": "non_file_kind",
+        "note": "a file declared with kind report, which is not a file kind at all",
     },
     {
         "name": "c10-unregistered-schema",

@@ -1,9 +1,9 @@
 {
- "gate_version": "1.1.0",
- "generated_at": "2026-12-26T05:37:12+00:00",
+ "gate_version": "1.2.1",
+ "generated_at": "2026-12-26T06:21:30+00:00",
  "summary": {
   "engines": 1,
-  "pass": 15,
+  "pass": 17,
   "fail": 0,
   "skip": 0,
   "absent": 0,
@@ -139,7 +139,7 @@
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
-      "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+      "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.2 declares, so this engine refuses it rather than guess which entry the caller "
      ]
     },
     {
@@ -150,6 +150,26 @@
      "suppressed_findings": 0,
      "notes": [
       "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+     ]
+    },
+    {
+     "id": "c16_output_slots",
+     "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+     ]
+    },
+    {
+     "id": "c17_output_file_kind",
+     "title": "a file output's kind is a kind the contract renders",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "every one of 1 output(s) is of a file kind the contract names"
      ]
     }
    ]

@@ -1,11 +1,11 @@
 # What each check asserts, and how it was seen to fail
 
-The gate enforces **CONTRACT v1.1**. Each rule and the check that carries it:
+The gate enforces **CONTRACT v1.2**. Each rule and the check that carries it:
 
 | rule | what it says | check |
 | --- | --- | --- |
 | R1 | basis is measured, derived or policy; a policy number names its rule in `derived_from` | c03 |
-| R2 | `contract_version` is the string `"1.1"` everywhere, compared as two integers | c02 |
+| R2 | `contract_version` is the string `"1.2"` everywhere, compared as two integers | c02 |
 | R3 | `licence` is `{id, path, ...}`; both required; `path` names the LICENSE file | c02 |
 | R4 | `capabilities.state` is `{store, key, files}`; settings live in `settings_state` | c02, c08 |
 | R5 | one `cost` envelope per row, `secondary_costs` optional, `range` on every cost envelope | c02, c06 |
@@ -18,6 +18,8 @@ The gate enforces **CONTRACT v1.1**. Each rule and the check that carries it:
 | R12 | every measured envelope carries a resolving `sample_ref` | c12 |
 | R13 | a job's `inputs` is a list of `{kind, path}`; a mapping is refused by name | c14 |
 | R14 | a cost envelope that says `basis: "measured"` carries at least the engine's own `min_samples` | c15 |
+| R15 | one primary per `(kind, language)` slot; a second file there is an alternate format of the primary | c16 |
+| R16 | a file output's kind is one of the contract's file kinds; a document is not a file output | c17 |
 
 Field names and shapes are the settled contract. Where the three engines'
 own documents disagree with it, the gate reports the disagreement; it does not
@@ -77,12 +79,14 @@ Every field the contract names is present in both documents, including inside
 envelope. Extra fields are allowed. A field missing from many rows is reported
 once per field with the count.
 
-`contract_version` must be the contract this gate enforces, `"1.1"`, compared as
+`contract_version` must be the contract this gate enforces, `"1.2"`, compared as
 two integers, and must be the same value and type on every engine in the run: a
-dispatcher comparing versions cannot compare `1` with `"1.1"`. An engine still
+dispatcher comparing versions cannot compare `1` with `"1.2"`. An engine still
 declaring `"1.0"` is refused by name, because the shape of a job's inputs and the
 floor under a measured cost both changed in 1.1 and a gate that accepted 1.0 would
-be judging a contract nobody is building to.
+be judging a contract nobody is building to; 1.2 adds `outputs[].primary` and the
+slot rule, and a gate that accepted 1.1 would be judging a contract nobody is
+building to either.
 
 `accepts[].encodings` is the character encodings a text input may arrive in: a
 list of strings, or null with a reason for an engine that reads no text.
@@ -105,7 +109,7 @@ non-empty sample and source. A bare number is a failure named by its path.
 `contract_version` is an identifier, not a measurement, and is skipped here;
 check 2 covers it.
 
-Contract v1.1 (R1) admits three basis values: `measured`, `derived` and `policy`,
+Contract v1.2 (R1) admits three basis values: `measured`, `derived` and `policy`,
 and a `policy` number names its rule in `derived_from` exactly as a derived one
 names its inputs. `--allow-basis` can narrow the list for an older engine.
 
@@ -203,8 +207,8 @@ Every field of the result is present; `status` is `ok`, `failed` or `cancelled`;
 outputs are required only from an operation whose manifest entry declares
 `produces`: an operation that declares none is a probe by another name, and
 producing nothing is correct for it;
-each output has `kind`, `path`, `bytes` (a number), `format`, `language` and
-`verified` (a boolean); a verified output carries the `readback` sentence that
+each output has `kind`, `path`, `size_bytes` (a plain integer), `format`,
+`language`, `verified` (a boolean) and `primary` (a boolean, contract 1.2); a verified output carries the `readback` sentence that
 verified it; `errors` are `{code, detail}` objects; `routing` records a readable
 reason; progress events have the six contract fields.
 
@@ -315,7 +319,7 @@ Seen to fail: `c13-default-state-in-home` — the engine falls back to
 
 ## c14_job_inputs — the harness sends the declared shape, and a mapping is refused
 
-Contract v1.1 declares one shape for a job's inputs: a list of `{kind, path}`
+Contract v1.2 declares one shape for a job's inputs: a list of `{kind, path}`
 objects. The gate asserts both halves of that, because either half alone can be
 satisfied while the two sides drift apart:
 
@@ -367,3 +371,57 @@ requires its values to be there and to reproduce the median.
 
 Seen to fail: `c15-single-sample-cost` — a cost row that says `basis:
 "measured"`, publishes one sample, and declares `min_samples` of three.
+
+## c16_output_slots — one primary per slot, in the directory the job gave
+
+An output slot is the pair `(kind, language)`. A run may put more than one file
+in a slot, because the same audio or the same report in two formats is a
+convenience, not a defect. What it may not do is leave an app guessing: exactly
+one file in each slot is marked `primary: true`, and every other file in that
+slot is an alternate format of it, declaring a `format` different from the
+primary's.
+
+Per run, and per further declared input kind the harness exercised:
+
+- every output's `kind` is one the operation declares in its `produces`;
+- every `path` is a regular file inside the job's `outputs_dir`, after
+  `realpath` then `normcase` (case fold), compared as equal or as a prefix
+  followed by a separator. That is the integration layer's rule, in the layer's
+  order, so an engine cannot pass here and fail there;
+- `size_bytes` equals the real size of the file;
+- every slot has exactly one primary, and no slot has two;
+- every non-primary's `format` differs from its slot's primary, and no two
+  alternates in one slot share a format: `primary wav, alternate mp3, alternate
+  mp3` leaves an app with two files it still cannot choose between, which is the
+  original defect wearing a primary.
+
+A slot with no primary fails: two files, neither the one to read, is exactly the
+ambiguity the rule exists for. A slot with two primaries fails for the same
+reason from the other side.
+
+Seen to fail: `c16-two-primaries`, `c16-slot-without-primary`,
+`c16-secondary-same-format`, `c16-two-alternates-same-format`,
+`c16-undeclared-kind`, `c16-output-outside` (a real file of the right size,
+written beside the outputs directory) and `c16-output-directory` (a directory
+reported at the size the OS gives it). Seen to pass: `reference-two-kinds` (text
+and structured from one content), `reference-two-languages` (audio in two
+languages), `reference-primary-and-alternate` (one file primary, a second format
+beside it) and `reference-two-alternates` (primary wav with mp3 and flac
+alternates, so the rule is not a rule against more than one alternate).
+
+Case folding is not exercised by this self-test. `os.path.normcase` is a no-op on
+POSIX, so a case-only escape cannot be built on the Linux run: the assertion is
+present and unexercised there, which is not the same as passing. It is exercised
+on a case-insensitive filesystem, and the Windows runner owns that.
+
+## c17_output_file_kind — a file output is a kind the contract can render
+
+Separate from slots, because it is a different failure: an app handed a file it
+has no renderer for. `spec.FILE_KINDS` is the closed list of kinds that are
+files — text, structured, audio, video, subtitles, image. A file output whose
+kind is anything else, `report` included, is off-contract however the manifest
+declares it: the document belongs in the run result's `report`, and the file, if
+there is one, is `text` or `structured`.
+
+Seen to fail: `c17-non-file-kind` — a file declared with kind `report`, which the
+manifest does declare, so c16 is satisfied and c17 is the check that catches it.

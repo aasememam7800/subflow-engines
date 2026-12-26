@@ -6,7 +6,7 @@ from what is written here: text, subtitles, audio, an image, or a one-page PDF.
 An engine that declares a kind the harness cannot supply gets a finding naming
 that kind, never a silent skip and never a reason to overstate what it reads.
 
-Contract v1.1 declares one shape for a job's inputs: a list of {kind, path}.
+Contract v1.2 declares one shape for a job's inputs: a list of {kind, path}.
 The mapping shape this harness used to build for subtitle jobs is kept only as a
 named fault injection (`--input-shape mapping`), so the self-test can prove the
 gate would see a harness that regressed to it.
