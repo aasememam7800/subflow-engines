@@ -7,3 +7,6 @@ out/
 work/
 conformance/.cold/
 conformance/out/
+
+# Run state left by a layer run whose --state pointed inside the package.
+engine-link/engine-link-diagnose/

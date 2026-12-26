@@ -57,6 +57,24 @@ def main() -> int:
         print(f"manifest kind: declared {declared!r} as the package writes it, "
               f"read {read!r} by the layer, directory {os.path.basename(path)!r}")
     for handle in handles:
+        # Both answers, because they are different questions: live=False is the
+        # snapshot the package shipped, measured wherever it was built, and
+        # live=True is this machine answering now. Printing only the snapshot
+        # said 'convert unavailable' on a runner where nothing had been asked.
+        for live in (False, True):
+            try:
+                capability = handle.capability(live=live)
+            except Exception as exc:              # noqa: BLE001 - evidence
+                print(f"capability(live={live}) for {handle.engine_id!r} raised "
+                      f"{type(exc).__name__}: {exc}")
+                continue
+            if isinstance(capability, dict):
+                operations = capability.get("operations")
+            else:
+                operations = getattr(capability, "operations", None)
+            names = sorted(operations) if isinstance(operations, dict) else operations
+            source = "snapshot the package shipped" if not live else "this machine, asked now"
+            print(f"operations from {source} for {handle.engine_id!r}: {names}")
         try:
             capability = handle.capability()
         except Exception as exc:                  # noqa: BLE001 - evidence
