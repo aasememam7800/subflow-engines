@@ -59,7 +59,7 @@ def instrument(path: str) -> None:
         return
     print(f"    stat before:  st_dev={before.st_dev} st_ino={before.st_ino} st_size={before.st_size}")
     try:
-        descriptor = os.open(os.path.realpath(path), os.O_RDONLY)
+        descriptor = os.open(os.path.realpath(path), os.O_RDONLY | getattr(os, "O_BINARY", 0))
     except OSError as exc:
         print(f"    open failed: {exc}")
         return

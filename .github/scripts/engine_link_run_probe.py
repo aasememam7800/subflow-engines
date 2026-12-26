@@ -25,7 +25,7 @@ sys.path.insert(0, HERE)
 def four_numbers(label: str, path: str) -> None:
     try:
         named = os.stat(path)
-        descriptor = os.open(path, os.O_RDONLY)
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
         try:
             held = os.fstat(descriptor)
         finally:
