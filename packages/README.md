@@ -15,14 +15,14 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | 1.3.2+fde38766f0f2 (r48, signed) | ec8298e7c5a403989d423147d013cfd604eff5fbd591c25cd8f5a531ecc1337d |
-| tts-engine.zip | 0.4.0+c14acfd5e2e9 (r34, refused cut) | 906f739d567a7593f8fb6e00cb4a021ccddbe8212cc89f459647ae4cdab5a8b2 |
+| tts-engine.zip | 0.4.0+d12348e01e12 (r45, signed) | 51f183feefbb199866dc21e9ec9aea4a4c1ce81297ea46765e6fbfe3690c25a0 |
 | ocr-engine.tar.gz | 1.0.0+2936eb3af2c4 (r38, signed) | f5b36d130dc7de1bc9f365296f61bfb0d4b4f088138e7f3b487017579e491997 |
 
-The subject is the last SIGNED cut. formats r48 and ocr r38 are signed; TTS r34 is
-not, and it stays the subject until a signed cut arrives (r42), because a refused
-cut is still the newest bytes anyone can be handed. A candidate is judged by
-extracting the delivered archive and running the gate on that; it becomes the
-subject when it is signed, not when it is judged.
+The subject is the last SIGNED cut, and all three are signed now: formats r48,
+ocr r38 and tts r45. A candidate is judged by extracting the delivered archive
+and running the gate on that; it becomes the subject when it is signed, not when
+it is judged. TTS r34 and OCR r37 were the subjects earlier tonight and are kept
+in the history of this repository's runs, not here.
 
 **EXPECTED.json proves the subject is the one this repository says it is, not
 that the cut is good.** That stays with the builder's signature. A green verdict

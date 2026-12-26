@@ -10,10 +10,10 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r34",
-      "build": "0.4.0+c14acfd5e2e9",
-      "sha256": "906f739d567a7593f8fb6e00cb4a021ccddbe8212cc89f459647ae4cdab5a8b2",
-      "status": "REFUSED CUT: r34 is the refused cut and it stays the subject until a signed one arrives (r42); a green gate over these bytes is consistency, not a signature"
+      "cut": "r45",
+      "build": "0.4.0+d12348e01e12",
+      "sha256": "51f183feefbb199866dc21e9ec9aea4a4c1ce81297ea46765e6fbfe3690c25a0",
+      "status": "signed: tts r45 is signed. It clears the two tts reds: c22 (its 95 dated measured envelopes carry their artefact's day) and c19 (capabilities never raises - a blocked live probe returns a degraded record with live false instead of letting OSError escape)"
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",

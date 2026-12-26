@@ -139,7 +139,9 @@ compares. So a repeat on another day is a different comparison for tts and ocr, 
 of the same one; and because `expires_at` is computed from the build day, rebuilding without
 a new measurement moves the 90-day expiry forward.
 
-**Two reds gate 1.4.7 produces that are not regressions, so nobody reads them as one.**
+**The two reds that gate 1.4.7 produced are both cleared by signed cuts, and the subject
+now holds those cuts: tts r45 and ocr r38.** What follows is the record of what they were
+and why, because the next cut can reintroduce either.
 
 - The tts subject (r34) fails `c22_measurement_dates` from 00:00 UTC on 2026-12-27, on one
   envelope: `capabilities.costs[0].samples` carries `measured_at` equal to the day the
@@ -153,10 +155,14 @@ a new measurement moves the 90-day expiry forward.
   is CLEARED and off the board: the subject is now ocr r38, whose expiries are anchored to
   the newest `recorded_at`, and 1.4.7 on it passes c05 with no date-leaf note on a machine
   a day past its measurement day, which is the only machine that could show it.
-- The tts red stays until a signed tts cut arrives: r34 is a refused cut and is still the
-  subject, so its c22 red at midnight is still the board. r39 shows the remedy works -
-  21 pass, 0 fail, c22 clean on 101 measured envelopes - but it is not signed, so it is
-  not the subject.
+- The tts reds are CLEARED by r45, which is now the subject: c22 passes on its 101
+  measured envelopes, and c19's blocked leg is fixed - r34 let the gate's own
+  `OSError: network disabled by the conformance gate` escape out of
+  `capabilities(live=True)` where the contract requires a record, and r45 catches it and
+  answers a degraded record with `live: false`.
+- The formats suite's two Windows failures are NOT cleared by any cut and are not in the
+  shipped bytes: they are the repository's dev tree, which still asserts the all-or-nothing
+  foreign-table rule that r48 replaced with the row-level one. See below.
 
 | what | result | build / subject | run |
 | --- | --- | --- | --- |
