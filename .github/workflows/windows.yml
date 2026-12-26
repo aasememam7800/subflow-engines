@@ -137,13 +137,31 @@ jobs:
           # A bare one tells you the process was interrupted inside
           # subprocess.run and nothing about which thread was where, which is
           # exactly the question this job could not answer from its logs.
+          #
+          # It also runs through ../.github/scripts/run_detached.py, which gives
+          # the run no console of its own on Windows. That is a cure, not a
+          # precaution. Three Windows runs in a row died inside this suite at
+          # the same test - r26 at 0.21s, r28 at 0.09s, and the 1.4.5 run - so
+          # the formats engine never got a Windows result at all, which is the
+          # one platform that has found every defect in this workstream. The
+          # third one's stack dump named the arrival point: a SIGINT arriving
+          # inside subprocess._communicate while a child's stdout reader thread
+          # was being started (subprocess.py 1612 -> Thread.start() ->
+          # _started.wait()), called from formats_engine/ffmpeg.py:123 in run,
+          # from tests/test_engine.py:2602. Nothing in the engine or the tests
+          # raises SIGINT, and nothing in the test sends one: on Windows a
+          # SIGINT arrives as CTRL_C_EVENT from the console the process shares.
+          # So the run is detached from that console (DETACHED_PROCESS plus its
+          # own process group) and neither the engine nor the tests change. The
+          # wrapper's handler stays installed, so an event that still arrives
+          # prints the stacks rather than passing silently.
           if ($env:FORMATS_TEST) {
             Write-Output "dispatch asked for one test only: $env:FORMATS_TEST"
             $repeat = 1
             if ($env:FORMATS_REPEAT) { $repeat = [int]$env:FORMATS_REPEAT }
             for ($i = 1; $i -le $repeat; $i++) {
               $started = Get-Date
-              python ../.github/scripts/formats_suite.py $env:FORMATS_TEST
+              python ../.github/scripts/run_detached.py python ../.github/scripts/formats_suite.py $env:FORMATS_TEST
               $code = $LASTEXITCODE
               $elapsed = (Get-Date) - $started
               Write-Output "attempt $i of $repeat exit: $code after $([int]$elapsed.TotalSeconds)s"
@@ -151,7 +169,7 @@ jobs:
             }
             exit 0
           }
-          python ../.github/scripts/formats_suite.py
+          python ../.github/scripts/run_detached.py python ../.github/scripts/formats_suite.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
 
       - name: When the suite fails, measure the containers it names
