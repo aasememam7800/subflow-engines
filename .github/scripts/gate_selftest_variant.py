@@ -3,10 +3,14 @@
 The gate's own self-test builds one deliberately broken variant per check and
 requires each variant to fail its own check and nothing else. On Windows one
 row comes back NO: c16-output-directory is built to fail c16_output_slots alone
-and also fails c09_run_result. The self-test prints the row and not the finding
-text for that case, so this runs the gate against that single variant and
-prints both checks by field, which is what the gate's author needs to tell a
-Windows-hostile fixture from a platform-dependent check.
+and on this platform a directory's size_bytes is zero, which the gate reports
+as "not a regular file" - the row the gate's author needs in order to tell a
+Windows-hostile fixture from a platform-dependent check. This runs the gate
+against that single variant and prints every check by field.
+
+The contract set is an argument, read by the job from the layer. Judging a 1.4
+fixture against a 1.3 set made c02_required_fields fail beside the check under
+test, so the row read as two defects when it was one missing argument.
 
 Run from the conformance directory, where the gate is importable.
 """
@@ -21,7 +25,14 @@ import tempfile
 VARIANT = "c16-output-directory"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    versions = "1.3"
+    implemented = None
+    if "--contract-versions" in argv:
+        versions = argv[argv.index("--contract-versions") + 1]
+    if "--implemented-version" in argv:
+        implemented = argv[argv.index("--implemented-version") + 1]
     sys.path.insert(0, os.getcwd())
     from conformance.fixtures import build as fixtures
 
@@ -55,7 +66,10 @@ def main() -> int:
         print(f"{VARIANT}: mutation {json.dumps(json.load(fh), ensure_ascii=False)}")
 
     # The gate is run through its own command line, the same way the job runs it,
-    # so this cannot drift from what the job does. 1.3.5 asks a module called
+    # so this cannot drift from what the job does. The contract set is passed in
+    # by the job from the layer: the fixture declares the contract this gate
+    # judges, and judging it against an older set made c02 fail as well as the
+    # check under test, which reads as two defects and is one missing argument. 1.3.5 asks a module called
     # `link` for the contract set; this repository carries the layer as
     # engine_link, whose link.py uses relative imports and cannot be imported as
     # a top-level `link`, so the set is told to the gate and its source line says
@@ -64,7 +78,9 @@ def main() -> int:
     done = subprocess.run([sys.executable, "-m", "conformance", "run",
                            "--engine",
                            os.path.join(relative, VARIANT) + ":variant",
-                           "--contract-versions", "1.3",
+                           "--contract-versions", versions,
+                           *(("--implemented-version", implemented)
+                             if implemented else ()),
                            "--json-out", report_path,
                            "--md-out", os.path.join(work, "variant-report.md")],
                           capture_output=True, text=True, errors="replace")
