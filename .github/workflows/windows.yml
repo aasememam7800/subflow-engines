@@ -638,7 +638,7 @@ jobs:
             $record = $expected.engines.$engine
             if (-not $record) { Write-Error "packages/EXPECTED.json records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
             $digest = (Get-FileHash $source -Algorithm SHA256).Hash.ToLower()
-            Write-Output "  judging $engine: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
+            Write-Output "  judging ${engine}: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
             Write-Output "  status of this cut: $($record.status)"
             if ($digest -ne $record.sha256) {
               Write-Error "the $engine subject is STALE: the archive in packages/ has sha256 $digest and packages/EXPECTED.json records $($record.sha256) for $($record.build) ($($record.cut)). A check must not report on bytes other than the ones it is believed to be reporting on, so no verdict was produced"
@@ -1143,7 +1143,7 @@ jobs:
             $record = $expected.engines.$engine
             if (-not $record) { Write-Error "packages/EXPECTED.json records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
             $digest = (Get-FileHash $source -Algorithm SHA256).Hash.ToLower()
-            Write-Output "  judging $engine: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
+            Write-Output "  judging ${engine}: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
             Write-Output "  status of this cut: $($record.status)"
             if ($digest -ne $record.sha256) {
               Write-Error "the $engine subject is STALE: the archive in packages/ has sha256 $digest and packages/EXPECTED.json records $($record.sha256) for $($record.build) ($($record.cut)). A check must not report on bytes other than the ones it is believed to be reporting on, so no verdict was produced"
