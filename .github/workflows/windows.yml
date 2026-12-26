@@ -11,7 +11,7 @@ name: Engines on Windows
 # through ffmpeg; neither opens a window nor plays audio. The environment step
 # records the screen and sound-device state of the runner anyway, so the day a
 # piece does need one the record is already in the log. If one ever does, it
-# gets a job shaped like SubFlow's windows-qt-tests.yml: a real Windows display
+# gets a job shaped like the app's windows-qt-tests.yml: a real Windows display
 # (the windows platform plugin, never offscreen), asserting the platform and the
 # screen count before the tests run.
 #

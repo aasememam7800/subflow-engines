@@ -1,11 +1,11 @@
 # subflow-engines
 
-The standalone engines the SubFlow work needs, kept together so they can be
-tested on **real Windows** instead of on a Linux machine that happens to have
+The standalone engines the app needs, kept together so they can be tested on
+**real Windows** instead of on a Linux machine that happens to have
 Python.
 
-Nothing here is imported by the SubFlow app and nothing here is part of a
-SubFlow build. Each engine is its own piece: its own folder, its own tests, its
+Nothing here is imported by the app and nothing here is part of its build.
+Each engine is its own piece: its own folder, its own tests, its
 own job. This repository is where they are tested, not where they are shipped.
 
 Nothing here is secret: it holds no keys, no credentials and no build output.
@@ -42,7 +42,7 @@ Why it is built this way:
 - **No piece needs a display or a sound device.** Both engines render to files
   through FFmpeg; neither opens a window nor plays audio. The environment step
   records the runner's screen and sound-device state anyway. The day a piece
-  does need a real display, it gets a job shaped like SubFlow's
+  does need a real display, it gets a job shaped like the app's
   `windows-qt-tests.yml`: the real `windows` platform plugin rather than
   offscreen, with the platform and the screen count asserted before the tests.
 - **FFmpeg is not on the runner image**, so it is downloaded and its SHA-256
