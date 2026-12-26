@@ -56,76 +56,46 @@ Why it is built this way:
   reason that is not in this repository, so it gets its own job, it is skipped
   by default, and its result never decides this workflow's.
 
-## What this does not prove: no current package has a Windows gate result
+## What the gate says on Windows
 
-**This section describes the gate as frozen at 1.4.5. There is no Windows verdict for any
-1.4 package until the gate step passes its own self-test, so it will be rewritten with
-measured numbers rather than updated to look current.**
+Gate **1.4.6**, run [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239),
+commit `ddf855b`, contract set **1.4, 1.3**, implemented **1.4**, over the three
+**shipped archives** in `packages/` extracted fresh by the job - not the trees in this
+repository. Its own source line says the layer was **not** consulted, so nothing here is
+the layer having agreed to the contract set.
 
-The `conformance-gate-1.4.5` job unpacks the gate, verifies its archive hash and
-prints its version, and then stops: the gate's own selftest fails on Windows at one
-case, `c19d-timestamp-drifts-between-calls`, because that fixture makes its drift by
-reading a wall clock and CPython 3.11 on Windows ticks about every 15.6 ms, so the two
-probes the check compares are byte-identical and the finding it is looking for cannot
-fire. The gate is frozen at 1.4.5 until a Windows run reports, so the fix - a fixture
-that drifts on purpose - rides the next cut (1.4.6).
+```
+verdict: FAIL   pass 56  fail 1  skip 3  absent 0  not applicable 3
+```
 
-The consequence is worth stating plainly rather than leaving in a chat. The gate has
-judged on Windows exactly once: **1.4.2**, on 26 Dec, against the three cuts in this
-tree at the time, under the **1.3** contract set (the source line said "contract set:
-1.3, implemented: 1.3, asked the integration layer"). Its verdict was FAIL with 42
-pass, 2 fail, 4 skip and 15 not applicable. TTS and OCR passed every check that
-applied to them; both failures were formats (`c04_not_applicable` and
-`c06_cost_arithmetic`); and the 1.4-only checks were not applicable because those cuts
-declared 1.3. Since then the run step has not executed at all, so **none of the current 1.4
-packages has a Windows gate result**, and every gate number quoted for them is a Linux
-number. The identity rows this repository does print on Windows (`Print each package's
-build identity as the gate computes it`) come from the gate's own arithmetic imported
-into the job, not from the gate's run step, which is why that step exists and why it
-runs with `if: always()`.
+| engine | build | verdict | what is not green |
+| --- | --- | --- | --- |
+| formats-engine | `1.3.2+8293e07ada59` (r46) | PASS | `c12_sample_provenance` and `c17_output_file_kind` skip; `c11_routing` not applicable |
+| tts | `0.4.0+c14acfd5e2e9` (r34) | **FAIL** | `c19_live_volatile`: "field=capabilities(live=True) with no network: expected a refusal with a named code, or live=false; found OSError: network disabled by the conformance gate" |
+| ocr | `1.0.0+92bad1e6c018` (r37) | PASS | `c17_output_file_kind` skips; `c11_routing` not applicable |
 
-And a third fact, which is the counter-argument to the two above: the 1.4 gate has now
-judged exactly one package, and it found two defects in it that three separate reviews
-had passed - `c19_live_volatile`, where the engine answers `live: true` with the network
-blocked, and `c20_free_text`, twelve sentences in fields the 1.4 closed list does not
-cover. That is the case for running it on the other two packages rather than a case
-against the gate.
+So the engine that answers `live: true` with the network blocked and then raises a bare
+`OSError` is TTS, and that is the one finding over shipped bytes. `c21_build_identity`
+passes on the shipped packages and always would have; **the finding was the subject.**
+The `c21` lines this repository produced before it stored the archives were the harness
+judging a development tree.
 
-## Rules this workflow follows
+The conformance job is red because that verdict is FAIL, and that is the
+required/optional split doing its job: a red verdict over one engine's one check fails
+the run. A red job whose reason is a named finding is a working gate, not a broken one.
 
-Written down because each one was learned by getting it wrong first, and the next
-person to add a step will not think of any of them.
+What this does **not** establish:
 
-- **The subject is the shipped artefact, not the tree.** The gate and the layer judge
-  `packages/<engine>` - the archive a user would get - extracted into a fresh directory
-  by the job. The tree in this repository is a development copy: for OCR it is the only
-  copy that has tests at all, which is exactly why a check handed the tree answers a
-  question about a subject nobody ships. A subject whose manifest does not cover what is
-  at its root is a dev tree, and the step says so by name ("no verdict was produced")
-  instead of letting the checks produce findings about it. The refusal is a row.
-  **The finding was the subject, not the layer:** the layer's build-identity check went
-  from red to green on the same code when it was handed the shipped OCR package instead
-  of the dev tree, and every `c21_build_identity` line in this repository's history was
-  the harness asking about the wrong tree.
-- **The archive hash is the identity, and a stale subject is a red row.**
-  `packages/EXPECTED.json` records each engine's archive, its sha256, its build string
-  and the status of that cut. The extraction steps compare the digest, then the
-  package's own manifest build string, and print both beside the cut's status. It
-  proves the subject is the one this repository says it is, not that the cut is good;
-  that stays with the builder's signature.
-- **A path relative to a working directory is checked against that directory in the same
-  commit.** A step with `working-directory: conformance` that says
-  `sys.path.insert(0, 'engine-link')` is looking for `conformance/engine-link`. That cost
-  a run: "ModuleNotFoundError: No module named 'engine_link'" from a step that was
-  correct on the machine it was written on and wrong on the runner, where the working
-  directory is the only thing that differs.
-- **A value defined in one step does not exist in the next.** Steps are separate
-  processes, so a version set or a path is re-read where it is used, and an empty value
-  fails with its own sentence ("no contract set reached this step") rather than being
-  passed to a tool that answers with its argument parser.
-- **A green that does not name its build is not a result.** Every Windows number here is
-  quoted with the commit and the build it came from, and every row of the run summary
-  names the engine it is about.
+- It is **one run on one build**. The runner's FFmpeg is `9.1-essentials_build` from
+  gyan.dev, which is not the build the shipped tables were measured on, so the cost rows
+  the engines publish here are another machine's numbers.
+- The gate's **own self-test** is still red on Windows at one case,
+  `c19d-timestamp-drifts-between-calls` ("the finding that fired NO, 1 findings, the
+  named one absent"), so the gate's arithmetic is not self-certified on this platform
+  even where its verdicts are.
+- TTS r34 is a **refused cut** and OCR r37 has **no mutation-table run**. A green gate
+  over those bytes is consistency, not a signature; `packages/EXPECTED.json` says so on
+  every run.
 
 ## Running a piece on your own Windows machine
 
