@@ -1862,6 +1862,14 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      # The step below reads a file in this repository, so this job has to check it
+      # out. Without this line the step ran in a job with no working tree, could not
+      # open .github/scripts/check_expected_steps.py, and reported "expected-steps.json
+      # does not know every step the workflow defines" - a red about a file that was
+      # not there, which reads exactly like a red about the list.
+      - name: Check out the code
+        uses: actions/checkout@v4
+
       - name: Does the workflow define any step the list does not know
         shell: pwsh
         working-directory: .

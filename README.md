@@ -148,11 +148,15 @@ a new measurement moves the 90-day expiry forward.
   moves. Nothing in the gate changed. The remedy is a re-cut whose dates are derived from
   the artefacts, which is what r39 does: 1.4.7 on r39 is 21 pass, 0 fail, and c22 is clean
   on all 101 measured envelopes.
-- The ocr subject (r37) fails `c05_manifest_from_code` on 11 `expires_at` leaves: its
-  capability expiries are computed from the run date rather than from the measurement day,
-  so the document is not reproducible on another day, and no check derives an expiry. That
-  is a package defect with no check behind it yet; the remedy is in the package, or in a
-  check that derives `expires_at` from `measured_at` and the declared rule.
+- The ocr red that was on this list - r37 failing `c05_manifest_from_code` on 11
+  `expires_at` leaves, because its capability expiries were computed from the run date -
+  is CLEARED and off the board: the subject is now ocr r38, whose expiries are anchored to
+  the newest `recorded_at`, and 1.4.7 on it passes c05 with no date-leaf note on a machine
+  a day past its measurement day, which is the only machine that could show it.
+- The tts red stays until a signed tts cut arrives: r34 is a refused cut and is still the
+  subject, so its c22 red at midnight is still the board. r39 shows the remedy works -
+  21 pass, 0 fail, c22 clean on 101 measured envelopes - but it is not signed, so it is
+  not the subject.
 
 | what | result | build / subject | run |
 | --- | --- | --- | --- |

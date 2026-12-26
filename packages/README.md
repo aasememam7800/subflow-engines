@@ -14,15 +14,15 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | 1.3.2+8293e07ada59 (r46) | 700335165dc6828972581fa8b09065ccdbedcffaa4ca704ce50939cc942a01aa |
+| formats-engine.tar.gz | 1.3.2+fde38766f0f2 (r48, signed) | ec8298e7c5a403989d423147d013cfd604eff5fbd591c25cd8f5a531ecc1337d |
 | tts-engine.zip | 0.4.0+c14acfd5e2e9 (r34, refused cut) | 906f739d567a7593f8fb6e00cb4a021ccddbe8212cc89f459647ae4cdab5a8b2 |
-| ocr-engine.tar.gz | 1.0.0+92bad1e6c018 (r37) | 3c6d84bc4f9521933d8b68c381ab8274d0fbf24ca441c60a324977799baf14de |
+| ocr-engine.tar.gz | 1.0.0+2936eb3af2c4 (r38, signed) | f5b36d130dc7de1bc9f365296f61bfb0d4b4f088138e7f3b487017579e491997 |
 
-Two of these are cuts whose reviewers have not signed them: TTS r34 was refused
-tonight on four places in its shipped prose that still say there is no limit, and
-OCR r37 has no mutation-table run. They are here because the checks need a subject
-and these are the newest bytes; the table says so rather than leaving a reader to
-assume a file in this directory is signable.
+The subject is the last SIGNED cut. formats r48 and ocr r38 are signed; TTS r34 is
+not, and it stays the subject until a signed cut arrives (r42), because a refused
+cut is still the newest bytes anyone can be handed. A candidate is judged by
+extracting the delivered archive and running the gate on that; it becomes the
+subject when it is signed, not when it is judged.
 
 **EXPECTED.json proves the subject is the one this repository says it is, not
 that the cut is good.** That stays with the builder's signature. A green verdict
