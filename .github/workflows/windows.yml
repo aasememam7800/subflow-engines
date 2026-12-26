@@ -404,6 +404,12 @@ jobs:
           # the set is told to the gate instead. The gate prints its own source
           # line saying the layer was not consulted, so the report cannot be read
           # as the layer having agreed.
+          # A fact, not an apology: in this repository the gate cannot consult the
+          # layer, so on this repository the layer-owns-policy path is unexercised.
+          Write-Output 'the gate is given --contract-versions 1.3 and does not consult the integration layer:'
+          Write-Output '  the layer ships as engine_link, whose link.py uses relative imports, so a top-level module named link does not exist here'
+          Write-Output '  the versions given are the layer''s own declared values: IMPLEMENTED_CONTRACT_VERSION 1.3, SUPPORTED_CONTRACT_VERSIONS ("1.3",)'
+          Write-Output '  the gate''s report prints its own source line saying the layer was NOT consulted and has not confirmed it agrees'
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `

@@ -40,8 +40,11 @@ def main() -> int:
     probe_file = os.path.join(work, "a-file")
     with open(probe_file, "wb") as handle:
         handle.write(b"x" * 44)
-    print(f"{VARIANT}: os.path.getsize of a directory here: {os.path.getsize(probe_dir)}")
-    print(f"{VARIANT}: os.path.getsize of a 44-byte file here: {os.path.getsize(probe_file)}")
+    print(f"{VARIANT}: size_bytes of the variant is os.path.getsize of a DIRECTORY.")
+    print(f"{VARIANT}:   a directory here: {os.path.getsize(probe_dir)} bytes "
+          f"({'a block multiple on Linux' if os.name != 'nt' else 'zero on Windows, which is the anomaly this row is about'})")
+    print(f"{VARIANT}:   a 44-byte file here: {os.path.getsize(probe_file)} bytes "
+          f"(for contrast: a regular file reports its own length on both platforms)")
     print(f"{VARIANT}: fixture at {paths[VARIANT]!r}")
     with open(os.path.join(paths[VARIANT], "mutation.json"), encoding="utf-8") as fh:
         print(f"{VARIANT}: mutation {json.dumps(json.load(fh), ensure_ascii=False)}")
