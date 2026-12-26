@@ -126,6 +126,24 @@ class Catalog:
     def encoder_available(self, codec_name: str, kind: str) -> bool:
         return codec_name in self._encoders_by_kind.get(kind, set())
 
+    def resolve_encoder_name(self, kind: str, name: str) -> str:
+        """The encoder that `-c:<kind> name` selects on this build.
+
+        A muxer declares a codec name, and a codec name is not always an
+        encoder name: the mp3 muxer declares `mp3` and this build encodes it
+        with `libmp3lame`; matroska declares `vorbis` and the encoder is
+        `libvorbis`; on a build with the AMR encoder, `amr_nb` is encoded by
+        `libopencore_amrnb`. FFmpeg accepts the codec name and picks the first
+        encoder that produces that codec, so a row that records the name it
+        ran should record that encoder, not the name that was declared.
+        """
+
+        if not name:
+            return name
+        if self.encoder_available(name, kind):
+            return name
+        return self.inventory.encoder_for_codec(name, kind) or name
+
     def muxer_defaults(self, muxer: str) -> dict[str, str]:
         return dict(self.inventory.muxer_info.get(muxer, {}))
 
@@ -246,13 +264,24 @@ class Catalog:
                 for kind, names in sorted(self._decoders_by_kind.items())
             }
             | {
-                f"encoder_{kind}": sorted(names)
-                for kind, names in sorted(self._encoders_by_kind.items())
+                # The build's own order, not alphabetical: when several
+                # encoders produce one codec, `-c:v <codec>` picks the first
+                # one the build registered, and that is the order this lists.
+                f"encoder_{kind}": [
+                    entry.name for entry in self.inventory.encoders
+                    if entry.kind == kind
+                ]
+                for kind in sorted(self._encoders_by_kind)
             }
             | {
                 "experimental_encoders": sorted(
                     entry.name for entry in self.inventory.encoders if entry.experimental
                 ),
+            }
+            | {
+                "encoder_codecs": {
+                    entry.name: entry.codec_name for entry in self.inventory.encoders
+                },
             },
         }
 
@@ -292,8 +321,9 @@ def catalog_from_dict(payload: dict, binaries: Binaries) -> Catalog:
     decoders: list[CodecEntry] = []
     encoders: list[CodecEntry] = []
     experimental = set(payload.get("codecs", {}).get("experimental_encoders", []))
+    encoder_codecs = payload.get("codecs", {}).get("encoder_codecs", {})
     for key, names in payload.get("codecs", {}).items():
-        if key == "experimental_encoders":
+        if key in ("experimental_encoders", "encoder_codecs"):
             continue
         target = encoders if key.startswith("encoder_") else decoders
         kind = key.split("_", 1)[1] if key.startswith("encoder_") else key
@@ -304,6 +334,7 @@ def catalog_from_dict(payload: dict, binaries: Binaries) -> Catalog:
                     kind=kind,
                     experimental=name in experimental,
                     description="",
+                    codec=encoder_codecs.get(name, "") if target is encoders else "",
                 )
             )
     defaults = {

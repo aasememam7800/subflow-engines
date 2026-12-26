@@ -18,6 +18,7 @@ from .ffmpeg import Binaries, run
 _KIND = {"A": "audio", "V": "video", "S": "subtitle", "D": "data", "T": "attachment"}
 
 _CODEC_RE = re.compile(r"^\s([AVSDT])([A-Z.]{5})\s+(\S+)\s*(.*)$")
+_CODEC_SUFFIX_RE = re.compile(r"\(codec ([A-Za-z0-9_]+)\)\s*$")
 _DEFAULT_RE = re.compile(r"Default (video|audio|subtitle) codec:\s*([A-Za-z0-9_]+)")
 _EXTENSIONS_RE = re.compile(r"Common extensions:\s*([^\n]+?)\.?\s*$")
 
@@ -49,6 +50,14 @@ class CodecEntry:
     kind: str  # audio / video / subtitle / data / attachment
     experimental: bool
     description: str
+    # The codec this encoder produces, as the build's own listing names it in
+    # "(codec x)". Equal to `name` when the build prints no suffix, which is
+    # what it does when the encoder is named after its codec.
+    codec: str = ""
+
+    @property
+    def codec_name(self) -> str:
+        return self.codec or self.name
 
 
 @dataclass(frozen=True)
@@ -76,6 +85,22 @@ class Inventory:
 
     def encoder_names(self, kind: str | None = None) -> set[str]:
         return {c.name for c in self.encoders if kind is None or c.kind == kind}
+
+    def encoder_for_codec(self, codec: str, kind: str | None = None) -> str | None:
+        """The encoder this build lists first for a codec name, or None.
+
+        `-c:a mp3` works even though no encoder is called `mp3`: FFmpeg picks
+        the first encoder that produces that codec. This is the same lookup,
+        made against the build's own encoder listing, in the order it prints.
+        """
+
+        for entry in self.encoders:
+            if entry.codec_name != codec:
+                continue
+            if kind is not None and entry.kind != kind:
+                continue
+            return entry.name
+        return None
 
     def muxer(self, name: str) -> FormatEntry | None:
         for entry in self.muxers:
@@ -132,12 +157,14 @@ def parse_codecs(text: str) -> tuple[CodecEntry, ...]:
         kind_char, flags, name, description = match.groups()
         if name.startswith("="):
             continue
+        codec_match = _CODEC_SUFFIX_RE.search(description)
         entries.append(
             CodecEntry(
                 name=name,
                 kind=_KIND.get(kind_char, "unknown"),
                 experimental="X" in flags,
                 description=description.strip(),
+                codec=codec_match.group(1) if codec_match else "",
             )
         )
     return tuple(entries)

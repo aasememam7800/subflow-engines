@@ -35,6 +35,8 @@ def main() -> int:
     parser.add_argument("path", nargs="?", default="data/audit.json")
     parser.add_argument("--show", default="",
                         help="comma-separated muxers to print whether or not they verified")
+    parser.add_argument("--require-runner", action="store_true",
+                        help="refuse to print an audit file that a different FFmpeg build measured")
     args = parser.parse_args()
 
     with open(args.path, encoding="utf-8") as fh:
@@ -43,6 +45,17 @@ def main() -> int:
     build = doc.get("build") or {}
     print(f"build: {build.get('version') or build}")
     print(f"checks: {len(rows)}  summary: {doc.get('summary')}")
+
+    if args.require_runner:
+        # The repository ships an audit file measured somewhere else. Printing
+        # that one as this run's measurement is worse than printing nothing.
+        import subprocess
+        line = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.splitlines()[0]
+        version = str(build.get("version") or "")
+        if version and version not in line:
+            print(f"refusing: this audit file was measured by {version}, "
+                  f"not by the FFmpeg on this runner ({line.strip()})")
+            return 2
 
     watched = [m.strip() for m in args.show.split(",") if m.strip()]
     if watched:

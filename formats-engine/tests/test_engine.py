@@ -226,6 +226,21 @@ class ParsingTests(unittest.TestCase):
         self.assertTrue(entries["vorbis"].experimental)
         self.assertFalse(entries["aac"].experimental)
 
+    def test_an_encoder_knows_the_codec_it_produces(self):
+        # "(codec x)" is printed only when the encoder is not named after its
+        # codec; the rest are their own codec.
+        entries = {entry.name: entry for entry in parse_codecs(
+            """Encoders:
+ V..... = Video
+ A..... = Audio
+ ------
+ A....D libmp3lame          libmp3lame MP3 (MPEG audio layer 3) (codec mp3)
+ A....D aac                  AAC (Advanced Audio Coding)
+"""
+        )}
+        self.assertEqual(entries["libmp3lame"].codec_name, "mp3")
+        self.assertEqual(entries["aac"].codec_name, "aac")
+
     def test_muxer_help_extensions_and_defaults(self):
         info = parse_format_help(MUXER_HELP)
         self.assertEqual(info["extensions"], "mkv")
@@ -301,6 +316,34 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(restored.counts(), catalog.counts())
         self.assertEqual(restored.muxers_for("mkv"), catalog.muxers_for("mkv"))
         self.assertEqual(restored.demuxers_for("mp4"), catalog.demuxers_for("mp4"))
+
+    def test_a_codec_name_resolves_to_the_encoder_that_produces_it(self):
+        catalog = fake_catalog_with(
+            formats=(FormatEntry(("amr",), demux=True, mux=True),),
+            muxer_info={"amr": {"extensions": "amr", "audio": "amr_nb"}},
+            encoders=(
+                CodecEntry("libopencore_amrnb", "audio", False, "", "amr_nb"),
+                CodecEntry("aac", "audio", False, ""),
+            ),
+        )
+        # The declared codec name is not an encoder name on this build, and
+        # `-c:a amr_nb` still encodes: the encoder is what the row records.
+        self.assertEqual(
+            catalog.resolve_encoder_name("audio", "amr_nb"), "libopencore_amrnb"
+        )
+        self.assertEqual(catalog.resolve_encoder_name("audio", "aac"), "aac")
+        self.assertEqual(catalog.resolve_encoder_name("audio", "unknown"), "unknown")
+
+    def test_the_saved_table_resolves_encoders_the_way_the_live_build_does(self):
+        catalog = build_catalog(locate())
+        restored = catalog_from_dict(json.loads(json.dumps(catalog.to_dict())), locate())
+        for kind, codec in (("video", "h264"), ("video", "webp"), ("video", "vp8"),
+                            ("video", "flv1"), ("audio", "mp3"), ("audio", "dts")):
+            self.assertEqual(
+                restored.resolve_encoder_name(kind, codec),
+                catalog.resolve_encoder_name(kind, codec),
+                f"{kind}/{codec}",
+            )
 
 
 def audit_row(muxer, intent, status=VERIFIED, codecs=None, params=None, detail=""):
@@ -1016,6 +1059,35 @@ class VideoRowAudioTests(unittest.TestCase):
                     any(stream.kind == "video" for stream in back.streams),
                     f"{muxer}: the written file carries no video",
                 )
+
+    def test_a_row_records_the_encoder_that_ran_not_the_declared_codec(self):
+        """A codec name is not always an encoder name, and the row says which ran.
+
+        The mp3 muxer declares the codec `mp3` and matroska declares the video
+        codec `h264`; neither is an encoder name on this build, and both encode
+        through libmp3lame and libx264. On the Windows build the same is true
+        of `amr_nb`, which is encoded by libopencore_amrnb: a row that recorded
+        the declared name would carry a name the build has no encoder for.
+        """
+
+        for muxer, intent, kind in (("mp3", "audio", "audio"),
+                                    ("matroska", "video", "video")):
+            with self.subTest(muxer=muxer, kind=kind):
+                row = run_audit(self.catalog, os.path.join(self.tmp, "named"),
+                                intents=(intent,), only=muxer)[0]
+                declared = self.catalog.muxer_defaults(muxer).get(kind)
+                resolved = self.catalog.resolve_encoder_name(kind, declared)
+                recorded = ((row.params or {}).get(f"{kind}_codec")
+                            or (row.codecs or {}).get(kind))
+                self.assertEqual(row.status, VERIFIED, row.detail)
+                self.assertEqual(recorded, resolved)
+                self.assertTrue(
+                    self.catalog.encoder_available(recorded, kind),
+                    f"{muxer} recorded {recorded!r}, which is not an encoder on "
+                    "this build",
+                )
+                if not self.catalog.encoder_available(declared, kind):
+                    self.assertNotEqual(recorded, declared)
 
     def test_the_row_would_lose_its_audio_with_only_the_declared_codec(self):
         """Mutation check: the fix is the candidate walk, not a wider default."""

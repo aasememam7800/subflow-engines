@@ -126,7 +126,10 @@ jobs:
             python -m formats_engine.cli audit --shard "$i/8" --out "data/audit-win-part-$i.json"
             if ($LASTEXITCODE -ne 0) { Write-Error "audit shard $i/8 failed"; exit 1 }
           }
-          python -m formats_engine.cli merge-audit data/audit-win-part-*.json --out data/audit.json
+          # PowerShell hands a wildcard to a native program literally, so the
+          # part list is built here instead of being globbed.
+          $parts = @(0..7 | ForEach-Object { "data/audit-win-part-$_.json" })
+          python -m formats_engine.cli merge-audit @parts --out data/audit.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'merge-audit failed'; exit 1 }
           python -m formats_engine.cli report
           if ($LASTEXITCODE -ne 0) { Write-Error 'report failed'; exit 1 }
@@ -141,13 +144,13 @@ jobs:
           # and which reason, in the log rather than in an artifact.
           # --show names the containers whose rows gained audio, because a row
           # that verifies prints nothing in the failure list below.
-          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2
+          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --require-runner
           if ($LASTEXITCODE -ne 0) { Write-Error 'the audit summary could not be read'; exit 1 }
           # The same lines on the run's own page, so a reader who is not signed
           # in to the log viewer can still see what this build could not do.
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## What this FFmpeg build could not do' -Encoding utf8
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
-          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
 
       - name: Read a file from a Windows path with a space and Arabic characters

@@ -1,6 +1,6 @@
 {
  "schema": "formats-engine/audit/2",
- "generated_at": "2026-12-26T03:49:21+00:00",
+ "generated_at": "2026-12-26T04:02:06+00:00",
  "build": {
   "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
   "ffprobe": "/opt/instinct/media/bin/ffprobe",
@@ -48,17 +48,17 @@
    "status": "written_unreadable",
    "extension": "a64",
    "codecs": {
-    "video": "a64_multi"
+    "video": "a64multi"
    },
    "params": {
-    "video_codec": "a64_multi",
+    "video_codec": "a64multi",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
     ]
    },
    "output_bytes": 16194,
-   "elapsed_s": 0.053,
+   "elapsed_s": 0.052,
    "readback": "",
    "detail": "written file does not probe: work/probe-a64-video.a64: Invalid data found when processing input",
    "attempts": 37,
@@ -73,10 +73,10 @@
    "extension": "a64",
    "codecs": {
     "subtitle": "srt",
-    "video": "a64_multi"
+    "video": "a64multi"
    },
    "params": {
-    "video_codec": "a64_multi",
+    "video_codec": "a64multi",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -84,9 +84,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
    "readback": "",
-   "detail": "[out#0/a64 @ 0x55903abc4a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/a64 @ 0x55ae858f7a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -108,7 +108,7 @@
     ]
    },
    "output_bytes": 8840,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -134,7 +134,7 @@
     ]
    },
    "output_bytes": 9428,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.021,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -150,17 +150,17 @@
    "status": "verified",
    "extension": "avif",
    "codecs": {
-    "video": "av1"
+    "video": "libaom-av1"
    },
    "params": {
-    "video_codec": "av1",
+    "video_codec": "libaom-av1",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
     ]
    },
    "output_bytes": 1389,
-   "elapsed_s": 0.742,
+   "elapsed_s": 0.731,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 37,
@@ -182,10 +182,10 @@
    "extension": "avif",
    "codecs": {
     "subtitle": "srt",
-    "video": "av1"
+    "video": "libaom-av1"
    },
    "params": {
-    "video_codec": "av1",
+    "video_codec": "libaom-av1",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -193,9 +193,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.576,
+   "elapsed_s": 0.08,
    "readback": "",
-   "detail": "  Stream #1:0 -> #0:1 (subrip (srt) -> subrip (srt)) | [libaom-av1 @ 0x563c9434a2c0] v3.15.3 | [libaom-av1 @ 0x563c9434a2c0] Neither bitrate nor constrained quality specified, using default CRF of 32",
+   "detail": "  Stream #1:0 -> #0:1 (subrip (srt) -> subrip (srt)) | [libaom-av1 @ 0x55e4abf6d2c0] v3.15.3 | [libaom-av1 @ 0x55e4abf6d2c0] Neither bitrate nor constrained quality specified, using default CRF of 32",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -219,7 +219,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[aost#0:0 @ 0x564911dae540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55d45de77540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -231,10 +231,10 @@
    "status": "verified",
    "extension": "dts",
    "codecs": {
-    "audio": "dts"
+    "audio": "dca"
    },
    "params": {
-    "audio_codec": "dts",
+    "audio_codec": "dca",
     "audio_opts": [
      "-ac",
      "1",
@@ -243,7 +243,7 @@
     ]
    },
    "output_bytes": 71592,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.012,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -269,7 +269,7 @@
     ]
    },
    "output_bytes": 141120,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
@@ -285,17 +285,17 @@
    "status": "verified",
    "extension": "flv",
    "codecs": {
-    "audio": "mp3"
+    "audio": "libmp3lame"
    },
    "params": {
-    "audio_codec": "mp3",
+    "audio_codec": "libmp3lame",
     "audio_opts": [
      "-ac",
      "1"
     ]
    },
    "output_bytes": 4045,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -311,16 +311,16 @@
    "status": "verified",
    "extension": "flv",
    "codecs": {
-    "video": "flv1",
-    "audio": "mp3"
+    "video": "flv",
+    "audio": "libmp3lame"
    },
    "params": {
-    "video_codec": "flv1",
+    "video_codec": "flv",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
     ],
-    "audio_codec": "mp3",
+    "audio_codec": "libmp3lame",
     "audio_opts": []
    },
    "output_bytes": 27857,
@@ -341,10 +341,10 @@
    "extension": "flv",
    "codecs": {
     "subtitle": "srt",
-    "video": "flv1"
+    "video": "flv"
    },
    "params": {
-    "video_codec": "flv1",
+    "video_codec": "flv",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -352,9 +352,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
    "readback": "",
-   "detail": "[out#0/flv @ 0x55f1b3fcfa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/flv @ 0x562f188caa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -398,9 +398,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.014,
    "readback": "",
-   "detail": "[out#0/gif @ 0x55cf71523a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/gif @ 0x55eb00116a80] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -412,10 +412,10 @@
    "status": "verified",
    "extension": "265",
    "codecs": {
-    "video": "hevc"
+    "video": "libx265"
    },
    "params": {
-    "video_codec": "hevc",
+    "video_codec": "libx265",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -439,10 +439,10 @@
    "extension": "265",
    "codecs": {
     "subtitle": "srt",
-    "video": "hevc"
+    "video": "libx265"
    },
    "params": {
-    "video_codec": "hevc",
+    "video_codec": "libx265",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -450,7 +450,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.014,
    "readback": "",
    "detail": " | encoded 0 frames | Conversion failed!",
    "attempts": 1,
@@ -500,7 +500,7 @@
     ]
    },
    "output_bytes": 21010,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.012,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 37,
@@ -528,9 +528,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.009,
    "readback": "",
-   "detail": "[out#0/m4v @ 0x561770b8fa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/m4v @ 0x55b0b0e18a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -552,7 +552,7 @@
     ]
    },
    "output_bytes": 9308,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -578,7 +578,7 @@
     ]
    },
    "output_bytes": 22748,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -611,7 +611,7 @@
     "audio_opts": []
    },
    "output_bytes": 91556,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.021,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -643,7 +643,7 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 70876,
-   "elapsed_s": 0.02,
+   "elapsed_s": 0.021,
    "readback": "",
    "detail": "written file has streams ['data', 'video']",
    "attempts": 1,
@@ -659,17 +659,17 @@
    "status": "verified",
    "extension": "obu",
    "codecs": {
-    "video": "av1"
+    "video": "libaom-av1"
    },
    "params": {
-    "video_codec": "av1",
+    "video_codec": "libaom-av1",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
     ]
    },
    "output_bytes": 2628,
-   "elapsed_s": 1.405,
+   "elapsed_s": 1.404,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 37,
@@ -686,10 +686,10 @@
    "extension": "obu",
    "codecs": {
     "subtitle": "srt",
-    "video": "av1"
+    "video": "libaom-av1"
    },
    "params": {
-    "video_codec": "av1",
+    "video_codec": "libaom-av1",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -697,9 +697,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.012,
+   "elapsed_s": 0.013,
    "readback": "",
-   "detail": "[out#0/obu @ 0x55f7a1bcfa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/obu @ 0x563c1f014a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -717,9 +717,9 @@
     "subtitle_codec": "eia_608"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55a70f13b300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x564798b00300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -741,7 +741,7 @@
     ]
    },
    "output_bytes": 35280,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -765,7 +765,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[sost#0:0 @ 0x5651f909f4c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x55ac292b04c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -831,7 +831,7 @@
     "subtitle_codec": "ttml"
    },
    "output_bytes": 838,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "readback": "",
    "detail": "written file does not probe: work/probe-ttml-subtitle.ttml: Invalid data found when processing input",
    "attempts": 1,
@@ -903,7 +903,7 @@
     ]
    },
    "output_bytes": 35384,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -929,7 +929,7 @@
     ]
    },
    "output_bytes": 8904,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "",
    "detail": "written file does not decode",
    "attempts": 1,

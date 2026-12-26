@@ -367,72 +367,94 @@ def _attempt(
                 index += 2
         return merged
 
-    def video_options(codec: str) -> list[str]:
-        hints = list(VIDEO_CODEC_HINTS.get(codec, {}).get("video", ()))
-        if not hints and codec not in IMAGE_VIDEO_CODECS:
+    def video_options(codec: str, declared: str | None = None) -> list[str]:
+        names = [codec] + ([declared] if declared and declared != codec else [])
+        hints: list[str] = []
+        for name in names:
+            hints = list(VIDEO_CODEC_HINTS.get(name, {}).get("video", ()))
+            if hints:
+                break
+        if not hints and not any(name in IMAGE_VIDEO_CODECS for name in names):
             hints = ["-pix_fmt", "yuv420p"]
         extra = container.get("video", ())
         return merge_options(hints, list(extra) if isinstance(extra, tuple) else [])
 
-    def audio_options(codec: str) -> list[str]:
-        hints = list(ENCODER_INPUT_HINTS.get(codec, ()))
+    def audio_options(codec: str, declared: str | None = None) -> list[str]:
+        names = [codec] + ([declared] if declared and declared != codec else [])
+        hints: list[str] = []
+        for name in names:
+            hints = list(ENCODER_INPUT_HINTS.get(name, ()))
+            if hints:
+                break
         if "-ac" not in hints and intent != "video":
             hints = ["-ac", "1", *hints]
         extra = container.get("audio", ())
         # The codec's own requirement wins over the container's preference.
         return merge_options(hints, list(extra) if isinstance(extra, tuple) else [])
 
+    def encoder(kind: str, name: str | None) -> str | None:
+        """The encoder this build will actually run for that codec name."""
+
+        if not name:
+            return None
+        return catalog.resolve_encoder_name(kind, name)
+
     if intent == "audio":
-        codecs["audio"] = choice.name
+        sound = encoder("audio", choice.name)
+        codecs["audio"] = sound
         built_with_video = False
         if with_video:
             video_choice = catalog.pick_encoder(muxer, "video")
-            if video_choice.name:
+            picture = encoder("video", video_choice.name)
+            if picture:
                 inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE]
                 inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-                vopts = video_options(video_choice.name)
-                aopts = audio_options(choice.name)
+                vopts = video_options(picture, video_choice.name)
+                aopts = audio_options(sound, choice.name)
                 maps = ["-map", "0:v:0", "-map", "1:a:0"]
-                outputs = ["-c:v", video_choice.name, *vopts, "-c:a", choice.name, *aopts]
-                codecs["video"] = video_choice.name
-                params = {"video_codec": video_choice.name, "video_opts": vopts,
-                          "audio_codec": choice.name, "audio_opts": aopts}
+                outputs = ["-c:v", picture, *vopts, "-c:a", sound, *aopts]
+                codecs["video"] = picture
+                params = {"video_codec": picture, "video_opts": vopts,
+                          "audio_codec": sound, "audio_opts": aopts}
                 built_with_video = True
         if not built_with_video:
             inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-            aopts = audio_options(choice.name)
+            aopts = audio_options(sound, choice.name)
             maps = ["-map", "0:a:0"]
-            outputs = ["-c:a", choice.name, *aopts]
-            params = {"audio_codec": choice.name, "audio_opts": aopts}
+            outputs = ["-c:a", sound, *aopts]
+            params = {"audio_codec": sound, "audio_opts": aopts}
     elif intent == "video":
-        codecs["video"] = choice.name
+        picture = encoder("video", choice.name)
+        codecs["video"] = picture
         inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE]
-        vopts = video_options(choice.name)
-        params = {"video_codec": choice.name, "video_opts": vopts}
+        vopts = video_options(picture, choice.name)
+        params = {"video_codec": picture, "video_opts": vopts}
         if with_audio:
             # The muxer's declared audio codec is a codec name, not necessarily
             # an encoder name (matroska declares `vorbis`, this build encodes
             # it as `libvorbis`), so the caller supplies the candidate to try.
-            sound = audio_choice or catalog.pick_encoder(muxer, "audio")
-            if sound is not None and sound.name:
+            sound_choice = audio_choice or catalog.pick_encoder(muxer, "audio")
+            sound = encoder("audio", sound_choice.name) if sound_choice else None
+            if sound:
                 inputs += ["-f", "lavfi", "-i", AUDIO_SOURCE]
-                aopts = audio_options(sound.name)
+                aopts = audio_options(sound, sound_choice.name)
                 maps = ["-map", "0:v:0", "-map", "1:a:0"]
-                outputs = ["-c:v", choice.name, *vopts, "-c:a", sound.name,
+                outputs = ["-c:v", picture, *vopts, "-c:a", sound,
                            *aopts, "-shortest"]
-                codecs["audio"] = sound.name
-                params.update({"audio_codec": sound.name, "audio_opts": aopts})
+                codecs["audio"] = sound
+                params.update({"audio_codec": sound, "audio_opts": aopts})
             else:
                 with_audio = False
         if not with_audio:
             maps = ["-map", "0:v:0"]
-            outputs = ["-c:v", choice.name, *vopts, "-an"]
+            outputs = ["-c:v", picture, *vopts, "-an"]
         if muxer in IMAGE_MUXERS:
             outputs += ["-frames:v", "1"]
             if muxer == "image2":
                 outputs += ["-update", "1"]
     else:
-        codecs["subtitle"] = choice.name
+        caption = encoder("subtitle", choice.name)
+        codecs["subtitle"] = caption
         sample = os.path.join(workdir, "sample.srt")
         if not os.path.exists(sample):
             with open(sample, "w", encoding="utf-8") as handle:
@@ -440,18 +462,19 @@ def _attempt(
         video_declared = catalog.muxer_defaults(muxer).get("video")
         video_choice = catalog.pick_encoder(muxer, "video") if video_declared else None
         if video_choice and video_choice.name:
+            picture = encoder("video", video_choice.name)
             inputs += ["-f", "lavfi", "-i", VIDEO_SOURCE, "-i", sample]
-            vopts = video_options(video_choice.name)
+            vopts = video_options(picture, video_choice.name)
             maps = ["-map", "0:v:0", "-map", "1:s:0"]
-            outputs = ["-c:v", video_choice.name, *vopts, "-c:s", choice.name]
-            codecs["video"] = video_choice.name
-            params = {"video_codec": video_choice.name, "video_opts": vopts,
-                      "subtitle_codec": choice.name}
+            outputs = ["-c:v", picture, *vopts, "-c:s", caption]
+            codecs["video"] = picture
+            params = {"video_codec": picture, "video_opts": vopts,
+                      "subtitle_codec": caption}
         else:
             inputs += ["-i", sample]
             maps = ["-map", "0:s:0"]
-            outputs = ["-c:s", choice.name]
-            params = {"subtitle_codec": choice.name}
+            outputs = ["-c:s", caption]
+            params = {"subtitle_codec": caption}
 
     argv += inputs + maps + outputs + ["-strict", "-2", "-f", muxer, out_path]
     started = time.time()

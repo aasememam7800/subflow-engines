@@ -47,6 +47,17 @@ carry both streams is never recorded as if it could not. Containers that
 really cannot hold sound next to video (gif, mjpeg, m4v, h264, obu, image2)
 fall back to the video-only row, and that fallback is what the row records.
 
+A row records the encoder that ran, not the name the muxer declared. A codec
+name is not always an encoder name: the mp3 muxer declares `mp3` and this
+build encodes it with `libmp3lame`, matroska declares video `h264` and the
+encoder is `libx264`, and a build that has the AMR encoder encodes `amr_nb`
+with `libopencore_amrnb`. FFmpeg accepts the codec name and picks the first
+encoder the build registered for that codec, so the audit resolves the name
+the same way from the build's own encoder listing - the `(codec x)` suffix it
+prints - and runs and records that encoder. The saved capability table keeps
+the build's encoder order, because that order is what decides between two
+encoders for one codec.
+
 Headerless formats (raw PCM, raw video) cannot be probed without being told
 their format, so the read-back retries with `-f <muxer>`; that is recorded as
 "probed with format hint". Raw video still needs its dimensions, which the

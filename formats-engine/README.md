@@ -85,8 +85,9 @@ asked.
 - `data/capability.json` — the measured table: every format, its extensions,
   its declared default codecs, and the codec lists. Regenerate it on the
   machine that will run the engine; a Windows FFmpeg build produces its own.
-- `data/audit.json` — one row per container per intent with the codec used,
-  the output size, and the tool's own reason when it failed.
+- `data/audit.json` — one row per container per intent with the encoder that
+  ran (not the codec name the muxer declared), the output size, and the
+  tool's own reason when it failed.
 - `reports/capability-report.md` — the human report.
 - `reports/audit.csv` — the same rows for a spreadsheet.
 

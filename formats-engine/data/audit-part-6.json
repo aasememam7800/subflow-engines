@@ -1,6 +1,6 @@
 {
  "schema": "formats-engine/audit/2",
- "generated_at": "2026-12-26T03:49:38+00:00",
+ "generated_at": "2026-12-26T04:02:24+00:00",
  "build": {
   "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
   "ffprobe": "/opt/instinct/media/bin/ffprobe",
@@ -56,7 +56,7 @@
     ]
    },
    "output_bytes": 9990,
-   "elapsed_s": 0.011,
+   "elapsed_s": 0.014,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -110,9 +110,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.008,
    "readback": "",
-   "detail": "[out#0/apng @ 0x5634f0abca40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/apng @ 0x55fbd115ca40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -130,7 +130,7 @@
     "subtitle_codec": "ass"
    },
    "output_bytes": 714,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -158,7 +158,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55c575563540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55ee4ecfd540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -182,7 +182,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.006,
    "readback": "",
-   "detail": "[out#0/daud @ 0x557e07642980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/daud @ 0x5574a3688980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -206,7 +206,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[vost#0:0 @ 0x562661bc9680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x55e4c1076680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -230,9 +230,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.005,
+   "elapsed_s": 0.006,
    "readback": "",
-   "detail": "[vost#0:0 @ 0x556faae756c0] Error selecting an encoder | Error opening output file work/probe-evc-subtitle.evc. | Error opening output files: Encoder not found",
+   "detail": "[vost#0:0 @ 0x56384dcc86c0] Error selecting an encoder | Error opening output file work/probe-evc-subtitle.evc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -289,7 +289,7 @@
     "audio_opts": []
    },
    "output_bytes": 83042,
-   "elapsed_s": 1.537,
+   "elapsed_s": 1.547,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -317,9 +317,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.009,
    "readback": "",
-   "detail": "[out#0/film_cpk @ 0x5566ed601a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/film_cpk @ 0x55e47cf33a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -331,17 +331,19 @@
    "status": "verified",
    "extension": "g722",
    "codecs": {
-    "audio": "adpcm_g722"
+    "audio": "g722"
    },
    "params": {
-    "audio_codec": "adpcm_g722",
+    "audio_codec": "g722",
     "audio_opts": [
+     "-ar",
+     "16000",
      "-ac",
      "1"
     ]
    },
-   "output_bytes": 8820,
-   "elapsed_s": 0.007,
+   "output_bytes": 3200,
+   "elapsed_s": 0.008,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -367,7 +369,7 @@
     ]
    },
    "output_bytes": 14001,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.013,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 37,
@@ -395,9 +397,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.013,
    "readback": "",
-   "detail": "[out#0/h263 @ 0x55abb8fc0a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/h263 @ 0x56505746ba40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -423,7 +425,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[aost#0:0 @ 0x55e5a78be400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x5585f0cca400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -445,7 +447,7 @@
     ]
    },
    "output_bytes": 8834,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -467,9 +469,9 @@
     "subtitle_codec": "microdvd"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.004,
+   "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[sost#0:0 @ 0x55f7251cf480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
+   "detail": "[sost#0:0 @ 0x562f9ab6a480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -491,7 +493,7 @@
     ]
    },
    "output_bytes": 4658,
-   "elapsed_s": 0.014,
+   "elapsed_s": 0.015,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -512,11 +514,11 @@
    "status": "verified",
    "extension": "mp4",
    "codecs": {
-    "video": "h264",
+    "video": "libx264",
     "audio": "aac"
    },
    "params": {
-    "video_codec": "h264",
+    "video_codec": "libx264",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -525,7 +527,7 @@
     "audio_opts": []
    },
    "output_bytes": 10776,
-   "elapsed_s": 0.028,
+   "elapsed_s": 0.031,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -547,10 +549,10 @@
    "extension": "mp4",
    "codecs": {
     "subtitle": "mov_text",
-    "video": "h264"
+    "video": "libx264"
    },
    "params": {
-    "video_codec": "h264",
+    "video_codec": "libx264",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -558,7 +560,7 @@
     "subtitle_codec": "mov_text"
    },
    "output_bytes": 6821,
-   "elapsed_s": 0.021,
+   "elapsed_s": 0.024,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 5,
@@ -593,7 +595,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.006,
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x55c568f23800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x562b081a6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -621,7 +623,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.019,
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x55afb1eeec00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x56483e842c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
    "attempts": 37,
    "identified": [],
    "declared": true,
@@ -649,9 +651,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.01,
+   "elapsed_s": 0.009,
    "readback": "",
-   "detail": "[out#0/mxf_d10 @ 0x562ce5d9c680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/mxf_d10 @ 0x564869994680] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -675,7 +677,7 @@
    "output_bytes": 0,
    "elapsed_s": 0.005,
    "readback": "",
-   "detail": "[aost#0:0 @ 0x558ad13fb540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
+   "detail": "[aost#0:0 @ 0x55a1d22f0540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
    "attempts": 1,
    "identified": [],
    "declared": true,
@@ -745,7 +747,7 @@
     ]
    },
    "output_bytes": 70560,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
@@ -771,7 +773,7 @@
     ]
    },
    "output_bytes": 70592,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -787,17 +789,17 @@
    "status": "verified",
    "extension": "swf",
    "codecs": {
-    "audio": "mp3"
+    "audio": "libmp3lame"
    },
    "params": {
-    "audio_codec": "mp3",
+    "audio_codec": "libmp3lame",
     "audio_opts": [
      "-ac",
      "1"
     ]
    },
    "output_bytes": 3786,
-   "elapsed_s": 0.008,
+   "elapsed_s": 0.01,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -813,20 +815,20 @@
    "status": "verified",
    "extension": "swf",
    "codecs": {
-    "video": "flv1",
-    "audio": "mp3"
+    "video": "flv",
+    "audio": "libmp3lame"
    },
    "params": {
-    "video_codec": "flv1",
+    "video_codec": "flv",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
     ],
-    "audio_codec": "mp3",
+    "audio_codec": "libmp3lame",
     "audio_opts": []
    },
    "output_bytes": 27034,
-   "elapsed_s": 0.013,
+   "elapsed_s": 0.014,
    "readback": "probed+decoded",
    "detail": "",
    "attempts": 1,
@@ -843,10 +845,10 @@
    "extension": "swf",
    "codecs": {
     "subtitle": "srt",
-    "video": "flv1"
+    "video": "flv"
    },
    "params": {
-    "video_codec": "flv1",
+    "video_codec": "flv",
     "video_opts": [
      "-pix_fmt",
      "yuv420p"
@@ -854,9 +856,9 @@
     "subtitle_codec": "srt"
    },
    "output_bytes": 0,
-   "elapsed_s": 0.007,
+   "elapsed_s": 0.008,
    "readback": "",
-   "detail": "[out#0/swf @ 0x559422dcba40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "detail": "[out#0/swf @ 0x5571eef0fa40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
    "attempts": 1,
    "identified": [],
    "declared": false,
@@ -878,7 +880,7 @@
     ]
    },
    "output_bytes": 52920,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
@@ -904,7 +906,7 @@
     ]
    },
    "output_bytes": 17640,
-   "elapsed_s": 0.006,
+   "elapsed_s": 0.007,
    "readback": "probed with format hint+decoded",
    "detail": "",
    "attempts": 1,
