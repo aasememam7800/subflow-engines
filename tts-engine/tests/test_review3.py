@@ -859,3 +859,34 @@ def test_the_build_does_not_move_when_a_file_is_added_beside_the_package(tmp_pat
     # and leave both looking correct.
     assert contract.shipped_paths(str(copy)) == contract.shipped_paths(), (
         "the declaration adopted a file that is not part of the package")
+
+
+def test_a_finding_names_its_path_in_one_spelling_on_every_platform():
+    """A finding that differs by platform is a finding nobody can compare across runs.
+
+    Windows reports a native path with a backslash, and that was the spelling the
+    policy put into a finding, so the same refusal read two ways depending on where
+    it ran. Everything the policy reports now goes through one spelling.
+    """
+    windows_spelling = ".cache" + chr(92) + "evil.sh"
+    found = archive_policy.check_paths([windows_spelling, ".cache/evil.sh"])
+    assert [path for path, _reason in found] == [".cache/evil.sh", ".cache/evil.sh"], found
+    assert all("\\" not in path for path, _r in found), found
+    assert not [p for p in archive_policy.walk_paths(ROOT) if "\\" in p]
+
+
+def test_the_baseline_comparison_answers_the_same_for_both_separators():
+    """The packer's own comparison, asked with a native path and with a POSIX one.
+
+    The baseline records one spelling. If the comparison walked the tree natively,
+    every entry would mismatch on Windows and the packer would refuse a package it
+    had just written itself, which is what it did.
+    """
+    windows_spelling = ["tts_engine" + chr(92) + "contract.py", "tools" + chr(92) + "pack.sh"]
+    posix = ["tts_engine/contract.py", "tools/pack.sh"]
+    baseline = {"tts_engine/contract.py": "x", "tools/pack.sh": "y"}
+    sha = lambda path: baseline[archive_policy.posix(os.path.relpath(path, ROOT))]
+    assert archive_policy.baseline_problems(ROOT, baseline, sha, windows_spelling) == []
+    assert archive_policy.baseline_problems(ROOT, baseline, sha, posix) == []
+    assert (archive_policy.baseline_problems(ROOT, baseline, sha, windows_spelling)
+            == archive_policy.baseline_problems(ROOT, baseline, sha, posix))

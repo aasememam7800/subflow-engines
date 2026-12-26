@@ -59,8 +59,18 @@ ALLOWED_NAMES = {"LICENSE"}
 ROOT_NAME = "tts_engine"          # the directory name the archive carries
 
 
+def posix(rel):
+    """A path in the one spelling this package records: forward slashes.
+
+    Every path that is compared, recorded or printed goes through here. A finding
+    that differs by platform is a finding that cannot be compared across runs, and
+    a baseline written on one platform must describe the same sources on another.
+    """
+    return rel.replace("\\", "/")
+
+
 def strip_root(rel):
-    rel = rel.replace(os.sep, "/")
+    rel = posix(rel)
     while rel.startswith("./"):
         rel = rel[2:]
     if rel.startswith(ROOT_NAME + "/"):
@@ -110,7 +120,7 @@ def check_paths(paths):
     for path in paths:
         reason = refusal(path)
         if reason:
-            found.append((path, reason))
+            found.append((posix(path), reason))
     return found
 
 
@@ -124,5 +134,38 @@ def walk_paths(root):
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in PACKER_CLEANS)
         for name in sorted(files):
-            out.append(os.path.relpath(os.path.join(base, name), root))
+            out.append(posix(os.path.relpath(os.path.join(base, name), root)))
     return out
+
+
+def python_sources(root):
+    """Every .py this package ships, relative to root, in one spelling."""
+    out = []
+    for sub in ("tts_engine", "tests", "tools"):
+        for base, dirs, files in os.walk(os.path.join(root, sub)):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for name in sorted(files):
+                if name.endswith(".py"):
+                    out.append(posix(os.path.relpath(os.path.join(base, name), root)))
+    return sorted(out)
+
+
+def baseline_problems(root, baseline, sha, sources=None):
+    """Every disagreement between the shipped sources and the baseline record.
+
+    The comparison runs on one spelling, so a tree walked on Windows and a record
+    written on Linux describe the same sources. It lives here rather than inside the
+    packer so a test can ask the packer's question without running the packer.
+    """
+    sources = python_sources(root) if sources is None else [posix(x) for x in sources]
+    problems = []
+    for rel in sources:
+        want = baseline.get(rel)
+        if want is None:
+            problems.append(f"{rel}: shipped but not in the baseline")
+        elif sha(os.path.join(root, rel)) != want:
+            problems.append(f"{rel}: does not match the baseline")
+    for rel in sorted(baseline):
+        if rel not in sources:
+            problems.append(f"{rel}: in the baseline but not shipped")
+    return problems

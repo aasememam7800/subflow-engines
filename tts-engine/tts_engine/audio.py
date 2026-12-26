@@ -33,8 +33,16 @@ def tool_timeout(default: float = DEFAULT_TIMEOUT_S) -> float:
 
 
 def _tool(env_var: str, name: str) -> str:
-    """PATH first, then the named override. No bundled-path fallback: a path that
-    exists only on the machine that built the engine masks a missing binary."""
+    """The named override first, then PATH. An explicit setting beats an ambient
+    PATH: a machine that happens to carry an old ffmpeg would otherwise win over the
+    one the app shipped, silently. No bundled-path fallback either: a path that exists
+    only on the machine that built the engine masks a missing binary.
+
+    Because there is no bundled-path fallback, an integrator must make the binary
+    findable before a job runs: put the app's tools folder on the child's PATH, or
+    set TTS_FFMPEG and TTS_FFPROBE. The override is the reliable route; PATH is the
+    fallback for a machine that already has ffmpeg installed.
+    """
     env = os.environ.get(env_var)
     if env:
         if not os.path.exists(env):

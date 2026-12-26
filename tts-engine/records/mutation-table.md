@@ -32,16 +32,19 @@ match the baseline.
 | M19 | the pseudo-handle is declared pointer-sized before the call | `tts_engine/mem.py` | red | **red** - AssertionError: assert None is <class 'ctypes.c_void_p'> | 6549 -> 6492 | no |
 | M20 | the memory call declares its argument types | `tts_engine/mem.py` | red | **red** - AssertionError: None | 6549 -> 6469 | no |
 | M21 | a budget has a floor: zero is no measurement, not a small one | `tts_engine/mem.py` | red | **red** - AssertionError: peak RSS 0 kB is not a plausible measurement | 6549 -> 6505 | no |
-| M22 | the allowlist refuses a shell script outside tools/ - a claim about the shipped policy the packer calls, not about the archive; M23 is the mutation that proves the packer applies it | `tools/archive_policy.py` | red | **red** - AssertionError: assert not True | 5851 -> 5831 | no |
-| M23 | the packer refuses a script from a directory the tests skip | `tools/archive_policy.py` | red | **red** - AssertionError: the packer accepted a tree holding .cache/evil.sh (exit 0); the policy did not refuse it: | 5851 -> 5850 | no |
+| M22 | the allowlist refuses a shell script outside tools/ - a claim about the shipped policy the packer calls, not about the archive; M23 is the mutation that proves the packer applies it | `tools/archive_policy.py` | red | **red** - AssertionError: assert not True | 7641 -> 7621 | no |
+| M23 | the packer refuses a script from a directory the tests skip | `tools/archive_policy.py` | red | **red** - AssertionError: the packer accepted a tree holding .cache/evil.sh (exit 0); the policy did not refuse it: | 7641 -> 7640 | no |
 | M24 | the memory measurement is about this process, not its parent | `tts_engine/mem.py` | red | **red** - AssertionError: the child could not measure a peak belonging to this process: | 6549 -> 6346 | no |
 | M25 | the shipped mutation record names no path of this machine, so the build
-                      value still recomputes from a fresh extraction | `tools/mutation_check.py` | red | **red** - AssertionError: the writer puts this machine's path back the next time the table runs | 23871 -> 23859 | no |
+                      value still recomputes from a fresh extraction | `tools/mutation_check.py` | red | **red** - AssertionError: the writer puts this machine's path back the next time the table runs | 25434 -> 25422 | no |
 | M26 | the build identity is sorted by path, not by digest, so a consumer recomputes the value the package names | `tts_engine/contract.py` | red | **red** - AssertionError: assert '0263829989b6...25c7  a.txt\n' == '87428fc52280...3f  b/c.txt\n' | 98060 -> 98054 | no |
 | M27 | the manifest declares every file the build counts, and only those | `tts_engine/contract.py` | red | **red** - AssertionError: the shipped manifest declares a different set from the code | 98060 -> 98065 | no |
 | M28 | no shipped file carries the retired engine display name | `tts_engine/cli.py` | red | **red** - AssertionError: the CLI still shows the retired display name | 10239 -> 10204 | no |
 | M29 | a shipped record carries no run time | `tts_engine/contract.py` | red | **red** - AssertionError: the code still stamps a run time into the record | 98060 -> 98083 | no |
 | M30 | the build names the declared set, not the directory it sits in | `tts_engine/contract.py` | red | **red** - AssertionError: a stray file moved the build: the identity is naming the directory rather than the declared set | 98060 -> 98255 | no |
+| M31 | an explicit TTS_FFMPEG beats an ambient PATH | `tts_engine/audio.py` | red | **red** - AssertionError: assert '/usr/bin/ffmpeg' == '/tmp/pytest-...e_bea0/ffmpeg' | 12995 -> 13079 | no |
+| M32 | a finding names its path in one spelling, whatever the platform | `tools/archive_policy.py` | red | **red** - AssertionError: [('.cache\\evil.sh', 'lives under .cache/, a directory that never ships'), ('.cache\\evil.sh', 'lives under .cache/, a directory that never ships')] | 7641 -> 7656 | no |
+| M33 | the baseline comparison answers the same for both separators | `tools/archive_policy.py` | red | **red** - AssertionError: assert ['tts_engine\... not shipped'] == [] | 7641 -> 7627 | no |
 | C00 | inert control: a comment inside the same function changes nothing | `tts_engine/dub.py` | green | **green** - passed | 44514 -> 44569 | no |
 
-**31 entries: 29 red, 1 declared gap, 1 control green**
+**34 entries: 32 red, 1 declared gap, 1 control green**

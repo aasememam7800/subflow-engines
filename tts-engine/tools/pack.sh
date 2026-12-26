@@ -78,23 +78,11 @@ def sha(path):
     with open(path, "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
 
-problems = []
-sources = []
-for sub in ("tts_engine", "tests", "tools"):
-    for base, dirs, files in os.walk(os.path.join(root, sub)):
-        dirs[:] = [d for d in dirs if d != "__pycache__"]
-        for name in sorted(files):
-            if name.endswith(".py"):
-                sources.append(os.path.relpath(os.path.join(base, name), root))
-for rel in sorted(sources):
-    want = baseline.get(rel)
-    if want is None:
-        problems.append(f"{rel}: shipped but not in the baseline")
-    elif sha(os.path.join(root, rel)) != want:
-        problems.append(f"{rel}: does not match the baseline")
-for rel in sorted(baseline):
-    if rel not in sources:
-        problems.append(f"{rel}: in the baseline but not shipped")
+sys.path.insert(0, os.path.join(root, "tools"))
+import archive_policy
+
+sources = archive_policy.python_sources(root)
+problems = archive_policy.baseline_problems(root, baseline, sha, sources)
 if problems:
     print("PACK REFUSED: records/mutation-baseline.json does not describe these sources",
           file=sys.stderr)

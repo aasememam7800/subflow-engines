@@ -1,6 +1,6 @@
 {
   "ran_in": "<package root>",
-  "summary": "31 entries: 29 red, 1 declared gap, 1 control green",
+  "summary": "34 entries: 32 red, 1 declared gap, 1 control green",
   "rows": [
     {
       "id": "M01",
@@ -307,8 +307,8 @@
       "new": "        if True:",
       "verdict": "red",
       "observed": "AssertionError: assert not True",
-      "size_before": 5851,
-      "size_after": 5831,
+      "size_before": 7641,
+      "size_after": 7621,
       "size_equal": false
     },
     {
@@ -317,12 +317,12 @@
       "file": "tools/archive_policy.py",
       "test": "tests/test_review3.py::test_the_packer_refuses_a_script_from_a_directory_the_walker_skips",
       "expect": "red",
-      "old": "        if reason:\n            found.append((path, reason))",
-      "new": "        if False:\n            found.append((path, reason))",
+      "old": "        if reason:\n            found.append((posix(path), reason))",
+      "new": "        if False:\n            found.append((posix(path), reason))",
       "verdict": "red",
       "observed": "AssertionError: the packer accepted a tree holding .cache/evil.sh (exit 0); the policy did not refuse it:",
-      "size_before": 5851,
-      "size_after": 5850,
+      "size_before": 7641,
+      "size_after": 7640,
       "size_equal": false
     },
     {
@@ -349,8 +349,8 @@
       "new": "        json.dump({\"ran_in\": ROOT, \"summary\": summary, \"rows\": rows}, fh,\n                  indent=2)",
       "verdict": "red",
       "observed": "AssertionError: the writer puts this machine's path back the next time the table runs",
-      "size_before": 23871,
-      "size_after": 23859,
+      "size_before": 25434,
+      "size_after": 25422,
       "size_equal": false
     },
     {
@@ -421,6 +421,48 @@
       "observed": "AssertionError: a stray file moved the build: the identity is naming the directory rather than the declared set",
       "size_before": 98060,
       "size_after": 98255,
+      "size_equal": false
+    },
+    {
+      "id": "M31",
+      "claim": "an explicit TTS_FFMPEG beats an ambient PATH",
+      "file": "tts_engine/audio.py",
+      "test": "tests/test_regressions.py::test_the_explicit_override_beats_the_path",
+      "expect": "red",
+      "old": "    env = os.environ.get(env_var)\n    if env:",
+      "new": "    found_first = shutil.which(name)\n    if found_first:\n        return found_first\n    env = os.environ.get(env_var)\n    if env:",
+      "verdict": "red",
+      "observed": "AssertionError: assert '/usr/bin/ffmpeg' == '/tmp/pytest-...e_bea0/ffmpeg'",
+      "size_before": 12995,
+      "size_after": 13079,
+      "size_equal": false
+    },
+    {
+      "id": "M32",
+      "claim": "a finding names its path in one spelling, whatever the platform",
+      "file": "tools/archive_policy.py",
+      "test": "tests/test_review3.py::test_a_finding_names_its_path_in_one_spelling_on_every_platform",
+      "expect": "red",
+      "old": "            found.append((posix(path), reason))",
+      "new": "            found.append((path.replace(\"/\", chr(92)), reason))",
+      "verdict": "red",
+      "observed": "AssertionError: [('.cache\\\\evil.sh', 'lives under .cache/, a directory that never ships'), ('.cache\\\\evil.sh', 'lives under .cache/, a directory that never ships')]",
+      "size_before": 7641,
+      "size_after": 7656,
+      "size_equal": false
+    },
+    {
+      "id": "M33",
+      "claim": "the baseline comparison answers the same for both separators",
+      "file": "tools/archive_policy.py",
+      "test": "tests/test_review3.py::test_the_baseline_comparison_answers_the_same_for_both_separators",
+      "expect": "red",
+      "old": "    sources = python_sources(root) if sources is None else [posix(x) for x in sources]",
+      "new": "    sources = python_sources(root) if sources is None else list(sources)",
+      "verdict": "red",
+      "observed": "AssertionError: assert ['tts_engine\\... not shipped'] == []",
+      "size_before": 7641,
+      "size_after": 7627,
       "size_equal": false
     },
     {

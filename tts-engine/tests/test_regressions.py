@@ -436,3 +436,17 @@ def test_mp3_and_wav_carry_the_same_audio(tmp_path):
     mp3 = audio.decode_pcm(os.path.join(report["out_dir"], report["files"]["mp3"]))
     assert abs(len(wav) - len(mp3)) < audio.SR * 0.06
     assert abs(audio.rms_dbfs(wav) - audio.rms_dbfs(mp3)) < 0.5
+
+
+def test_the_explicit_override_beats_the_path(monkeypatch, tmp_path):
+    """The order the docstring states, and the reason an integrator sets the variable.
+
+    An explicit TTS_FFMPEG must beat an ambient PATH: otherwise a machine carrying an
+    old ffmpeg silently wins over the binary the app shipped, and the failure appears
+    on a user's machine rather than in the integrator's test.
+    """
+    mine = tmp_path / "ffmpeg"
+    mine.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    monkeypatch.setenv("TTS_FFMPEG", str(mine))
+    monkeypatch.setattr(audio.shutil, "which", lambda name: "/usr/bin/" + name)
+    assert audio.ffmpeg_bin() == str(mine)

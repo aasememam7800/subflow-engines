@@ -166,8 +166,8 @@ TABLE = [
      "file": "tools/archive_policy.py",
      "test": "tests/test_review3.py::test_the_packer_refuses_a_script_from_a_directory_the_walker_skips",
      "expect": "red",
-     "old": "        if reason:\n            found.append((path, reason))",
-     "new": "        if False:\n            found.append((path, reason))"},
+     "old": "        if reason:\n            found.append((posix(path), reason))",
+     "new": "        if False:\n            found.append((posix(path), reason))"},
     {"id": "M24", "claim": "the memory measurement is about this process, not its parent",
      "file": "tts_engine/mem.py",
      "test": "tests/test_regressions.py::test_the_memory_measurement_is_about_this_process_not_its_parent",
@@ -220,6 +220,29 @@ TABLE = [
             '    return sorted(list(SHIPPED_PATHS) + [n for n in _os.listdir(root)\n'
             '                    if _os.path.isfile(_os.path.join(root, n))\n'
             '                    and n not in SHIPPED_PATHS])'},
+    {"id": "M31", "claim": "an explicit TTS_FFMPEG beats an ambient PATH",
+     "file": "tts_engine/audio.py",
+     "test": "tests/test_regressions.py::test_the_explicit_override_beats_the_path",
+     "expect": "red",
+     "old": '    env = os.environ.get(env_var)\n'
+            '    if env:',
+     "new": '    found_first = shutil.which(name)\n'
+            '    if found_first:\n'
+            '        return found_first\n'
+            '    env = os.environ.get(env_var)\n'
+            '    if env:'},
+    {"id": "M32", "claim": "a finding names its path in one spelling, whatever the platform",
+     "file": "tools/archive_policy.py",
+     "test": "tests/test_review3.py::test_a_finding_names_its_path_in_one_spelling_on_every_platform",
+     "expect": "red",
+     "old": '            found.append((posix(path), reason))',
+     "new": '            found.append((path.replace("/", chr(92)), reason))'},
+    {"id": "M33", "claim": "the baseline comparison answers the same for both separators",
+     "file": "tools/archive_policy.py",
+     "test": "tests/test_review3.py::test_the_baseline_comparison_answers_the_same_for_both_separators",
+     "expect": "red",
+     "old": '    sources = python_sources(root) if sources is None else [posix(x) for x in sources]',
+     "new": '    sources = python_sources(root) if sources is None else list(sources)'},
 # --- the control: a comment changes no behaviour and must stay green
     {"id": "C00", "claim": "inert control: a comment inside the same function changes nothing",
      "file": "tts_engine/dub.py", "test": LOCK_TEST, "expect": "green",
@@ -240,7 +263,10 @@ def _sources() -> list:
             dirs[:] = [d for d in dirs if d != "__pycache__"]
             for name in sorted(files):
                 if name.endswith(".py"):
-                    out.append(os.path.relpath(os.path.join(base, name), ROOT))
+                    # One spelling, so a baseline written on Windows describes the
+                    # same sources as one written on Linux.
+                    out.append(os.path.relpath(os.path.join(base, name), ROOT)
+                               .replace("\\", "/"))
     return sorted(out)
 
 

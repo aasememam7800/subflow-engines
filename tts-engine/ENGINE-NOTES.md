@@ -6,6 +6,12 @@ person needs once, in one place. Nothing here is rendered by the app.
 
 ## External binaries
 
+There is no bundled-path fallback, by design: a path that exists only on the machine
+that built the engine masks a missing binary. So the app must make `ffmpeg` and
+`ffprobe` findable before a job runs, by putting its tools folder on the child's
+`PATH` or by setting `TTS_FFMPEG` and `TTS_FFPROBE`. An explicit setting beats `PATH`;
+`PATH` is the fallback for a machine that already has ffmpeg installed.
+
 | field | code | what it means |
 | --- | --- | --- |
 | `resources.external_binaries[].install` | `apt-or-brew` | `apt install ffmpeg` on Debian/Ubuntu, `brew install ffmpeg` on macOS |
