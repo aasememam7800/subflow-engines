@@ -16,7 +16,7 @@ import time
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine
+from conftest import DEFAULT_COST, make_engine, inp
 from engine_link import EngineLink, Request, errors
 from engine_link.errors import EngineLinkError
 from engine_link.model import now_utc
@@ -30,7 +30,7 @@ def link_for(stub_dir, state_root, brand, **spec):
 
 
 def run_one(link, tmp_path, timeout=None, cancel=None):
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     return link.run(plan, timeout=timeout, cancel=cancel)
 
@@ -147,7 +147,7 @@ def test_a_cost_without_evidence_is_not_current(stub_dir, state_root, brand):
     assert [c.state for c in capability.costs] == ["unknown"] * 5
     assert [c.reason for c in capability.costs] == [
         "no_samples", "no_expiry", "invalid", "invalid", "no_expiry"]
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"}))
+    plan = link.route(Request("echo", {"text": inp("in.txt")}))
     assert plan.estimate_ms is None
     assert "cost unknown" in plan.cost_reason
 
@@ -155,7 +155,7 @@ def test_a_cost_without_evidence_is_not_current(stub_dir, state_root, brand):
 # 9 -------------------------------------------------------------------------
 def test_two_jobs_do_not_run_at_the_same_time(stub_dir, state_root, brand, tmp_path):
     link = link_for(stub_dir, state_root, brand, id="slow", mode="slow")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     results = []
 
@@ -177,7 +177,7 @@ def test_two_jobs_do_not_run_at_the_same_time(stub_dir, state_root, brand, tmp_p
 def test_an_engine_that_changes_after_loading_is_refused(stub_dir, state_root, brand,
                                                          tmp_path):
     link = link_for(stub_dir, state_root, brand, id="moving")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     with open(os.path.join(link.handle("moving").directory, "spec.json"), "a",
               encoding="utf-8") as handle:
@@ -197,7 +197,7 @@ def _slots_stub(stub_dir, state_root, brand, mode, rows):
 
 
 def _run_slots(link, tmp_path):
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     return link.run(plan)
 

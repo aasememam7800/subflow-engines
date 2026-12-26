@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import uuid
 
 import pytest
@@ -40,15 +41,28 @@ DEFAULT_COST = {
 }
 
 
-# The paths the tests name as inputs. `link.run` validates that a plan's inputs
-# exist, so these have to be real files; they are created once per session.
-INPUT_PATHS = ("/tmp/in.txt", "/tmp/a.png", "/tmp/b.png", "/tmp/clip.mp4",
-               "/tmp/in.mp4", "/tmp/in.ogg", "/tmp/one.json", "/tmp/two.json",
-               "/tmp/x.txt")
+# The input files the tests name. They live under the system temporary directory,
+# not a hardcoded `/tmp`, because the app's target platform is Windows and this
+# suite is the evidence that the layer works there. `ENGINE_LINK_TEST_INPUTS`
+# overrides the base for a machine that wants them elsewhere.
+INPUT_BASE = os.environ.get("ENGINE_LINK_TEST_INPUTS") or os.path.join(
+    tempfile.gettempdir(), "engine-link-inputs")
+INPUT_NAMES = ("in.txt", "a.png", "b.png", "clip.mp4", "in.mp4", "in.ogg",
+               "one.json", "two.json", "x.txt")
+
+
+def inp(name: str) -> str:
+    """The path of one test input file, under the portable base."""
+
+    return os.path.join(INPUT_BASE, name)
+
+
+INPUT_PATHS = tuple(inp(name) for name in INPUT_NAMES)
 
 
 @pytest.fixture(scope="session", autouse=True)
 def input_files():
+    os.makedirs(INPUT_BASE, exist_ok=True)
     for path in INPUT_PATHS:
         if not os.path.exists(path):
             with open(path, "wb") as handle:

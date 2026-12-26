@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from conftest import make_engine, write_manifest
+from conftest import make_engine, write_manifest, inp
 from engine_link import EngineLink, errors
 from engine_link.errors import EngineLinkError
 from engine_link.loader import load
@@ -116,7 +116,7 @@ def test_a_live_capability_failure_falls_back_to_the_stored_answer(state_root, s
 def _request():
     from engine_link import Request
 
-    return Request(operation="echo", inputs={"text": "/tmp/x.txt"})
+    return Request(operation="echo", inputs={"text": inp("x.txt")})
 
 
 def test_every_load_failure_has_one_sentence_with_the_product_in_it(stub_dir, state_root,

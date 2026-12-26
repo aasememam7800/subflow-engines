@@ -15,7 +15,7 @@ import stat
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine
+from conftest import DEFAULT_COST, make_engine, inp
 from engine_link import EngineLink, Request
 from engine_link import errors
 from engine_link.errors import EngineLinkError
@@ -40,7 +40,7 @@ def test_a_missing_engine_is_reported_and_nothing_routes(stub_dir, state_root, b
     assert [f.code for f in link.failures] == [errors.MISSING_DIRECTORY]
     assert "not-there" in link.failures[0].detail
     with pytest.raises(RouteRefused) as caught:
-        link.route(Request("echo", {"text": "/tmp/in.txt"}))
+        link.route(Request("echo", {"text": inp("in.txt")}))
     assert "cannot do this job" in caught.value.sentence
     assert caught.value.reasons
 
@@ -51,7 +51,7 @@ def test_an_engine_whose_manifest_disagrees_with_its_capability_is_not_used(
     link = one(stub_dir, state_root, brand, id="liar", capability_version="9.9.9")
     assert [f.code for f in link.failures] == [errors.CAPABILITY_MISMATCH]
     with pytest.raises(RouteRefused) as caught:
-        link.route(Request("echo", {"text": "/tmp/in.txt"}))
+        link.route(Request("echo", {"text": inp("in.txt")}))
     reason = caught.value.reasons[0].reason
     assert "9.9.9" in reason and "1.0.0" in reason
 
@@ -67,7 +67,7 @@ def test_an_expired_cost_is_shown_as_unknown_and_never_routed_on(stub_dir, state
     link = one(stub_dir, state_root, brand, id="stale", costs=[cost])
     capability = link.capability("stale")
     assert capability.costs[0].state == "unknown"
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"}))
+    plan = link.route(Request("echo", {"text": inp("in.txt")}))
     assert plan.estimate_ms is None
     assert "cost unknown" in plan.cost_reason
     assert "3.0" not in plan.cost_reason          # the number is not shown as current
@@ -80,7 +80,7 @@ def test_an_expired_cost_is_shown_as_unknown_and_never_routed_on(stub_dir, state
 def test_a_job_that_returns_failed_is_an_outcome_with_a_reason(stub_dir, state_root,
                                                               brand, tmp_path):
     link = one(stub_dir, state_root, brand, id="broken", mode="fail")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan)
     assert outcome.status == "failed"
@@ -94,7 +94,7 @@ def test_a_job_that_returns_failed_is_an_outcome_with_a_reason(stub_dir, state_r
 def test_a_cancelled_job_with_a_truncated_file_is_not_a_result(stub_dir, state_root,
                                                                brand, tmp_path):
     link = one(stub_dir, state_root, brand, id="slow", mode="cancel")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan)
     assert outcome.status == "cancelled"
@@ -111,7 +111,7 @@ def test_cancellation_reaches_the_engine_and_the_layer_believes_the_answer(stub_
                                                                           state_root,
                                                                           brand, tmp_path):
     link = one(stub_dir, state_root, brand, id="slow")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan, cancel=lambda: True)
     assert outcome.status == "cancelled"
@@ -148,7 +148,7 @@ def test_an_engine_state_directory_that_cannot_be_made_is_a_named_refusal(
 def test_a_success_with_no_result_document_is_a_failure(stub_dir, state_root, brand,
                                                         tmp_path):
     link = one(stub_dir, state_root, brand, id="quiet", mode="no_report")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan)
     assert outcome.status == "failed"
@@ -159,7 +159,7 @@ def test_a_success_with_no_result_document_is_a_failure(stub_dir, state_root, br
 def test_an_engine_that_lists_a_file_it_did_not_write_is_caught(stub_dir, state_root,
                                                                brand, tmp_path):
     link = one(stub_dir, state_root, brand, id="phantom", mode="phantom_output")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan)
     assert outcome.status == "failed"

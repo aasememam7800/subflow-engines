@@ -7,7 +7,7 @@ import datetime as dt
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine
+from conftest import DEFAULT_COST, make_engine, inp
 from engine_link.contract import (normalize_capability, normalize_cost,
                                   normalize_not_applicable, normalize_unmeasured)
 from engine_link.loader import load
@@ -114,7 +114,7 @@ def test_a_capability_answer_from_a_stub_comes_out_in_the_app_shape(state_root, 
         {"tag": "en", "name": "English", "proven": True},
         {"tag": "ko", "name": "Korean", "proven": False}],
         not_applicable={"pages": "this stub reads no pages"},
-        state_files=["/tmp/one.json", "/tmp/two.json"],
+        state_files=[inp("one.json"), inp("two.json")],
         costs_not_measured={"render": "not timed on its own"})
     handle = load(directory, state_root)
     capability = handle.capability()
@@ -122,7 +122,7 @@ def test_a_capability_answer_from_a_stub_comes_out_in_the_app_shape(state_root, 
     assert [row.tag for row in capability.languages] == ["en", "ko"]
     assert capability.unproven_languages() == ["ko"]
     assert capability.unmeasured[0].member == "render"
-    assert capability.state.files == ["/tmp/one.json", "/tmp/two.json"]
+    assert capability.state.files == [inp("one.json"), inp("two.json")]
     assert capability.operation("echo").available is True
 
 

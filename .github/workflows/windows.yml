@@ -550,14 +550,19 @@ jobs:
           Write-Output "engines under the layer: $env:ENGINE_LINK_ENGINES"
           Push-Location (Join-Path $root 'engine-link')
           try {
-            # The suite pins real input files at POSIX paths (/tmp/in.txt and
-            # friends) because the layer validates that inputs exist. On Windows
-            # those are not paths at all, so the fixture base is pointed at a
-            # Windows directory and the files are created there. That adaptation
-            # is this runner's, not the package's, and the log says so before the
-            # suite runs, so a red suite here is never read as the layer's own.
-            python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_windows_fixture.py')
-            if ($LASTEXITCODE -ne 0) { Write-Error 'the fixture adaptation failed'; exit 1 }
+            # 1.3.9 derives its input base from tempfile.gettempdir() and its
+            # suite runs unadapted, which is the thing to prove: if the shipped
+            # suite needs adapting again, that is a package defect and the
+            # adaptation must not hide it. The adapter is kept and is off unless
+            # ENGINE_LINK_ADAPT_FIXTURES is set to 1, and the log says which it
+            # did before the suite runs.
+            if ($env:ENGINE_LINK_ADAPT_FIXTURES -eq '1') {
+              Write-Output 'adapting the suite fixture base: this is the runner, not the package'
+              python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_windows_fixture.py')
+              if ($LASTEXITCODE -ne 0) { Write-Error 'the fixture adaptation failed'; exit 1 }
+            } else {
+              Write-Output 'the suite runs unadapted, as the package ships it'
+            }
             python -m pytest tests -q -rs
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
           } finally { Pop-Location }

@@ -16,7 +16,7 @@ from dataclasses import replace
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine, write_manifest
+from conftest import DEFAULT_COST, make_engine, write_manifest, inp
 from engine_link import EngineLink, Request, errors, loader, state
 from engine_link.errors import EngineLinkError
 
@@ -29,7 +29,7 @@ def link_for(stub_dir, state_root, brand, **spec):
 
 
 def run_one(link, tmp_path, timeout=None, cancel=None):
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     return link.run(plan, timeout=timeout, cancel=cancel)
 
@@ -43,7 +43,7 @@ def _slots_stub(stub_dir, state_root, brand, name, rows):
 
 
 def _run_slots(link, tmp_path):
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     return link.run(plan)
 
@@ -182,7 +182,7 @@ def test_a_live_capability_answer_the_layer_cannot_read_falls_back(stub_dir, sta
     capability = link.capability("shapeless", live=True)
     assert capability.costs, "the stored answer should have been used"
     assert any("live query failed" in note for note in capability.notes)
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"}))
+    plan = link.route(Request("echo", {"text": inp("in.txt")}))
     assert plan.engine_id == "shapeless"
 
 
@@ -192,7 +192,7 @@ def test_a_stored_capability_answer_the_layer_cannot_read_is_a_named_refusal(
                     capability_extra={"costs": {"echo": "12 ms"}})
     assert [f.code for f in link.failures] == [errors.CAPABILITY_FAILED]
     with pytest.raises(Exception) as caught:
-        link.route(Request("echo", {"text": "/tmp/in.txt"}))
+        link.route(Request("echo", {"text": inp("in.txt")}))
     reasons = " ".join(row.reason for row in caught.value.reasons)
     assert "could not be read" in reasons
 
@@ -206,7 +206,7 @@ def test_the_record_uses_the_layers_job_not_the_engines(stub_dir, state_root, br
     """An engine cannot rename the job by writing another id into its document."""
 
     link = link_for(stub_dir, state_root, brand, id="identity", mode="wrong_identity")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan)
     assert outcome.job_id == plan.job_id
@@ -224,7 +224,7 @@ def test_the_fingerprint_is_over_content_not_size_and_date(stub_dir, state_root,
     """A same-length edit with the timestamp restored is still a change."""
 
     link = link_for(stub_dir, state_root, brand, id="quiet")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     path = os.path.join(link.handle("quiet").directory, "spec.json")
     info = os.stat(path)
@@ -252,7 +252,7 @@ def test_an_engine_that_writes_while_it_is_being_built_is_caught(stub_dir, state
     written = os.path.join(link.handle("constructor").directory,
                            "written-by-the-factory.txt")
     assert os.path.exists(written), "the factory should have written in the package"
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     with pytest.raises(EngineLinkError) as caught:
         link.run(plan)
@@ -576,7 +576,7 @@ def test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait(stub_dir, st
     import time as _time
 
     link = link_for(stub_dir, state_root, brand, id="queued", mode="slow")
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     first = []
 
@@ -587,7 +587,7 @@ def test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait(stub_dir, st
     thread.start()
     _time.sleep(0.1)                 # the first job is inside the engine by now
     events = []
-    second = link.run(link.route(Request("echo", {"text": "/tmp/in.txt"},
+    second = link.run(link.route(Request("echo", {"text": inp("in.txt")},
                                          output_base=str(tmp_path / "out"))),
                       progress=events.append)
     thread.join()
@@ -603,7 +603,7 @@ def test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait(stub_dir, st
 def test_a_job_that_does_not_wait_reports_no_wait(stub_dir, state_root, brand, tmp_path):
     link = link_for(stub_dir, state_root, brand, id="uncontended")
     events = []
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+    plan = link.route(Request("echo", {"text": inp("in.txt")},
                               output_base=str(tmp_path / "out")))
     outcome = link.run(plan, progress=events.append)
     # The fact about the code, not a clock reading: a fast machine can finish a
@@ -756,7 +756,7 @@ def test_a_plan_built_by_hand_with_a_list_of_inputs_fails_by_name(state_root, br
     from engine_link.model import Plan
 
     link = EngineLink([], state_root, brand)
-    plan = Plan(engine_id="e", operation="echo", inputs=[("text", "/tmp/in.txt")],
+    plan = Plan(engine_id="e", operation="echo", inputs=[("text", inp("in.txt"))],
                 options={}, output_base=None, reason="", decisions=[],
                 alternatives=[], cost=None, estimate_ms=None, cost_reason="",
                 engine_kind="stub", job_id="job-1")
@@ -771,7 +771,7 @@ def test_a_plan_built_by_hand_with_a_list_of_inputs_fails_by_name(state_root, br
     ({"text": None}, "none"),
     ({"text": "None"}, "the string"),
     ({"text": "/tmp/does-not-exist.txt"}, "does not exist"),
-    ({"": "/tmp/in.txt"}, "empty string"),
+    ({"": inp("in.txt")}, "empty string"),
 ])
 def test_a_plan_with_a_bad_input_is_refused_by_name(state_root, brand, inputs, reason):
     from engine_link.model import Plan
@@ -792,8 +792,8 @@ def test_the_job_carries_the_kind_the_manifest_accepts(stub_dir, state_root, bra
                     accepts_kind="text", accepts_formats=["txt"])
     # The caller names a kind the manifest does not declare; the extension says
     # it is text.
-    plan = link.route(Request("echo", {"document": "/tmp/in.txt"}))
-    assert plan.inputs == {"text": "/tmp/in.txt"}
+    plan = link.route(Request("echo", {"document": inp("in.txt")}))
+    assert plan.inputs == {"text": inp("in.txt")}
 
 
 def test_a_supplied_frame_region_is_recorded_as_the_apps_choice(stub_dir, state_root,
@@ -805,7 +805,7 @@ def test_a_supplied_frame_region_is_recorded_as_the_apps_choice(stub_dir, state_
                          "cost": {"value": 100.0, "unit": "ms per 10 s clip"}},
                         {"id": "subtitle_band", "purpose": "the bottom quarter",
                          "cost": {"value": 40.0, "unit": "ms per 10 s clip"}}]})
-    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"},
+    plan = link.route(Request("read", {"video": inp("clip.mp4")},
                               {"frame_region": "subtitle_band"}))
     assert plan.options["frame_region"] == "subtitle_band"
     decision = [d for d in plan.decisions if d.dimension == "frame_region"][0]
@@ -821,7 +821,7 @@ def test_a_frame_region_the_engine_does_not_declare_is_refused(stub_dir, state_r
                         {"id": "full", "purpose": "the whole frame",
                          "cost": {"value": 100.0, "unit": "ms per 10 s clip"}}]})
     with pytest.raises(Exception) as caught:
-        link.route(Request("read", {"video": "/tmp/clip.mp4"},
+        link.route(Request("read", {"video": inp("clip.mp4")},
                            {"frame_region": "somewhere"}))
     assert "no frame region" in " ".join(row.reason for row in caught.value.reasons)
 
@@ -832,7 +832,7 @@ def test_a_supplied_format_the_engine_does_not_produce_is_refused(stub_dir, stat
                     produces=[{"kind": "text", "formats": ["txt"]},
                               {"kind": "report", "formats": ["json"]}])
     with pytest.raises(Exception) as caught:
-        link.route(Request("echo", {"text": "/tmp/in.txt"}, {"format": "flac"}))
+        link.route(Request("echo", {"text": inp("in.txt")}, {"format": "flac"}))
     assert "produces txt" in " ".join(row.reason for row in caught.value.reasons)
 
 
@@ -840,7 +840,7 @@ def test_a_supplied_worker_count_the_machine_cannot_run_is_refused(stub_dir, sta
                                                                   brand):
     link = link_for(stub_dir, state_root, brand, id="workers-bad")
     with pytest.raises(Exception) as caught:
-        link.route(Request("echo", {"text": "/tmp/in.txt"}, {"workers": 7}))
+        link.route(Request("echo", {"text": inp("in.txt")}, {"workers": 7}))
     assert "workers" in " ".join(row.reason for row in caught.value.reasons)
 
 
@@ -850,8 +850,8 @@ def test_a_kind_the_manifest_does_not_declare_is_resolved_for_the_job(stub_dir,
 
     link = link_for(stub_dir, state_root, brand, id="resolver2",
                     accepts_kind="text", accepts_formats=["txt"])
-    plan = link.route(Request("echo", {"document": "/tmp/in.txt"}))
-    assert plan.inputs == {"text": "/tmp/in.txt"}
+    plan = link.route(Request("echo", {"document": inp("in.txt")}))
+    assert plan.inputs == {"text": inp("in.txt")}
 
 
 def test_two_inputs_that_resolve_to_one_kind_are_refused_not_dropped(stub_dir,
@@ -861,11 +861,11 @@ def test_two_inputs_that_resolve_to_one_kind_are_refused_not_dropped(stub_dir,
     link = link_for(stub_dir, state_root, brand, id="collision",
                     accepts_kind="text", accepts_formats=["txt"])
     with pytest.raises(Exception) as caught:
-        link.route(Request("echo", {"document": "/tmp/in.txt",
-                                    "notes": "/tmp/x.txt"}))
+        link.route(Request("echo", {"document": inp("in.txt"),
+                                    "notes": inp("x.txt")}))
     reasons = " ".join(row.reason for row in caught.value.reasons)
     assert "two inputs resolve to the same kind" in reasons
-    assert "/tmp/in.txt" in reasons and "/tmp/x.txt" in reasons
+    assert inp("in.txt") in reasons and inp("x.txt") in reasons
 
     # The code, checked where it is raised: a request-level problem, not a
     # malformed Plan.
@@ -873,8 +873,8 @@ def test_two_inputs_that_resolve_to_one_kind_are_refused_not_dropped(stub_dir,
 
     with pytest.raises(EngineLinkError) as direct:
         _resolved_inputs(link.handle("collision"),
-                         Request("echo", {"document": "/tmp/in.txt",
-                                          "notes": "/tmp/x.txt"}))
+                         Request("echo", {"document": inp("in.txt"),
+                                          "notes": inp("x.txt")}))
     assert direct.value.code == errors.INPUTS_COLLIDE
 
 
@@ -882,7 +882,7 @@ def test_a_region_on_an_engine_that_declares_none_is_refused(stub_dir, state_roo
     link = link_for(stub_dir, state_root, brand, id="no-region",
                     accepts_kind="video", accepts_formats=["mp4"], operation="read")
     with pytest.raises(Exception) as caught:
-        link.route(Request("read", {"video": "/tmp/clip.mp4"},
+        link.route(Request("read", {"video": inp("clip.mp4")},
                            {"frame_region": "full"}))
     assert "declares no frame regions" in " ".join(row.reason
                                                    for row in caught.value.reasons)
@@ -905,7 +905,7 @@ def test_the_video_path_is_proven_in_the_ordinary_suite(stub_dir, state_root, br
                          "cost": {"value": 100.0, "unit": "ms per 10 s clip"}},
                         {"id": "subtitle_band", "purpose": "the bottom quarter",
                          "cost": {"value": 40.0, "unit": "ms per 10 s clip"}}]})
-    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"},
+    plan = link.route(Request("read", {"video": inp("clip.mp4")},
                               {"workers": 1, "frame_region": "subtitle_band"},
                               output_base=str(tmp_path / "video")))
     assert plan.options["workers"] == 1

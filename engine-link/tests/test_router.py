@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine
+from conftest import DEFAULT_COST, make_engine, inp
 from engine_link import Brand, EngineLink, Request
 from engine_link.errors import EngineLinkError
 from engine_link.model import now_utc
@@ -35,7 +35,7 @@ def build(stub_dir, state_root, brand, *specs) -> EngineLink:
     return link
 
 
-def echo(path="/tmp/in.txt", **options) -> Request:
+def echo(path=inp("in.txt"), **options) -> Request:
     return Request(operation="echo", inputs={"text": path}, options=options)
 
 
@@ -111,7 +111,7 @@ def test_the_request_may_name_the_engine(stub_dir, state_root, brand):
     link = build(stub_dir, state_root, brand,
                  dict(name="a", id="alpha", costs=[row(50.0)]),
                  dict(name="b", id="beta", costs=[row(1.0)]))
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"}, engine="alpha"))
+    plan = link.route(Request("echo", {"text": inp("in.txt")}, engine="alpha"))
     assert plan.engine_id == "alpha"
     assert "names this engine" in plan.reason
 
@@ -119,13 +119,13 @@ def test_the_request_may_name_the_engine(stub_dir, state_root, brand):
 def test_naming_an_engine_that_cannot_do_the_job_is_a_refusal(stub_dir, state_root, brand):
     link = build(stub_dir, state_root, brand, dict(name="a", id="alpha"))
     with pytest.raises(RouteRefused):
-        link.route(Request("echo", {"text": "/tmp/in.txt"}, engine="beta"))
+        link.route(Request("echo", {"text": inp("in.txt")}, engine="beta"))
 
 
 def test_no_engine_at_all_is_a_refusal_that_names_why(stub_dir, state_root, brand):
     link = build(stub_dir, state_root, brand, dict(name="a", id="alpha"))
     with pytest.raises(RouteRefused) as caught:
-        link.route(Request("paint", {"text": "/tmp/in.txt"}))
+        link.route(Request("paint", {"text": inp("in.txt")}))
     assert "cannot do this job" in caught.value.sentence
     assert caught.value.reasons
 
@@ -133,7 +133,7 @@ def test_no_engine_at_all_is_a_refusal_that_names_why(stub_dir, state_root, bran
 def test_an_input_format_the_engine_does_not_accept_is_refused(stub_dir, state_root, brand):
     link = build(stub_dir, state_root, brand, dict(name="a", id="alpha"))
     with pytest.raises(RouteRefused) as caught:
-        link.route(echo(path="/tmp/in.ogg"))
+        link.route(echo(path=inp("in.ogg")))
     assert "does not accept ogg" in caught.value.reasons[0].reason
 
 
@@ -198,7 +198,7 @@ def test_a_frame_region_defaults_to_the_engines_choice_and_the_cheaper_one_is_re
                       "expires_at": FUTURE}}]},
         costs=[row(100.0, unit="ms per 10 s clip", operation="read", format="video",
                    intent="full frame, one worker")]))
-    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"}))
+    plan = link.route(Request("read", {"video": inp("clip.mp4")}))
     assert plan.options["frame_region"] == "full"
     cheaper = [a for a in plan.alternatives if a.option == "frame_region"][0]
     assert cheaper.value == "subtitle_band"
@@ -217,7 +217,7 @@ def test_two_workers_are_chosen_when_a_two_worker_cost_is_current(stub_dir, stat
                    intent="full frame, one worker"),
                row(60.0, unit="ms per 10 s clip", operation="read", format="video",
                    intent="full frame, two workers")]))
-    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"}))
+    plan = link.route(Request("read", {"video": inp("clip.mp4")}))
     assert plan.options["workers"] == 2
     decision = [d for d in plan.decisions if d.dimension == "workers"][0]
     assert "two workers" in decision.reason
@@ -233,7 +233,7 @@ def test_one_worker_stays_when_no_two_worker_cost_is_current(stub_dir, state_roo
                       "expires_at": FUTURE}}]},
         costs=[row(100.0, unit="ms per 10 s clip", operation="read", format="video",
                    intent="full frame, one worker")]))
-    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"}))
+    plan = link.route(Request("read", {"video": inp("clip.mp4")}))
     assert plan.options["workers"] == 1
 
 
@@ -286,5 +286,5 @@ def test_the_plan_carries_a_job_id_and_the_inputs_it_was_given(stub_dir, state_r
     link = build(stub_dir, state_root, brand, dict(name="a", id="alpha"))
     plan = link.route(echo())
     assert plan.job_id.startswith("job-")
-    assert plan.inputs == {"text": "/tmp/in.txt"}
+    assert plan.inputs == {"text": inp("in.txt")}
     assert plan.engine_kind == "stub"

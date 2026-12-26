@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from conftest import make_engine
+from conftest import make_engine, inp
 from engine_link import EngineLink, Request
 from engine_link import errors
 
@@ -15,7 +15,7 @@ def run_one(stub_dir, state_root, brand, out_dir, **spec) -> tuple:
     directory = make_engine(stub_dir, **spec)
     link = EngineLink([directory], state_root, brand)
     link.discover()
-    plan = link.route(Request("echo", {"text": "/tmp/in.txt"}, output_base=str(out_dir)))
+    plan = link.route(Request("echo", {"text": inp("in.txt")}, output_base=str(out_dir)))
     outcome = link.run(plan)
     return link, plan, outcome
 
@@ -37,7 +37,7 @@ def test_two_jobs_never_share_a_working_directory(tmp_path, stub_dir, state_root
     """Even two jobs with the same id: the directory is new every time."""
 
     link, _, first = run_one(stub_dir, state_root, brand, tmp_path / "out", name="a")
-    second = link.run(link.route(Request("echo", {"text": "/tmp/in.txt"},
+    second = link.run(link.route(Request("echo", {"text": inp("in.txt")},
                                          job_id=first.job_id,
                                          output_base=str(tmp_path / "out"))))
     assert first.job_id == second.job_id

@@ -330,14 +330,13 @@ engine that writes state beside its own code. TTS still keeps a `.cache` inside
 its package; if it writes there during a run, the next run is refused with
 `engine_changed`. That refusal is the forcing function, not a regression.
 
-## The test suite's own limits
+## The test suite's own environment
 
-- **Its input files live at fixed POSIX paths.** `tests/conftest.py` creates
-  `/tmp/in.txt`, `/tmp/a.png` and the rest once per session, because `link.run`
-  validates that a plan's inputs exist. The suite therefore runs as-is on POSIX
-  and needs that base directory changed before it runs on Windows. This is a
-  limit of the tests, not of the layer: nothing in `engine_link/` contains a fixed
-  path.
+The suite's input files live under the system temporary directory
+(`tempfile.gettempdir()/engine-link-inputs`), not at a hardcoded `/tmp`, and
+`ENGINE_LINK_TEST_INPUTS` overrides the base. Nothing in `engine_link/` contains a
+fixed path at all; this is about the tests, and it is stated because the target
+platform is Windows and the suite is the evidence that the layer works there.
 
 ## What the layer does not promise
 
