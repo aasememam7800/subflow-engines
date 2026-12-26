@@ -190,6 +190,21 @@ def test_expiry_rule_is_ninety_days_or_a_version_change():
     assert contract.envelope_expired({}) is True
 
 
+def test_a_tolerance_is_exactly_half_the_published_range():
+    """Two decimals, because a one-decimal half is a stand-in for the real number.
+
+    A spread of 54.9 halves to 27.45. Rounded to one decimal it is 27.5, which is not
+    the number the refresh rule compares against; the gate then passes or fails on its
+    own slack rather than on the arithmetic.
+    """
+    samples = [{"value": 100.0, "at": "2026-12-26"}, {"value": 154.9, "at": "2026-12-26"}]
+    envelope = contract.cost_envelope(samples, "ms per audio second", "synthetic")
+    tolerance = contract.tolerance_of(envelope)
+    low, high = envelope["range"]["low"], envelope["range"]["high"]
+    assert tolerance["value"] == round((high - low) / 2.0, 2), tolerance
+    assert tolerance["value"] == 27.45, tolerance
+
+
 def test_cost_entries_carry_range_expiry_and_tolerance(tmp_path):
     state_path = str(tmp_path / "state.json")
     StateStore(state_path, "tts").update({"cost_samples": [
@@ -205,6 +220,10 @@ def test_cost_entries_carry_range_expiry_and_tolerance(tmp_path):
     assert entry["samples"]["value"] == 3
     assert entry["tolerance"]["basis"] == "policy"
     assert entry["tolerance"]["value"] == 28.6                  # 50% of the 57.2 spread
+    # exactly half the published range, at two decimals: a value rounded to one
+    # decimal is a stand-in for the number the refresh rule compares against
+    low, high = entry["cost"]["range"]["low"], entry["cost"]["range"]["high"]
+    assert entry["tolerance"]["value"] == round((high - low) / 2.0, 2), entry["tolerance"]
     assert entry["cost_state"] == "current" and entry["usable"] is True
     assert entry["expired"] is False
 

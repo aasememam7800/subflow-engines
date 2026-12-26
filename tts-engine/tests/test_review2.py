@@ -122,11 +122,16 @@ def test_verify_memory_is_flat_on_a_ten_minute_track(tmp_path):
             "from tts_engine.mem import peak_rss_kb;"
             "from tts_engine.verify import verify_dir;"
             "r = verify_dir(sys.argv[2]);"
-            "print(peak_rss_kb(), r['ok'])")
+            "\ntry:\n    print(peak_rss_kb(), r['ok'])"
+            "\nexcept RuntimeError as exc:\n    print(f\"mem_unavailable: {exc}\")")
     proc = subprocess.run([sys.executable, "-c", code, root, opts.out_dir],
                           capture_output=True, text=True, timeout=300)
     assert proc.returncode == 0, proc.stderr[-2000:]
-    peak_kb = int(proc.stdout.split()[0])
+    first = proc.stdout.split()[0]
+    if first.startswith("mem_unavailable"):
+        # a named limit, not a number: this machine cannot measure peak memory
+        pytest.skip(proc.stdout.strip())
+    peak_kb = int(first)
     assert peak_kb < 150_000, f"verify peak RSS {peak_kb} kB"
 
 

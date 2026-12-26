@@ -17,7 +17,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from tts_engine import audio, contract, state, subtitles  # noqa: E402
+from tts_engine import audio, contract, mem, state, subtitles  # noqa: E402
 from tts_engine.providers.tone import ToneProvider  # noqa: E402
 
 dub = importlib.import_module("tts_engine.dub")
@@ -220,6 +220,19 @@ def test_the_disk_cost_is_published_as_a_basis_with_its_conditions(tmp_path):
     assert "2.11 s" in disk["clips_kb_per_cue_mp3"]["condition"]
 
 
+def test_the_return_figure_says_it_is_the_maximum_of_its_cases(tmp_path):
+    """Two numbers that are equal because one is the maximum of the other's cases.
+
+    54.3 ms appears as measured_return_ms and as external_tool_step_ms, both marked
+    measured. A reader cannot tell one measurement printed twice from two that agree
+    unless the file says which is the maximum.
+    """
+    canc = contract.Engine(state_path=str(tmp_path / "s.json")).build_manifest()["cancellation"]
+    sample = canc["measured_return_ms"]["sample"]
+    assert "in_flight_request_ms" in sample and "external_tool_step_ms" in sample, sample
+    assert "maximum" in sample, sample
+
+
 def test_subtitle_and_report_bytes_carry_no_platform_line_ending(tmp_path):
     """The same job must produce the same bytes on Windows and on Linux.
 
@@ -268,38 +281,75 @@ def test_every_output_declares_one_primary_per_slot(tmp_path):
             assert output["alternate_of"] in paths, output.get("alternate_of")
 
 
-def test_an_unreadable_state_file_is_reported_and_never_moved(tmp_path):
-    """An unreadable store is reported, not moved and not treated as corrupt.
+def test_a_directory_where_the_state_file_belongs_is_refused_by_name(tmp_path):
+    """The portable half of the unreadable-store case: refused, named, nothing moved.
 
-    Made unreadable in the way each platform can actually do it. `os.chmod(path, 0)`
-    cannot deny read access on Windows - it only toggles the read-only attribute - so
-    there the state path is a DIRECTORY: opening one raises on both platforms, and the
-    store reports it the same way. Without that, the Windows run would have exercised
-    nothing and any warning would have passed the test for the wrong reason.
+    `os.chmod(path, 0)` cannot deny read access on Windows, so the case that works on
+    both platforms is a directory where the state file belongs. The engine refuses it
+    by name rather than warning: a state path that is a directory is a configuration
+    error, not a measurement that could not be recorded, and the message says which.
+    """
+    src = _srt(tmp_path)
+    store_dir = tmp_path / "state"
+    store_dir.mkdir()
+    state_path = store_dir / "engine-state.json"
+    state_path.mkdir()
+    result = contract.Engine(state_path=str(store_dir)).run(_job(src, tmp_path / "out"))
+    assert result["status"] == "failed", result["warnings"]
+    assert result["errors"][0]["code"] == "state_path", result["errors"]
+    detail = result["errors"][0]["detail"]
+    assert str(state_path) in detail and "is a directory" in detail, detail
+    assert state_path.is_dir(), "the path was moved or replaced"
+    assert not [n for n in os.listdir(str(store_dir)) if ".corrupt-" in n], \
+        "a directory was quarantined as if it were a corrupt file"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="chmod cannot deny read access on Windows")
+def test_an_unreadable_state_file_is_reported_and_never_moved(tmp_path):
+    """A file that exists but cannot be read: reported, not moved, not corrupt.
+
+    POSIX only, because this is the platform where chmod can actually deny the read.
+    The Windows equivalent is the directory case above, which is refused by name.
     """
     src = _srt(tmp_path)
     state_path = tmp_path / "state.json"
-    original = None
-    if os.name == "nt":
-        state_path.mkdir()
-    else:
-        state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}',
-                              encoding="utf-8")
-        original = state_path.read_bytes()
-        os.chmod(state_path, 0)
+    state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}', encoding="utf-8")
+    original = state_path.read_bytes()
+    os.chmod(state_path, 0)
     try:
         result = contract.Engine(state_path=str(state_path)).run(_job(src, tmp_path / "out"))
     finally:
-        if original is not None:
-            os.chmod(state_path, stat.S_IRUSR | stat.S_IWUSR)
+        os.chmod(state_path, stat.S_IRUSR | stat.S_IWUSR)
     assert result["status"] == "ok", result["errors"]
     assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
-    if original is not None:
-        assert state_path.read_bytes() == original, "a file that could not be read was changed"
-    else:
-        assert state_path.is_dir(), "the path was moved or replaced"
+    assert state_path.read_bytes() == original, "a file that could not be read was changed"
     assert not [n for n in os.listdir(str(tmp_path)) if ".corrupt-" in n], \
         "an unreadable file was quarantined as if it were corrupt"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="chmod cannot deny read access on Windows")
+def test_an_unreadable_store_is_reported_even_when_the_run_fails_first(tmp_path):
+    """The warning must not depend on the run getting far enough to write.
+
+    A job refused before the catalogue is recorded still touches the store once, so a
+    store that cannot be read is named in that run's warnings. Without that, the only
+    runs that mentioned a broken store were the ones that happened to write a number.
+    """
+    src = _srt(tmp_path, "1\n00:00:00,300 --> 00:00:02,000\nمرحبا بالعالم\n")
+    state_path = tmp_path / "state.json"
+    state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}', encoding="utf-8")
+    os.chmod(state_path, 0)
+    try:
+        result = contract.Engine(state_path=str(state_path)).run({
+            "job_id": "early", "operation": "dub",
+            "inputs": [{"kind": "subtitles", "path": src}],
+            "options": {"provider": "tone", "text_language": "ar",
+                        "languages": [{"tag": "en", "voice": "tone-en"}]},
+            "outputs_dir": str(tmp_path / "out")})
+    finally:
+        os.chmod(state_path, stat.S_IRUSR | stat.S_IWUSR)
+    assert result["status"] == "failed", result
+    assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
 
 
 def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_retried(
@@ -381,6 +431,161 @@ def test_a_lock_whose_holder_is_gone_is_taken(tmp_path):
         voice="tone-en", out_dir=str(out), provider="tone"), ToneProvider()))
     assert report["totals"]["spoken"] == 2
     assert not (out / dub.LOCK_NAME).exists()
+
+
+def test_the_windows_liveness_probe_asks_whether_the_process_is_running():
+    """The question is "still running", not "does a handle open".
+
+    A child that has exited keeps its process OBJECT alive while the parent holds a
+    handle, so OpenProcess succeeds and the exit code is what decides. The kernel
+    calls are passed in, which is why this runs on Linux at all.
+    """
+    class Api:
+        def __init__(self, handle=True, code=259, error=0):
+            self.handle, self.code, self.error, self.closed = handle, code, error, []
+
+        def open_process(self, pid):
+            return 1 if self.handle else 0
+
+        def exit_code(self, handle):
+            return self.code
+
+        def last_error(self):
+            return self.error
+
+        def close(self, handle):
+            self.closed.append(handle)
+
+    assert dub.windows_pid_alive(4242, Api(code=dub.STILL_ACTIVE)) is True
+    # a handle opens for a process that has exited: this is the Windows defect
+    assert dub.windows_pid_alive(4242, Api(code=0)) is False
+    # no handle, and the error says why: gone
+    assert dub.windows_pid_alive(4242, Api(handle=False,
+                                           error=dub.ERROR_INVALID_PARAMETER)) is False
+    # no handle and an error that answers nothing: cannot be told
+    assert dub.windows_pid_alive(4242, Api(handle=False, error=5)) is None
+    # the handle is always closed, including on the "cannot be told" path
+    api = Api(code=None)
+    assert dub.windows_pid_alive(4242, api) is None
+    assert api.closed == [1]
+
+
+def test_a_lock_whose_pid_was_reused_is_stale(tmp_path, monkeypatch):
+    """A pid that is alive again as a later process is not the run that wrote the lock.
+
+    Windows reuses process ids sooner than POSIX, so liveness alone would keep a lock
+    whose holder is gone. The process's own start time settles it.
+    """
+    lock = tmp_path / dub.LOCK_NAME
+    lock.write_text("4242 1\n", encoding="utf-8")
+    monkeypatch.setattr(dub, "_pid_alive", lambda pid: True)
+    # started after the lock file was written: a different process wearing the pid
+    monkeypatch.setattr(dub, "_process_start_time", lambda pid: time.time() + 60)
+    assert dub._lock_is_stale(str(lock)) is True
+    # started before it: this really is the holder
+    monkeypatch.setattr(dub, "_process_start_time", lambda pid: time.time() - 60)
+    assert dub._lock_is_stale(str(lock)) is False
+
+
+def test_the_memory_call_is_found_under_either_export():
+    """psapi.dll or kernel32.K32..., depending on the build; a named error if neither."""
+    class Module:
+        def __init__(self, **fns):
+            self.__dict__.update(fns)
+
+    class Windll:
+        def __init__(self, psapi=None, kernel32=None):
+            if psapi is not None:
+                self.psapi = psapi
+            if kernel32 is not None:
+                self.kernel32 = kernel32
+
+    psapi_call = lambda *a: 1
+    k32_call = lambda *a: 1
+    call, symbol = mem.resolve_memory_call(Windll(psapi=Module(GetProcessMemoryInfo=psapi_call)))
+    assert call is psapi_call and symbol == "psapi.GetProcessMemoryInfo"
+    call, symbol = mem.resolve_memory_call(
+        Windll(kernel32=Module(K32GetProcessMemoryInfo=k32_call)))
+    assert call is k32_call and symbol == "kernel32.K32GetProcessMemoryInfo"
+    with pytest.raises(RuntimeError) as caught:
+        mem.resolve_memory_call(Windll(psapi=Module(), kernel32=Module()))
+    message = str(caught.value)
+    assert "mem_unavailable" in message
+    assert "psapi.GetProcessMemoryInfo" in message and "K32GetProcessMemoryInfo" in message
+
+
+def test_the_windows_measurement_returns_the_number_it_measured():
+    """The Windows branch, actually run, with a fake namespace.
+
+    This is the test whose absence let a broken measurement sit under a green table.
+    Two details matter and both were wrong in the first version:
+      * the fake writes PeakWorkingSetSize BY NAME through the structure's own type,
+        because wintypes.DWORD is eight bytes on Linux and four on Windows, so a fixed
+        element offset reads the wrong field on the platform that matters;
+      * the assertions cover the declarations the fix actually consists of - the
+        restype and the argtypes - because against a fake namespace those lines are
+        otherwise invisible: removing them leaves this test green while restoring the
+        exact defect they were written to fix.
+    """
+    import ctypes
+    import types
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD),
+                    ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t)]
+
+    def make_windll(ok=True, peak_bytes=1024 * 524288, has_psapi=True, has_k32=False):
+        def mem_info(handle, ptr, cb):
+            if not ok:
+                return 0
+            struct = ctypes.cast(ptr, ctypes.POINTER(Counters)).contents
+            struct.PeakWorkingSetSize = peak_bytes
+            return 1
+
+        kernel32 = types.SimpleNamespace(GetCurrentProcess=lambda: -1,
+                                         GetLastError=lambda: 0)
+        if has_k32:
+            kernel32.K32GetProcessMemoryInfo = mem_info
+        psapi = types.SimpleNamespace()
+        if has_psapi:
+            psapi.GetProcessMemoryInfo = mem_info
+        return types.SimpleNamespace(kernel32=kernel32, psapi=psapi)
+
+    windll = make_windll()
+    assert mem.windows_peak_rss_kb(windll) == 524288
+    # the declarations the r7 defect was missing: the pseudo-handle crosses as a
+    # pointer-sized value, and the structure is declared rather than inferred
+    assert getattr(windll.kernel32.GetCurrentProcess, "restype", None) is ctypes.c_void_p
+    declared = getattr(windll.psapi.GetProcessMemoryInfo, "argtypes", None)
+    assert declared and len(declared) == 3, declared
+    assert declared[0] is ctypes.c_void_p, declared
+    assert declared[-1] is wintypes.DWORD, declared
+
+    via_k32 = make_windll(has_psapi=False, has_k32=True)
+    assert mem.windows_peak_rss_kb(via_k32) == 524288
+    assert getattr(via_k32.kernel32.K32GetProcessMemoryInfo, "argtypes", None)[0] is ctypes.c_void_p
+
+    with pytest.raises(RuntimeError) as caught:
+        mem.windows_peak_rss_kb(make_windll(ok=False))
+    assert "mem_unavailable" in str(caught.value)
+    assert "GetProcessMemoryInfo returned 0" in str(caught.value)
+    with pytest.raises(RuntimeError):
+        mem.windows_peak_rss_kb(make_windll(has_psapi=False, has_k32=False))
+
+
+def test_the_memory_reading_is_kilobytes_not_bytes():
+    """PeakWorkingSetSize is bytes; the budget is in kilobytes."""
+    assert mem.bytes_to_kb(1024 * 512) == 512
+    assert mem.bytes_to_kb(1024 * 120) == 120
 
 
 def test_a_sound_description_is_never_spoken(tmp_path):
@@ -487,6 +692,32 @@ def test_a_video_carrying_the_original_audio_is_caught(tmp_path):
     verdict = fingerprints_match(track_fingerprint(dub_audio), track_fingerprint(swapped))
     assert verdict["match"] is False, verdict
     assert audio.probe_duration_ms(swapped) > 3000   # the length was never the problem
+
+
+def test_the_delivered_video_is_checked_by_the_verifier_itself(tmp_path):
+    """The verifier, not just the function it calls, catches a video whose audio is wrong.
+
+    The swap keeps the picture and the length and replaces only the audio, so nothing
+    but the fingerprint can notice: a run whose verify_dir returns ok for this is a
+    verifier that does not reach the video.
+    """
+    from tts_engine import verify as verify_mod
+
+    video = _video(tmp_path, 4.0)
+    src = _srt(tmp_path, FITS)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    job = _job(src, tmp_path / "out", pad_video=True)
+    job["inputs"].append({"kind": "video", "path": video})
+    good = engine.run(job)
+    assert good["status"] == "ok", good["errors"]
+    made = [o for o in good["outputs"] if o["kind"] == "video"][0]["path"]
+    swapped = str(tmp_path / "swapped.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", made, "-i", video,
+                    "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-shortest", swapped],
+                   check=True)
+    shutil.copyfile(swapped, made)          # the delivered file, quietly wrong
+    verdict = verify_mod.verify_dir(os.path.dirname(made))
+    assert verdict["ok"] is False, "a video carrying the original audio verified clean"
 
 
 def test_a_track_cut_short_with_the_report_edited_to_match_is_caught(tmp_path):
@@ -628,6 +859,11 @@ def test_the_verifier_has_the_subtitle_timeline_as_a_second_reference(tmp_path):
         json.dump(report, fh)
     verdict = verify_mod.verify_dir(os.path.dirname(wav))
     assert verdict["ok"] is False, verdict["reasons"]
+    # and it is the subtitle timeline that catches it, not the report it was edited to
+    # agree with: the check that must be false is named
+    track = verdict["outputs"].get("track_vs_subtitle") or {}
+    assert track.get("ok") is False, track
+    assert "track_reaches_last_cue" in track.get("checks", []), track
 
 
 def test_the_cancel_numbers_name_detection_and_return(tmp_path):

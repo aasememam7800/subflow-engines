@@ -994,6 +994,15 @@ class Engine:
         why = self.state.problem()
         if why:
             return failed([error("state_path", why)])
+        # Touch the store once and report what it says, whatever this run goes on to
+        # do. Before this, an unreadable store was only mentioned by the runs that
+        # happened to write a measurement, so a run that recorded nothing reported
+        # nothing - which is how a directory sitting where the state file belongs
+        # produced a clean run with no warning at all.
+        self.state.get()
+        note = self.state.take_quarantine_note()
+        if note:
+            warnings.append(note)
         subtitles, input_problem = self._read_inputs(job, warnings)
         if input_problem is not None:
             return failed([input_problem])

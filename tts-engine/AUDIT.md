@@ -778,6 +778,33 @@ The cancellation number is published as what it is: a stated detection bound (th
 trials on this machine), and `worst_case_ms` is their sum, 154.3 ms. A single
 measured figure would be only the unwound part of a wait that starts earlier.
 
+### The suite is shown able to fail (26 December 2026)
+
+A suite of 268 passing tests is a record of what happened, not evidence that the tests
+can fail. `tools/mutation_check.py` supplies the missing half: sixteen mutations, one
+per claim, each a small revert of the code that makes the claim true, each naming the
+test that must go red; an inert control - a comment inside the same function - that
+must stay green; and one entry declared as a platform gap rather than left out.
+
+The harness exists because three rounds today were lost to a test that could not fail
+for its own defect, and because the Windows fixes were exactly the kind that could be
+reverted in silence: the liveness probe, the access-denial branch, the memory symbol
+lookup. Those three are entries M01-M05, and they are exercised on Linux because the
+kernel calls are passed in as parameters rather than reached through `ctypes`.
+
+What the discipline buys, and what it caught while being written:
+- every run clears `__pycache__` and sets `PYTHONDONTWRITEBYTECODE=1`, and every
+  restore is verified by sha256 - a mutation and its restore can differ by zero bytes
+  (M11 does) and Python would otherwise key cached bytecode on size and whole-second
+  mtime;
+- the first table had five survivors, and each was a real gap rather than a harness
+  fault: the video fingerprint was proved on the function and never through
+  `verify_dir`, the cut-short test passed for a different check than the one it named,
+  the tolerance test used a spread whose half is exact at one decimal, and one entry
+  mutated a test instead of the code. All four were fixed in the tests, and the entry
+  that cannot go red here (line endings, M07) is declared with its reason and proved on
+  Windows.
+
 ### Windows: what a real machine found, and what it changed (26 December 2026)
 
 The engine was written on Linux and the suite ran on Windows for the first time on

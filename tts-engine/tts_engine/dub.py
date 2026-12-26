@@ -119,31 +119,67 @@ def new_run_id() -> str:
     return time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
 
 
+STILL_ACTIVE = 259
+ERROR_INVALID_PARAMETER = 87
+
+
+def windows_pid_alive(pid: int, api) -> Optional[bool]:
+    """The Windows liveness question, with the kernel calls passed in.
+
+    A successful OpenProcess only says the process OBJECT still exists: Windows keeps
+    it while any handle to it is open, which is the normal case for a child the parent
+    has just waited on. Liveness is GetExitCodeProcess returning STILL_ACTIVE; any
+    other code means the process has exited. The calls are parameters rather than
+    ctypes lookups so this can be exercised, and mutated, on a machine that is not
+    Windows.
+    """
+    handle = api.open_process(pid)
+    if not handle:
+        # ERROR_INVALID_PARAMETER is "no such process". Anything else is a question
+        # this probe cannot answer, and the caller keeps the lock rather than guess.
+        return False if api.last_error() == ERROR_INVALID_PARAMETER else None
+    try:
+        code = api.exit_code(handle)
+        if code is None:
+            return None
+        return code == STILL_ACTIVE
+    finally:
+        api.close(handle)
+
+
+class _Kernel32:
+    """The real kernel calls, wired to ctypes, for windows_pid_alive."""
+
+    QUERY_LIMITED_INFORMATION = 0x1000
+
+    def __init__(self) -> None:                  # pragma: no cover - Windows only
+        import ctypes
+        self._ctypes = ctypes
+        self._kernel32 = ctypes.windll.kernel32
+
+    def open_process(self, pid: int):            # pragma: no cover - Windows only
+        return self._kernel32.OpenProcess(self.QUERY_LIMITED_INFORMATION, False, pid)
+
+    def exit_code(self, handle):                 # pragma: no cover - Windows only
+        code = self._ctypes.c_ulong()
+        if not self._kernel32.GetExitCodeProcess(handle, self._ctypes.byref(code)):
+            return None
+        return int(code.value)
+
+    def last_error(self) -> int:                 # pragma: no cover - Windows only
+        return int(self._kernel32.GetLastError())
+
+    def close(self, handle) -> None:             # pragma: no cover - Windows only
+        self._kernel32.CloseHandle(handle)
+
+
 def _pid_alive(pid: int) -> Optional[bool]:
     """Whether a process exists: True, False, or None when it cannot be told."""
     if pid <= 0:
         return False
     if os.name == "nt":
-        # os.kill(pid, 0) terminates a process on Windows, so ask the kernel - and ask
-        # the right question. A successful OpenProcess only says the process OBJECT
-        # still exists: Windows keeps it while any handle to it is open, which is the
-        # normal case for a child the parent has just waited on. Liveness is
-        # GetExitCodeProcess returning STILL_ACTIVE; anything else means it has exited.
         try:
-            import ctypes
-            kernel32 = ctypes.windll.kernel32
-            handle = kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
-            if not handle:
-                # 87 is ERROR_INVALID_PARAMETER: no such process. Anything else is a
-                # question this probe cannot answer, and the caller keeps the lock.
-                return False if kernel32.GetLastError() == 87 else None
-            try:
-                code = ctypes.c_ulong()
-                if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
-                    return None
-                return code.value == 259        # STILL_ACTIVE
-            finally:
-                kernel32.CloseHandle(handle)
+            return windows_pid_alive(pid, _Kernel32())
         except Exception:
             return None
     try:

@@ -142,6 +142,24 @@ the voices come from Microsoft Edge's live service. With no network they fail at
 the first request and say so; what a reader without one has is the shipped
 record, which is evidence of what was measured rather than a fresh measurement.
 
+## Running the suite, and proving it can fail
+
+Four things, and they are all consequences of a test that passed for the wrong reason:
+
+- Run from a **fresh extraction of the archive**, not the tree you have just edited.
+- Set **`PYTHONDONTWRITEBYTECODE=1`** (and clear any `__pycache__`). Python caches
+  bytecode on source size and whole-second mtime, so a mutation and its restore that
+  differ by the same number of bytes inside one second can make the next run import
+  the previous source and report a mutation as caught.
+- **Never trust a count from a tree you have just edited.** A number is only evidence
+  when it comes from bytes you can name.
+- The **mutation table is `tools/mutation_check.py`**: one mutation per claim, each
+  naming the test that must go red, an inert control that must stay green, byte sizes
+  recorded for every edit, and every restore verified by sha256. It reports the test's
+  own words for each failure, and it declares the entries the platform has to prove
+  (a line-ending mutation cannot go red on Linux). Run it with
+  `python3 tools/mutation_check.py`; it writes `records/mutation-table.md`.
+
 ## Engine contract
 
 `CONTRACT.md` is the shared shape: a manifest (`manifest.json`), a capability
