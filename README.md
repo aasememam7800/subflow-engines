@@ -56,6 +56,30 @@ Why it is built this way:
   reason that is not in this repository, so it gets its own job, it is skipped
   by default, and its result never decides this workflow's.
 
+## What this does not prove: no current package has a Windows gate result
+
+The `conformance-gate-1.4.5` job unpacks the gate, verifies its archive hash and
+prints its version, and then stops: the gate's own selftest fails on Windows at one
+case, `c19d-timestamp-drifts-between-calls`, because that fixture makes its drift by
+reading a wall clock and CPython 3.11 on Windows ticks about every 15.6 ms, so the two
+probes the check compares are byte-identical and the finding it is looking for cannot
+fire. The gate is frozen at 1.4.5 until a Windows run reports, so the fix - a fixture
+that drifts on purpose - rides the next cut (1.4.6).
+
+The consequence is worth stating plainly rather than leaving in a chat. The gate has
+judged on Windows exactly once: **1.4.2**, on 26 Dec, against the three cuts in this
+tree at the time, under the **1.3** contract set (the source line said "contract set:
+1.3, implemented: 1.3, asked the integration layer"). Its verdict was FAIL with 42
+pass, 2 fail, 4 skip and 15 not applicable. TTS and OCR passed every check that
+applied to them; both failures were formats (`c04_not_applicable` and
+`c06_cost_arithmetic`); and the 1.4-only checks were not applicable because those cuts
+declared 1.3. Since then the run step has not executed at all, so **none of the current 1.4
+packages has a Windows gate result**, and every gate number quoted for them is a Linux
+number. The identity rows this repository does print on Windows (`Print each package's
+build identity as the gate computes it`) come from the gate's own arithmetic imported
+into the job, not from the gate's run step, which is why that step exists and why it
+runs with `if: always()`.
+
 ## Running a piece on your own Windows machine
 
 Formats engine:
