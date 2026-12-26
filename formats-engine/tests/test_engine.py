@@ -2009,10 +2009,23 @@ class LaunderingTests(unittest.TestCase):
             self.assertEqual(kept.get("measured_on"), row.get("measured_on"),
                              "an untouched row was stamped as measured here")
 
+        # This assertion changed shape in r45 and the property did not. It used
+        # to read `len(published) == 1` - a foreign table published exactly one
+        # row, the one this job measured - because a foreign table published
+        # one row in total. r45 made a foreign build publish one row per
+        # declared pair, so "one row" is now "one row carrying a cost", and the
+        # other rows must still be named unmeasured. What is protected is
+        # unchanged: rows this build did not measure are never published as
+        # costs. Only the shape they arrive in moved.
         published = engine.capabilities()["costs"]
-        self.assertEqual(len(published), 1,
+        measured = [row for row in published if row["cost"] is not None]
+        self.assertEqual(len(measured), 1,
                          "rows measured elsewhere were published as costs")
-        self.assertEqual(published[0]["format"], "flac")
+        self.assertEqual(measured[0]["format"], "flac")
+        self.assertEqual(
+            sum(1 for row in published if row["cost_state"] == "not_measured_here"),
+            len(published) - 1,
+            "the pairs this build has not measured stopped being declared")
 
     def test_an_absent_audit_file_still_converts(self):
         # A store whose audit table was never written, or was deleted by a
@@ -3128,6 +3141,11 @@ class ForeignTableShapeTests(unittest.TestCase):
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
         cls.caps = Engine.load(state_dir=state).capabilities()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-foreign-shape-src-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
 
     def test_the_rows_name_what_this_build_can_produce(self):
         rows = self.caps["costs"]
@@ -3141,6 +3159,51 @@ class ForeignTableShapeTests(unittest.TestCase):
             self.assertIn(row["intent"], ("audio", "video", "subtitle"))
             self.assertIsInstance(row["codecs"], dict)
             self.assertEqual(row["cost_state"], "not_measured_here")
+
+    def test_one_conversion_does_not_delete_the_other_declarations(self):
+        """The defect: a used table lost the 128 pairs it had not measured.
+
+        A foreign build publishes one row per declared pair. The moment it
+        measures one of them, the measured row must JOIN the declarations, not
+        replace them - otherwise a single conversion erases what the build can
+        still produce, and nothing in the document says the other 128 exist.
+        """
+
+        state = tempfile.mkdtemp(prefix="formats-engine-merge-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        foreign = Engine.load(state_dir=state)
+        before = foreign.capabilities()["costs"]
+        result = foreign.run({
+            "job_id": "merge-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "wav"},
+            "outputs_dir": tempfile.mkdtemp(prefix="formats-engine-merge-out-"),
+        })
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        after = foreign.capabilities()["costs"]
+        self.assertEqual(len(after), len(before),
+                         "one conversion deleted the pairs this build has not "
+                         "measured yet")
+        measured = [row for row in after if row["cost"] is not None]
+        self.assertEqual(len(measured), 1,
+                         f"{len(measured)} rows carry a cost after one job")
+        self.assertEqual(len({row["format"] for row in after}),
+                         len({row["format"] for row in before}),
+                         "the formats this build can produce collapsed after "
+                         "one conversion")
+        self.assertEqual(
+            sum(1 for row in after if row["cost_state"] == "not_measured_here"),
+            len(after) - 1,
+            "a row that measured nothing is not named as unmeasured")
 
     def test_only_the_measurements_are_empty_and_each_is_explained(self):
         row = self.caps["costs"][0]

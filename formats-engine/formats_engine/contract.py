@@ -1017,8 +1017,15 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
     # are the operation's identity, and each is published with its measurement
     # fields empty and explained rather than with another machine's numbers.
     declared = audit.get("declared_rows") or []
-    published = costs or _unmeasured_rows(declared, catalog)
-    unmeasured_here = not costs and bool(published)
+    # The measured rows and the declared pairs are MERGED, not chosen between.
+    # A build that has measured one row has published a cost for that row and
+    # still knows nothing about the other 128 pairs; dropping them because the
+    # list is no longer empty deletes the declaration the moment it is used.
+    measured_pairs = {(row.get("format"), row.get("intent")) for row in costs}
+    declared_rows = [row for row in _unmeasured_rows(declared, catalog)
+                     if (row.get("format"), row.get("intent")) not in measured_pairs]
+    published = costs + declared_rows
+    unmeasured_here = bool(declared_rows)
     return {
         "contract_version": CONTRACT_VERSION,
         "engine": ENGINE_ID,

@@ -3,7 +3,7 @@
  "id": "formats-engine",
  "name": "formats",
  "version": "1.3.2",
- "build": "1.3.2+2e131ac975f2",
+ "build": "1.3.2+3520b550d05d",
  "shipped_paths": [
   ".gitignore",
   "CHANGELOG.md",
