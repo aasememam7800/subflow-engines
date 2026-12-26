@@ -149,7 +149,10 @@ def capabilities(state: dict | None = None, store: str | None = None) -> dict:
         "cancellation": {"granularity": "between_units",
                          "worst_case_ms": spec.derived(
                              200, "ms", ["cancel is checked between units"])},
-        "refresh_after": spec.derived(24, "hours", ["the sample set ages"]),
+        # the window its own envelopes carry: a fixture that declares one window
+        # and dates its numbers to another is the defect c23 reports
+        "refresh_after": spec.derived(spec.ENVELOPE_DAYS, "days",
+                                      ["a measured number stays usable for the envelope window"]),
         "not_applicable": copy.deepcopy(NOT_APPLICABLE_CAPABILITIES),
         "scope_excluded": [{"field": "images",
                             "reason": "this engine handles text only; it has no "

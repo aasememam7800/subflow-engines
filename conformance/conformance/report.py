@@ -73,6 +73,8 @@ def text(report) -> str:
                  f"skip {summary['skip']}  absent {summary['absent']}  "
                  f"not applicable {summary.get('not_applicable', 0)}   "
                  + (f"unjudged {summary['unjudged']}   " if summary.get("unjudged") else "")
+                 + (f"advisory {summary['advisory_failures']}   "
+                    if summary.get("advisory_failures") else "")
                  + f"({summary.get('engine_checks', summary['pass'])} checks against the "
                  f"engine, {summary.get('not_applicable', 0)} not applicable)")
     lines.append("")
@@ -117,7 +119,9 @@ def markdown(report) -> str:
            f"{summary['skip']} skip, {summary['absent']} absent, "
            f"{summary.get('not_applicable', 0)} not applicable: "
            f"{summary.get('engine_checks', summary['pass'])} checks against the engine, "
-           f"{summary.get('not_applicable', 0)} not applicable)."]
+           f"{summary.get('not_applicable', 0)} not applicable"
+           + (f", {summary['advisory_failures']} advisory"
+              if summary.get("advisory_failures") else "") + ")."]
     contract = data.get("contract") or {}
     implemented = contract.get("implemented")
     implemented_text = (f"{implemented[0]}.{implemented[1]}"

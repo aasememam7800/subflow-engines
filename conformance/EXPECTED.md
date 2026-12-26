@@ -6,7 +6,7 @@ gate on it, and requires the named check to be the only failure.
 
 | case | expected failing check | what was broken |
 | --- | --- | --- |
-| reference | none | the conformant engine: twenty-two checks, 21 against the engine and 1 against the gate's own router |
+| reference | none | the conformant engine: twenty-three checks, 22 against the engine and 1 against the gate's own router |
 | c01-run-without-progress | c01_calls_exist | `run()` has no `progress` parameter |
 | c02-missing-licence | c02_required_fields | no `licence` block in the manifest |
 | c02b-old-contract-version | c02_required_fields | `contract_version` is still `"1.0"` |
@@ -36,6 +36,7 @@ gate on it, and requires the named check to be the only failure.
 | c21d-shipped-missing-entry | c21_build_identity | a declared set that leaves a shipped file uncovered |
 | c21e-shipped-unsorted | c21_build_identity | the declared list is not sorted ascending |
 | c22-measured-at-not-the-artefact | c22_measurement_dates | a measured envelope dated 2020-01-01 while the artefact it cites records 2026-12-26: the document claims a measurement it did not take. c05 passes it, because a measured_at that differs only as two days differ is the one date c05 leaves to c22 |
+| c23-window-wider-than-declared | c23_refresh_window | a declared window of 7 days while every envelope is dated 90: the advisory check reports it, the verdict does not move, and the selftest pins that |
 | the-contract-test-vector | none | the gate reproduces the document's vector: two files, 3637ddbd6c31 |
 | a-declared-shipped-set-is-what-is-hashed | none | the declared set is hashed, not the directory, and the uncovered file is named |
 | a-directory-entry-names-its-subtree | none | a directory entry expands to the files under it |

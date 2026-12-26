@@ -2228,6 +2228,110 @@ def measurement_dates(ev, ctx, check: Check) -> Check:
     return check
 
 
+# -- 23 --------------------------------------------------------------------
+UNIT_DAYS = {"day": 1.0, "days": 1.0, "hour": 1 / 24, "hours": 1 / 24,
+             "minute": 1 / 1440, "minutes": 1 / 1440, "week": 7.0, "weeks": 7.0}
+DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+
+def _calendar_days(later, earlier):
+    """Whole calendar days between two date-shaped values, or None.
+
+    Calendar days, not elapsed seconds: an `expires_at` is usually a date and a
+    `measured_at` often carries a time of day, so subtracting timestamps reads a
+    90-day envelope as 89.311 to 89.814 days and would report a representation
+    difference as a contradiction. Only the date part of each value is read.
+    """
+    try:
+        end = DATE_PREFIX.match(str(later or ""))
+        start = DATE_PREFIX.match(str(earlier or ""))
+        if not end or not start:
+            return None
+        return (datetime.date.fromisoformat(end.group(1))
+                - datetime.date.fromisoformat(start.group(1))).days
+    except ValueError:
+        return None
+
+
+def refresh_window(ev, ctx, check: Check) -> Check:
+    """The window an engine declares is the window its own envelopes carry.
+
+    ADVISORY: it reports on every run and does not change the verdict. The
+    paragraph that defines `refresh_after` as how long a published number stays
+    usable - and requires its value and unit to equal the distance between
+    `measured_at` and `expires_at` - lands with the next contract version, and a
+    red on a rule the contract has not written down is a red nobody can act on.
+    It is required in the same change that writes the paragraph.
+
+    The comparison is in calendar days: an `expires_at` is usually a date and a
+    `measured_at` often carries a time of day, so subtracting timestamps reads a
+    90-day envelope as 89.311 to 89.814 days and calls a representation
+    difference a contradiction.
+
+    An envelope with no `measured_at` cannot be judged here, and the note says
+    how many were left out and why: a policy envelope has no measurement day, so
+    its expiry is derived from whatever the engine chooses and this check cannot
+    see it.
+    """
+    engine = ev["engine_id"]
+    declared_doc = capabilities(ev).get("refresh_after")
+    if not isinstance(declared_doc, dict):
+        check.fail(engine, "refresh_after", "an envelope declaring the window a "
+                   "published number stays usable", repr(declared_doc))
+        return check
+    unit = str(declared_doc.get("unit") or "").strip().lower()
+    try:
+        declared = float(declared_doc.get("value")) * UNIT_DAYS[unit]
+    except (TypeError, ValueError, KeyError):
+        check.fail(engine, "refresh_after.unit", f"a unit this check can convert "
+                   f"({', '.join(sorted(UNIT_DAYS))})",
+                   f"{declared_doc.get('value')!r} {declared_doc.get('unit')!r}")
+        return check
+    judged, unjudged, mismatched = 0, [], []
+    for label, doc in (("manifest", manifest(ev)), ("capabilities", capabilities(ev))):
+        if not doc:
+            continue
+        for path in envelope.find_paths(doc, lambda node: _is_envelope(node)
+                                        and node.get("basis") == "measured"):
+            node = envelope.get_path(doc, path)
+            span = _calendar_days(node.get("expires_at"), node.get("measured_at"))
+            if span is None:
+                unjudged.append((label, path, node.get("basis"),
+                                 node.get("measured_at"), node.get("expires_at")))
+                continue
+            judged += 1
+            if abs(span - declared) > 1e-9:
+                mismatched.append((label, path, span))
+    for label, path, span in mismatched[:6]:
+        check.fail(engine, "expires_at", f"a window of {declared:g} days, the one "
+                   f"refresh_after declares",
+                   f"{label}{path[1:]}: {span} calendar days")
+    if len(mismatched) > 6:
+        check.note(f"{len(mismatched) - 6} further envelopes carry a window the "
+                   f"declaration does not")
+    policy_blind = [row for row in unjudged if row[2] == "policy"
+                    and not row[3]]
+    total = judged + len(unjudged)
+    # the denominator is printed on every run, pass or fail: a count that could
+    # silently shrink is the thing this gate has spent the night removing
+    denominator = (f"{judged} of {total} judged, {len(unjudged)} excluded, "
+                   f"{len(policy_blind)} policy without a measured_at")
+    # printed on every run, pass or fail: a count that could silently shrink is the
+    # thing this gate has spent the night removing
+    check.note(denominator)
+    if unjudged:
+        kinds = ", ".join(sorted({f"{basis or 'no basis'}"
+                                  for _, _, basis, _, _ in unjudged}))
+        check.note(f"an envelope with no measured_at and/or no expires_at cannot be "
+                   f"judged here ({kinds}). A policy envelope has no measurement day, "
+                   f"so its expiry is derived from whatever the engine chooses and "
+                   f"this check cannot see it")
+    if judged and not mismatched:
+        check.note(f"all envelopes judged carry the {declared:g}-day window "
+                   f"refresh_after declares")
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -2263,4 +2367,10 @@ ALL = [
     ("c21_build_identity", "build names the tree it was packed from", build_identity),
     ("c22_measurement_dates", "a measured envelope is dated the day its artefact "
                               "records", measurement_dates),
+    ("c23_refresh_window", "the window refresh_after declares is the window the "
+                           "engine's own envelopes carry", refresh_window),
 ]
+
+# Reported on every run and never counted in the verdict, until the contract
+# paragraph that states the rule lands; then this set empties in the same change.
+ADVISORY = {"c23_refresh_window"}

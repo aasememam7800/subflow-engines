@@ -1,5 +1,30 @@
 # Changes an engine has to make
 
+## 1.4.8 — an advisory check, so a rule that is not in the contract yet still reports
+
+- **Checks can be advisory.** An advisory check reports on every run and never changes the
+  verdict: a failure is counted on its own, printed on the verdict line as `advisory N`, and
+  excluded from the fail count and from the engine's status. The flag is carried through a
+  report rebuilt from its own JSON, so a reader cannot turn an advisory finding into a red
+  verdict by re-rendering it, and the selftest pins the non-effect with a case that fails the
+  advisory check and asserts the verdict does not move.
+- **c23_refresh_window, new and advisory.** The window `refresh_after` declares, in calendar
+  days, must equal the distance between `measured_at` and `expires_at` on the engine's own
+  measured envelopes, on the manifest and on the capability answer. It is advisory because
+  the contract paragraph that defines `refresh_after` as how long a published number stays
+  usable lands with the next contract version; it becomes required in that same change. Until
+  then every run carries the row and the count.
+- **Calendar days, not elapsed time.** An `expires_at` is usually a date and a `measured_at`
+  often carries a time of day, so subtracting timestamps reads a 90-day envelope as 89.311 to
+  89.814 days and would report a representation difference as a contradiction. Only the date
+  part of each value is read, and the check says so in its docstring.
+- **The note says what it could not judge.** A policy envelope has no `measured_at`, so its
+  expiry is derived from whatever the engine chooses and this check cannot see it; the note
+  names how many envelopes were left out and of which basis, so a count that excludes them
+  is never silent.
+- **The reference fixture declares the window its own envelopes carry**, so the document the
+  gate is proved on is conformant under the rule the check reports.
+
 ## 1.4.7 — a document's dates are judged against its evidence, not against the runner's clock
 
 - **c22_measurement_dates, new.** Every envelope with `basis: measured` must carry a

@@ -183,7 +183,8 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                              source=engine["path"],
                              version=(manifests.get(engine["id"]) or {}).get("version", ""))
         for check_id, title, function in checks.ALL:
-            check = checks.Check(check_id, title)
+            check = checks.Check(check_id, title,
+                                 advisory=check_id in checks.ADVISORY)
             try:
                 function(ev, context, check)
             except Exception as exc:  # a check that crashes is a gate error
@@ -207,7 +208,7 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                 check.suppressed = 0
                 check.note(f"not judged: the package could not be imported (No module "
                            f"named '{absent_module}')")
-        elif any(c.status == FAIL for c in entry.checks):
+        elif any(c.status == FAIL and not c.advisory for c in entry.checks):
             entry.status = FAIL
         elif any(c.status == ERROR for c in entry.checks):
             entry.status = ERROR

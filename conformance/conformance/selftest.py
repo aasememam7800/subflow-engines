@@ -52,6 +52,10 @@ def _from_dict(data):
             built = Check(check["id"], check["title"])
             built.status = check["status"]
             built.applicable = check.get("applicable", True)
+            # carried through, not re-derived: a report rebuilt from its own dict
+            # must not turn an advisory finding into a red verdict, which is the
+            # failure mode the flag exists to prevent
+            built.advisory = check.get("advisory", False)
             built.suppressed = check.get("suppressed_findings", 0)
             built.notes = list(check["notes"])
             from .model import Finding
@@ -673,6 +677,25 @@ def main(args) -> int:
     cases.append({"id": "reference-with-allow-basis", "path": fixtures.REFERENCE,
                   "check": None, "allow_basis": ["policy"],
                   "note": "the conformant engine run with --allow-basis policy"})
+    # the advisory contract: a failing advisory check reports and does not move the
+    # verdict. An advisory check that quietly turns a run red is the failure mode the
+    # word exists to prevent, so the non-effect is pinned here and not only described
+    advisory = runner.run_gate(
+        [{"id": "c23", "path": os.path.join(destination,
+                                            "c23-window-wider-than-declared")}],
+        absent=[], allow_network=False, probe_timeout=300,
+        contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+        implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    advisory_data = advisory.to_dict()
+    advisory_findings = [f for check in advisory.engines[0].checks
+                         if check.id == "c23_refresh_window" for f in check.findings]
+    cases.append({"id": "c23-advisory-does-not-move-the-verdict",
+                  "path": os.path.join(destination, "c23-window-wider-than-declared"),
+                  "check": None,
+                  "expect_advisory": {"verdict": "pass", "advisory_failures": 1,
+                                      "findings": len(advisory_findings)},
+                  "note": "a failing advisory check reports its finding and leaves "
+                          "the verdict alone"})
     rows, ok_all = [], True
     print(f"conformance gate {spec.GATE_VERSION} self-test")
     print(f"fixtures: {destination}")
@@ -688,7 +711,19 @@ def main(args) -> int:
         statuses = _statuses(report)
         failing = sorted(name for name, status in statuses.items() if status == FAIL)
         expected = case["check"]
-        if expected is None:
+        advisory_expected = case.get("expect_advisory")
+        if advisory_expected:
+            summary = report.to_dict()["summary"]
+            got = {"verdict": summary["verdict"],
+                   "advisory_failures": summary.get("advisory_failures"),
+                   "findings": len([f for check in report.engines[0].checks
+                                    if check.id == "c23_refresh_window"
+                                    for f in check.findings])}
+            ok = got == advisory_expected
+            if not ok:
+                print(f"{case['id']}: the advisory check moved something it must not: "
+                      f"expected {advisory_expected}, got {got}")
+        elif expected is None:
             ok = not failing
         else:
             wanted = sorted({expected} | set(case.get("expect_failing") or []))

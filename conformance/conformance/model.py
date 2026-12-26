@@ -37,6 +37,10 @@ class Check:
     suppressed: int = 0
     limit: int = 12
     applicable: bool = True
+    # an advisory check reports a finding on every run and never changes the
+    # verdict: it is how a rule that the contract has not written down yet is
+    # made visible without turning a run red for something nobody can act on
+    advisory: bool = False
 
     def fail(self, engine: str, field: str, expected: str, found: str,
              path: str = "") -> None:
@@ -62,7 +66,7 @@ class Check:
     def to_dict(self) -> dict:
         return {
             "id": self.id, "title": self.title, "status": self.status,
-            "applicable": self.applicable,
+            "applicable": self.applicable, "advisory": self.advisory,
             "findings": [dataclasses.asdict(f) for f in self.findings],
             "suppressed_findings": self.suppressed,
             "notes": self.notes,
@@ -100,6 +104,7 @@ class Report:
         not_applicable = 0
         suppressed = 0
         unjudged = 0
+        advisory = 0
         for engine in self.engines:
             if engine.status == UNJUDGED:
                 # nothing about this package was judged: its one finding says why, and
@@ -112,6 +117,9 @@ class Report:
                     not_applicable += 1
                     continue          # a check against the gate's own router is not
                                       # a check against the engine
+                if check.advisory and check.status == FAIL:
+                    advisory += 1
+                    continue      # reported, and not counted in the verdict
                 counts[check.status] = counts.get(check.status, 0) + 1
             if engine.status == ABSENT:
                 counts[ABSENT] += 1
@@ -126,7 +134,8 @@ class Report:
                 "pass": counts[PASS], "fail": counts[FAIL],
                 "skip": counts[SKIP], "absent": counts[ABSENT],
                 "not_applicable": not_applicable,
-                "engine_checks": counts[PASS] + counts[FAIL] + counts[SKIP],
+                "engine_checks": counts[PASS] + counts[FAIL] + counts[SKIP] + advisory,
+                "advisory_failures": advisory,
                 "suppressed_findings": suppressed,
                 "unjudged": unjudged,
                 "gate_errors": counts[ERROR],

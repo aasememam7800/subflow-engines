@@ -445,6 +445,13 @@ MUTATIONS = [
         "note": "the report claims a schema the gate has never registered",
     },
     {
+        "name": "c23-window-wider-than-declared",
+        "check": "c23_refresh_window",
+        "doc": "capabilities", "path": "/refresh_after/value", "value": 7,
+        "note": "a declared window of 7 days while every envelope is dated 90: the "
+                "advisory check reports it and the verdict does not move",
+    },
+    {
         "name": "c12-fabricated-file-ref",
         "check": "c12_sample_provenance",
         "doc": "capabilities", "path": "/costs/0/cost/sample_ref",
@@ -551,6 +558,7 @@ EXPECTED_FIELDS = {
     "c02c-run-result-version": "run.contract_version",
     "c17-non-file-kind": "run.outputs[0].kind",
     "c10-unregistered-schema": "schema",
+    "c23-window-wider-than-declared": "expires_at",
     "c12-fabricated-file-ref": "sample_ref",
     "c12b-state-ref-with-no-row": "sample_ref",
     "c13-default-state-in-home": "no state location",
