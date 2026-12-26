@@ -781,6 +781,37 @@ jobs:
             Write-Output "run probe exit: $LASTEXITCODE"
           } finally { Pop-Location }
 
+      - name: Does the lock exclude, or only look like it does - and can the check fail
+        # A verdict, not a stopwatch: while one process holds the state lock a
+        # second must be refused, and with nothing holding it the same process
+        # must get it. The check is then run against two mutations, and it is
+        # only finished if both of them turn it red.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          if (-not $root -or -not (Test-Path $root)) {
+            Write-Output 'no extraction root, so the lock cannot be exercised'
+            exit 0
+          }
+          Push-Location (Join-Path $root 'engine-link')
+          $failed = 0
+          try {
+            foreach ($mutation in @('none', 'no-lock', 'no-release')) {
+              Write-Output "=== lock verdict, mutation $mutation"
+              python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_lock_verdict.py') --mutation $mutation
+              $code = $LASTEXITCODE
+              Write-Output "lock verdict mutation ${mutation} exit: $code"
+              if ($code -ne 0) { $failed += 1 }
+            }
+          } finally { Pop-Location }
+          if ($failed -ne 0) {
+            Write-Error "$failed lock verdict run(s) did not give the expected verdict: the real code must be GREEN and both mutations must be RED"
+            exit 1
+          }
+          Write-Output 'the real code excludes and the check goes red under both mutations'
+
       - name: One contention round on a cleaned tree, before any repetition
         # The eight-round loop is paused until this answers one question: does
         # the test pass alone, in a fresh process, with no bytecode and an empty
