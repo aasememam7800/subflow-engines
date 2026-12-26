@@ -724,6 +724,10 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or -not $layerSet) { Write-Error 'the layer did not report its contract versions'; exit 1 }
           $versions = ($layerSet -split ' ')[0]
           $implemented = ($layerSet -split ' ')[1]
+          if (-not $versions -or -not $implemented) {
+            Write-Error 'no contract set reached this step: the versions are read from the layer in the step that uses them, so an empty value here means this step was given nothing'
+            exit 1
+          }
           Write-Output "the gate is given --contract-versions $versions --implemented-version $implemented, read from the layer and not from this step:"
           Write-Output '  the layer ships as engine_link, whose link.py uses relative imports, so a top-level module named link does not exist here'
           Write-Output '  the gate''s report prints its own source line saying the layer was NOT consulted and has not confirmed it agrees'
@@ -764,6 +768,18 @@ jobs:
           #   symlink    the junction case through a symlink
           # A green on fold and a red on the escapes is the result that says the
           # check works; green on everything would mean the escapes never reach it.
+          # The contract set is read here as well as in the step above: each step
+          # is a fresh process, so the variables from that one do not exist in
+          # this one, and the first version of this fix passed an empty
+          # --contract-versions and got "expected one argument" five times.
+          $layerSet = python -c "import sys; sys.path.insert(0, '../engine-link'); from engine_link import IMPLEMENTED_CONTRACT_VERSION as i, SUPPORTED_CONTRACT_VERSIONS as s; print(','.join(dict.fromkeys([*s, i])) + ' ' + i)"
+          if ($LASTEXITCODE -ne 0 -or -not $layerSet) { Write-Error 'the layer did not report its contract versions'; exit 1 }
+          $versions = ($layerSet -split ' ')[0]
+          $implemented = ($layerSet -split ' ')[1]
+          if (-not $versions -or -not $implemented) {
+            Write-Error 'no contract set reached this step: the versions are read from the layer in the step that uses them, so an empty value here means this step was given nothing'
+            exit 1
+          }
           foreach ($mode in @('fold', 'junction', 'symlink', 'prefix', 'caseprefix')) {
             Write-Output "== containment case: $mode"
             $env:GATE_C16_MODE = $mode
