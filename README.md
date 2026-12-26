@@ -130,6 +130,15 @@ What this does **not** establish:
 Every line is a measurement on this repository's Windows runner, with the run that made it.
 Nothing here is inferred from a green elsewhere.
 
+**The repeats are same-day repeats.** The five and six identical gate verdicts were all made
+on 2026-12-26 UTC, and for two of the three engines the day is written into the document the
+gate regenerates: regenerating the tts manifest one day later moves 187 leaves (`measured_at`
+2026-12-26 to 2026-12-27, `expires_at` 2027-03-26 to 2027-03-27), the ocr manifest moves 11
+(`expires_at` only), and the formats manifest moves none, because it carries no date the check
+compares. So a repeat on another day is a different comparison for tts and ocr, not a repeat
+of the same one; and because `expires_at` is computed from the build day, rebuilding without
+a new measurement moves the 90-day expiry forward.
+
 | what | result | build / subject | run |
 | --- | --- | --- | --- |
 | gate 1.4.6 over the three shipped archives | **56 pass, 1 fail, 3 skip, 3 n/a** - formats PASS, ocr PASS, tts FAIL `c19_live_volatile` | formats `1.3.2+8293e07ada59`, tts `0.4.0+c14acfd5e2e9`, ocr `1.0.0+92bad1e6c018` | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239), reproduced in [51998776815](https://github.com/aasememam7800/subflow-engines/actions/runs/51998776815) and [52004055706](https://github.com/aasememam7800/subflow-engines/actions/runs/52004055706) |
