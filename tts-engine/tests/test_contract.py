@@ -40,7 +40,10 @@ def test_manifest_shape_and_numbers():
     for key in ("operations", "accepts", "produces", "voices", "resources", "licence",
                 "providers", "limits", "not_applicable", "entry"):
         assert key in manifest, key
-    assert manifest["limits"]["max_minutes"] is None  # present and explicitly empty
+    # r34: the manifest publishes the limit the engine enforces, not an empty slot.
+    published = manifest["limits"]["max_minutes"]
+    assert published["value"] * 60000 == contract.MAX_TRACK_MS
+    assert published["unit"] == "minutes" and published["basis"] == "policy"
     assert any(row["field"] == "pages" for row in manifest["scope_excluded"])
     assert list(walk_numbers(manifest)) == []
     assert manifest["scope_excluded"]

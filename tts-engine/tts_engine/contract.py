@@ -14,6 +14,8 @@ import re
 import shutil
 import tempfile
 import time
+
+from .dub import MAX_TRACK_MS
 from typing import Dict, List, Optional
 
 from . import audio
@@ -162,7 +164,6 @@ SCOPE_EXCLUDED = [
 
 # fields that exist in the document and are null there, each with the reason
 NOT_APPLICABLE = {
-    "limits.max_minutes": "not-enforced",
     "languages[].voices": "no-catalogue-yet",
     # The two fields that answer "what did the provider's catalogue say" are null
     # until it has been probed, which is the same reason and the same code.
@@ -187,7 +188,7 @@ COST_CODEC_ENTRIES = {
 def not_applicable(null_language_voices: bool = False, codecs: bool = False,
                    cost_codecs: bool = False, catalogue_absent: bool = False) -> dict:
     """Only the fields that are actually null in the document being built."""
-    entries = {"limits.max_minutes": NOT_APPLICABLE["limits.max_minutes"]}
+    entries = {}
     if null_language_voices:
         entries["languages[].voices"] = NOT_APPLICABLE["languages[].voices"]
     if catalogue_absent:
@@ -793,7 +794,9 @@ class Engine:
             "limits": {"max_parallel": policy(4, "concurrent requests",
                                               "the engine sends at most max_parallel "
                                               "requests at once, default 4"),
-                       "max_minutes": None},
+                       "max_minutes": policy(MAX_TRACK_MS // 60000, "minutes",
+                                             "a track longer than this is refused before any "
+                                             "work starts")},
             "cancellation": cancellation_answer(),
             "expiry_rule": EXPIRY_RULE,
             "cost_rule": COST_RULE,
@@ -990,7 +993,9 @@ class Engine:
             "limits": {"max_parallel": policy(4, "concurrent requests",
                                               "the engine sends at most max_parallel "
                                               "requests at once, default 4"),
-                       "max_minutes": None},
+                       "max_minutes": policy(MAX_TRACK_MS // 60000, "minutes",
+                                             "a track longer than this is refused before any "
+                                             "work starts")},
             "state": self._state_answer(),
             "settings_state": {"configured": bool(stored),
                                "defaults": stored.get("defaults", {})},
@@ -1553,12 +1558,19 @@ class Engine:
                 kind = {"mp3": "audio", "wav": "audio", "srt": "subtitles",
                         "words_vtt": "subtitles", "report_json": "structured",
                         "report_md": "text"}.get(key, "other")
+                # A cancelled run stopped before these files were read back, so the
+                # flag says so. `verified` means one thing everywhere in this engine:
+                # the file was read from disk and compared with what the run wrote.
+                # A file that was produced and never read is not verified, and a
+                # sentence saying it was produced before the cancel is not evidence.
                 outputs.append({"kind": kind, "path": path,
                                 "size_bytes": os.path.getsize(path),
                                 "format": os.path.splitext(path)[1].lstrip("."),
                                 "language": language, "voice": report.get("voice"),
-                                "verified": True,
-                                "readback": "produced before the run was cancelled"})
+                                "verified": False,
+                                "checks": [],
+                                "readback": "not read back: the run was cancelled before "
+                                            "verification"})
         return outputs
 
     # -- cost envelopes ---------------------------------------------------

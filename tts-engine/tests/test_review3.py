@@ -1081,3 +1081,94 @@ def test_the_live_answer_keeps_the_shape_and_the_meaning_of_the_offline_one(tmp_
     assert offline["languages"][0]["voices"] is None
     assert isinstance(live["languages"][0]["voices"], list)
     assert offline["voice_catalogue"] is None and isinstance(live["voice_catalogue"], list)
+
+
+def test_the_published_limit_is_the_one_the_engine_enforces(tmp_path):
+    """A published claim the code contradicts is invisible to every check that reads one.
+
+    The manifest said limits.max_minutes was null with the code "not-enforced", and
+    ENGINE-NOTES said there was no maximum, while dub.py refused a track over four
+    hours. The answer said there was no limit in the very result that refused for
+    exceeding it. This asks the code for its limit and the documents for theirs.
+    """
+    import importlib
+
+    # The package re-exports the `dub` function under the module name.
+    dub_module = importlib.import_module("tts_engine.dub")
+
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    manifest = engine.build_manifest()
+    caps = engine.capabilities(live=False)
+    limit = manifest["limits"]["max_minutes"]
+    assert limit is not None, "the engine enforces a limit and the manifest must publish it"
+    assert limit["value"] == dub_module.MAX_TRACK_MS // 60000
+    assert limit["unit"] == "minutes"
+    assert "max_minutes" not in manifest["not_applicable"], \
+        "a limit that is enforced is not a field that does not apply"
+    assert caps["limits"]["max_minutes"]["value"] == dub_module.MAX_TRACK_MS // 60000
+
+    long_srt = tmp_path / "long.srt"
+    long_srt.write_text("1\n00:00:00,000 --> 05:00:00,000\na line\n", encoding="utf-8")
+    result = engine.run({"job_id": "limit", "operation": "dub",
+                         "inputs": [{"kind": "subtitles", "path": str(long_srt)}],
+                         "options": {"provider": "tone",
+                                     "languages": [{"tag": "en", "voice": "tone-en"}]},
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed"
+    assert "limit" in result["errors"][0]["detail"]
+    # The refusal used to carry `not_applicable: {"limits.max_minutes": "not-enforced"}`
+    # in the same answer that refused for exceeding the limit.
+    assert "limits.max_minutes" not in result["not_applicable"], result["not_applicable"]
+
+
+def test_a_cancelled_run_does_not_call_a_file_it_never_read_verified(tmp_path):
+    """`verified` means one thing in this engine: read back and compared.
+
+    A cancelled run reported verified true with the readback "produced before the run
+    was cancelled" for files it never opened, and a truncated zero-byte file came back
+    verified true with size 0. A sentence explaining why the flag is not meaningful,
+    beside the flag being true, is the defect.
+    """
+    report = {"out_dir": str(tmp_path), "voice": "tone-en",
+              "files": {"mp3": "dub.mp3", "report_json": "report.json"}}
+    (tmp_path / "dub.mp3").write_bytes(b"")          # never read, and empty
+    (tmp_path / "report.json").write_text("{}", encoding="utf-8")
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    outputs = engine._outputs_from({"en": report}, lambda *a, **k: None, [])
+    assert outputs, outputs
+    for output in outputs:
+        assert output["verified"] is False, output
+        assert output["checks"] == [], output
+        assert "not read back" in output["readback"], output
+
+
+def test_the_publish_path_retries_a_sharing_violation(tmp_path, monkeypatch):
+    """A finished run must not fail because something held the target for a moment.
+
+    The state writer and the manifest writer already retry this on Windows; the
+    publish path did not, and it is the one that runs after all the work is done.
+    """
+    import importlib
+
+    dub_module = importlib.import_module("tts_engine.dub")
+    staging = tmp_path / "staging"
+    out = tmp_path / "out"
+    staging.mkdir()
+    out.mkdir()
+    (staging / "dub.srt").write_text("1\n", encoding="utf-8")
+    report = {"out_dir": str(out), "files": {"srt": str(out / "dub.srt")}}
+    real = os.replace
+    calls = {"n": 0}
+
+    def flaky(src, dst):
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise PermissionError(32, "The process cannot access the file")
+        return real(src, dst)
+
+    monkeypatch.setattr(dub_module.os, "replace", flaky)
+    # The produced-file check is not what this test is about; the retry is.
+    monkeypatch.setattr(dub_module, "_check_produced", lambda *a, **k: None)
+    dub_module._publish(str(staging), str(out), "ns", report, keep_clips=False)
+    assert calls["n"] >= 3
+    assert (out / "dub.srt").exists()

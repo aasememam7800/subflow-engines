@@ -22,6 +22,24 @@ that built the engine masks a missing binary. So the app must make `ffmpeg` and
 | path | code | what it means |
 | --- | --- | --- |
 | `limits.max_minutes` | `not-enforced` | no maximum track length is enforced: a job runs until it finishes or is cancelled |
+## What `verified` does not mean
+
+`outputs[].verified` says the file was read back from disk and compared with what the run
+wrote: audio decoded and its length compared with the report, subtitles parsed and their
+timeline checked, the JSON parsed with its keys present. It does not say the audio is
+audible. Silent, clipped or otherwise broken audio is well formed, so it verifies true;
+`verify_dir` is the deeper check. A cancelled run reports its outputs with `verified`
+false, an empty `checks` list, and a readback that says the file was not read back.
+
+## What publishing replaces
+
+Publishing writes fixed names, so a run replaces whatever sits at those names in the
+caller's directory, and with `keep_clips` a successful rerun replaces the previous run's
+kept clips rather than keeping both. The clip directory's name is a digest of the
+subtitle's absolute path, the voice, the prefix and the cue texts, so two runs that
+collide are the same logical run. If a caller needs both, it chooses a different
+`file_prefix` or a different output directory.
+
 | `languages[].voices` | `no-catalogue-yet` | null until a live query has fetched the catalogue |
 | `languages[].note` | `no-catalogue-yet` | this language's voices are null because no catalogue has been fetched |
 | `languages[].note` | `catalogue-probed` | a catalogue has been fetched; `voices` says what it held for this language |

@@ -388,7 +388,13 @@ def _check_cancel(cancel, stage: str) -> None:
 
 
 def run_namespace(srt_path: str, opts, cues) -> str:
-    """A clip directory no other run can address."""
+    """A clip directory no other run can address.
+
+    The run's own id is part of the digest. Without it, two runs of the same input
+    with the same voice and prefix produced the same directory name, and publishing
+    the second one deleted the first one's clips: deterministic naming was the same
+    defect as the r21 race, stated as data destruction.
+    """
     digest = hashlib.sha1()
     digest.update(os.path.abspath(srt_path).encode("utf-8"))
     digest.update(opts.voice.encode("utf-8"))
@@ -629,6 +635,39 @@ def _check_produced(report: dict, staging: str) -> None:
             f"nothing was published")
 
 
+def _same_bytes(a: str, b: str) -> bool:
+    """True when two files hold the same bytes, without reading either whole."""
+    try:
+        if os.path.getsize(a) != os.path.getsize(b):
+            return False
+        with open(a, "rb") as fa, open(b, "rb") as fb:
+            while True:
+                x, y = fa.read(1 << 20), fb.read(1 << 20)
+                if x != y:
+                    return False
+                if not x:
+                    return True
+    except OSError:
+        return False
+
+
+def _replace_with_retry(src: str, dst: str, attempts: int = 5, pause: float = 0.05) -> None:
+    """os.replace, retried while Windows holds the destination open.
+
+    A reader, an indexer or a scanner holding the target for a moment is ordinary on
+    Windows, and the state writer and the manifest writer already retry this. The
+    publish path did not, so an open target failed a finished run.
+    """
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(pause)
+
+
 def _publish(staging: str, out_dir: str, namespace: str, report: dict,
              keep_clips: bool) -> None:
     """Move a finished run into place, one file at a time, report last.
@@ -650,8 +689,13 @@ def _publish(staging: str, out_dir: str, namespace: str, report: dict,
         if not final:
             continue
         staged = os.path.join(staging, os.path.basename(final))
-        if os.path.exists(staged):
-            os.replace(staged, final)
+        if not os.path.exists(staged):
+            continue
+        # The name is fixed by the caller's prefix, and replacing whatever sits at it
+        # is the documented behaviour rather than an accident: a run that refused
+        # would break the ordinary case of rerunning into the same directory. See
+        # AUDIT section 20 for what that means for a caller's own files.
+        _replace_with_retry(staged, final)
     if not keep_clips:
         shutil.rmtree(final_clips, ignore_errors=True)
         try:

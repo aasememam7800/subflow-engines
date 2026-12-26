@@ -3,9 +3,9 @@
   "gaps": [
     {
       "id": "G1",
-      "claim": "the clip and output-set publishes retry a sharing violation",
-      "why": "there is no retry there. The manifest writer was given one; _publish was not, and a retry changes what a failed publish does, so it needs a test that fails first on a real Windows hold rather than a guess written on Linux",
-      "where": "AUDIT.md section 19, dub.py _publish"
+      "claim": "ffmpeg and ffprobe are spawned without Windows creation flags, so a console window can flash on every run",
+      "why": "no Windows run here and no test that can see a console window; the flag is one argument on the subprocess call and needs the platform to prove it",
+      "where": "AUDIT.md section 20, tts_engine/audio.py"
     }
   ]
 }

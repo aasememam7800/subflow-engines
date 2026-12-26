@@ -702,15 +702,23 @@ jobs:
           # as the layer having agreed.
           # A fact, not an apology: in this repository the gate cannot consult the
           # layer, so on this repository the layer-owns-policy path is unexercised.
-          Write-Output 'the gate is given --contract-versions 1.3 and does not consult the integration layer:'
+          # The versions come from the layer itself, not from a literal here.
+          # A literal was the defect: this step said 1.3 long after the layer
+          # read 1.4, and the gate then failed c02 on all three engines - "expected
+          # a version told by --contract-versions ... reads (1.3); found '1.4'" -
+          # which reads like three engine defects and was one stale string. The
+          # layer cannot be imported as a top-level `link`, so its constants are
+          # read from its package instead of asked through the gate.
+          $layerSet = python -c "from engine_link import IMPLEMENTED_CONTRACT_VERSION as i, SUPPORTED_CONTRACT_VERSIONS as s; print(' '.join(dict.fromkeys([i, *s])))"
+          if ($LASTEXITCODE -ne 0 -or -not $layerSet) { Write-Error 'the layer did not report its contract versions'; exit 1 }
+          Write-Output "the gate is given --contract-versions $layerSet, read from the layer and not from this step:"
           Write-Output '  the layer ships as engine_link, whose link.py uses relative imports, so a top-level module named link does not exist here'
-          Write-Output '  the versions given are the layer''s own declared values: IMPLEMENTED_CONTRACT_VERSION 1.3, SUPPORTED_CONTRACT_VERSIONS ("1.3",)'
           Write-Output '  the gate''s report prints its own source line saying the layer was NOT consulted and has not confirmed it agrees'
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
             --engine .cold/ocr-engine:ocr `
-            --contract-versions 1.3 `
+            --contract-versions $layerSet `
             --json-out out/report.json --md-out out/report.md
           $gate = $LASTEXITCODE
           # The report goes into the log and onto the run's own page, so a
@@ -747,7 +755,7 @@ jobs:
             $env:GATE_C16_MODE = $mode
             python -m conformance run `
               --engine ../.github/scripts/gate-c16-fixture:fixture-engine `
-              --contract-versions 1.3 `
+              --contract-versions $layerSet `
               --json-out "out/c16-$mode.json" --md-out "out/c16-$mode.md" > "out/c16-$mode.txt"
             Write-Output "gate exit for $mode : $LASTEXITCODE"
             Get-Content "out/c16-$mode.txt" | Select-String -Pattern 'c16_output_slots' -Context 0,6 |

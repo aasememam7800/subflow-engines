@@ -3,7 +3,7 @@
   "id": "tts",
   "name": "tts",
   "version": "0.4.0",
-  "build": "0.4.0+30f7f8c4f5bc",
+  "build": "0.4.0+c14acfd5e2e9",
   "shipped_paths": [
     "AUDIT.md",
     "CONTRACT.md",
@@ -1570,7 +1570,20 @@
         "the engine sends at most max_parallel requests at once, default 4"
       ]
     },
-    "max_minutes": null
+    "max_minutes": {
+      "value": 240,
+      "unit": "minutes",
+      "basis": "policy",
+      "measured_at": "2026-12-26",
+      "expires_at": null,
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "a track longer than this is refused before any work starts"
+      ]
+    }
   },
   "cancellation": {
     "granularity": "mid_unit",
@@ -1662,7 +1675,6 @@
     ]
   },
   "not_applicable": {
-    "limits.max_minutes": "not-enforced",
     "accepts[].codecs.video": "cli-step",
     "accepts[].codecs.audio": "output-only",
     "accepts[].codecs.subtitle": "text-file"

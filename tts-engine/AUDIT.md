@@ -1224,3 +1224,65 @@ byte-identical across the three packages at sha256
 541e8c9d60f0c6d41d8189abdda9055c1a94393a1e1ba3d9725749d529d510b3. The note becomes
 part of the next contract revision, issued once and adopted by all three together,
 with a new hash all three carry.
+
+## 20. Claims the code contradicted, and the two that were design decisions
+
+The independent review of r33 read the source without running it and named four things.
+Two were real and are fixed here; two were design decisions that nothing in the package
+had written down, and are documented instead.
+
+**A limit that said there was none.** The manifest published
+`limits.max_minutes` as null with the code `not-enforced`, and ENGINE-NOTES said in
+words that no maximum track length was enforced, while `dub.py` refused any track over
+`MAX_TRACK_MS` (four hours). The reviewer measured it: a five-hour subtitle file came
+back failed with "over the 14400000 ms limit for one run", and the same result carried
+`not_applicable: {"limits.max_minutes": "not-enforced"}`. The answer said there was no
+limit in the very result that refused for exceeding it.
+
+The fix makes the claim true rather than rewording the note: the limit is published as a
+policy envelope of 240 minutes derived from `MAX_TRACK_MS`, the `not-enforced` entry is
+gone from `not_applicable`, and
+`test_the_published_limit_is_the_one_the_engine_enforces` asks the code for its limit,
+asks both documents for theirs, refuses a five-hour track, and checks that the refusal
+does not also say there is no limit.
+
+The class is worth stating because it is the shape that keeps recurring: a published
+claim the code contradicts is invisible to any check that reads the manifest for the
+claim and the code for the behaviour. Nothing compares the two unless something is
+written to compare them. OCR had the identical shape, publishing `network: false` while
+its live path dialled a resolver.
+
+**A verified flag on files that were never read.** `VERIFICATION_RULE`, which the
+capability answer carries, promises that `outputs[].verified` is true only when the file
+was read back from disk and compared with what the run wrote, and that
+`outputs[].checks` names which checks held. The cancelled-run path emitted
+`"verified": True` with the readback "produced before the run was cancelled" and no
+`checks` key, having read nothing: the reviewer truncated the audio to zero bytes and it
+came back verified true with `size_bytes: 0`. The flag now says false, `checks` is an
+empty list, and the readback says the file was not read back because the run was
+cancelled. `test_a_cancelled_run_does_not_call_a_file_it_never_read_verified` pins it
+with a zero-byte file.
+
+**The two that are design decisions, now written down.** Publishing replaces whatever
+sits at a fixed output name in the caller's directory, and with `keep_clips` a
+successful rerun replaces the previous run's kept clips rather than keeping both. The
+reviewer's reading is right: the `rmtree` and the replace happen inside `_publish`, which
+runs under `output_lock(opts.out_dir)` and after `_check_produced`, and the clip
+namespace hashes the subtitle's absolute path, the voice, the prefix and the cue texts,
+so a collision is the same logical run rather than another one. Neither is a contradicted
+claim, because nothing in the package promised otherwise; both are now stated so a caller
+can decide. A guard against overwriting was written and then removed: it refused a rerun
+whose bytes differed, which would have broken the ordinary case to protect a file the
+caller chose the name of.
+
+**One known gap closed, one still open.** `_publish` now retries a sharing violation the
+way the state and manifest writers do, and
+`test_the_publish_path_retries_a_sharing_violation` makes `os.replace` fail twice and
+requires the publish to land, so the old G1 is closed and removed from the gap list. The
+Windows process creation flags (G1 now) are still absent for ffmpeg and ffprobe:
+unproven here, and unprovable without a Windows run.
+
+**And one line on what `verified` does not mean.** The readback parses, decodes and
+measures; it does not listen. Silent audio is well formed and verifies true, and
+`verify_dir` is the deeper check. The field name invites more than it means, and that is
+now in ENGINE-NOTES rather than left to be discovered.
