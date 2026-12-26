@@ -21,6 +21,25 @@ import json
 import sys
 
 
+def _matches(video: str, wanted: list[str]) -> bool:
+    """True when a recorded video encoder or codec is one of `wanted`.
+
+    The recorded value is an encoder name (libx264, h264_qsv), so matching the
+    codec name alone misses every row it was asked about.
+    """
+    value = video.lower()
+    for codec in wanted:
+        codec = codec.lower()
+        if codec in value:
+            return True
+        digits = codec.lstrip("h")
+        if digits.isdigit() and digits in value:
+            return True
+        if codec in ("h265", "hevc") and "hevc" in value:
+            return True
+    return False
+
+
 def row_line(row: dict) -> str:
     codecs = row.get("codecs") or {}
     audio = codecs.get("audio") or "-"
@@ -65,7 +84,7 @@ def main() -> int:
         for row in rows:
             params = row.get("params") or {}
             video = params.get("video_codec") or (row.get("codecs") or {}).get("video") or ""
-            if any(codec in video for codec in codecs):
+            if _matches(video, codecs):
                 print(row_line(row))
 
     watched = [m.strip() for m in args.show.split(",") if m.strip()]
