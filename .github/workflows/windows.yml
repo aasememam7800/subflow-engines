@@ -103,6 +103,16 @@ jobs:
           python -m formats_engine.cli report
           if ($LASTEXITCODE -ne 0) { Write-Error 'report failed'; exit 1 }
 
+      - name: Name every container that did not verify, with its reason
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Counts alone say this build failed somewhere. The rows say where,
+          # and which reason, in the log rather than in an artifact.
+          python ../.github/scripts/audit_summary.py data/audit-win-part-0.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the audit summary could not be read'; exit 1 }
+
       - name: Read a file from a Windows path with a space and Arabic characters
         working-directory: formats-engine
         shell: pwsh
@@ -187,14 +197,27 @@ jobs:
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine failed with its own folder under a path with a space and Arabic characters'; exit 1 }
           } finally { Pop-Location }
 
-      - name: Upload what this engine produced on this runner
+      - name: Dub a sample with the offline tone provider and keep the report
+        working-directory: tts-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The tests write into temp directories on purpose, so there was
+          # nothing to upload. This runs the engine's own command on a real
+          # subtitle file and keeps what it produced: the same path a user
+          # takes, minus the network provider.
+          python -m tts_engine dub --srt samples/ar_demo.srt --voice tone-ar --provider tone --out .ci-out --verify
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the dub command failed on Windows'; exit 1 }
+
+      - name: Upload the dub report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tts-engine-windows
           path: |
-            tts-engine/**/report.json
-            tts-engine/**/report.md
+            tts-engine/.ci-out/report.json
+            tts-engine/.ci-out/report.md
+            tts-engine/.ci-out/dub.srt
           if-no-files-found: warn
 
   tts_live:

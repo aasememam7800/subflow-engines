@@ -3,4 +3,5 @@ __pycache__/
 .pytest_cache/
 ffmpeg-bin/
 out/
+.ci-out/
 work/
