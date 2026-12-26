@@ -652,8 +652,6 @@ jobs:
             if ($top.Count -eq 1 -and $filesAtRoot.Count -eq 0) { $pkg = $top[0].FullName }
             elseif ($filesAtRoot.Count -gt 0) { $pkg = $stage }
             else { Write-Error "the $engine archive unpacks to $($top.Count) directories and no files, so its package root cannot be identified"; exit 1 }
-            # A dev tree is not a package. Saying so by name is a result; the
-            # findings c21 would produce about it are not.
             # A dev tree is not a package, and the difference is the manifest:
             # every top-level entry a package carries is named by one of its
             # declared shipped paths. Formats and TTS ship their tests, so a

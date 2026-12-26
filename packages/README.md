@@ -24,6 +24,11 @@ OCR r37 has no mutation-table run. They are here because the checks need a subje
 and these are the newest bytes; the table says so rather than leaving a reader to
 assume a file in this directory is signable.
 
+**EXPECTED.json proves the subject is the one this repository says it is, not
+that the cut is good.** That stays with the builder's signature. A green verdict
+printed beside a line that says REFUSED CUT or NO MUTATION ROW is a consistency
+result about those bytes and nothing more.
+
 `EXPECTED.json` is the authority for which bytes a check is judging. The
 extraction steps compare the archive's sha256 against it, compare the package's
 own `build` string against it, and print both beside the status of the cut. A

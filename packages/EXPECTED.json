@@ -22,5 +22,6 @@
       "sha256": "3c6d84bc4f9521933d8b68c381ab8274d0fbf24ca441c60a324977799baf14de",
       "status": "NO MUTATION ROW: r37 has no mutation-table run; a green gate over these bytes is consistency, not a signature"
     }
-  }
+  },
+  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
 }
