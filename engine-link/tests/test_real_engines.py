@@ -31,6 +31,11 @@ def edge_works(link):
     if "tts" not in {h.engine_id for h in link.handles}:
         return False
     capability = link.capability("tts", live=True)
+    # A live answer that was refused by name is not an answer: the engine is saying it
+    # cannot tell live from a snapshot here, which is exactly when a dub test must not
+    # claim the service works. Only a live answer that came back live counts.
+    if capability.live is not True:
+        return False
     return not any("live query failed" in note for note in capability.notes)
 
 
@@ -90,7 +95,16 @@ def test_every_package_now_ships_a_manifest_file(link):
             # expected. A source of "engine" with neither would be unexplained.
             assert (handle.info.manifest_disagreements
                     or handle.info.manifest_snapshot_differences), handle.engine_id
-    assert link.handle("ocr").info.contract_version == "1.3"
+        # The version the layer reports is the version the package declares, not the
+        # newest one the layer knows. Read from the package: a literal here would be
+        # one machine's package pretending to be a contract, and it was one: this
+        # line said "1.3" for a package that had moved to 1.4, and nothing noticed
+        # because the real-engine suite only runs when engines are configured.
+        declared = document.get("contract_version")
+        assert declared, handle.engine_id
+        assert handle.info.contract_version == declared, (handle.engine_id,
+                                                          handle.info.contract_version,
+                                                          declared)
 
 
 def test_every_engine_declares_a_kind_a_person_can_read(link):
@@ -265,3 +279,181 @@ def test_a_kind_the_manifest_does_not_declare_is_refused_and_named(link, media,
     # one run and a FileNotFoundError on the next, and a test that accepts either
     # outcome cannot fail. The race is named in ENGINE-NOTES instead of being
     # dressed up as a tripwire.
+
+
+def test_a_build_identity_is_present_and_recomputable_or_its_absence_is_recorded(link):
+    """Contract 1.4 puts the `build` check in the layer's manifest test.
+
+    The three packages here declare 1.3, which is before `build` existed, so the
+    rule for them is the interim one: no build, `build: None`, the note that says
+    so, and no cache key - never the version standing in. A package declaring 1.4
+    must carry one, must match `<version>+[0-9a-f]{12}`, and must be recomputable
+    from the files it ships, which is what makes it an identity rather than a
+    label.
+    """
+
+    from conftest import build_from_a_shipped_set, declared_shipped_paths
+
+    for handle in link.handles:
+        info = handle.info
+        if info.contract_version == "1.4":
+            assert info.build, f"{handle.engine_id} declares 1.4 and carries no build"
+        if info.build is None:
+            assert info.contract_version != "1.4", handle.engine_id
+            assert info.cache_key is None, "a version must never stand in for a build"
+            # the note is written where the manifest was read, which is the info
+            assert any("no build" in note for note in info.notes), info.notes
+            continue
+        assert info.build_problem is None, info.build_problem
+        assert info.build.startswith(info.version + "+"), (info.build, info.version)
+        with open(os.path.join(handle.directory, "manifest.json"),
+                  encoding="utf-8") as opened:
+            shipped = declared_shipped_paths(json.load(opened))
+        assert shipped, (f"{handle.engine_id} declares a build and no shipped_paths, "
+                         f"so the value it carries cannot be recomputed by anyone")
+        recomputed = build_from_a_shipped_set(handle.directory, shipped)
+        assert info.build.split("+", 1)[1] == recomputed, (
+            f"{handle.engine_id} declares {info.build} and its shipped files hash to "
+            f"{recomputed}")
+
+
+# The fleet's identity functions, by name. The contract says a package carries a
+# build identity; it does not say what the function is called, so this table is a
+# snapshot of the three packages and a fourth engine has to be added here.
+IDENTITY_FUNCTIONS = {
+    "ocr": ("ocr_engine.docs", "build_id"),
+    "tts": ("tts_engine.contract", "build_identity"),
+    "formats-engine": ("formats_engine.contract", "tree_build"),
+}
+
+
+def test_an_engines_identity_reads_the_declaration_and_not_the_directory(link, tmp_path,
+                                                                        declared_digest):
+    """The identity is a function of the declaration, and which questions can be
+    asked depends on the shape of the declaration.
+
+    On a clean tree "read the declaration" and "walk the directory" are the same
+    function, which is how a tree-walking identity survived a signature, a three-number
+    table and an independent recompute: every one of those ran on a clean tree.
+
+    A declaration has two shapes, and asking a question of the wrong shape produces a
+    false failure, so each question names the shape it applies to.
+
+    Every declaration, whatever its shape:
+
+    - A file outside every declared path must not enter. This is what makes the value
+      a consumer can trust, and it is where a tree walk gives itself away. For a
+      file-only declaration that includes a `.pyc` beside the declared files: it is
+      undeclared, so it cannot enter.
+
+    A declaration that names a directory, because a declared directory means its
+    subtree and nothing else:
+
+    - A file inside a declared directory must enter. An identity that ignores one is
+      not reading the declaration, it is reading a fixed list of files it happens to
+      know.
+    - A `.pyc` inside a declared directory is a file like any other. Python only writes
+      bytecode into `__pycache__`, so a suffix rule records a build that covers less
+      than the package ships.
+    - The control for that one: `__pycache__` inside a declared directory must not
+      enter. Without the control, "a `.pyc` counts" would pass a build that counts
+      everything, including the bytecode the import just wrote.
+
+    A file-only declaration cannot be asked the subtree questions: nothing in it can
+    name a directory, so there is no subtree for a file to be inside of. The check says
+    so rather than skipping silently, because a check that quietly has nothing to do is
+    the defect this suite keeps finding.
+
+    Each engine's value is also compared against this suite's recompute over the same
+    declaration, written from the contract's rule and not from the engine's code, so
+    "moved" and "moved the same way" are both checked. Run on a copy: the packages
+    under test are the ones that were signed.
+    """
+
+    import importlib
+    import shutil
+
+    from conftest import shipped_set_defects
+
+    def hex_part(value):
+        # A build identity is `<version>+<12 hex>`; the digest is the part that
+        # answers this question. OCR's own function returns the hex alone.
+        return str(value).split("+")[-1]
+
+    failures = []
+    asked = {"root": 0, "subtree": 0}
+    for handle in link.handles:
+        module_name, function_name = IDENTITY_FUNCTIONS[handle.engine_id]
+        function = getattr(importlib.import_module(module_name), function_name)
+        copy = tmp_path / handle.engine_id
+        shutil.copytree(handle.directory, copy)
+        declared = list(handle.info.shipped_paths or ())
+        if not declared:
+            failures.append(f"{handle.engine_id}: no declaration to read")
+            continue
+        clean = function(str(copy))
+        if hex_part(clean) != declared_digest(str(copy), declared):
+            failures.append(f"{handle.engine_id}: {clean} is not what the declaration "
+                            f"says ({declared_digest(str(copy), declared)})")
+        declared_dirs = [entry for entry in declared if (copy / entry).is_dir()]
+
+        # Every declaration: what nobody declared cannot enter.
+        asked["root"] += 1
+        for name in ("not-declared.txt", "not-declared.cpython-310.pyc"):
+            (copy / name).write_text("a file nobody declared\n")
+            if hex_part(function(str(copy))) != hex_part(clean):
+                failures.append(f"{handle.engine_id}: {clean} became {function(str(copy))} "
+                                f"when an undeclared {name!r} was added at the root")
+            # The other half of the same rule: a file the identity refuses to enter must
+            # be reported, not quietly ignored. A build that does not enter it and a
+            # checker that does not name it would leave the file invisible twice.
+            if not any(name in defect for defect in shipped_set_defects(str(copy), declared)):
+                failures.append(f"{handle.engine_id}: an undeclared {name!r} at the root "
+                                f"did not enter the identity and was not reported either")
+            (copy / name).unlink()
+
+        if not declared_dirs:
+            # Nothing in this declaration can name a directory, so there is no
+            # subtree to plant into and the two subtree questions do not apply.
+            continue
+
+        for name, what in (("declared-stray.txt", "a file"),
+                           ("declared-stray.cpython-310.pyc", "a .pyc")):
+            target = copy / declared_dirs[0] / name
+            target.write_text("a file the declaration covers\n")
+            moved = function(str(copy))
+            mine = declared_digest(str(copy), declared)
+            if hex_part(moved) == hex_part(clean):
+                failures.append(f"{handle.engine_id}: {what} added inside the declared "
+                                f"directory {declared_dirs[0]!r} did not enter the "
+                                f"identity, which stayed {clean}")
+            elif hex_part(moved) != mine:
+                failures.append(f"{handle.engine_id}: {what} inside {declared_dirs[0]!r} "
+                                f"gave {moved} and the declaration says {mine}")
+            # And the other half: a file the declaration covers is not reported as
+            # undeclared. The two placements have opposite correct answers and a check
+            # that tests one of them proves nothing about the other.
+            if any(name in defect for defect in shipped_set_defects(str(copy), declared)):
+                failures.append(f"{handle.engine_id}: {what} inside the declared "
+                                f"directory {declared_dirs[0]!r} was reported undeclared, "
+                                f"but the declaration covers that subtree")
+            target.unlink()
+
+        asked["subtree"] += 1
+        # The control: bytecode the import wrote is not content.
+        pycache = copy / declared_dirs[0] / "__pycache__"
+        pycache.mkdir()
+        (pycache / "declared-stray.cpython-310.pyc").write_text("bytecode\n")
+        if hex_part(function(str(copy))) != hex_part(clean):
+            failures.append(f"{handle.engine_id}: {clean} became {function(str(copy))} "
+                            f"when __pycache__ was created inside "
+                            f"{declared_dirs[0]!r}, so the build counts the bytecode "
+                            f"the import wrote")
+        shutil.rmtree(pycache)
+    # The check has to have had something to do. If every package in the set declared
+    # files only, the two subtree questions would pass by never being asked, which is
+    # the failure this suite keeps finding in other instruments.
+    assert asked["root"] == len(link.handles), asked
+    assert asked["subtree"] > 0, ("no package in this set declares a directory, so the "
+                                  "subtree questions were never asked")
+    assert not failures, "\n".join(failures)

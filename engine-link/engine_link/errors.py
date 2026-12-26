@@ -107,3 +107,44 @@ OUTPUT_KIND_NOT_A_FILE_KIND = "output_kind_not_a_file_kind"
 REPORT_AS_FILE = OUTPUT_KIND_NOT_A_FILE_KIND
 OUTPUT_SIZE_MISMATCH = "output_size_mismatch"
 EMPTY_RESULT = "empty_result"
+
+
+def shown_path(value: object) -> str:
+    """A path as a person reads it: quoted, and without repr's escapes.
+
+    `repr` doubles every backslash on Windows, so a sentence built with it showed
+    `'C:\\Users\\aasem\\state'` to someone who had typed that path and knew it
+    had one backslash in each place. The quoting is worth keeping - a path with
+    spaces is unreadable bare - so this quotes without escaping backslashes.
+
+    Three rules, and nothing else changes the value:
+
+    - the quote character is the one that does not occur in the path, preferring
+      the single quote; when both occur, single quotes are used and every single
+      quote inside is doubled;
+    - control characters are escaped (`\\n`, `\\t`, `\\r`, and `\\xNN` for the rest of
+      C0), because a newline inside a sentence makes the sentence lie about its own
+      shape and must not arrive raw;
+    - backslashes are never touched. Doubling one was the defect this function
+      exists to fix, and it must not come back under another name.
+    """
+
+    text = "".join(_escape_control(character) for character in str(value))
+    if "'" not in text:
+        return "'" + text + "'"
+    if '"' not in text:
+        return '"' + text + '"'
+    return "'" + text.replace("'", "''") + "'"
+
+
+CONTROL_ESCAPES = {"\n": "\\n", "\t": "\\t", "\r": "\\r"}
+
+
+def _escape_control(character: str) -> str:
+    """One character, escaped if it is a control character and left alone otherwise."""
+
+    if character in CONTROL_ESCAPES:
+        return CONTROL_ESCAPES[character]
+    if ord(character) < 0x20 or ord(character) == 0x7F:
+        return f"\\x{ord(character):02x}"
+    return character

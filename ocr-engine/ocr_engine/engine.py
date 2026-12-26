@@ -420,22 +420,24 @@ class OcrEngine:
                 "detail": f"{len(repairs)} numeral run(s) were rewritten by the "
                           f"engine and confirmed by a second read of the same region",
                 "repairs": repairs})
-        # never the current directory: a run with no outputs_dir must not drop
-        # files beside the package it happens to be running from
-        outputs_dir = job.get("outputs_dir") or os.path.join(self.state.dir, "outputs")
-        os.makedirs(outputs_dir, exist_ok=True)
         # a fixed name overwrote the previous job's results and, when a caller
         # read a file named out.json, destroyed its own input
         stem = job_id if job_id not in ("", "job") else "job"
         if _is_reserved_name(stem):
             # CON, NUL, COM1 and friends are devices on Windows: the write goes to
             # the device, the readback returns something that is not the payload, and
-            # the job reports a verification failure naming the wrong cause
+            # the job reports a verification failure naming the wrong cause. Checked
+            # before the directory is made, so a refused job leaves nothing behind -
+            # "no file and no directory" is the claim the refusal makes.
             result["status"] = "failed"
             result["errors"] = [{"code": "job_id_reserved",
                                  "detail": f"the job id {stem!r} names a device on "
                                            f"Windows: choose another id"}]
             return
+        # never the current directory: a run with no outputs_dir must not drop
+        # files beside the package it happens to be running from
+        outputs_dir = job.get("outputs_dir") or os.path.join(self.state.dir, "outputs")
+        os.makedirs(outputs_dir, exist_ok=True)
         json_path = os.path.join(outputs_dir, f"{stem}.json")
         text_path = os.path.join(outputs_dir, f"{stem}.txt")
         for path in (json_path, text_path):

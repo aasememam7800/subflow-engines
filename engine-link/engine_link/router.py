@@ -157,6 +157,7 @@ def route(handles: Sequence[EngineHandle], request: Request, brand: Brand) -> Pl
         estimate_ms=chosen.estimate_ms,
         cost_reason=(choices_module.cost_text(brand, chosen.cost) if chosen.cost
                      else brand.say("cost.unknown.none")),
+        cost_note=_engine_cost_note(capability, chosen.cost),
         job_id=request.job_id or _job_id(),
         notes=chosen.notes,
     )
@@ -183,8 +184,9 @@ def _resolved_inputs(handle: EngineHandle, request: Request) -> dict:
         if resolved in inputs:
             raise EngineLinkError(
                 f"two inputs resolve to the same kind {resolved!r} "
-                f"({inputs[resolved]!r} and {path!r}); the contract has no way to "
-                f"name two inputs of one kind, so this job is refused rather than "
+                f"({errors.shown_path(inputs[resolved])} and "
+                f"{errors.shown_path(path)}); the contract has no way to name two "
+                f"inputs of one kind, so this job is refused rather than "
                 f"run with one of them", errors.INPUTS_COLLIDE)
         inputs[resolved] = path
     return inputs
@@ -528,8 +530,13 @@ def _choose_format(capability: Capability, operation: str, formats: Sequence[str
     current = []
     for fmt in formats:
         cost = capability.cost_for(operation, fmt)
-        if cost is not None and cost.usable:
-            current.append((cost.unit.value_ms or 0, fmt, cost))
+        # A row is comparable only when it is usable AND its number is there. The
+        # second condition cannot fail today, because `usable` means the state is
+        # current and current needs a finite value - and that is exactly why it is
+        # written: `or 0` would sort a missing number as the cheapest option, and a
+        # guard that only holds because another guard holds is not a guard.
+        if cost is not None and cost.usable and cost.unit.value_ms is not None:
+            current.append((cost.unit.value_ms, fmt, cost))
     if current:
         current.sort(key=lambda row: row[0])
         value, fmt, cost = current[0][1], current[0][1], current[0][2]
@@ -570,6 +577,26 @@ def _other_voices(capability: Capability, tag: str, chosen: str) -> list[str]:
 # ---------------------------------------------------------------------------
 # cost and choice
 # ---------------------------------------------------------------------------
+
+def _engine_cost_note(capability: Capability, cost) -> str | None:
+    """The engine's own words for why this cost is not measured, when it gave any.
+
+    Two places an engine can put them: a `note` on the cost row, or a
+    `not_applicable` entry naming the field it could not fill. The row's note wins
+    because it is about this row; the `not_applicable` scan takes the first entry
+    that names a cost field. Nothing is invented: when the engine said nothing,
+    this returns None and the sentence uses the layer's own words instead of
+    putting words in the engine's mouth.
+    """
+
+    if cost is not None and getattr(cost, "engine_note", None):
+        return str(cost.engine_note)
+    for field, reason in getattr(capability, "not_applicable", None) or ():
+        name = str(field or "").lower()
+        if any(word in name for word in ("cost", "tolerance", "samples")):
+            return str(reason)
+    return None
+
 
 def match_cost(capability: Capability, operation: str, options: dict,
                input_kind: str | None = None) -> tuple[Cost | None, str]:
@@ -621,8 +648,17 @@ def match_cost(capability: Capability, operation: str, options: dict,
         if narrowed:
             rows = narrowed
     usable = [row for row in rows if row.usable]
-    chosen = (usable or rows)[0]
-    return chosen, chosen.reason
+    if usable:
+        chosen = usable[0]
+        return chosen, chosen.reason
+    if len(rows) == 1:
+        # One row is this job's row, whatever it says.
+        return rows[0], rows[0].reason
+    # Several rows and none of them usable: no single row describes this job. Taking
+    # the first would attach one format's reason - and one format's identity - to
+    # every format the engine measures, which is the same defect as inventing a row,
+    # in the other direction. The answer is unknown with the shape-level reason.
+    return None, "none"
 
 
 def _choose(candidates: list[_Candidate], request: Request,

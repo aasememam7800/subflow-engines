@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from engine_link.contract import IMPLEMENTED_CONTRACT_VERSION
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC_PATH = os.path.join(os.path.dirname(HERE), "spec.json")
@@ -35,12 +36,17 @@ class StubEngine:
     def manifest(self) -> dict:
         spec = self.spec
         manifest = {
-            # The version the layer implements: the stub is built to be readable
-            # by it. A test that wants the older-contract path sets
-            # manifest_extra={"contract_version": "1.0"}.
-            "contract_version": "1.3",
+            # Read from the package rather than written here: a literal is a
+            # snapshot of one build, and the stub is meant to be readable by the
+            # layer it is testing. A test that wants another version sets
+            # manifest_extra={"contract_version": ...}.
+            "contract_version": IMPLEMENTED_CONTRACT_VERSION,
             "id": spec.get("id", "stub"),
-            "name": spec.get("name", "Stub engine"),
+            # One name per stub by default. Contract 1.4 makes `name` the app's
+            # label key and the layer refuses two packages sharing one, so a
+            # constant here would make every test with two engines a collision.
+            # A test that wants the collision passes name= itself.
+            "name": spec.get("name") or str(spec.get("id", "stub")),
             "version": spec.get("version", "1.0.0"),
             "kind": spec.get("kind", "stub"),
             "operations": [{
@@ -84,11 +90,16 @@ class StubEngine:
         spec = self.spec
         if live and self.mode == "live_raises":
             raise RuntimeError("the voice service is unreachable")
+        if live and self.mode == "live_refuses":
+            # The shape contract 1.4 allows: a named refusal rather than an answer,
+            # because a probe that is entirely local cannot see a blocked network.
+            raise RuntimeError("live_probe_local_only: the probe is local, so a "
+                               "blocked network cannot be observed by asking it")
         costs = []
         for row in spec.get("costs", []):
             costs.append(row)
         answer = {
-            "contract_version": "1.3",
+            "contract_version": IMPLEMENTED_CONTRACT_VERSION,
             "engine": spec.get("capability_id") or spec.get("id", "stub"),
             "version": spec.get("capability_version") or spec.get("version", "1.0.0"),
             "generated_at": "2026-12-26T00:00:00+00:00",

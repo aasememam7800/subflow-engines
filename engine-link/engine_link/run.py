@@ -253,6 +253,15 @@ def _interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
                      f"the engine read them back and the layer did not")
 
     conformance = _conformance_problems(outputs)
+    if getattr(handle, "contract_unknown", False):
+        # The rules this function checks are contract 1.3 and 1.4's rules. An
+        # engine that declares a contract this layer does not read has not said
+        # these are its rules, so the verdict is not "clean" and not "failed": it
+        # is not assessed, and `None` is how the record says that.
+        notes.append(
+            f"the contract rules were not assessed: this engine declares contract "
+            f"{handle.info.contract_version}, which the layer does not read")
+        conformance = None
     if conformance and slot_rule == "enforce" and status == "ok":
         problems.extend(conformance)
         status = "failed"
@@ -355,16 +364,18 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             fail(errors.OUTPUT_MISSING, "an output with no path")
         elif not inside:
             fail(errors.OUTPUT_OUTSIDE_WORKSPACE,
-                 f"{path!r} is outside this job's working directory")
+                 f"{errors.shown_path(path)} is outside this job's working directory")
         elif info is None:
-            fail(errors.OUTPUT_MISSING, f"the engine listed {path!r} and no such file "
-                                        f"exists")
+            fail(errors.OUTPUT_MISSING,
+                 f"the engine listed {errors.shown_path(path)} and no such "
+                 f"file exists")
         elif not stat.S_ISREG(info.st_mode):
             fail(errors.OUTPUT_NOT_REGULAR,
-                 f"{path!r} is not a regular file")
+                 f"{errors.shown_path(path)} is not a regular file")
         elif claimed is not None and actual is not None and claimed != actual:
             fail(errors.OUTPUT_SIZE_MISMATCH,
-                 f"{path!r}: engine said {claimed} bytes, file is {actual} bytes")
+                 f"{errors.shown_path(path)}: engine said {claimed} bytes, file "
+                 f"is {actual} bytes")
         elif not _kind_is_declared(kind, declared):
             fail(errors.OUTPUT_KIND_UNKNOWN,
                  f"the engine returned a {kind!r} output and its manifest declares "
@@ -802,24 +813,30 @@ def _report(value, workspace: str, started: float) -> ReportDoc:
         path = value if os.path.isabs(value) else os.path.join(workspace, value)
         if not _inside(path, workspace):
             return ReportDoc(present=False, kind="path", path=path,
-                             detail=f"the result document at {path!r} is outside this "
-                                    f"job's working directory")
+                             detail=f"the result document at "
+                                    f"{errors.shown_path(path)} is outside "
+                                    f"this job's working directory")
         info = _stat(path)
         if info is None:
             return ReportDoc(present=False, kind="path", path=path,
-                             detail=f"the result document at {path!r} does not exist")
+                             detail=f"the result document at "
+                                    f"{errors.shown_path(path)} does not exist")
         if not stat.S_ISREG(info.st_mode):
             return ReportDoc(present=False, kind="path", path=path,
-                             detail=f"the result document at {path!r} is not a "
+                             detail=f"the result document at "
+                                    f"{errors.shown_path(path)} is not a "
                                     f"regular file")
         if info.st_mtime < started - 2.0:
             return ReportDoc(present=False, kind="path", path=path,
-                             detail=f"the result document at {path!r} was written "
+                             detail=f"the result document at "
+                                    f"{errors.shown_path(path)} was written "
                                     f"before this job started")
         read, data = _read_descriptor(path, parse=True)
         if read["state"] != "ok":
             return ReportDoc(present=False, kind="path", path=path,
-                             detail=f"the result document at {path!r}: {read['why']}")
+                             detail=f"the result document at "
+                                    f"{errors.shown_path(path)}: "
+                                    f"{read['why']}")
         try:
             document = json.loads((data or b"").decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:

@@ -287,7 +287,7 @@ the price in front of it.
 
 ## The contract version: what the layer reads, and what it implements
 
-Effective contract version: `1.3`
+Effective contract version: `1.4`
 
 That line is the machine-readable statement of which version this document is,
 and `tools/pack.py` refuses to build an archive whose
@@ -297,42 +297,50 @@ prose that goes with it.
 Two statements, not one constant:
 
 - `contract.IMPLEMENTED_CONTRACT_VERSION` — the contract this build implements.
-  The rules in this file are that version's rules. It is `1.3`, measured against
-  the engines and the gate (every manifest and every package's const/contract
-  module declares `1.3`).
+  The rules in this file are that version's rules. It is `1.4`: `name` is an
+  identifier, `live_volatile` and `build` exist, and the free-text list is closed.
 - `contract.SUPPORTED_CONTRACT_VERSIONS` — what this build can read. It is
-  `("1.3",)`: one entry, because one entry is what has been measured. Adding a
-  version is done by an engine that declares it loading and the layer reporting
-  the rules it satisfies, not by adding a string.
+  `("1.4", "1.3")`, newest first. 1.3 stays because the three engines are signed
+  against it and are in circulation while they move; a layer that refused to read
+  them could not report on them. Adding a version is done by an engine that
+  declares it loading and the layer reporting the rules it satisfies, not by
+  adding a string.
 
 An engine declares the one version it follows; the layer checks membership, never
 equality. Equality refuses an older engine the layer can still read and makes the
 string hand-maintained on both sides, which is how the drift that cost a run
 happened.
 
-A version outside the set is refused with `contract_version_unsupported`, and the
-message names both numbers, so the person reading it knows whether to move the
-engine or the layer:
+**Three answers, and the third one is not a refusal.** Between a version this
+build reads and one it has never heard of there is a real case, because every
+engine was once newer than the layer reading it:
 
-> the engine follows contract version '1.0'; this layer implements 1.3 and reads
-> 1.3 — move the engine to a version this layer reads, or move the layer
-
-A version inside the set and older than the implemented one loads with a note
-saying which rules it does not satisfy, and `EngineHandle.below_implemented_contract`
-is true for it. **That note is not a pass:** a checker treats an engine below the
-implemented version as a finding unless each missing rule is explicitly recorded
-as not required for that engine. The layer loads it because a layer that refuses
-to load cannot report. With one version in the supported set the branch is
-unreachable today, and it is labelled as such in the code and in the test that
-covers it: it is the mechanism a second entry activates.
+- **Read.** The package loads and its rules are the rules in this file.
+- **Read and older** (1.3 under a 1.4 layer). It loads with a note saying which
+  rules it does not satisfy, and `EngineHandle.below_implemented_contract` is true.
+  **That note is not a pass:** a checker treats an engine below the implemented
+  version as a finding unless each missing rule is explicitly recorded as not
+  required for that engine. The layer loads it because a layer that refuses to
+  load cannot report.
+- **Not read, and not assumed.** A well-formed version this build does not know
+  loads, keeps its own version in the record, and has **every contract rule left
+  unassessed**: `EngineHandle.contract_unknown` is true, a note says so, and a run
+  reports `conformance: None` - not an empty list, which would say "assessed and
+  clean". Refusing would make the layer the thing that blocks an engine's next
+  cut; reading it as the newest version this build knows would apply rules nobody
+  declared and call the result conformance.
+- **Not a version at all** (`v1.1`, `banana`, an empty string) is the one answer
+  that is still a refusal, `contract_version_unsupported`, because a value that is
+  not a version cannot be placed as older, newer or unknown. The message names
+  both numbers.
 
 **Where a checker reads the two numbers.** The interface is the module, and the
 two names are module attributes:
 
 ```python
 import engine_link.link as layer
-layer.supported_contract_versions    # ('1.3',)
-layer.implemented_contract_version   # '1.3'
+layer.supported_contract_versions    # ('1.4', '1.3')
+layer.implemented_contract_version   # '1.4'
 ```
 
 A checker handed the layer by module name reads them there, without constructing
@@ -451,8 +459,29 @@ engine content at all:
 
 | skipped | why |
 | --- | --- |
-| `__pycache__`, `*.pyc`, `*.pyo` | Python writes them on import; they are byproducts, not content |
+| the directory `__pycache__` | Python writes bytecode there on import; it is a byproduct, not content |
 | `.git`, `.pytest_cache` | development artefacts, never part of a shipped package |
+
+The skip is a directory component, never a suffix: a `.pyc` or `.pyo` outside
+`__pycache__` counts, because a package ships it and an engine can load from it.
+
+## The build's exclusion set is a constant, not a package's choice
+
+The build identity over a declared set is a digest, so what it skips decides what it
+can see. That set is fixed here and a package cannot widen it, because a package that
+could declare its own exclusions could hide a file from its own identity - the defect
+the identity exists to expose, with a field to point at.
+
+- A path with a component named `__pycache__` or `.git` is skipped.
+- The manifest file is skipped at the package root only. A `manifest.json` in a
+  subdirectory is a file like any other and is measured.
+- Nothing is skipped by suffix. A `.pyc` or `.pyo` anywhere else is a shipped file, is
+  measured, and a package shipping one is a finding for a checker to refuse.
+
+A declared path must also stay inside the package: an entry that is absolute, carries
+a `.` or `..` component, or resolves outside the package root through a link is
+recorded as a declaration that cannot be trusted, because the identity would then
+cover files the package does not ship. Both ends of that comparison are real paths.
 
 Everything else counts, including `.cache`, `state` and `logs`. Those three used
 to be excluded, which hid exactly the contract violation they represent: an

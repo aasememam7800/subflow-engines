@@ -22,6 +22,7 @@ import importlib.util
 import inspect
 import json
 import os
+import re
 import sys
 import tempfile
 from typing import Any
@@ -76,6 +77,16 @@ class EngineHandle:
         return self.info.contract_version
 
     @property
+    def contract_unknown(self) -> bool:
+        """Whether this engine declares a contract version this layer does not read.
+
+        Such a package is loaded and usable, and no contract rule is assessed for
+        it: a checker reads this rather than inferring conformance from a run.
+        """
+
+        return contract.version_unknown(self.info.contract_version)
+
+    @property
     def below_implemented_contract(self) -> bool:
         """Whether this engine follows a contract older than the layer implements.
 
@@ -108,7 +119,28 @@ class EngineHandle:
                 code = getattr(exc, "code", errors.CAPABILITY_FAILED)
                 detail = getattr(exc, "detail", f"{type(exc).__name__}: {exc}")
                 fallback = self.capability(live=False)
-                fallback.notes.append(f"live query failed: {code}: {detail}")
+                refusal = _named_refusal(detail)
+                if refusal:
+                    # Contract 1.4 lets an engine refuse a live refresh by name
+                    # instead of answering one - an engine whose probe is entirely
+                    # local cannot see a blocked network any other way. That is not
+                    # a failure: the engine is available and the snapshot is the
+                    # answer. Calling it a failure would send someone to debug a
+                    # healthy engine, which is the wrong direction to be wrong in.
+                    fallback.live_refusal = refusal
+                    stale = ", ".join(self.info.live_volatile or ())
+                    fallback.notes.append(
+                        f"the engine refused the live refresh ({refusal}); this answer "
+                        f"is the snapshot from the last measurement and says live false. "
+                        + (f"Distrust only {stale}, which the engine declares "
+                           f"live-volatile; everything else in this snapshot is current "
+                           f"as of that measurement and is what to use offline. "
+                           if stale else
+                           "The engine declares nothing live-volatile, so the whole "
+                           "snapshot stands as measured. ")
+                        + f"The engine's own words: {detail}")
+                else:
+                    fallback.notes.append(f"live query failed: {code}: {detail}")
                 return fallback
             return self._live_capability
         if self._capability is not None:
@@ -137,7 +169,7 @@ class EngineHandle:
         fn = getattr(self.engine, "capabilities", None)
         if not callable(fn):
             raise EngineLinkError(
-                f"the engine at {self.directory!r} has no capability call",
+                f"the engine at {errors.shown_path(self.directory)} has no capability call",
                 errors.CAPABILITY_FAILED)
         try:
             raw = binding.call_with(fn, live=bool(live), store=self.state_dir)
@@ -158,7 +190,8 @@ class EngineHandle:
         fn = getattr(self.engine, "run", None)
         if not callable(fn):
             raise EngineLinkError(
-                f"the engine at {self.directory!r} has no run call", errors.ENTRY_MISSING)
+                f"the engine at {errors.shown_path(self.directory)} has no run "
+                f"call", errors.ENTRY_MISSING)
         kwargs = {"progress": progress, "cancel": cancel}
         if timeout is not None:
             kwargs["timeout"] = timeout
@@ -180,7 +213,7 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
 
     path = os.path.abspath(os.path.expanduser(str(directory or "")))
     if not path or not os.path.isdir(path):
-        raise EngineLinkError(f"no engine package at {directory!r}",
+        raise EngineLinkError(f"no engine package at {errors.shown_path(directory)}",
                               errors.MISSING_DIRECTORY, directory=path)
     notes: list[str] = []
     # Taken before anything is imported or constructed. An engine's import-time
@@ -214,17 +247,29 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
         engine_state = state.engine_dir(state_root, info.engine_id, path)
         engine, parameter = _construct(info, entry, path, engine_state, notes)
 
-    if not contract.version_supported(info.contract_version):
-        # The message says what this layer does read, so the person hitting it
-        # knows whether to move the engine or the layer instead of guessing.
+    if not contract.version_well_formed(info.contract_version):
+        # A value that is not a version at all is not a package this layer can say
+        # anything about: it cannot be read as older, newer or unknown.
         raise EngineLinkError(
-            f"the engine follows contract version {info.contract_version!r}; this "
-            f"layer implements {contract.IMPLEMENTED_CONTRACT_VERSION} and reads "
-            f"{', '.join(contract.SUPPORTED_CONTRACT_VERSIONS)} — move the engine to "
-            f"a version this layer reads, or move the layer",
+            f"the engine's contract_version is '{info.contract_version}', which is "
+            f"not a contract version; this layer reads "
+            f"{', '.join(contract.SUPPORTED_CONTRACT_VERSIONS)}",
             errors.CONTRACT_VERSION, version=info.contract_version,
             supported=list(contract.SUPPORTED_CONTRACT_VERSIONS),
             implemented=contract.IMPLEMENTED_CONTRACT_VERSION)
+    if contract.version_unknown(info.contract_version):
+        # A version this build does not read. Loaded, not refused: refusing would
+        # make the layer the thing that blocks an engine's next cut, and every
+        # engine in circulation was once newer than the layer reading it. Not read
+        # as the newest version this build knows either, because that would apply
+        # rules nobody declared and call the result conformance. The package is
+        # loaded, named, and every contract rule is left unassessed.
+        notes.append(
+            f"the engine declares contract {info.contract_version}, which this layer "
+            f"does not read (it reads "
+            f"{', '.join(contract.SUPPORTED_CONTRACT_VERSIONS)}): the package is "
+            f"loaded and its contract rules are not assessed, so nothing here says "
+            f"it satisfies any contract")
     if contract.version_is_older(info.contract_version):
         # Reachable only when the supported set holds a version older than the
         # implemented one. With one measured version it never runs, and that is
@@ -240,6 +285,15 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
             f"the engine follows contract {info.contract_version} and this layer "
             f"implements {contract.IMPLEMENTED_CONTRACT_VERSION}: it was loaded, and "
             f"the rules it does not satisfy are reported")
+    shipped_bytecode = compiled_files(path)
+    if shipped_bytecode:
+        info.shipped_bytecode = shipped_bytecode
+        notes.append(
+            f"the package ships {len(shipped_bytecode)} compiled file(s) outside "
+            f"__pycache__ ({', '.join(shipped_bytecode[:3])}"
+            f"{', ...' if len(shipped_bytecode) > 3 else ''}): Python writes bytecode "
+            f"only into __pycache__, so these are files somebody put there. They are "
+            f"part of the identity and shipping them is a finding, not a byproduct")
     handle = EngineHandle(info, engine, entry, engine_state, notes,
                           state_parameter=parameter, fingerprint=digest_before)
     if verify:
@@ -274,6 +328,40 @@ def _normalize(raw: dict, directory: str, source: str) -> EngineInfo:
         raise EngineLinkError(
             str(exc), errors.MANIFEST_INVALID,
             path=os.path.join(directory, MANIFEST_FILE), field="kind") from exc
+
+
+def _named_refusal(detail: str) -> str | None:
+    """The engine's own code when it refused by name, or None for a plain failure.
+
+    Contract 1.4's live rule allows a refusal with a named code, and the engines
+    write it as `<code>: <words>` at the start of the message - `live_probe_local_only`
+    on OCR is the one that exists today. The code is matched by shape rather than by
+    a list of known names, because a list would go stale the first time an engine
+    added one, and a class name at the start (`RuntimeError:`) is not a code: codes
+    are lowercase and a type name is not.
+    """
+
+    match = re.search(r"\b([a-z][a-z0-9_]{2,}):", str(detail or ""))
+    return match.group(1) if match else None
+
+
+def compiled_files(directory: str) -> tuple[str, ...]:
+    """Compiled files the package ships, as POSIX paths relative to its root.
+
+    `__pycache__` is the only place Python writes bytecode, and the only directory a
+    build may skip. A `.pyc` or `.pyo` anywhere else was put there by somebody, ships
+    with the package, and is part of what the package is. The identity measures it;
+    this makes it visible so a checker can refuse it.
+    """
+
+    found = []
+    for base, dirs, files in os.walk(directory):
+        dirs[:] = sorted(name for name in dirs if name not in ("__pycache__", ".git"))
+        for name in files:
+            if name.endswith((".pyc", ".pyo")):
+                found.append(os.path.relpath(os.path.join(base, name), directory)
+                             .replace(os.sep, "/"))
+    return tuple(sorted(found))
 
 
 def _generated_manifest(engine: Any, directory: str, notes: list[str]) -> dict | None:
@@ -349,7 +437,7 @@ def _import_engine(directory: str, module_name: str):
         else:
             single = os.path.join(directory, top + ".py")
             if not os.path.isfile(single):
-                raise ImportError(f"no module {top!r} in {directory!r}")
+                raise ImportError(f"no module {top!r} in {errors.shown_path(directory)}")
             spec = importlib.util.spec_from_file_location(alias, single)
             module = importlib.util.module_from_spec(spec)
             sys.modules[alias] = module
@@ -372,6 +460,13 @@ def _module_origin(module: Any) -> str:
 # version control. Everything else in an engine directory is engine content, so
 # an engine that writes a cache or a log beside its own code shows up as a
 # change — which is the contract violation it is, not a blind spot to tolerate.
+#
+# The skip is a directory component, never a suffix. `*.pyc` and `*.pyo` used to
+# be skipped by extension, which is the door OCR and formats had: a `.pyc` at
+# `tools/thing.pyc` is a file the package ships and an engine can load, so
+# ignoring it let the fingerprint call a tree unchanged after it changed. Python
+# only writes bytecode into `__pycache__`, so the component rule covers what the
+# suffix rule was reaching for and nothing more.
 IGNORED_NAMES = {"__pycache__", ".git", ".pytest_cache"}
 
 
@@ -392,8 +487,6 @@ def fingerprint(directory: str) -> str:
     for base, dirs, files in os.walk(directory):
         dirs[:] = sorted(name for name in dirs if name not in IGNORED_NAMES)
         for name in sorted(files):
-            if name.endswith((".pyc", ".pyo")):
-                continue
             full = os.path.join(base, name)
             digest.update(os.path.relpath(full, directory).encode("utf-8"))
             digest.update(b"\0")
@@ -524,7 +617,7 @@ def _discover(directory: str, notes: list[str]) -> tuple[dict, Any, dict]:
                     f"was found from the contract surface as {name}:{factory_name}")
                 return {"module": name, "factory": factory_name}, engine, raw
     raise EngineLinkError(
-        f"the package at {directory!r} has no manifest.json and no contract surface "
+        f"the package at {errors.shown_path(directory)} has no manifest.json and no contract surface "
         f"was found (tried {', '.join(tried) or 'nothing importable'})",
         errors.NO_MANIFEST, directory=directory, tried=tried)
 

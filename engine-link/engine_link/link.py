@@ -96,10 +96,11 @@ class EngineLink:
         package = PACKAGE_ROOT
         if root == package or root.startswith(package + os.sep):
             raise EngineLinkError(
-                f"refusing to keep state at {root!r}: that is inside the layer's own "
-                f"package at {package!r}. State belongs in the app's directory, not "
-                f"beside the code", errors.STATE_INSIDE_PACKAGE, path=root,
-                package=package)
+                f"refusing to keep state at {errors.shown_path(root)}: that is "
+                f"inside the layer's own package at "
+                f"{errors.shown_path(package)}. State belongs in the app's "
+                f"directory, not beside the code",
+                errors.STATE_INSIDE_PACKAGE, path=root, package=package)
         return state_root
 
     def _state_outside_the_engines(self, state_root: str) -> str:
@@ -117,8 +118,9 @@ class EngineLink:
             if root == package or root.startswith(package + os.sep) \
                     or package.startswith(root + os.sep):
                 raise EngineLinkError(
-                    f"refusing to keep state at {root!r}: it overlaps the engine "
-                    f"package at {package!r}", errors.STATE_INSIDE_ENGINE,
+                    f"refusing to keep state at {errors.shown_path(root)}: it "
+                    f"overlaps the engine package at "
+                    f"{errors.shown_path(package)}", errors.STATE_INSIDE_ENGINE,
                     path=root, engine=package)
         return state_root
 
@@ -140,10 +142,33 @@ class EngineLink:
                     source="engine", directory=directory))
                 continue
             if handle.engine_id in loaded:
+                # The two directories, not the id: this detail is rendered in a
+                # sentence the app shows, and contract 1.4 keeps the identifier in
+                # diagnostics. The id is in the fields, where a record reads it.
+                other = loaded[handle.engine_id]
                 self.failures.append(EngineLinkError(
-                    f"two packages call themselves {handle.engine_id!r}",
-                    errors.MANIFEST_INVALID, directory=directory))
+                    f"two packages at {errors.shown_path(other.directory)} and "
+                    f"{errors.shown_path(directory)} declare the same engine id; the "
+                    f"second one is not used",
+                    errors.MANIFEST_INVALID, directory=directory,
+                    engine=handle.engine_id))
                 continue
+            # Contract 1.4: `name` is the app's label key, so two engines sharing
+            # one would show the same word for different engines. The fleet is the
+            # set of packages this app build loads, which is what this loop holds.
+            # A package that declares no name has no key to collide with.
+            if handle.info.name is not None:
+                other = next((seen for seen in loaded.values()
+                              if seen.info.name == handle.info.name), None)
+                if other is not None:
+                    self.failures.append(EngineLinkError(
+                        f"two packages carry the name '{handle.info.name}': "
+                        f"{errors.shown_path(other.directory)} and "
+                        f"{errors.shown_path(directory)}. A name is the app's label "
+                        f"key, so a collision would show one word for two engines",
+                        errors.MANIFEST_INVALID, directory=directory,
+                        name=handle.info.name, engine=handle.engine_id))
+                    continue
             if handle.capability_error is not None:
                 self.failures.append(handle.capability_error)
             loaded[handle.engine_id] = handle
@@ -206,9 +231,17 @@ class EngineLink:
         return self.handle(engine_id).capability(
             live=self.live if live is None else bool(live))
 
-    def load_sentence(self, handle: EngineHandle) -> str:
-        return self.brand.say("engine.loaded", kind=handle.kind or handle.engine_id,
-                              id=handle.engine_id,
+    def load_sentence(self, handle: EngineHandle, label: str | None = None) -> str:
+        """One engine, in words. The app's label for it, never its identifier.
+
+        Contract 1.4 makes `name` an identifier and gives the words to the app: the
+        identifier belongs in diagnostics and reports, not in a sentence a person
+        reads. `label` is the app's own word from its table; without one the layer
+        uses the app-owned noun in `engine.label`, and the identifier is not shown.
+        """
+
+        return self.brand.say("engine.loaded",
+                              label=label or self.brand.say("engine.label"),
                               version=handle.info.version)
 
     def failure_sentences(self) -> list[str]:
@@ -222,9 +255,12 @@ class EngineLink:
         for exc in self.failures:
             key = ("engine.load_failed.engine" if getattr(exc, "source", "layer") == "engine"
                    else "engine.load_failed")
+            # The same path the detail beside it shows, through the same shower:
+            # one sentence showing a path two ways was the defect, not the fix.
+            directory = exc.fields.get("directory")
             sentences.append(self.brand.say(
                 key, detail=exc.detail,
-                directory=exc.fields.get("directory", "")))
+                directory=(errors.shown_path(directory) if directory else "")))
         return sentences
 
     # -- choices -----------------------------------------------------------
@@ -265,7 +301,7 @@ class EngineLink:
         handle = self.handle(plan.engine_id)
         if handle.fingerprint and handle.fingerprint != loader.fingerprint(handle.directory):
             raise EngineLinkError(
-                f"the engine package at {handle.directory!r} changed after it was "
+                f"the engine package at {errors.shown_path(handle.directory)} changed after it was "
                 f"loaded", errors.ENGINE_CHANGED, directory=handle.directory)
         started = time.monotonic()
         waited = {"blocked": False}
@@ -316,7 +352,7 @@ class EngineLink:
         if not isinstance(plan.inputs, Mapping) or not plan.inputs:
             raise EngineLinkError(
                 "a plan must carry inputs as a mapping of kind to path, and this one "
-                f"has {plan.inputs!r}", errors.PLAN_INVALID)
+                f"has {errors.shown_path(plan.inputs)}", errors.PLAN_INVALID)
         for kind, path in plan.inputs.items():
             if not isinstance(kind, str) or not kind.strip():
                 raise EngineLinkError(
@@ -324,11 +360,11 @@ class EngineLink:
                     errors.PLAN_INVALID)
             if not isinstance(path, str) or not path.strip() or path.strip() == "None":
                 raise EngineLinkError(
-                    f"the input for {kind!r} is not a path: {path!r}",
+                    f"the input for {kind!r} is not a path: {errors.shown_path(path)}",
                     errors.PLAN_INVALID)
             if not os.path.isfile(path):
                 raise EngineLinkError(
-                    f"the input for {kind!r} does not exist: {path!r}",
+                    f"the input for {kind!r} does not exist: {errors.shown_path(path)}",
                     errors.PLAN_INVALID, path=path)
         if not isinstance(plan.operation, str) or not plan.operation.strip():
             raise EngineLinkError(
@@ -497,9 +533,25 @@ class EngineLink:
                                      detail=output.problem or "a check did not pass"))
         return out
 
-    def plan_sentence(self, plan: Plan) -> str:
-        return self.brand.say("route.chosen", kind=plan.engine_kind, id=plan.engine_id,
-                              reason=plan.reason)
+    def plan_sentence(self, plan: Plan, label: str | None = None) -> str:
+        """Why this engine, in the app's words for it rather than its identifier.
+
+        When the job's cost is not measured on this machine, the sentence says so
+        and gives the reason - in the engine's own words when the engine gave one,
+        attributed to it, because a person reading it should be able to tell the
+        engine's fact from the app's guess. When the cost is current the clause does
+        not appear at all: a caveat on every sentence is a caveat nobody reads.
+        """
+
+        sentence = self.brand.say("route.chosen",
+                                  label=label or self.brand.say("engine.label"),
+                                  reason=plan.reason)
+        if plan.cost is not None and plan.cost.usable:
+            return sentence
+        if plan.cost_note:
+            return self.brand.say("route.cost_not_measured.engine",
+                                  sentence=sentence, reason=plan.cost_note)
+        return self.brand.say("route.cost_not_measured.none", sentence=sentence)
 
 
 __all__ = ["EngineLink", "Request", "RouteRefused", "Brand", "EngineLinkError"]

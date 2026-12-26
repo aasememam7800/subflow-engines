@@ -129,8 +129,17 @@ def _format_choices(brand: Brand, handle: EngineHandle, capability: Capability,
         out.append(Choice(
             dimension="format", value=fmt,
             label=f"{fmt} ({kind})",
-            detail=(brand.maybe("option.reason.unmeasured", "")
-                    if fmt in unmeasured or cost is None else None),
+            detail=(
+                brand.maybe("option.reason.unmeasured", "")
+                if fmt in unmeasured or cost is None else
+                # A row that exists and is not usable: the engine's own note for
+                # this row is the reason, verbatim and attributed to it. Per row,
+                # not per engine - one generic sentence would attach one format's
+                # reason to all of them.
+                brand.say("option.reason.engine_note", reason=cost.engine_note)
+                if not cost.usable and cost.engine_note else
+                brand.say("option.reason.unmeasured")
+                if not cost.usable else None),
             available=True,
             reason=None,
             cost=cost,

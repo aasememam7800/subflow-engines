@@ -288,3 +288,132 @@ def test_the_plan_carries_a_job_id_and_the_inputs_it_was_given(stub_dir, state_r
     assert plan.job_id.startswith("job-")
     assert plan.inputs == {"text": inp("in.txt")}
     assert plan.engine_kind == "stub"
+
+
+# ---------------------------------------------------------------------------
+# a cost that is not measured on this machine
+# ---------------------------------------------------------------------------
+
+ENGINE_NOTE = ("the shipped table was measured with a different ffmpeg than this "
+               "machine has")
+
+
+def unmeasured_row(**changes) -> dict:
+    """A row that keeps its identity and has no measurement - the shape formats ships
+    on a machine whose toolchain is not the one the table was measured with."""
+
+    row_ = copy.deepcopy(DEFAULT_COST)
+    row_["cost"] = None
+    row_["tolerance"] = None
+    row_["samples"] = None
+    row_["expired"] = False
+    row_["usable"] = False
+    row_["cost_state"] = "unknown"
+    row_["note"] = ENGINE_NOTE
+    row_.update(changes)
+    return row_
+
+
+def test_the_plan_sentence_says_the_time_is_unknown_and_whose_words_it_is(
+        stub_dir, state_root, brand):
+    """Silence about an unknown time is the one thing a person cannot act on.
+
+    The identity of the job is known and the engine gave a reason, so the sentence can
+    be specific - and the reason is the engine's, attributed to it, because a reader
+    should be able to tell the engine's fact from the app's guess.
+    """
+
+    link = build(stub_dir, state_root, brand,
+                 dict(name="a", id="alpha", costs=[unmeasured_row()]))
+    sentence = link.plan_sentence(link.route(echo()))
+    assert "How long it takes is not measured on this machine" in sentence
+    assert f"the engine reports: {ENGINE_NOTE}" in sentence
+
+
+def test_a_measured_plan_carries_no_caveat_at_all(stub_dir, state_root, brand):
+    """A caveat on every sentence is a caveat nobody reads."""
+
+    link = build(stub_dir, state_root, brand,
+                 dict(name="a", id="alpha", costs=[row(12.0)]))
+    sentence = link.plan_sentence(link.route(echo()))
+    assert "not measured" not in sentence
+    assert "engine reports" not in sentence
+
+
+def test_a_row_with_no_reason_of_its_own_falls_back_to_the_layers_words(
+        stub_dir, state_root, brand):
+    """No words put in the engine's mouth: without a note, the layer says it itself."""
+
+    link = build(stub_dir, state_root, brand,
+                 dict(name="a", id="alpha", costs=[unmeasured_row(note=None)]))
+    sentence = link.plan_sentence(link.route(echo()))
+    assert "How long it takes is not measured on this machine" in sentence
+    assert "engine reports" not in sentence
+
+
+def test_each_format_choice_carries_its_own_rows_reason(stub_dir, state_root, brand):
+    """Per row, not per engine: one generic sentence would attach one format's reason
+    to every format the engine measures."""
+
+    other = "the shipped table was measured with a different pdfium than this machine has"
+    link = build(stub_dir, state_root, brand, dict(
+        name="a", id="alpha",
+        produces=[{"kind": "text", "formats": ["txt", "pdf"]}],
+        costs=[unmeasured_row(format="txt"),
+               unmeasured_row(format="pdf", intent="pdf in, text out", note=other)]))
+    choices = link.choices("echo")
+    by_format = {}
+    for choice in choices:
+        if choice.dimension == "format":
+            by_format[choice.value] = choice.detail or ""
+    assert ENGINE_NOTE in by_format.get("txt", ""), by_format
+    assert other in by_format.get("pdf", ""), by_format
+    assert ENGINE_NOTE not in by_format.get("pdf", ""), by_format
+
+
+def test_several_unusable_rows_are_not_collapsed_into_one(stub_dir, state_root, brand):
+    """No single row describes a job the options do not identify.
+
+    Taking the first of 129 unusable rows would attach one format's identity and one
+    format's reason to all of them, which is the same defect as inventing a row.
+    """
+
+    from engine_link import router as router_module
+
+    link = build(stub_dir, state_root, brand, dict(
+        name="a", id="alpha",
+        costs=[unmeasured_row(format="txt"), unmeasured_row(format="pdf")]))
+    capability = link.capability("alpha")
+    cost, reason = router_module.match_cost(capability, "echo", {})
+    assert cost is None, cost
+    assert reason == "none"
+
+
+def test_a_row_that_is_usable_but_carries_no_number_is_never_the_cheapest(
+        stub_dir, state_root, brand):
+    """The guard that makes the silent zero impossible, and the test that keeps it.
+
+    `or 0` would sort a missing number as the cheapest option, which is the worst
+    failure a router can have. The second condition cannot fire today - `usable` means
+    the state is current, and current needs a finite value - and that is why it is
+    written: a guard that only holds because another guard holds is not a guard.
+    """
+
+    from engine_link import router as router_module
+    from engine_link.model import Cost, Unit
+
+    def cost_for(operation, fmt, **rest):
+        return Cost(operation=operation, format=fmt, intent=None, codecs={},
+                    unit=Unit(raw="", value_ms=None, per=None, per_amount=1.0),
+                    basis=None, measured_at=None, expires_at=None, low=None, high=None,
+                    samples=3, needed=3, state="current", reason="measured",
+                    engine_state="current", engine_note=None, raw={})
+
+    class Capability:
+        def cost_for(self, *args, **kwargs):
+            return cost_for(*args, **kwargs)
+
+    fmt, decision = router_module._choose_format(Capability(), "echo",
+                                                 ["mp4", "mkv"], brand)
+    assert fmt == "mp4"
+    assert "cheapest" not in decision.reason, decision.reason

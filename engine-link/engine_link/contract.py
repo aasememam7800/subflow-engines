@@ -21,6 +21,8 @@ What the three engines answer today, and what this module does with it:
 
 from __future__ import annotations
 
+import os
+import re
 from typing import Any, Mapping
 
 from .model import (Accept, Capability, Cost, EngineInfo, LanguageInfo, LanguageState,
@@ -40,15 +42,22 @@ from .model import (Accept, Capability, Cost, EngineInfo, LanguageInfo, Language
 # construction — which is exactly what happened when this was a single constant
 # compared with `!=`.
 #
-# One entry, because one entry is what is measured: every engine in the repo and
-# the gate declare 1.3 (measured at 7b73f77, in each manifest and in each
-# package's const/contract module). Claiming to read 1.0, 1.1 or 1.2 would be
-# claiming three contracts this build has never been run against, which is the
-# same shape as a test that passes because it allowed two answers. A version is
-# added here when an engine that declares it loads and the layer reports the
-# rules it satisfies — not by intention.
-IMPLEMENTED_CONTRACT_VERSION = "1.3"
-SUPPORTED_CONTRACT_VERSIONS = ("1.3",)
+# Two entries now, and each one is measured. 1.4 is the contract this build
+# implements: `name` is an identifier, `live_volatile` and `build` exist, and the
+# free-text list is closed. 1.3 stays because the three engines are signed against
+# it and are in circulation while they move, and a layer that could not read them
+# could not report on them. A 1.3 package is loaded and reported as below the
+# implemented contract, never as satisfying it.
+#
+# Anything else is neither: a well-formed version this build does not read is
+# loaded with every contract rule left unassessed (see `version_unknown`), and a
+# value that is not a version at all is refused. Refusing an unknown version
+# would turn a newer package into a load failure; treating it as the newest one
+# this build knows would apply rules nobody declared. Claiming to read 1.0, 1.1 or
+# 1.2 would be claiming contracts this build has never been run against, which is
+# the same shape as a test that passes because it allowed two answers.
+IMPLEMENTED_CONTRACT_VERSION = "1.4"
+SUPPORTED_CONTRACT_VERSIONS = ("1.4", "1.3")
 DEFAULT_MIN_SAMPLES = 3
 
 
@@ -63,6 +72,77 @@ def version_is_older(version: str) -> bool:
 
     return str(version) in SUPPORTED_CONTRACT_VERSIONS \
         and str(version) != IMPLEMENTED_CONTRACT_VERSION
+
+
+CONTRACT_VERSION_SHAPE = re.compile(r"^\d+\.\d+$")
+
+
+def version_well_formed(version: object) -> bool:
+    """Whether a value is a contract version at all, before asking which one."""
+
+    return bool(CONTRACT_VERSION_SHAPE.match(str(version or "")))
+
+
+def version_unknown(version: object) -> bool:
+    """A version this build does not read, and does not pretend to.
+
+    A package declaring one is loaded and every contract rule is left unassessed:
+    refusing it would turn a package newer than this layer into a load failure, and
+    reading it as the newest version this build knows would apply rules nobody
+    declared. The record says which of those two it is not.
+    """
+
+    return version_well_formed(version) \
+        and str(version) not in SUPPORTED_CONTRACT_VERSIONS
+
+
+# Contract 1.4: `name` is an identifier and the app owns the words a person reads.
+# The grammar is the contract's; the layer reports what it found and never refuses a
+# package for it, because every engine in circulation ships a display name and is
+# signed, and its value is an opaque key until the engine's next cut.
+NAME_PATTERN = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+RESERVED_NAMES = frozenset({"engine", "unknown", "none", "null", "true", "false",
+                            "default", "conformance", "fixture"})
+BUILD_PATTERN = re.compile(r"^(?P<version>[^\s+]+)\+(?P<hash>[0-9a-f]{12})$")
+
+
+def name_problem_for(value: str) -> str | None:
+    """Why a value is not a contract 1.4 identifier, or None when it is one."""
+
+    if len(value) < 2 or len(value) > 40:
+        return f"it is {len(value)} characters and the grammar allows 2 to 40"
+    if value != value.lower():
+        return "it is not lowercase ASCII"
+    if value in RESERVED_NAMES:
+        return "it is one of the reserved words"
+    if not NAME_PATTERN.match(value):
+        return "it does not match ^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    return None
+
+
+# A `live_volatile` path naming one of these names a clock, not a live fact: a
+# timestamp differs between any two calls whether or not live is permitted, so
+# declaring it satisfies "every declared path differs" on its own and claims
+# volatility the engine may not have.
+CLOCK_PATHS = ("generated_at", "measured_at")
+
+
+def names_a_clock(path: str) -> bool:
+    """Whether a live_volatile path names a timestamp rather than a live fact."""
+
+    return path.rsplit(".", 1)[-1].split("[", 1)[0] in CLOCK_PATHS
+
+
+def build_problem_for(value: str, version: str) -> str | None:
+    """Why a value is not a contract 1.4 build identity, or None when it is one."""
+
+    match = BUILD_PATTERN.match(value)
+    if match is None:
+        return "it is not <version>+<12 lowercase hex characters>"
+    if match.group("version") != version:
+        return (f"its version part is {match.group('version')} and the manifest's "
+                f"version is {version}")
+    return None
 
 # Contract 1.2: the kinds a *file* output may have, and the only place they are
 # written down. `run` imports this tuple rather than keeping its own copy,
@@ -99,6 +179,14 @@ def manifest_static_signature(raw: Mapping) -> dict:
         "name": raw.get("name"),
         "version": raw.get("version"),
         "kind": raw.get("kind"),
+        # Contract 1.4: the build identity and the live declaration are
+        # declarations, so the shipped file and the engine's own manifest must
+        # agree on them or the two documents are about different packages.
+        "build": raw.get("build"),
+        "shipped_paths": list(raw.get("shipped_paths") or [])
+        if isinstance(raw.get("shipped_paths"), list) else raw.get("shipped_paths"),
+        "live_volatile": list(raw.get("live_volatile") or [])
+        if isinstance(raw.get("live_volatile"), list) else raw.get("live_volatile"),
         "operations": [
             (row.get("id"), tuple(row.get("accepts") or ()), tuple(row.get("produces") or ()))
             for row in raw.get("operations") or []],
@@ -195,6 +283,135 @@ def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
             f"naming the engine's family, or it is left out")
     else:
         kind_text = kind.strip()
+    # Contract 1.4: `name` is an identifier. The layer checks the grammar only to
+    # say what it found; a value that is not an identifier is carried as an opaque
+    # key, because every engine in circulation ships a display name and is signed.
+    name_text: str | None = None
+    name_problem: str | None = None
+    raw_name = raw.get("name")
+    if raw_name is None:
+        notes.append("the manifest declares no name; the app's label table has no "
+                     "key for this engine, and the identifier is never shown in its "
+                     "place")
+    elif not isinstance(raw_name, str):
+        notes.append(f"name is {type(raw_name).__name__}, not a string; a name is an "
+                     f"identifier, so it is recorded as absent rather than coerced")
+    else:
+        name_text = raw_name
+        name_problem = name_problem_for(raw_name)
+        if name_problem:
+            notes.append(f"name '{raw_name}' is not a contract 1.4 identifier "
+                         f"({name_problem}); it is carried as an opaque key and the "
+                         f"app never renders it")
+    # Contract 1.4: `build` identifies the bytes, and `version` does not - TTS is
+    # 0.4.0 in two different cuts. Absent means unidentifiable, so the record says
+    # null and nothing falls back to `version`.
+    build_text: str | None = None
+    build_problem: str | None = None
+    raw_build = raw.get("build")
+    if raw_build is None:
+        notes.append("the manifest declares no build; the app records build: null "
+                     "and must not use version as a cache key")
+    elif not isinstance(raw_build, str):
+        notes.append(f"build is {type(raw_build).__name__}, not a string; it is "
+                     f"recorded as absent rather than coerced")
+    else:
+        build_text = raw_build
+        build_problem = build_problem_for(raw_build, str(raw["version"]))
+        if build_problem:
+            notes.append(f"build '{raw_build}' is not a contract 1.4 build identity "
+                         f"({build_problem}); it is recorded as it came and the app "
+                         f"must not key a cache on it")
+    # Contract 1.4: `shipped_paths` is the set `build` is computed over. The layer
+    # reads it and says whether it can be used; it does not recompute anything at
+    # load, because the gate judges an identity and every start paying to hash the
+    # whole package would be the wrong place for that cost. Absent is the interim
+    # rule, so it is a note rather than a refusal.
+    shipped_paths: tuple[str, ...] | None = None
+    shipped_paths_problem: str | None = None
+    raw_shipped = raw.get("shipped_paths")
+    if raw_shipped is None:
+        if build_text is not None:
+            notes.append("the manifest declares a build and no shipped_paths, so "
+                         "nothing can recompute that build: it is a number the package "
+                         "asserts rather than one a consumer can check")
+        else:
+            notes.append("shipped_paths was not declared; the package ships no "
+                         "declared set, which is the interim rule for a package that "
+                         "predates the field")
+    elif not isinstance(raw_shipped, list):
+        shipped_paths_problem = (
+            f"shipped_paths is {type(raw_shipped).__name__}, not a list")
+        notes.append(shipped_paths_problem + "; it is recorded as not declared")
+    else:
+        entries = [entry for entry in raw_shipped if isinstance(entry, str)]
+        wrong = [entry for entry in raw_shipped if not isinstance(entry, str)]
+        problems = []
+        if wrong:
+            problems.append(f"{len(wrong)} entries are not strings")
+        if entries != sorted(entries):
+            problems.append("it is not sorted ascending")
+        if len(set(entries)) != len(entries):
+            problems.append("it repeats a path")
+        bad = [entry for entry in entries
+               if not entry or entry.startswith("./") or entry.startswith("/")
+               or entry.endswith("/") or "\\" in entry
+               or ".." in entry.split("/") or "." in entry.split("/")]
+        if bad:
+            problems.append("entries are not POSIX paths relative to the package root: "
+                            + ", ".join(repr(entry) for entry in bad[:3]))
+        if not problems and directory:
+            # A declared path that resolves outside the package is a path the package
+            # does not own. Lexical `..` is caught above; a link is only visible on
+            # the filesystem, and a declared directory that is a link pointing out of
+            # the package makes the identity cover files that are not in the archive.
+            # Both ends are resolved so the comparison is between real paths.
+            root = os.path.realpath(str(directory))
+            outside = []
+            for entry in entries:
+                resolved = os.path.realpath(os.path.join(root, *entry.split("/")))
+                if resolved != root and not resolved.startswith(root + os.sep):
+                    outside.append(entry)
+            if outside:
+                problems.append("entries resolve outside the package root: "
+                                + ", ".join(repr(entry) for entry in outside[:3]))
+        if problems:
+            shipped_paths_problem = "; ".join(problems)
+            notes.append("shipped_paths is not the declaration contract 1.4 asks for "
+                         f"({shipped_paths_problem}); it is carried as it came and a "
+                         f"build computed over it cannot be trusted")
+        shipped_paths = tuple(entries)
+    # Contract 1.4: `live_volatile` is required, and an empty list is a claim that
+    # live changes nothing. Absent is not empty: it means the engine has not
+    # declared, and the app must treat that as unknown.
+    live_volatile: tuple[str, ...] | None = None
+    raw_live = raw.get("live_volatile")
+    if raw_live is None:
+        notes.append("live_volatile was not declared: whether live changes anything "
+                     "is unknown for this engine, which is not the same as a claim "
+                     "that it changes nothing")
+    elif not isinstance(raw_live, list):
+        notes.append(f"live_volatile is {type(raw_live).__name__}, not a list; it is "
+                     f"recorded as not declared rather than read as an empty claim")
+    else:
+        declared: list[str] = []
+        unreadable: list[str] = []
+        for entry in raw_live:
+            if isinstance(entry, str) and entry.startswith("$"):
+                declared.append(entry)
+            else:
+                unreadable.append(repr(entry))
+        if unreadable:
+            notes.append("live_volatile carries entries that are not '$.'-rooted "
+                         "paths and are not read: " + ", ".join(unreadable))
+        clocks = [path for path in declared if names_a_clock(path)]
+        if clocks:
+            notes.append("live_volatile names a clock rather than a live dependency: "
+                         + ", ".join(clocks) + ". A timestamp differs between any two "
+                         "calls whether or not live is permitted, so declaring it "
+                         "would make the 'every declared path differs' half of the "
+                         "live check pass on its own")
+        live_volatile = tuple(declared)
     if raw.get("translates") is None:
         notes.append("translates was not declared in the manifest")
     if raw.get("streaming") is None:
@@ -202,7 +419,13 @@ def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
     return EngineInfo(
         engine_id=str(raw["id"]),
         version=str(raw["version"]),
-        name=str(raw.get("name") or raw["id"]),
+        name=name_text,
+        name_problem=name_problem,
+        build=build_text,
+        build_problem=build_problem,
+        shipped_paths=shipped_paths,
+        shipped_paths_problem=shipped_paths_problem,
+        live_volatile=live_volatile,
         kind=kind_text,
         contract_version=str(raw.get("contract_version") or ""),
         operations=operations,

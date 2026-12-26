@@ -44,15 +44,15 @@ def test_the_product_name_is_not_hardcoded_in_the_layer():
 
 def test_the_name_is_injected_everywhere_it_appears():
     brand = Brand("Zubda")
-    sentence = brand.say("engine.loaded", kind="tts", id="tts", version="1.0")
+    sentence = brand.say("engine.loaded", label="the voice engine", version="1.0")
     assert "Zubda" in sentence
     assert "Sardoon" not in sentence
 
 
 def test_the_app_may_replace_any_sentence():
-    brand = Brand("Zubda", {"engine.loaded": "{product} hat {id} geladen."})
-    assert brand.say("engine.loaded", kind="tts", id="tts", version="1") == \
-        "Zubda hat tts geladen."
+    brand = Brand("Zubda", {"engine.loaded": "{product} hat {label} geladen."})
+    assert brand.say("engine.loaded", label="die Stimme", version="1") == \
+        "Zubda hat die Stimme geladen."
     # an untouched key still falls back to the default table
     assert "Zubda" in brand.say("route.refused", reason="nothing can")
 
@@ -60,7 +60,7 @@ def test_the_app_may_replace_any_sentence():
 def test_a_sentence_with_a_missing_value_raises_rather_than_shipping_a_hole():
     brand = Brand("Zubda")
     with pytest.raises(KeyError):
-        brand.say("engine.loaded", kind="tts")
+        brand.say("engine.loaded", version="1")
 
 
 def test_a_missing_key_raises():

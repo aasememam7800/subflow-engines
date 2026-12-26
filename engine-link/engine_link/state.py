@@ -39,12 +39,13 @@ def prepare_root(root: str | None) -> str:
         os.makedirs(path, exist_ok=True)
     except OSError as exc:
         raise EngineLinkError(
-            f"cannot create the state directory {path!r}: {exc.strerror or exc}",
+            f"cannot create the state directory {errors.shown_path(path)}: "
+            f"{exc.strerror or exc}",
             errors.STATE_NOT_WRITABLE, path=path) from exc
     problem = not_writable(path)
     if problem:
         raise EngineLinkError(
-            f"the state directory {path!r} cannot be written: {problem}",
+            f"the state directory {errors.shown_path(path)} cannot be written: {problem}",
             errors.STATE_NOT_WRITABLE, path=path)
     return path
 
@@ -57,19 +58,21 @@ def engine_dir(root: str, engine_id: str, engine_package: str | None = None) -> 
         package = _real(engine_package)
         if _inside(path, package) or _inside(package, path):
             raise EngineLinkError(
-                f"refusing to keep state at {path!r}: that is inside the engine "
-                f"package at {package!r}", errors.STATE_INSIDE_ENGINE,
+                f"refusing to keep state at {errors.shown_path(path)}: that is "
+                f"inside the engine package at "
+                f"{errors.shown_path(package)}", errors.STATE_INSIDE_ENGINE,
                 path=path, engine=package)
     try:
         os.makedirs(path, exist_ok=True)
     except OSError as exc:
         raise EngineLinkError(
-            f"cannot create the engine state directory {path!r}: "
+            f"cannot create the engine state directory {errors.shown_path(path)}: "
             f"{exc.strerror or exc}", errors.STATE_NOT_WRITABLE, path=path) from exc
     problem = not_writable(path)
     if problem:
         raise EngineLinkError(
-            f"the engine state directory {path!r} cannot be written: {problem}",
+            f"the engine state directory {errors.shown_path(path)} cannot be "
+            f"written: {problem}",
             errors.STATE_NOT_WRITABLE, path=path)
     return path
 
@@ -87,12 +90,14 @@ def workspace(base: str | None, root: str, job_id: str) -> str:
         os.makedirs(parent, exist_ok=True)
     except OSError as exc:
         raise EngineLinkError(
-            f"cannot create the output directory {parent!r}: {exc.strerror or exc}",
+            f"cannot create the output directory {errors.shown_path(parent)}: "
+            f"{exc.strerror or exc}",
             errors.STATE_NOT_WRITABLE, path=parent) from exc
     problem = not_writable(parent)
     if problem:
         raise EngineLinkError(
-            f"the output directory {parent!r} cannot be written: {problem}",
+            f"the output directory {errors.shown_path(parent)} cannot be "
+            f"written: {problem}",
             errors.STATE_NOT_WRITABLE, path=parent)
     stem = _safe_name(job_id) or "job"
     for _ in range(8):
@@ -105,12 +110,13 @@ def workspace(base: str | None, root: str, job_id: str) -> str:
             continue
         except OSError as exc:
             raise EngineLinkError(
-                f"cannot create the working directory {candidate!r}: "
+                f"cannot create the working directory {errors.shown_path(candidate)}: "
                 f"{exc.strerror or exc}", errors.STATE_NOT_WRITABLE,
                 path=candidate) from exc
         return candidate
     raise EngineLinkError(
-        f"could not create a fresh working directory for {stem!r} under {parent!r}",
+        f"could not create a fresh working directory for "
+        f"{errors.shown_path(stem)} under {errors.shown_path(parent)}",
         errors.WORKSPACE_EXISTS, path=parent)
 
 
@@ -226,7 +232,8 @@ def lock(root: str, timeout: float = 600.0, on_wait=None, report=None):
                         pass
             if time.monotonic() - started > timeout:
                 raise EngineLinkError(
-                    f"another job held the engine state at {path!r} for more than "
+                    f"another job held the engine state at "
+                    f"{errors.shown_path(path)} for more than "
                     f"{timeout:g}s", errors.STATE_LOCKED, path=path)
             time.sleep(0.05)
         if report is not None:

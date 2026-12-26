@@ -380,6 +380,67 @@ jobs:
           python -c "import sys; print('محرك الترجمة: ٣ مقاطع'); assert sys.stdout.encoding.lower().replace('-', '') == 'utf8', sys.stdout.encoding"
           if ($LASTEXITCODE -ne 0) { Write-Error 'Arabic could not be printed to the runner console'; exit 1 }
 
+      - name: Put Info-ZIP zip and unzip where the packer can find them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # tools/pack.sh shells out to `zip -qrX` and then to `unzip -Z1` and
+          # `unzip -l` (lines 208, 209, 238-240). The Windows image has no `zip`
+          # on PATH, so on run 51958556297 the packer got through every check,
+          # died at line 208 with "zip: command not found", and two tests - the
+          # archive root and the build value - went red for a reason that has
+          # nothing to do with what they test. Whether `unzip` is there was never
+          # reached, because zip died first, so this installs and checks both.
+          #
+          # Provisioning, not a product change: the packer itself still runs only
+          # where Info-ZIP does, and nothing here makes pack.sh portable.
+          #
+          # What fired correctly while this was red is worth keeping: the test
+          # failed on its own deliberate assertion, "the packer never reached
+          # packing, so this test is not about the archive root". It refused to
+          # pass on an empty archive and refused to be red for the wrong reason.
+          # Installed one at a time, because a package that does not exist would
+          # fail the whole install and take the one that does with it. `zip` is
+          # the one that is definitely absent; `unzip` is only installed if it is
+          # not already there, since Git's usr/bin usually has it.
+          choco install zip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { Write-Error 'choco could not install zip, and pack.sh cannot run without it'; exit 1 }
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+            if ($LASTEXITCODE -ne 0) { Write-Error 'unzip is not on PATH and choco could not install it'; exit 1 }
+          }
+          $missing = @()
+          foreach ($tool in @('zip', 'unzip')) {
+            $cmd = Get-Command $tool -ErrorAction SilentlyContinue
+            if (-not $cmd) {
+              $found = Get-ChildItem -Path "$env:ProgramData\chocolatey\lib" -Recurse -Filter "$tool.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($found) {
+                Add-Content -Path $env:GITHUB_PATH -Value $found.DirectoryName
+                $env:PATH = "$($found.DirectoryName);$env:PATH"
+                $cmd = $found
+              }
+            }
+            if (-not $cmd) { $missing += $tool }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Error ("no " + ($missing -join ', ') + ".exe after the install, so pack.sh cannot run here and the two packer tests would be red for an environment reason again")
+            exit 1
+          }
+          # Prove the exact calls pack.sh makes, under the same `sh` it makes them
+          # from, before the suite runs. A version banner proves an executable
+          # exists; this proves the flags work and that -X produces a readable
+          # archive, which is what pack.sh needs and what the tests assert on.
+          $tmp = Join-Path $env:RUNNER_TEMP 'zipcheck'
+          New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'root') | Out-Null
+          Set-Content -Path (Join-Path $tmp 'root' 'x.txt') -Value 'hello' -NoNewline
+          Push-Location $tmp
+          try {
+            sh -c 'zip -qrX t.zip root || exit 1; unzip -Z1 t.zip || exit 2; unzip -l t.zip | tail -2'
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the Info-ZIP calls pack.sh makes did not work under sh'; exit 1 }
+          } finally {
+            Pop-Location
+          }
+
       - name: Run the offline test suite
         working-directory: tts-engine
         shell: pwsh
@@ -920,6 +981,60 @@ jobs:
           }
           "ENGINE_LINK_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
 
+      - name: The layer still matches its signed inventory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # engine-link is signed with an inventory, not with a recomputable
+          # build identity: PROVENANCE.json names the version and the commit it
+          # was packed from, and INVENTORY.sha256 is a per-file sha256 of the
+          # whole package. Nothing in this repository checked it, so an edit to
+          # a signed package went red nowhere - which is how two test fixes
+          # reached the tree on 26 Dec and only the operator noticed.
+          # This checks every listed file, every file on disk, and names any
+          # difference. It runs on the cold copy, before anything writes to it.
+          $pkg = Join-Path $env:ENGINE_LINK_ROOT 'engine-link'
+          $listed = @{}
+          foreach ($line in Get-Content (Join-Path $pkg 'INVENTORY.sha256')) {
+            if ($line -match '^([0-9a-f]{64})\s\s(.+)$') { $listed[$matches[2].Trim()] = $matches[1] }
+          }
+          if ($listed.Count -lt 40) {
+            Write-Error "the inventory parsed as $($listed.Count) entries, too few to be this package's inventory"
+            exit 1
+          }
+          # No exceptions. There was one for a few hours on 26 Dec: two test
+          # fixes were made in this tree before the package carried them, and
+          # those two paths were named here so the check could pass. engine-link
+          # 1.3.30 carries the fixes, so the list is empty rather than removed -
+          # a mismatch now fails, and the only way to add a path is to say why
+          # in this comment.
+          $accepted = @()
+          $bad = @()
+          $missing = @()
+          foreach ($rel in $listed.Keys) {
+            $full = Join-Path $pkg $rel
+            if (-not (Test-Path -LiteralPath $full)) { $missing += $rel; continue }
+            $hash = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLower()
+            if ($hash -ne $listed[$rel]) {
+              if ($accepted -contains $rel) {
+                Write-Output "known and accepted divergence: $rel - the harness fix in this tree, carried by the next engine-link cut"
+              } else {
+                $bad += $rel
+              }
+            }
+          }
+          $unlisted = @()
+          Get-ChildItem -Path $pkg -Recurse -File | ForEach-Object {
+            $rel = $_.FullName.Substring($pkg.Length + 1).Replace('\', '/')
+            # The inventory cannot name itself.
+            if ($rel -ne 'INVENTORY.sha256' -and -not $listed.ContainsKey($rel)) { $unlisted += $rel }
+          }
+          Write-Output "inventory entries: $($listed.Count); files on disk: $((Get-ChildItem -Path $pkg -Recurse -File).Count)"
+          if ($missing.Count -gt 0) { Write-Error ("named in the inventory but missing here: " + ($missing -join ', ')); exit 1 }
+          if ($bad.Count -gt 0) { Write-Error ("content differs from the signed inventory: " + ($bad -join ', ')); exit 1 }
+          if ($unlisted.Count -gt 0) { Write-Error ("in the package but not in the inventory: " + ($unlisted -join ', ')); exit 1 }
+          Write-Output "every file in the package matches its signed inventory"
+
       - name: Put a pinned FFmpeg on PATH
         # The layer runs real jobs on the formats engine, which needs FFmpeg.
         shell: pwsh
@@ -1007,6 +1122,47 @@ jobs:
             python -m pytest tests -q -rs --tb=short -l
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
           } finally { Pop-Location }
+
+      - name: The real-engine tests must have run, not skipped
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # This job's subject is the layer working against the three real
+          # engines. On 26 Dec it reported success with all ten
+          # tests/test_real_engines.py tests SKIPPED - "the engine packages here
+          # declare 1.4 and this layer reads 1.3" - so the job was green over a
+          # subject it never exercised. A skip with a reason is honest in a test
+          # list; folded into a pass count it is a lie about coverage. So the
+          # job now fails unless at least one real-engine test RAN, and prints
+          # the skip reasons it found rather than a generic sentence.
+          $root = $env:ENGINE_LINK_ROOT
+          if (-not $root -or -not (Test-Path $root)) {
+            Write-Output "no cold root at '$root': the extraction step did not run, so this job is already red for that"
+            exit 0
+          }
+          $env:ENGINE_LINK_ENGINES = (@(
+            (Join-Path $root 'formats-engine'),
+            (Join-Path $root 'tts-engine'),
+            (Join-Path $root 'ocr-engine')
+          ) -join [IO.Path]::PathSeparator)
+          Push-Location (Join-Path $root 'engine-link')
+          try {
+            # Re-run only that file. It is seconds, and it keeps this guard
+            # independent of how the suite step above happens to be plumbed.
+            $out = (python -m pytest tests/test_real_engines.py -q -rs 2>&1 | Out-String)
+            Write-Output $out
+            $passed = 0
+            foreach ($m in [regex]::Matches($out, '(\d+) passed')) { $passed += [int]$m.Groups[1].Value }
+            if ($passed -lt 1) {
+              $reasons = ([regex]::Matches($out, 'SKIPPED \[\d+\] [^\r\n]+') | ForEach-Object { $_.Value }) -join '; '
+              Write-Error "every real-engine test skipped, so this job never tested the layer against a real engine: $reasons"
+              exit 1
+            }
+            Write-Output "real-engine tests that ran and passed: $passed"
+          } finally {
+            Pop-Location
+          }
 
       - name: Why each engine did or did not load, in the layer's own words
         # Always: the suite asserts that all three load and stops before printing

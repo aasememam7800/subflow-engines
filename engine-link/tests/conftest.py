@@ -121,7 +121,8 @@ def _copy_package(directory: str, package: str) -> None:
 
 
 def make_engine(directory: str, name: str = "a", manifest: str = "file",
-                package: str | None = None, **spec) -> str:
+                package: str | None = None, engine_name: str | None = None,
+                **spec) -> str:
     """Build one stub engine package and return its directory.
 
     `manifest` is `file` (a manifest.json beside the package), `none` (no file:
@@ -131,6 +132,11 @@ def make_engine(directory: str, name: str = "a", manifest: str = "file",
 
     # A unique package name per engine: two stubs in one test process would
     # otherwise share an import and read each other's spec.json.
+    # `name` is this package's directory; `engine_name` is the manifest's `name`,
+    # which contract 1.4 makes the app's label key. Two parameters because a test
+    # that wants two engines sharing a name needs two directories and one name.
+    if engine_name is not None:
+        spec["name"] = engine_name
     package = package or f"stubpkg_{name}_{uuid.uuid4().hex[:8]}"
     path = os.path.join(directory, name)
     os.makedirs(path, exist_ok=True)
@@ -229,11 +235,184 @@ def real_link(real_dirs, brand, tmp_path_factory) -> EngineLink:
     instance.discover()
     if not instance.handles and instance.failures and all(
             failure.code == "contract_version_unsupported" for failure in instance.failures):
-        # The packages on this machine are not the packages the layer reads. A
-        # skip with the reason, not a pass: the refusal is the correct behaviour
-        # and this is the evidence of it.
-        pytest.skip("the engine packages here declare "
-                    + ", ".join(sorted({str(f.fields.get("version"))
-                                        for f in instance.failures}))
-                    + f" and this layer reads {', '.join(instance.supported_contract_versions)}")
+        # The packages here are not packages this layer reads. That is a FAILURE when
+        # engines were configured on purpose: a suite that skips its own subject reads
+        # as green on every summary anyone will look at, and "not red is not ran" is
+        # the defect this suite keeps finding in other people's instruments. The skip
+        # stays for the case where nothing was configured at all, which is the only
+        # case where there is no subject to test.
+        message = ("the engine packages here declare "
+                   + ", ".join(sorted({str(f.fields.get("version"))
+                                       for f in instance.failures}))
+                   + f" and this layer reads {', '.join(instance.supported_contract_versions)}")
+        if engine_directories():
+            pytest.fail(message + " - the packages were configured, so this is a "
+                                  "version gap in the layer, not a reason to skip")
+        pytest.skip(message)
     return instance
+
+
+# The manifest field that names the files a package ships. The contract names it
+# `shipped_paths`: a reader of the manifest should know what it holds without the
+# contract open. It is required, because an absent declaration makes `build` a
+# number the producer asserts and nobody can check.
+SHIPPED_PATHS_FIELD = "shipped_paths"
+
+
+def declared_shipped_paths(document: dict) -> list[str] | None:
+    """The paths a package declares it ships, or None when it declares nothing."""
+
+    raw = (document or {}).get(SHIPPED_PATHS_FIELD)
+    if not isinstance(raw, list):
+        return None
+    return [str(entry) for entry in raw if isinstance(entry, str)]
+
+
+def shipped_set_defects(directory: str, declared: list[str]) -> list[str]:
+    """Everything wrong with a declaration, as sentences.
+
+    The shape rules first (sorted, unique, POSIX, no leading `./`, no trailing `/`),
+    then the two checks that are the point of the field: a declared path that does
+    not exist, and a file in the package that no declared path covers. A directory
+    entry covers the whole subtree under it.
+    """
+
+    defects: list[str] = []
+    if declared != sorted(declared):
+        defects.append("the declaration is not sorted ascending")
+    if len(set(declared)) != len(declared):
+        defects.append("the declaration repeats a path")
+    for entry in declared:
+        if entry.startswith("./") or entry.endswith("/") or "\\" in entry:
+            defects.append(f"{entry!r} is not a POSIX path relative to the package root")
+        if not os.path.exists(os.path.join(directory, *entry.split("/"))):
+            defects.append(f"{entry!r} is declared and does not exist")
+
+    covered: set[str] = set()
+    for base, directories, files in os.walk(directory):
+        # A symlinked directory is not followed by os.walk, so its contents would be
+        # silently outside the check. A package whose contents depend on where it was
+        # built is a finding, and the finding names the target.
+        for name in sorted(directories):
+            full = os.path.join(base, name)
+            if os.path.islink(full):
+                defects.append(
+                    f"{os.path.relpath(full, directory)!r} is a symlinked directory "
+                    f"pointing at {os.readlink(full)!r}, so what it holds depends on "
+                    f"where the package was built")
+        directories[:] = sorted(name for name in directories
+                                if name not in BUILD_EXCLUDED_PARTS)
+        for name in files:
+            full = os.path.join(base, name)
+            relative = os.path.relpath(full, directory).replace(os.sep, "/")
+            if _is_covered(relative):
+                covered.add(relative)
+    for entry in declared:
+        full = os.path.join(directory, *entry.split("/"))
+        if os.path.isdir(full):
+            for base, _directories, files in os.walk(full):
+                for name in files:
+                    relative = os.path.relpath(
+                        os.path.join(base, name), directory).replace(os.sep, "/")
+                    if _is_covered(relative):
+                        covered.discard(relative)
+        else:
+            covered.discard(entry)
+    for uncovered in sorted(covered):
+        defects.append(f"{uncovered!r} is in the package and no declared path covers it")
+    return defects
+
+
+# What the build never covers. The exclusion is about a *directory component*, not
+# about a suffix: a `.pyc` outside `__pycache__` is a file the package ships and the
+# build covers, so excluding it by extension would record a build that covers less
+# than what ships - the same defect as OCR's first build id, one file at a time.
+BUILD_EXCLUDED_PARTS = {"__pycache__", ".git"}
+# The manifest is excluded at the root only: it is the document that declares the
+# set and the build is written into it. A manifest in a subdirectory is a file like
+# any other and is covered.
+BUILD_EXCLUDED_ROOT_FILES = {"manifest.json"}
+
+
+def _is_covered(relative: str) -> bool:
+    """Whether the build covers this path, given where it sits in the package."""
+
+    parts = relative.split("/")
+    if any(part in BUILD_EXCLUDED_PARTS for part in parts[:-1]):
+        return False
+    if relative in BUILD_EXCLUDED_ROOT_FILES:
+        return False
+    return True
+
+
+def _shipped_files(directory: str, declared: list[str]) -> list[str]:
+    """Every file the declaration covers, as POSIX paths, sorted.
+
+    A directory entry covers the subtree under it, minus the directories the build
+    never covers. Without that, the identity is only stable if nobody ever imports
+    the package, which for a Python package is impossible: the first `import` writes
+    `__pycache__` inside a declared directory and the value moves. Found on OCR,
+    whose declaration names `ocr_engine` as a directory; TTS declares files only and
+    could not have shown it.
+    """
+
+    files: list[str] = []
+    for entry in declared:
+        full = os.path.join(directory, *entry.split("/"))
+        if os.path.isdir(full):
+            for base, directories, names in os.walk(full):
+                directories[:] = sorted(name for name in directories
+                                        if name not in BUILD_EXCLUDED_PARTS)
+                for name in names:
+                    relative = os.path.relpath(os.path.join(base, name),
+                                               directory).replace(os.sep, "/")
+                    if _is_covered(relative):
+                        files.append(relative)
+        else:
+            files.append(entry)
+    return sorted(set(files))
+
+
+def build_from_a_shipped_set(directory: str, declared: list[str]) -> str:
+    """Contract 1.4's build identity over exactly the paths the package declares.
+
+    The set is the package's declaration, not a walk: a walk over an installed
+    directory picks up whatever else is there, and then the value the packer
+    computed and the value a checker computes can never be guaranteed to agree -
+    which is how the layer's recompute and OCR's build id disagreed.
+    One line per file, sorted by POSIX path, `<sha256>  <path>`, each line ending in
+    a newline. A test vector pins the bytes, the sort and the newlines, because the
+    other implementation sorted the rendered lines - which sorts by digest - and
+    joined without a trailing newline.
+    """
+
+    defects = shipped_set_defects(directory, declared)
+    assert not defects, defects
+    return _declared_digest(directory, declared)
+
+
+def _declared_digest(directory: str, declared: list[str]) -> str:
+    """The same digest without the defect assertion, for a deliberately dirty tree.
+
+    A test that plants a file has to be able to ask what the declaration says about
+    the tree it planted into; refusing to compute because the tree is dirty would
+    make the instrument unusable exactly where it is needed.
+    """
+
+    import hashlib
+
+    lines = []
+    for relative in _shipped_files(directory, declared):
+        with open(os.path.join(directory, *relative.split("/")), "rb") as handle:
+            lines.append((relative, hashlib.sha256(handle.read()).hexdigest()))
+    digest = hashlib.sha256()
+    for relative, file_digest in sorted(lines):
+        digest.update(f"{file_digest}  {relative}\n".encode("utf-8"))
+    return digest.hexdigest()[:12]
+
+
+@pytest.fixture
+def declared_digest():
+    """What the declaration says the build is, on a tree a test has dirtied."""
+
+    return _declared_digest

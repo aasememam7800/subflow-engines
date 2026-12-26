@@ -102,12 +102,17 @@ def test_a_manifest_file_that_disagrees_with_the_engine_uses_the_engines_own(sta
     assert any("disagree" in note for note in handle.notes)
 
 
-def test_a_contract_version_the_layer_does_not_speak_is_refused(state_root, stub_dir):
+def test_a_contract_version_the_layer_does_not_speak_is_loaded_and_named(state_root,
+                                                                        stub_dir):
+    """A newer package loads and is named, and nothing is claimed about it."""
+
     directory = make_engine(stub_dir, "e",
-                            manifest_extra={"contract_version": "2.0"})
-    with pytest.raises(EngineLinkError) as caught:
-        load(directory, state_root)
-    assert caught.value.code == errors.CONTRACT_VERSION
+                            manifest_extra={"contract_version": "2.0"},
+                            capability_extra={"contract_version": "2.0"})
+    handle = load(directory, state_root)
+    assert handle.contract_version == "2.0"
+    assert handle.contract_unknown is True
+    assert any("2.0" in note for note in handle.notes)
 
 
 def test_an_engine_that_refuses_to_start_is_a_named_failure(state_root, stub_dir):
@@ -151,6 +156,10 @@ def test_state_may_not_live_inside_the_engine_package(stub_dir, brand, tmp_path)
     with pytest.raises(EngineLinkError) as caught:
         EngineLink([directory], os.path.join(directory, "state"), brand)
     assert caught.value.code == errors.STATE_INSIDE_ENGINE
+    # The error's own fields, not a substring of its rendered message: a message is
+    # prose that may be reworded, and a test that reads it is testing the wording.
+    assert caught.value.fields.get("path") == os.path.join(directory, "state")
+    assert caught.value.fields.get("engine") == os.path.realpath(directory)
     assert not os.path.exists(os.path.join(directory, "state"))
 
 
@@ -160,6 +169,44 @@ def test_a_live_capability_failure_falls_back_to_the_stored_answer(state_root, s
     capability = handle.capability(live=True)
     assert capability.live is False
     assert any("live query failed" in note for note in capability.notes)
+
+
+def test_a_named_live_refusal_is_not_a_failure(state_root, stub_dir, brand):
+    """Contract 1.4 lets an engine refuse a live refresh by name, and that is not a fault.
+
+    OCR's live probe is entirely local, so on a machine with no network it cannot tell a
+    live answer from a snapshot and refuses with `live_probe_local_only`. The layer hands
+    back the snapshot and says it was refused. Calling that a failure would send someone to
+    debug a healthy engine on the one machine nobody tests on, and the app would learn to
+    distrust a refusal that is correct.
+    """
+
+    directory = make_engine(stub_dir, "m", mode="live_refuses")
+    handle = load(directory, state_root)
+    capability = handle.capability(live=True)
+    assert capability.live is False
+    assert capability.live_refusal == "live_probe_local_only"
+    assert any("refused the live refresh (live_probe_local_only)" in note
+               for note in capability.notes), capability.notes
+    assert not any("live query failed" in note for note in capability.notes)
+    # What may be stale is the engine's own declaration, named in the same note, so a
+    # reader offline knows which part of the snapshot to distrust rather than all of it.
+    if handle.info.live_volatile:
+        note = next(note for note in capability.notes if "refused the live refresh" in note)
+        assert "Distrust only" in note, note
+        assert "everything else in this snapshot is current" in note, note
+
+    # A plain failure keeps its own wording and is not dressed up as a refusal.
+    failing = load(make_engine(stub_dir, "n", mode="live_raises"), state_root)
+    failed = failing.capability(live=True)
+    assert failed.live is False
+    assert failed.live_refusal is None
+    assert any("live query failed" in note for note in failed.notes), failed.notes
+
+    # And the app never has to catch it: the public call returns the snapshot.
+    link = EngineLink([directory], os.path.join(state_root, "link-state"), brand)
+    link.discover()
+    assert link.capability(handle.info.engine_id).live is False
 
 
 def _request():
@@ -180,3 +227,35 @@ def test_every_load_failure_has_one_sentence_with_the_product_in_it(stub_dir, st
     for sentence in sentences:
         assert sentence.startswith(brand.product)
         assert "two packages" in sentence or "no engine package" in sentence
+
+
+def test_a_package_that_ships_bytecode_outside_pycache_is_a_finding(state_root, stub_dir):
+    """The identity measures a shipped `.pyc`; the loader makes it visible.
+
+    Python writes bytecode only into `__pycache__`, so a `.pyc` anywhere else is a file
+    somebody put there, it ships with the package, and it is part of what the package
+    is. A build that skipped it by suffix would cover less than the package ships, and
+    a loader that said nothing would leave the file to be found by whoever reads the
+    archive. Both halves are checked here: the file is named, and bytecode the import
+    wrote is not.
+    """
+
+    import pathlib
+
+    from engine_link.loader import compiled_files
+
+    directory = make_engine(stub_dir, "c")
+    tools = pathlib.Path(directory, "tools")
+    tools.mkdir()
+    (tools / "thing.pyc").write_text("bytecode somebody shipped")
+    handle = load(directory, state_root)
+    assert handle.info.shipped_bytecode == ("tools/thing.pyc",)
+    assert any("ships 1 compiled file" in note for note in handle.notes), handle.notes
+
+    cache = pathlib.Path(directory, "__pycache__")
+    cache.mkdir()
+    (cache / "thing.cpython-310.pyc").write_text("bytecode the import wrote")
+    assert compiled_files(directory) == ("tools/thing.pyc",)
+
+    (tools / "thing.pyc").unlink()
+    assert compiled_files(directory) == ()

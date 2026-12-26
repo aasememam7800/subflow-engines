@@ -260,7 +260,10 @@ class EngineInfo:
 
     engine_id: str
     version: str
-    name: str
+    # Contract 1.4: an identifier, not a label. `None` when the manifest declares
+    # none or declares something that is not a string; the app's label table has
+    # no key then, and the identifier is never rendered in its place.
+    name: str | None
     kind: str
     contract_version: str
     operations: list[Operation]
@@ -277,6 +280,34 @@ class EngineInfo:
     entry: dict
     directory: str
     manifest_source: str            # "file" | "engine"
+    # Contract 1.4: the identity of the bytes (`<version>+<12 hex>`), and why the
+    # value the manifest carried is not one, when it is not. Absent stays `None`:
+    # `version` is a release label two different packages have shared, so it is
+    # never used in this field's place.
+    build: str | None = None
+    build_problem: str | None = None
+    # Contract 1.4: the field paths whose values may differ between a stored and a
+    # live capability answer. `None` means not declared, which is unknown; an empty
+    # tuple is the engine's claim that live changes nothing. The two are different
+    # answers and are kept apart.
+    live_volatile: tuple[str, ...] | None = None
+    # Why `name` is not a contract 1.4 identifier, when it is not. Recorded, never
+    # refused: a package that ships a display name is signed, and its value is an
+    # opaque key until the engine's next cut.
+    name_problem: str | None = None
+    # Contract 1.4: the files a package declares it ships, as POSIX paths - the set
+    # `build` is computed over, and the only way a consumer can recompute it. `None`
+    # means not declared, which is the interim rule for a package that predates the
+    # field; it is not an empty set, which would claim the package ships nothing.
+    shipped_paths: tuple[str, ...] | None = None
+    shipped_paths_problem: str | None = None
+    # Compiled files the package ships outside `__pycache__`. Python writes bytecode
+    # only into `__pycache__`, so a `.pyc` anywhere else is a file somebody put there
+    # and the package ships it. It is content and it is part of the identity - the
+    # identity's job is to make it visible, not to hide it - and shipping one is a
+    # finding a checker can refuse. Empty means none, which is what a package should
+    # have.
+    shipped_bytecode: tuple[str, ...] = ()
     raw: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
     # Where the shipped manifest.json and the engine's own manifest() answer
@@ -288,6 +319,20 @@ class EngineInfo:
     # noted. A source of "engine" is always explained by one of the two.
     manifest_disagreements: list[str] = field(default_factory=list)
     manifest_snapshot_differences: list[str] = field(default_factory=list)
+
+    @property
+    def cache_key(self) -> str | None:
+        """What identifies these bytes: `build`, or nothing.
+
+        A cache keyed on `version` would treat two different packages as one -
+        TTS shipped 0.4.0 twice - so `version` is never returned here. A package
+        with no `build` has no identity for a cache, and `None` says that rather
+        than borrowing one.
+        """
+
+        if self.build_problem:
+            return None
+        return self.build
 
     def operation(self, operation_id: str) -> Operation | None:
         for row in self.operations:
@@ -430,6 +475,12 @@ class Capability:
     cancellation: dict
     refresh_after: Any
     not_applicable: list[tuple[str, str]]
+    # The engine's own code when it refused a live refresh by name (contract 1.4's
+    # live rule lets it refuse rather than answer), or None. A refusal is not a
+    # failure: the engine is available and the snapshot below is the answer. The
+    # code is the engine's, kept verbatim for diagnostics and never put in a
+    # sentence a person reads.
+    live_refusal: str | None = None
     raw: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
@@ -728,6 +779,11 @@ class Plan:
     cost_reason: str
     engine_kind: str
     job_id: str
+    # The engine's own words for why this job's cost is not measured, when it gave
+    # any. It travels with the plan because the sentence a person reads needs it and
+    # the capability it came from is not in the sentence's hands. The layer's own
+    # sentence lives in `cost_reason`; this is the engine's, kept verbatim.
+    cost_note: str | None = None
     notes: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -744,6 +800,7 @@ class Plan:
             },
             "estimate_ms": self.estimate_ms,
             "cost_reason": self.cost_reason,
+            "cost_note": self.cost_note,
             "decisions": [
                 {"dimension": d.dimension, "chosen": d.chosen, "reason": d.reason,
                  "alternatives": [a.__dict__ for a in d.alternatives]}

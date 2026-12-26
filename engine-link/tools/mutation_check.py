@@ -203,6 +203,91 @@ MUTATIONS = [
      '        if here != there:',
      '        if False and here != there:',
      'tests/test_layer_checks.py::test_a_rename_that_also_changes_the_size_is_an_identity_change'),
+    ("a path is shown with repr's escapes",
+     'engine_link/errors.py',
+     '    text = "".join(_escape_control(character) for character in str(value))',
+     '    text = repr(str(value))',
+     'tests/test_layer_checks.py::test_a_path_in_a_sentence_is_shown_without_escapes'),
+    ("a cache key falls back to the release label",
+     'engine_link/model.py',
+     '        return self.build',
+     '        return self.build or self.version',
+     'tests/test_layer_checks.py::test_a_build_identity_is_read_and_a_version_never_stands_in_for_it'),
+    ("an empty live_volatile is read as an unknown one",
+     'engine_link/contract.py',
+     '        live_volatile = tuple(declared)',
+     '        live_volatile = tuple(declared) or None',
+     'tests/test_layer_checks.py::test_an_empty_live_volatile_is_a_claim_and_an_absent_one_is_unknown'),
+    ("a reserved word is a name like any other",
+     'engine_link/contract.py',
+     '    if value in RESERVED_NAMES:',
+     '    if False:',
+     'tests/test_layer_checks.py::test_a_name_that_is_not_an_identifier_is_carried_and_never_refused'),
+    ("two engines sharing a name are both loaded",
+     'engine_link/link.py',
+     '                if other is not None:',
+     '                if False:',
+     'tests/test_layer_checks.py::test_two_packages_that_share_a_name_are_refused'),
+    ("a package on a contract this layer does not read is judged by the one it knows",
+     'engine_link/run.py',
+     '    if getattr(handle, "contract_unknown", False):',
+     '    if False:',
+     'tests/test_layer_checks.py::test_a_run_on_a_contract_the_layer_does_not_read_has_no_conformance_verdict'),
+    ("the load failure sentence shows the path raw",
+     'engine_link/link.py',
+     '                directory=(errors.shown_path(directory) if directory else "")))',
+     '                directory=(directory or "")))',
+     'tests/test_layer_checks.py::test_the_load_failure_sentence_shows_the_path_the_way_the_detail_does'),
+    ("a path is always quoted with the single quote",
+     'engine_link/errors.py',
+     '''    if "'" not in text:''',
+     '    if True:',
+     'tests/test_layer_checks.py::test_a_path_in_a_sentence_is_shown_without_escapes'),
+    ("a control character is shown raw",
+     'engine_link/errors.py',
+     '    if character in CONTROL_ESCAPES:',
+     '    if False:',
+     'tests/test_layer_checks.py::test_a_path_in_a_sentence_is_shown_without_escapes'),
+    ("a clock is accepted as a live dependency",
+     'engine_link/contract.py',
+     '    if clocks:',
+     '    if False:',
+     'tests/test_layer_checks.py::test_a_live_path_that_names_a_clock_is_not_a_live_dependency'),
+    ("the name grammar is not checked at all",
+     'engine_link/contract.py',
+     '    if len(value) < 2 or len(value) > 40:',
+     '    return None\n    if len(value) < 2 or len(value) > 40:',
+     'tests/test_layer_checks.py::test_a_name_that_is_not_an_identifier_is_carried_and_never_refused'),
+    ("a malformed build is still an identity",
+     'engine_link/model.py',
+     '        if self.build_problem:\n            return None\n        return self.build',
+     '        return self.build',
+     'tests/test_layer_checks.py::test_a_build_identity_is_read_and_a_version_never_stands_in_for_it'),
+    ("a file in the package that no declared path covers is not a defect",
+     'tests/conftest.py',
+     '    for uncovered in sorted(covered):',
+     '    for uncovered in []:',
+     'tests/test_layer_checks.py::test_the_build_identity_is_computed_over_the_declared_set_and_not_a_walk'),
+    ("the declaration may be unsorted",
+     'tests/conftest.py',
+     '    if declared != sorted(declared):',
+     '    if False:',
+     'tests/test_layer_checks.py::test_the_build_identity_is_computed_over_the_declared_set_and_not_a_walk'),
+    ("a build with no shipped_paths is reported as verifiable",
+     'engine_link/contract.py',
+     '        if build_text is not None:',
+     '        if False:',
+     'tests/test_layer_checks.py::test_a_build_without_a_declared_shipped_set_says_it_cannot_be_verified'),
+    ("the root manifest counts as a shipped file",
+     'tests/conftest.py',
+     '    if relative in BUILD_EXCLUDED_ROOT_FILES:',
+     '    if False:',
+     'tests/test_layer_checks.py::test_the_build_excludes_by_directory_and_covers_everything_else'),
+    ("the exclusion is by suffix rather than by directory",
+     'tests/conftest.py',
+     '    if any(part in BUILD_EXCLUDED_PARTS for part in parts[:-1]):',
+     '    if relative.endswith(".pyc"):',
+     'tests/test_layer_checks.py::test_the_build_excludes_by_directory_and_covers_everything_else'),
     ("a non-boolean availability is read as true",
      'engine_link/contract.py',
      '    return when_unreadable',
@@ -275,7 +360,26 @@ MUTATIONS = [
      'tests/test_trust_boundary.py::test_two_packages_with_the_same_module_name_do_not_share_code'),
 ]
 
-results = []
+def _collection_pass(targets):
+    """Every selector has to name a test that exists, checked one at a time.
+
+    One combined `--collect-only` call stops at the first bad selector, so every
+    other selector is then absent from the output and the check reports all of them
+    as missing - inverted, and it sends a maintainer to sixty files that are fine.
+    Sixty small calls cost about three seconds and cannot invert.
+    """
+
+    missing = []
+    for test in sorted(set(targets)):
+        run = subprocess.run(
+            [sys.executable, "-m", "pytest", "--collect-only", "-q", test],
+            cwd=ROOT, env=ENV, capture_output=True, text=True)
+        if run.returncode != 0 or test not in run.stdout:
+            tail = (run.stdout or run.stderr).strip().splitlines()
+            missing.append((test, tail[-1] if tail else ""))
+    return missing
+
+
 def _edits(file, old, new):
     """One entry may remove several guards: (file, old, new) or a list of them."""
 
@@ -284,33 +388,71 @@ def _edits(file, old, new):
     return [(file, old, new)]
 
 
-for name, file, old, new, test in MUTATIONS:
+def _run_one(name, file, old, new, test):
+    """Apply one mutation, run its test, restore, and say what happened."""
+
     edits = _edits(file, old, new)
     originals = {}
-    missing = False
     for one, before, after in edits:
         path = ROOT / one
         if path not in originals:
             originals[path] = path.read_text()
         if before not in originals[path]:
-            missing = True
-            break
+            for restore, text in originals.items():
+                restore.write_text(text)
+            return (name, "PATTERN NOT FOUND", "")
         path.write_text(path.read_text().replace(before, after, 1))
-    if missing:
-        for path, text in originals.items():
-            path.write_text(text)
-        results.append((name, "PATTERN NOT FOUND", ""))
-        continue
     _forget_bytecode()
     try:
-        run = subprocess.run([sys.executable, '-m', 'pytest', test, '-q', '--no-header', '-x'],
-                             cwd=ROOT, env=ENV, capture_output=True, text=True)
-        ok = run.returncode != 0
-        tail = [line for line in run.stdout.splitlines() if line.strip()][-1] if run.stdout.strip() else ''
-        results.append((name, "caught" if ok else "NOT CAUGHT", tail))
+        run = subprocess.run(
+            [sys.executable, "-m", "pytest", test, "-q", "--no-header", "-x"],
+            cwd=ROOT, env=ENV, capture_output=True, text=True)
+        caught = run.returncode != 0
+        tail = [line for line in run.stdout.splitlines() if line.strip()]
+        return (name, "caught" if caught else "NOT CAUGHT", tail[-1] if tail else "")
     finally:
-        for path, text in originals.items():
-            path.write_text(text)
-for name, verdict, tail in results:
-    print(f"{verdict:14s} {name}   | {tail}")
-print("survived:", sum(1 for r in results if r[1] != 'caught'))
+        for restore, text in originals.items():
+            restore.write_text(text)
+
+
+def main(argv=None) -> int:
+    """Run the table, print what it did, and fail unless every entry was caught.
+
+    The summary line carries the evidence of work - entries, caught, survived - and
+    the exit code is non-zero unless the number of results equals the number of
+    entries and the table is not empty. A table that is empty, truncated or never
+    ran cannot print a clean line. That is why this function exists: a table that
+    could not be parsed reported "survived: 0" from a file that never executed.
+    """
+
+    global ROOT
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--root" in argv:
+        ROOT = pathlib.Path(argv[argv.index("--root") + 1]).resolve()
+
+    if not MUTATIONS:
+        # No summary line at all: "entries: 0, caught: 0, survived: 0" reads as a
+        # clean run to anything that greps stdout instead of reading the exit code.
+        print("the table is empty: nothing was run, so nothing is caught")
+        return 1
+
+    missing = _collection_pass([test for _n, _f, _o, _ne, test in MUTATIONS])
+    if missing:
+        for test, tail in missing:
+            print(f"MISSING SELECTOR {test}   | {tail}")
+        print(f"the table did not run: {len(missing)} selector(s) name no test")
+        return 2
+
+    results = [_run_one(*entry) for entry in MUTATIONS]
+    for name, verdict, tail in results:
+        print(f"{verdict:14s} {name}   | {tail}")
+    caught = sum(1 for result in results if result[1] == "caught")
+    survived = sum(1 for result in results if result[1] != "caught")
+    print(f"entries: {len(MUTATIONS)}, caught: {caught}, survived: {survived}")
+    if len(results) != len(MUTATIONS) or caught != len(MUTATIONS) or not MUTATIONS:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

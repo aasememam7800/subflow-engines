@@ -20,7 +20,12 @@ from typing import Mapping
 # The default table. Keys are stable; the app may replace any of them.
 DEFAULT_SENTENCES: dict[str, str] = {
     # -- loading -----------------------------------------------------------
-    "engine.loaded": "{product} loaded the {kind} engine {id}, version {version}.",
+    # Contract 1.4: `name` is an identifier and the app owns the words. The
+    # identifier appears in records and diagnostics, never in a sentence a person
+    # reads, so these two take the app's own label - supplied from its table, or
+    # the app-owned noun below when it has no entry for this engine.
+    "engine.label": "an engine",
+    "engine.loaded": "{product} loaded {label}, version {version}.",
     "engine.load_failed": "{product} is not using the engine at {directory}: {detail}",
     "engine.load_failed.engine": (
         "{product} is not using the engine at {directory}. The engine said, in its "
@@ -96,7 +101,7 @@ DEFAULT_SENTENCES: dict[str, str] = {
     "cost.estimated": "about {value} ms for this job ({basis})",
 
     # -- routing -----------------------------------------------------------
-    "route.chosen": "{product} chose the {kind} engine {id}: {reason}.",
+    "route.chosen": "{product} chose {label}: {reason}.",
     "route.reason.only_engine": (
         "it is the only engine that declares {operation} for {kind} input"),
     "route.reason.cheapest": (
@@ -105,6 +110,12 @@ DEFAULT_SENTENCES: dict[str, str] = {
         "no engine has a current measured cost for this job, so the choice is "
         "by declared capability"),
     "route.reason.asked": "the request names this engine",
+    "route.cost_not_measured.engine": (
+        "{sentence} How long it takes is not measured on this machine; the engine "
+        "reports: {reason}"),
+    "route.cost_not_measured.none": (
+        "{sentence} How long it takes is not measured on this machine: no successful "
+        "run has measured it yet."),
     "route.rejected.costlier": "costlier: {estimate}",
     "route.rejected.no_cost": (
         "no current measured cost, so it cannot be compared on cost"),
@@ -130,6 +141,7 @@ DEFAULT_SENTENCES: dict[str, str] = {
     "option.reason.default": "the engine's declared default",
     "option.reason.only": "the only value that works for this request",
     "option.reason.unmeasured": "offered, but no successful run has measured it",
+    "option.reason.engine_note": "the engine reports: {reason}",
     "option.reason.not_default": (
         "offered, but the engine's declared default was chosen"),
     "option.reason.unproven": (

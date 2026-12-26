@@ -466,10 +466,13 @@ def _model_present(model: str) -> bool:
     return all(part in installed for part in str(model).split("+"))
 
 
-LIVE_REFUSAL = ("live_probe_local_only: this engine's live probe reads the local "
-                "binaries and models and reaches no network, so with the network "
-                "blocked it cannot answer as live; ask again with live=False and the "
-                "snapshot, which is current as of the measurements in this package")
+# what the guard observed, not the cause it cannot see: on a false refusal a firewall
+# that drops the address the probe tries is the likelier story, and this sentence is
+# the one the app quotes to a person
+LIVE_REFUSAL = ("live_probe_local_only: the network could not be reached from here; "
+                "a firewall that drops the address this probe tries looks the same as "
+                "no network. Ask again with live=False for the snapshot, which is "
+                "current as of the measurements in this package")
 
 
 def _require_network() -> None:
