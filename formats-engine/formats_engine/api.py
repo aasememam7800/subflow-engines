@@ -1202,6 +1202,55 @@ def _reserve(target: str):
     return lock
 
 
+def process_is_alive(pid: int) -> bool:
+    """Whether a process id is running, without touching the process.
+
+    On POSIX `os.kill(pid, 0)` is a liveness probe. On Windows it is not: any
+    signal other than CTRL_C_EVENT or CTRL_BREAK_EVENT goes to TerminateProcess
+    with the exit code set to the signal, so probing a live pid kills it. That
+    is CPython's documented behaviour, not an edge case, and here the pid in a
+    lock can be the caller's own - two conversions to one destination in one
+    process would kill that process. Windows therefore asks the operating
+    system for the exit code, which has no effect on the process it asks about.
+    """
+
+    if pid <= 0:
+        return False
+    if os.name == "nt":  # pragma: no cover - exercised on the Windows runner
+        import ctypes
+        from ctypes import wintypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL,
+                                         wintypes.DWORD)
+        kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE,
+                                                ctypes.POINTER(wintypes.DWORD))
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,
+                                      False, pid)
+        if not handle:
+            # A pid we may not open is not a pid we may touch: treat it as
+            # alive and leave the lock alone.
+            return True
+        try:
+            code = wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True
+            return code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
 def _lock_is_stale(lock: str) -> bool:
     """A lock whose process is gone is not a lock, it is litter.
 
@@ -1214,13 +1263,7 @@ def _lock_is_stale(lock: str) -> bool:
             pid = int(handle.read().split()[0])
     except (OSError, ValueError, IndexError):
         return True
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    except OSError:
-        return False
-    return False
+    return not process_is_alive(pid)
 
 
     if not reservation:
