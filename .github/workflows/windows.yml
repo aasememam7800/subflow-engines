@@ -181,7 +181,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if (Test-Path data/audit.json) {
-            python ../.github/scripts/audit_buckets.py data/audit.json --examples 4
+            # The bucket names are this repository's, computed from the audit's
+            # own detail text. They are not the engine author's diff tool.
+            Write-Output 'buckets below are computed by this harness from the audit detail text, not by the engine author''s tool'
+            $encoders = Join-Path $env:RUNNER_TEMP 'ffmpeg-encoders.txt'
+            ffmpeg -hide_banner -encoders 2>&1 | Out-File -Encoding utf8 $encoders
+            Write-Output "encoder list written to $encoders"
+            python ../.github/scripts/audit_buckets.py data/audit.json --examples 4 --encoders $encoders
           } else {
             Write-Output 'no data/audit.json was produced, so nothing to bucket'
           }
@@ -600,9 +606,9 @@ jobs:
               Write-Output "installing $engine's declared dependencies, from $req"
               Get-Content $req | ForEach-Object { Write-Output "  $_" }
               python -m pip install -r $req
-              if ($LASTEXITCODE -ne 0) { Write-Output "$engine: the declared dependencies did not install"; $broken += 1; continue }
+              if ($LASTEXITCODE -ne 0) { Write-Output "${engine}: the declared dependencies did not install"; $broken += 1; continue }
               python ./.github/scripts/assert_imports.py $req
-              if ($LASTEXITCODE -ne 0) { Write-Output "$engine: a declared dependency does not import"; $broken += 1; continue }
+              if ($LASTEXITCODE -ne 0) { Write-Output "${engine}: a declared dependency does not import"; $broken += 1; continue }
               $installed += 1
             } else {
               Write-Output "$engine declares no requirements.txt at $req"
