@@ -61,11 +61,11 @@ def main() -> int:
 
     codecs = [c.strip() for c in args.show_codecs.split(",") if c.strip()]
     if codecs:
-        print(f"rows whose video codec is one of {', '.join(codecs)}:")
+        print(f"rows whose recorded video encoder or codec contains one of {', '.join(codecs)}:")
         for row in rows:
             params = row.get("params") or {}
             video = params.get("video_codec") or (row.get("codecs") or {}).get("video") or ""
-            if video in codecs:
+            if any(codec in video for codec in codecs):
                 print(row_line(row))
 
     watched = [m.strip() for m in args.show.split(",") if m.strip()]
