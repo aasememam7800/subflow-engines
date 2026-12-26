@@ -13,6 +13,19 @@ the numbers printed instead of the verdict: the size the engine claimed, the
 bytes actually read, the size seen after, both identity pairs, and then whether
 the name settles or keeps changing.
 
+The numbers are taken in the failing window, not after it. The probe replaces
+the layer's own read for the duration of one job, does the instrumented
+sequence at the instant the layer asks for the file, and then hands the file to
+the layer's real read. A probe that ran two seconds later would report a settled
+file and "no conditions", which is indistinguishable from a platform where the
+defect does not exist.
+
+The interposition is not free: it reads the file before the layer does, which
+takes milliseconds, and that delay can itself let a write that was still landing
+finish. So the job's status under instrumentation is printed beside the numbers,
+and a job that goes green here does not mean the defect is absent - it means the
+probe stood in the window and the window closed.
+
 This is instrumentation. It does not fail the job; it prints what it saw.
 
 Usage, from the engine-link directory:
@@ -82,7 +95,11 @@ def instrument(path: str) -> None:
     # then stopped is an engine finishing its write; one that keeps changing is
     # something wrong, and a retry that cannot tell them apart hides the second.
     seen = []
-    deadline = time.monotonic() + 2.0
+    # Half a second, not two: this runs inside the layer's own read, so every
+    # millisecond here is a millisecond the layer is held back and a write that
+    # was still landing gets to finish. Long enough to see a change, short
+    # enough to keep the interposition honest.
+    deadline = time.monotonic() + 0.5
     while time.monotonic() < deadline:
         try:
             row = os.stat(path)
@@ -94,10 +111,27 @@ def instrument(path: str) -> None:
     for row in seen:
         if row not in distinct:
             distinct.append(row)
-    print(f"    the name over 2s at 50ms: {len(seen)} looks, {len(distinct)} distinct "
+    print(f"    the name over 0.5s at 50ms: {len(seen)} looks, {len(distinct)} distinct "
           f"{'(settled)' if len(distinct) == 1 else '(still changing)'}")
     for row in distinct[:5]:
         print(f"      {row}")
+
+
+def interpose() -> None:
+    """Take the numbers at the instant the layer asks for a file."""
+
+    from engine_link import run as layer_run
+
+    original = layer_run._read_descriptor
+
+    def instrumented(path: str, parse: bool):
+        print(f"=== the layer is about to read {path!r}")
+        instrument(path)
+        result, body = original(path, parse)
+        print(f"    the layer's verdict on that read: {result}")
+        return result, body
+
+    layer_run._read_descriptor = instrumented
 
 
 def main(argv) -> int:
@@ -115,6 +149,7 @@ def main(argv) -> int:
     os.makedirs(state, exist_ok=True)
     link = EngineLink(engine_dirs=dirs, state_root=state, brand=Brand("Window"))
     link.discover()
+    interpose()
 
     for handle in list(getattr(link, "handles", []) or []):
         capability = handle.capability(live=True)
@@ -144,9 +179,10 @@ def main(argv) -> int:
             print(f"    output kind={(output.get('kind') if isinstance(output, dict) else getattr(output, 'kind', None))!r} "
                   f"claimed_size={claimed!r} path={path!r}")
             if path and os.path.exists(path):
-                instrument(path)
+                # After the fact, for the settled-file control only: the
+                # numbers that decide anything were taken by the interposition.
                 verdict, _body = layer_run._read_descriptor(path, parse=False)
-                print(f"    the layer's own read on the settled file: {verdict}")
+                print(f"    the same file after the job, for the control: {verdict}")
     return 0
 
 
