@@ -460,6 +460,16 @@ jobs:
               ForEach-Object { Write-Output "  carried in the package: $($_.FullName.Substring($root.Length + 1))" }
           }
 
+      - name: Say which gate this is, by archive hash and by its own version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Two archives are called 1.3.6 and only one is signed, so the version
+          # number does not identify the gate. The hash of the archive this tree
+          # came from does, and the gate's own version is printed beside it.
+          Get-Content conformance/GATE-ARCHIVE.txt
+          python -c "import sys; sys.path.insert(0, 'conformance'); from conformance import spec; print('gate reports GATE_VERSION', spec.GATE_VERSION)"
+
       - name: Run the conformance gate against the engines in this repository
         working-directory: conformance
         shell: pwsh
