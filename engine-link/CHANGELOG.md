@@ -4,6 +4,22 @@ One entry per version: what moved and why. A version whose numbers moved without
 an engine change says so in those words, because a jump in the test count reads
 as a fix otherwise.
 
+## 1.3.16
+
+- **Two sentences corrected, and it is a version because the sentence was false.**
+  1.3.15's entry said a name that cannot be read is not retried; the tuple retries
+  it, and the code is right. A package whose own change log misdescribes its
+  behaviour is the defect this whole day has been about, so the correction gets a
+  number rather than a quiet edit. What is taken again is the four change states
+  and `name_unreadable`, because a name that cannot be opened is very often a
+  sharing violation on Windows and a moment is exactly what a second look is for;
+  what is not taken again is a name that is not there, a file that is not a
+  regular file, and a read that failed with an error, because those are facts
+  about the file rather than moments in its life. `CONTRACT.md` says the same, in
+  the same words.
+- No behaviour changed: every file under `engine_link/` is byte-identical to
+  1.3.15 except `__init__.py`, which differs only in its `__version__` line.
+
 ## 1.3.15
 
 - **A real TTS output failed on Windows because the engine wrote it the right
@@ -16,6 +32,11 @@ as a fix otherwise.
   will not settle is `output_never_settled`, naming the condition seen last. The
   retry cannot hide a replacement: it is bounded, counted, and a file that keeps
   changing fails the job.
+  **What is retried, and why:** the four change states and `name_unreadable` - a
+  name that cannot be opened is very often a sharing violation on Windows, which
+  is exactly the moment worth looking again. What is not retried is a name that is
+  not there, a file that is not a regular file, and a read that failed with an
+  error: those are facts about the file, not moments in its life.
 - **Four conditions, four codes.** One code and one sentence covered a stat that
   failed, a size that moved, a name that pointed elsewhere, and a digest that
   disagreed - which is why four measurements on a settled file could not say

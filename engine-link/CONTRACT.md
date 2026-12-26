@@ -112,6 +112,13 @@ A second run path is not to be added back under any name.
   (`output_never_settled`) and the detail names the condition seen on the last
   read. A re-read never hides a replacement: it is bounded, counted, and a file
   that keeps changing fails the job.
+
+  What is taken again is the four change states and `name_unreadable`, because a
+  name that cannot be opened is very often a sharing violation on Windows and a
+  moment is exactly what a second look is for. What is not taken again is a name
+  that is not there, a file that is not a regular file, and a read that failed
+  with an error: those are facts about the file rather than moments in its life,
+  and repeating the look would only make the failure slower.
 - **Four conditions, four codes.** They used to share one code and one sentence,
   which is why a log could not say which had happened:
   `output_size_changed` (the bytes read are not the size at the name, or the size
