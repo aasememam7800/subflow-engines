@@ -84,6 +84,7 @@
     "Unpack gate 1.4.5 and say which archive it is",
     "Prove every check can fail, the gate's own selftest",
     "Run gate 1.4.5 against the engines in this repository",
+    "Print each package's build identity as the gate computes it",
     "Every step this job was supposed to run actually ran"
   ]
 }
