@@ -801,12 +801,25 @@ jobs:
               'tests/test_trust_boundary.py::test_two_jobs_do_not_run_at_the_same_time',
               'tests/test_layer_checks.py::test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait'
             )
+            $firstFailureShown = $false
             foreach ($test in $tests) {
               foreach ($round in 1..8) {
-                python -m pytest $test -q > $null 2>&1
+                # The output is kept, not discarded. A count says a round failed
+                # and nothing about why, which is how sixteen failures read as a
+                # number for several runs; the first failure prints its own text.
+                $log = Join-Path $env:RUNNER_TEMP ("contention-{0}-{1}.txt" -f ($test -replace '[^A-Za-z0-9]', '-'), $round)
+                python -m pytest $test -q -rs --tb=short -l *> $log
                 $code = $LASTEXITCODE
                 Write-Output ("contention {0} round {1}: exit {2}" -f $test, $round, $code)
-                if ($code -ne 0) { $failed += 1 }
+                if ($code -ne 0) {
+                  $failed += 1
+                  if (-not $firstFailureShown) {
+                    $firstFailureShown = $true
+                    Write-Output "--- the first failing round, in its own words: $test round $round"
+                    Get-Content $log | Select-Object -Last 60 | ForEach-Object { Write-Output $_ }
+                    Write-Output "--- end of the first failing round"
+                  }
+                }
               }
             }
           } finally { Pop-Location }
