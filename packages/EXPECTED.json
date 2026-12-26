@@ -1,0 +1,26 @@
+{
+  "note": "The authority for which bytes the checks judge. A package that no longer matches its recorded digest is a STALE SUBJECT: the gate would pass a previous cut while a reader takes it as a verdict on the current one. The extraction steps fail on a mismatch instead.",
+  "engines": {
+    "formats-engine": {
+      "file": "formats-engine.tar.gz",
+      "cut": "r46",
+      "build": "1.3.2+8293e07ada59",
+      "sha256": "700335165dc6828972581fa8b09065ccdbedcffaa4ca704ce50939cc942a01aa",
+      "status": "signed: formats r46 is signed; its Windows leg is measured by the formats job, not by this gate"
+    },
+    "tts-engine": {
+      "file": "tts-engine.zip",
+      "cut": "r34",
+      "build": "0.4.0+c14acfd5e2e9",
+      "sha256": "906f739d567a7593f8fb6e00cb4a021ccddbe8212cc89f459647ae4cdab5a8b2",
+      "status": "REFUSED CUT: a green gate over these bytes is consistency, not a signature"
+    },
+    "ocr-engine": {
+      "file": "ocr-engine.tar.gz",
+      "cut": "r37",
+      "build": "1.0.0+92bad1e6c018",
+      "sha256": "3c6d84bc4f9521933d8b68c381ab8274d0fbf24ca441c60a324977799baf14de",
+      "status": "NO MUTATION ROW: r37 has no mutation-table run; a green gate over these bytes is consistency, not a signature"
+    }
+  }
+}

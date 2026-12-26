@@ -23,3 +23,10 @@ tonight on four places in its shipped prose that still say there is no limit, an
 OCR r37 has no mutation-table run. They are here because the checks need a subject
 and these are the newest bytes; the table says so rather than leaving a reader to
 assume a file in this directory is signable.
+
+`EXPECTED.json` is the authority for which bytes a check is judging. The
+extraction steps compare the archive's sha256 against it, compare the package's
+own `build` string against it, and print both beside the status of the cut. A
+mismatch is a red row: a stale package would otherwise let the gate pass a
+previous cut while a reader takes the green as a verdict on the current one.
+Superseding a cut means replacing the archive AND its record here in one commit.

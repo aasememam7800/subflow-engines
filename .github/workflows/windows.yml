@@ -605,6 +605,7 @@ jobs:
           Write-Output "the root existed before this step: $existed"
           if ($existed) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
+          $expected = Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json
           # THE SUBJECT IS THE SHIPPED ARTEFACT, NOT THE TREE. The tree carries a
           # development copy - for OCR it is the only copy with tests at all - so
           # a check handed the tree answers a question about a subject the user
@@ -628,6 +629,21 @@ jobs:
               Write-Error "no shipped artefact for $engine in packages/: a check cannot judge a subject that is not there"
               exit 1
             }
+            # WHICH BYTES ARE BEING JUDGED. packages/ holds a fixed archive per
+            # engine, so a superseded cut leaves a stale subject that the gate
+            # would pass while a reader takes it as a verdict on the current
+            # cut - the same defect as a stale readiness record. The digest is
+            # the identity; the recorded build string is printed beside it so a
+            # green says which build was green, and a mismatch is a red row.
+            $record = $expected.engines.$engine
+            if (-not $record) { Write-Error "packages/EXPECTED.json records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
+            $digest = (Get-FileHash $source -Algorithm SHA256).Hash.ToLower()
+            Write-Output "  judging $engine: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
+            Write-Output "  status of this cut: $($record.status)"
+            if ($digest -ne $record.sha256) {
+              Write-Error "the $engine subject is STALE: the archive in packages/ has sha256 $digest and packages/EXPECTED.json records $($record.sha256) for $($record.build) ($($record.cut)). A check must not report on bytes other than the ones it is believed to be reporting on, so no verdict was produced"
+              exit 1
+            }
             # One top-level directory means the archive wraps its package; none
             # means the files are the package. Anything else is a shape this
             # step does not know how to name, so it says so.
@@ -649,6 +665,15 @@ jobs:
             $manifest = Join-Path $pkg 'manifest.json'
             if (-not (Test-Path $manifest)) {
               Write-Error "the $engine artefact has no manifest.json at its root, so it is not a package and no verdict was produced"
+              exit 1
+            }
+            # The digest says the bytes are the recorded ones; this says the
+            # package agrees about which build it is. A re-cut archive that
+            # reused a recorded digest would pass the check above and fail here.
+            $build = (Get-Content $manifest -Raw | ConvertFrom-Json).build
+            Write-Output "  the package's own build string: $build"
+            if ($build -ne $record.build) {
+              Write-Error "the $engine package says it is build $build and packages/EXPECTED.json records $($record.build) for $($record.cut): the subject is not the cut this run claims to judge, so no verdict was produced"
               exit 1
             }
             $declared = @((Get-Content $manifest -Raw | ConvertFrom-Json).shipped_paths)
@@ -1085,6 +1110,7 @@ jobs:
           Write-Output "the root existed before this step: $existed"
           if ($existed) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
+          $expected = Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json
           # The layer comes from the tree because it is what this repository
           # develops. The three ENGINES come from their shipped artefacts, for
           # the same reason the gate does: the layer's own build-identity check
@@ -1102,12 +1128,30 @@ jobs:
             if (Test-Path $tar) {
               tar -xzf $tar -C $stage
               if ($LASTEXITCODE -ne 0) { Write-Error "the shipped archive for $engine did not unpack"; exit 1 }
+              $source = $tar
             } elseif (Test-Path $zip) {
               Expand-Archive -Path $zip -DestinationPath $stage -Force
+              $source = $zip
             } else {
               Write-Error "no shipped artefact for $engine in packages/: a check cannot judge a subject that is not there"
               exit 1
             }
+            # WHICH BYTES ARE BEING JUDGED. packages/ holds a fixed archive per
+            # engine, so a superseded cut leaves a stale subject that the gate
+            # would pass while a reader takes it as a verdict on the current
+            # cut - the same defect as a stale readiness record. The digest is
+            # the identity; the recorded build string is printed beside it so a
+            # green says which build was green, and a mismatch is a red row.
+            $record = $expected.engines.$engine
+            if (-not $record) { Write-Error "packages/EXPECTED.json records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
+            $digest = (Get-FileHash $source -Algorithm SHA256).Hash.ToLower()
+            Write-Output "  judging $engine: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
+            Write-Output "  status of this cut: $($record.status)"
+            if ($digest -ne $record.sha256) {
+              Write-Error "the $engine subject is STALE: the archive in packages/ has sha256 $digest and packages/EXPECTED.json records $($record.sha256) for $($record.build) ($($record.cut)). A check must not report on bytes other than the ones it is believed to be reporting on, so no verdict was produced"
+              exit 1
+            }
+
             $top = @(Get-ChildItem -Path $stage -Directory)
             $filesAtRoot = @(Get-ChildItem -Path $stage -File)
             if ($top.Count -eq 1 -and $filesAtRoot.Count -eq 0) { $pkg = $top[0].FullName }
@@ -1124,6 +1168,15 @@ jobs:
             $manifest = Join-Path $pkg 'manifest.json'
             if (-not (Test-Path $manifest)) {
               Write-Error "the $engine artefact has no manifest.json at its root, so it is not a package and no verdict was produced"
+              exit 1
+            }
+            # The digest says the bytes are the recorded ones; this says the
+            # package agrees about which build it is. A re-cut archive that
+            # reused a recorded digest would pass the check above and fail here.
+            $build = (Get-Content $manifest -Raw | ConvertFrom-Json).build
+            Write-Output "  the package's own build string: $build"
+            if ($build -ne $record.build) {
+              Write-Error "the $engine package says it is build $build and packages/EXPECTED.json records $($record.build) for $($record.cut): the subject is not the cut this run claims to judge, so no verdict was produced"
               exit 1
             }
             $declared = @((Get-Content $manifest -Raw | ConvertFrom-Json).shipped_paths)
