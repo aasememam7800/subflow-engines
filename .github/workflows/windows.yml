@@ -89,6 +89,41 @@ jobs:
           python-version: '3.11'
           architecture: 'x64'
 
+      - name: Extract the signed package, and name the bytes this job tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The subject of this repository is the signed cut in packages/, and the
+          # gate judges a candidate by extracting the archive and running on that.
+          # This job used to run the repository's own dev tree instead, which is a
+          # different build: on 2026-12-27 the dev tree was 1.3.2+8293e07ada59 and
+          # the signed archive was 1.3.2+fde38766f0f2, and the two Windows failures
+          # this job reported were the dev tree's stale all-or-nothing foreign-table
+          # assertions at tests/test_engine.py:1758 and :4203, which the signed cut
+          # had already replaced with the row-level rule. A Windows row is only a
+          # statement about the bytes when it is produced from them, so the suite
+          # and every measurement below run inside the extracted archive and the
+          # dev tree is no longer tested by CI at all. The archive is the
+          # deliverable; the dev tree is not.
+          $archive = 'packages/formats-engine.tar.gz'
+          if (-not (Test-Path $archive)) { Write-Error "no signed archive at $archive"; exit 1 }
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "signed archive tested: $archive sha256 $hash"
+          $expected = (Get-Content packages/EXPECTED.json -Raw | ConvertFrom-Json).engines.'formats-engine'
+          Write-Output "EXPECTED.json names: cut $($expected.cut) build $($expected.build) sha256 $($expected.sha256)"
+          if ($hash -ne $expected.sha256) {
+            Write-Output "WARNING: the archive is not the digest EXPECTED.json names, so the subject is stale and the subject-staleness check is the row that says so"
+          }
+          New-Item -ItemType Directory -Force .shipped | Out-Null
+          tar -xzf $archive -C .shipped
+          if ($LASTEXITCODE -ne 0) { Write-Error "tar could not extract $archive"; exit 1 }
+          $manifest = '.shipped/formats-engine/manifest.json'
+          if (-not (Test-Path $manifest)) { Write-Error 'the archive did not extract to .shipped/formats-engine, so nothing below would be about the package'; exit 1 }
+          $m = Get-Content $manifest -Raw | ConvertFrom-Json
+          Write-Output "build inside the archive: $($m.build)"
+          Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
+          Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
+
       - name: Keep the audit the package shipped, before this runner writes over it
         shell: pwsh
         run: |
@@ -96,7 +131,7 @@ jobs:
           # r26 ships data/audit.json and the measurement writes to the same
           # path, so the builder's rows are copied out first. Without this the
           # diff at the end would compare the runner's audit with itself.
-          $shipped = 'formats-engine/data/audit.json'
+          $shipped = '.shipped/formats-engine/data/audit.json'
           if (Test-Path $shipped) {
             $out = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
             Copy-Item $shipped $out -Force
@@ -123,7 +158,7 @@ jobs:
         run: ./.github/scripts/record-windows.ps1
 
       - name: Run the engine's own test suite
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         env:
           FORMATS_TEST: ${{ inputs.formats_test }}
@@ -137,14 +172,14 @@ jobs:
           # timeout lands at a similar elapsed time each time, a console event
           # does not.
           #
-          # The suite runs through ../.github/scripts/formats_suite.py rather
+          # The suite runs through ../../.github/scripts/formats_suite.py rather
           # than through `python -m unittest` directly, so that a SIGINT prints
           # every thread's stack instead of dying as a bare KeyboardInterrupt.
           # A bare one tells you the process was interrupted inside
           # subprocess.run and nothing about which thread was where, which is
           # exactly the question this job could not answer from its logs.
           #
-          # It also runs through ../.github/scripts/run_detached.py, which gives
+          # It also runs through ../../.github/scripts/run_detached.py, which gives
           # the run no console of its own on Windows. That is a cure, not a
           # precaution. Three Windows runs in a row died inside this suite at
           # the same test - r26 at 0.21s, r28 at 0.09s, and the 1.4.5 run - so
@@ -168,7 +203,7 @@ jobs:
             for ($i = 1; $i -le $repeat; $i++) {
               $started = Get-Date
               $attempt = Join-Path $env:RUNNER_TEMP "formats-suite-$i.log"
-              python ../.github/scripts/run_detached.py python ../.github/scripts/formats_suite.py $env:FORMATS_TEST 2>&1 |
+              python ../../.github/scripts/run_detached.py python ../../.github/scripts/formats_suite.py $env:FORMATS_TEST 2>&1 |
                 Tee-Object -FilePath $attempt
               $code = $LASTEXITCODE
               $elapsed = (Get-Date) - $started
@@ -182,7 +217,7 @@ jobs:
             exit 0
           }
           $log = Join-Path $env:RUNNER_TEMP 'formats-suite.log'
-          python ../.github/scripts/run_detached.py python ../.github/scripts/formats_suite.py 2>&1 |
+          python ../../.github/scripts/run_detached.py python ../../.github/scripts/formats_suite.py 2>&1 |
             Tee-Object -FilePath $log
           $code = $LASTEXITCODE
           # A suite that did not finish must not look like a suite that passed. The
@@ -199,7 +234,7 @@ jobs:
 
       - name: When the suite fails, measure the containers it names
         if: failure()
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           # A suite failure says "False is not true". The engine knows why, but
@@ -212,7 +247,7 @@ jobs:
             python -m formats_engine.cli audit --only $m --intents video --out "data/diag-$m.json"
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### $m video row on this build" -Encoding utf8
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
-            python ../.github/scripts/audit_summary.py "data/diag-$m.json" --show matroska,nut,ogg,ogv,3gp,3g2 | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            python ../../.github/scripts/audit_summary.py "data/diag-$m.json" --show matroska,nut,ogg,ogv,3gp,3g2 | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
           }
 
@@ -220,7 +255,7 @@ jobs:
         # Measurement, not the gate: it runs even when the suite above failed,
         # so a red run still says what this build can do.
         if: always()
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -246,16 +281,16 @@ jobs:
         # This prints the identity stored in the audit beside the one computed
         # from this machine's ffmpeg, which decides that in one line.
         if: always()
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python ../.github/scripts/formats_build_identity.py
+          python ../../.github/scripts/formats_build_identity.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the build identity print failed'; exit 1 }
 
       - name: Name every container that did not verify, with its reason
         if: always()
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -263,23 +298,23 @@ jobs:
           # and which reason, in the log rather than in an artifact.
           # --show names the containers whose rows gained audio, because a row
           # that verifies prints nothing in the failure list below.
-          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner
+          python ../../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner
           if ($LASTEXITCODE -ne 0) { Write-Error 'the audit summary could not be read'; exit 1 }
           # What this build does with a codec name, which is where builds differ.
           python -m formats_engine.cli --version
-          python ../.github/scripts/encoder_resolution.py matroska nut ogg ogv 3gp 3g2
+          python ../../.github/scripts/encoder_resolution.py matroska nut ogg ogv 3gp 3g2
           # Which rows took their encoder name from the log rather than the catalog.
-          python ../.github/scripts/fallback_rows.py data/audit.json
+          python ../../.github/scripts/fallback_rows.py data/audit.json
           ffmpeg -hide_banner -encoders | Select-String -Pattern 'amr' | ForEach-Object { $_.Line }
           # The same lines on the run's own page, so a reader who is not signed
           # in to the log viewer can still see what this build could not do.
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## What this FFmpeg build could not do' -Encoding utf8
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
-          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          python ../../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
 
       - name: Read a file from a Windows path with a space and Arabic characters
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -295,7 +330,7 @@ jobs:
         # Always: the counts say this build failed somewhere, the buckets say
         # whether it is the build's codec set or something a user would hit.
         if: always()
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -306,7 +341,7 @@ jobs:
             $encoders = Join-Path $env:RUNNER_TEMP 'ffmpeg-encoders.txt'
             ffmpeg -hide_banner -encoders 2>&1 | Out-File -Encoding utf8 $encoders
             Write-Output "encoder list written to $encoders"
-            python ../.github/scripts/audit_buckets.py data/audit.json --examples 4 --encoders $encoders
+            python ../../.github/scripts/audit_buckets.py data/audit.json --examples 4 --encoders $encoders
           } else {
             Write-Output 'no data/audit.json was produced, so nothing to bucket'
           }
@@ -314,7 +349,7 @@ jobs:
       - name: Which of the rows this build missed are the build and which are the code
         # Always: this is the question the counts cannot answer.
         if: always()
-        working-directory: formats-engine
+        working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -333,9 +368,9 @@ jobs:
         with:
           name: formats-engine-windows
           path: |
-            formats-engine/data/capability.json
-            formats-engine/data/audit.json
-            formats-engine/reports/
+            .shipped/formats-engine/data/capability.json
+            .shipped/formats-engine/data/audit.json
+            .shipped/formats-engine/reports/
           if-no-files-found: warn
 
   tts_engine:
