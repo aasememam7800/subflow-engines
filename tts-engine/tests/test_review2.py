@@ -104,7 +104,7 @@ def test_words_vtt_keeps_a_failed_cue(tmp_path):
     assert "second line" in vtt
 
 
-def test_verify_memory_is_flat_on_a_ten_minute_track(tmp_path):
+def test_verify_memory_is_flat_on_a_ten_minute_track(tmp_path, request):
     def fmt(ms):
         h, r = divmod(ms, 3600000); m, r = divmod(r, 60000); s, x = divmod(r, 1000)
         return f"{h:02d}:{m:02d}:{s:02d},{x:03d}"
@@ -132,6 +132,9 @@ def test_verify_memory_is_flat_on_a_ten_minute_track(tmp_path):
         # a named limit, not a number: this machine cannot measure peak memory
         pytest.skip(proc.stdout.strip())
     peak_kb = int(first)
+    request.config._memory_budget_lines.append(
+        f"{request.node.name}: peak {peak_kb} kB against a 150000 kB budget")
+    assert peak_kb > 5_000, f"verify peak RSS {peak_kb} kB is not a plausible measurement"
     assert peak_kb < 150_000, f"verify peak RSS {peak_kb} kB"
 
 

@@ -147,7 +147,7 @@ CAPABILITY_KEYS = ("contract_version", "engine", "version", "generated_at",
                    "tolerance_rule", "does_not_establish", "min_samples",
                    "refresh_after", "scope_excluded", "not_applicable")
 REMEASURE_KEYS = ("supported", "method", "price_ms")
-CAPABILITY_OPERATION_KEYS = ("id", "available")
+CAPABILITY_OPERATION_KEYS = ("id", "available", "reason")
 # R5: `cost` is one envelope whose unit names what it measures, because the
 # router compares one number across engines. Everything else a conversion
 # costs is secondary, and tolerance and samples sit beside the envelope so a
@@ -748,6 +748,14 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
     costs = []
     unmeasured = []
     unreachable: list[dict] = []
+    writers = [name for name in getattr(catalog.inventory, "muxers", [])
+               if catalog.encoder_candidates(name, "audio", limit=1)
+               or catalog.encoder_candidates(name, "video", limit=1)
+               or catalog.encoder_candidates(name, "subtitle", limit=1)]
+    convertible = bool(writers)
+    convert_reason = None if convertible else (
+        "this build lists no muxer that has an encoder for any intent, so no "
+        "conversion can be written at all")
     for row in rows:
         entry = {
             "operation": "convert",
@@ -809,9 +817,15 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         "version": __version__,
         "generated_at": generated_at,
         "live": live,
+        # available is about whether this build can do the operation at all,
+        # not about whether a number has been measured for it yet: an engine
+        # that says "cannot convert" because its table is empty sends the
+        # reader looking for a missing binary that is right there. reason is
+        # always present, and is null only when available is true.
         "operations": [
-            {"id": "probe", "available": True},
-            {"id": "convert", "available": bool(rows)},
+            {"id": "probe", "available": True, "reason": None},
+            {"id": "convert", "available": convertible,
+             "reason": convert_reason},
         ],
         "languages": None,
         "costs": costs,
@@ -901,6 +915,9 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         ],
         "not_applicable": [
             not_applicable("languages", TEXT_LANGUAGES_REASON),
+            not_applicable("operations[].reason",
+                           "a null reason means the operation is available; a "
+                           "reason is carried only when it is not"),
             not_applicable("costs_not_measured[].format",
                            "a probe has no output format, so there is no format "
                            "to name"),

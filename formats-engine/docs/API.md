@@ -216,8 +216,12 @@ python3 -m formats_engine.cli merge-audit data/audit-part-*.json
 
 Regenerate both on the machine that will run the program. A table measured on
 another FFmpeg build describes another program. If the capability file is
-missing, `Engine.load` raises `EngineUnavailable`; if the audit is missing,
-every decision with a target refuses with `no_measurement`.
+missing, `Engine.load` raises `EngineUnavailable`. If the audit table is
+missing, the engine still starts: it answers with no costs and names every gap
+in `costs_not_measured`, and the first job that needs a row measures that row
+and writes it to the audit path the store named. A row the audit never proved
+is not invented: when the measurement fails, the decision still refuses with
+`no_measurement` or `audit_failed`.
 
 ## What it does not do
 

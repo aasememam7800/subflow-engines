@@ -103,10 +103,10 @@
     "resources-ram_mb-2026-12-26": {
       "kind": "resource_measurement",
       "recorded_at": "2026-12-26",
-      "evidence": "resources.ram_mb at build: 70.7",
-      "how_to_reproduce": "python -m tts_engine.cli dub --srt long.srt --fmt wav --verify on a 300-cue, 20-minute track; peak RSS via resource.getrusage",
+      "evidence": "resources.ram_mb at build: 72.9 (re-measured 26 December 2026 after the measurement was corrected to read this process's own peak)",
+      "how_to_reproduce": "python -m tts_engine.cli dub --srt long.srt --fmt wav --verify on a 300-cue, 20-minute track, then tts_engine.mem.peak_rss_kb() in the same process (VmHWM on Linux)",
       "values": {
-        "ram_mb": 70.7
+        "ram_mb": 72.9
       }
     },
     "resources-disk_mb_per_minute-2026-12-26": {
@@ -181,7 +181,7 @@
       "kind": "resource_measurement",
       "recorded_at": "2026-12-26",
       "version": "0.4.0",
-      "evidence": "published MB per minute of audio and clip cost measured at 10 minutes and 40 minutes, 15 cues per minute, clips kept and dropped; the clip cost is published per cue and per second of speech, because a per-cue figure depends on how long a cue is",
+      "evidence": "published MB per minute of audio and clip KB per cue, measured at 10 minutes and 40 minutes, 15 cues per minute, clips kept and dropped",
       "how_to_reproduce": "python3 tools/measure_resources.py",
       "values": {
         "published_mb_per_minute": 4.1,
@@ -197,17 +197,25 @@
           292.4,
           297.5
         ],
-        "ram_mb": 53.1,
+        "ram_mb": 54.1,
         "tolerance_fraction": 0.15,
         "lengths_minutes": [
           10,
           40
         ],
-        "cues_per_minute": 15,
-        "clip_kb_per_second": 141.0,
-        "clip_files_per_cue": 3,
-        "clip_format": "wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy)"
+        "cues_per_minute": 15
       }
     }
+  },
+  "provenance": {
+    "machine": "e2b.local",
+    "os": "Linux 6.1.190+",
+    "os_version": "#1 SMP PREEMPT_DYNAMIC Mon Nov 16 07:57:19 UTC 2026",
+    "cpu": "x86_64",
+    "arch": "x86_64",
+    "runtime": "CPython 3.10.12",
+    "runtime_source": "/usr/bin/python3.10",
+    "engine_version": "0.4.0",
+    "measured_on": "2026-12-26"
   }
 }

@@ -352,6 +352,66 @@ def test_an_unreadable_store_is_reported_even_when_the_run_fails_first(tmp_path)
     assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
 
 
+def _deny_reads(monkeypatch, path):
+    """Make one path unreadable without touching permissions.
+
+    `chmod` cannot deny a read on Windows, so the unreadable-file class of test could
+    not run there at all and was called not-proven. Raising from open() for that one
+    path walks the same code path on both platforms. The two chmod tests below are
+    kept as well: they are the evidence that real permissions produce the same
+    answer where permissions can be set.
+    """
+    import builtins
+
+    real_open = builtins.open
+    target = str(path)
+
+    def denied(file, *args, **kwargs):
+        mode = args[0] if args else kwargs.get("mode", "r")
+        if str(file) == target and "r" in mode:
+            raise PermissionError(13, "Permission denied")
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "open", denied)
+
+
+def test_an_unreadable_state_file_is_reported_and_never_moved_on_any_platform(
+        tmp_path, monkeypatch):
+    """The portable form of the chmod test: the same refusal, simulated.
+
+    Asserted identically to the POSIX test below, so Windows proves the behaviour
+    rather than reporting it as not-proven.
+    """
+    src = _srt(tmp_path)
+    state_path = tmp_path / "state.json"
+    state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}', encoding="utf-8")
+    original = state_path.read_bytes()
+    _deny_reads(monkeypatch, state_path)
+    result = contract.Engine(state_path=str(state_path)).run(_job(src, tmp_path / "out"))
+    assert result["status"] == "ok", result["errors"]
+    assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
+    assert state_path.read_bytes() == original, "a file that could not be read was changed"
+    assert not [n for n in os.listdir(str(tmp_path)) if ".corrupt-" in n], \
+        "an unreadable file was quarantined as if it were corrupt"
+
+
+def test_an_unreadable_store_is_reported_even_when_the_run_fails_first_on_any_platform(
+        tmp_path, monkeypatch):
+    """The portable form of the second chmod test: the warning does not wait for a write."""
+    src = _srt(tmp_path, "1\n00:00:00,300 --> 00:00:02,000\nمرحبا بالعالم\n")
+    state_path = tmp_path / "state.json"
+    state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}', encoding="utf-8")
+    _deny_reads(monkeypatch, state_path)
+    result = contract.Engine(state_path=str(state_path)).run({
+        "job_id": "early", "operation": "dub",
+        "inputs": [{"kind": "subtitles", "path": src}],
+        "options": {"provider": "tone", "text_language": "ar",
+                    "languages": [{"tag": "en", "voice": "tone-en"}]},
+        "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
+
+
 def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_retried(
         tmp_path, monkeypatch):
     """Two refusals wear the same exception and only one of them clears by waiting.
@@ -580,6 +640,24 @@ def test_the_windows_measurement_returns_the_number_it_measured():
     assert "GetProcessMemoryInfo returned 0" in str(caught.value)
     with pytest.raises(RuntimeError):
         mem.windows_peak_rss_kb(make_windll(has_psapi=False, has_k32=False))
+
+
+def test_the_measurement_record_says_where_it_came_from():
+    """Numbers without a machine are numbers a reader cannot judge.
+
+    A record copied from another machine reads exactly like one taken here unless the
+    file says otherwise, and the package should say it about itself.
+    """
+    import json as _json
+    from tts_engine.provenance import PROVENANCE_KEYS, missing_provenance
+
+    record = _json.load(open(os.path.join(ROOT, "measurements.json"), encoding="utf-8"))
+    assert missing_provenance(record) == [], missing_provenance(record)
+    block = record["provenance"]
+    for key in PROVENANCE_KEYS:
+        assert block.get(key), key
+    assert block["engine_version"] == contract.VERSION, block
+    assert record["artefacts"]["disk-basis"]["values"]["clip_kb_per_cue"] > 0
 
 
 def test_the_memory_reading_is_kilobytes_not_bytes():

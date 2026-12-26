@@ -138,6 +138,31 @@ def test_the_whole_dub_path_runs_with_the_package_directory_read_only(tmp_path):
     assert not os.path.exists(os.path.join(str(root), "tts_engine", ".cache"))
 
 
+def test_a_whole_dub_writes_nothing_beside_the_code(tmp_path):
+    """The portable half of the read-only pair: nothing is added to the package.
+
+    The two tests above need a directory that really cannot be written, which needs
+    chmod to stick and a filesystem that honours it - neither is true on Windows, so
+    they are called not-proven there. This one asserts the property that makes the
+    read-only case survivable, on any platform: a whole CLI dub, from subtitles to
+    verified audio, adds no file to the package and leaves no .cache beside it.
+    """
+    before = package_files()
+    src = tmp_path / "in.srt"
+    src.write_text("1\n00:00:00,300 --> 00:00:02,500\nhello there, this is a test.\n",
+                   encoding="utf-8")
+    out = tmp_path / "out"
+    done = subprocess.run(
+        [sys.executable, "-m", "tts_engine", "dub", "--srt", str(src),
+         "--provider", "tone", "--voice", "tone-en", "--out", str(out), "--verify"],
+        cwd=str(ROOT), capture_output=True, text=True,
+        env=dict(os.environ, PYTHONPATH=str(ROOT), PYTHONDONTWRITEBYTECODE="1"))
+    assert done.returncode == 0, done.stderr + done.stdout
+    assert '"ok": true' in done.stdout
+    assert package_files() == before, "a whole dub added a file to the package"
+    assert not os.path.exists(os.path.join(PACKAGE, ".cache"))
+
+
 def test_the_engine_caches_the_catalogue_in_the_state_directory(tmp_path, fake_service):
     state = str(tmp_path / "state" / "engine-state.json")
     engine = contract.Engine(state_path=state)

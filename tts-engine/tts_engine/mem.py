@@ -90,10 +90,31 @@ def windows_peak_rss_kb(windll, ctypes_module=None) -> int:
 
 
 def peak_rss_kb() -> int:
-    """The highest resident set this process has had, in kilobytes."""
+    """The highest resident set this process has had, in kilobytes.
+
+    On Linux this reads VmHWM from /proc/self/status rather than
+    resource.getrusage. ru_maxrss is not reset by fork and exec: a child inherits
+    its parent's peak, so a measurement taken in a subprocess of a large parent
+    reports the parent's memory. That was not a theoretical worry - a child of a
+    parent holding 220 MB reported 235180 kB where the same child of a small parent
+    reported 45820 kB, and two different budget tests inside one test run agreed to
+    the kilobyte because both were reporting the runner's floor. VmHWM belongs to
+    the current address space, so it starts again after exec.
+
+    The Windows path stays as it is: GetProcessMemoryInfo is a real API about this
+    process, not an inherited counter.
+    """
     if os.name == "nt":                       # pragma: no cover - Windows only
         import ctypes
         return windows_peak_rss_kb(ctypes.windll)
+
+    try:
+        with open("/proc/self/status", "r", encoding="ascii") as fh:
+            for line in fh:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1])          # already in kB
+    except OSError:
+        pass                                   # no /proc: fall through to getrusage
 
     import resource                            # POSIX
     return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)

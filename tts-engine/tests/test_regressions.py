@@ -264,7 +264,7 @@ MEMORY_SCRIPT = textwrap.dedent("""
 """)
 
 
-def test_ten_minute_dub_stays_inside_a_small_memory_budget():
+def test_ten_minute_dub_stays_inside_a_small_memory_budget(request):
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     proc = subprocess.run([sys.executable, "-c", MEMORY_SCRIPT % root],
                           capture_output=True, text=True, timeout=300)
@@ -275,7 +275,44 @@ def test_ten_minute_dub_stays_inside_a_small_memory_budget():
         # and the run says so rather than failing as if it had measured something
         pytest.skip(last)
     peak_kb = int(last)
+    request.config._memory_budget_lines.append(
+        f"{request.node.name}: peak {peak_kb} kB against a 120000 kB budget")
+    # a floor as well as a ceiling: a measurement that returns zero is not a small
+    # measurement, it is no measurement, and a one-sided budget cannot tell them apart
+    assert peak_kb > 5_000, f"peak RSS {peak_kb} kB is not a plausible measurement"
     assert peak_kb < 120_000, f"peak RSS {peak_kb} kB for a 10 minute track"
+
+
+def test_the_memory_measurement_is_about_this_process_not_its_parent():
+    """A child must report itself, not the parent it was forked from.
+
+    ru_maxrss survives fork and exec, so the child of a large parent reports the
+    parent's peak. Before this was fixed the evidence pair was 45820 kB from a small
+    parent against 235180 kB under a 220 MB one, and two different budget tests
+    inside a single run agreed to the kilobyte because both were reporting the
+    runner's floor. VmHWM belongs to the current address space and starts again
+    after exec, which is what this holds in place.
+    """
+    if not os.path.exists("/proc/self/status"):
+        pytest.skip("no /proc/self/status: this platform has no per-address-space peak")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = ("import sys; sys.path.insert(0, sys.argv[1]);"
+            "from tts_engine.mem import peak_rss_kb; print(peak_rss_kb())")
+
+    def child_kb():
+        done = subprocess.run([sys.executable, "-c", code, root],
+                              capture_output=True, text=True, timeout=120)
+        assert done.returncode == 0, done.stderr[-2000:]
+        return int(done.stdout.strip())
+
+    small = child_kb()
+    ballast = bytearray(200 * 1024 * 1024)      # hold 200 MB in the parent
+    for offset in range(0, len(ballast), 4096):
+        ballast[offset] = 1
+    big = child_kb()
+    assert abs(big - small) < 20_000, (
+        f"the child of a 200 MB parent reported {big} kB against {small} kB from a "
+        f"small parent: the measurement is reading the parent's peak, not this process")
 
 
 # D10 ------------------------------------------------------------------------

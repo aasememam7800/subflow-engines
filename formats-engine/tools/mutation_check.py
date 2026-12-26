@@ -29,9 +29,8 @@ TREE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 MUTATIONS = [
     ("live_is_identity_only",
      "formats_engine/api.py",
-     '''    return any(row.get("status") == "verified"
-               for row in (audit_payload.get("results") or []))''',
-     "    return True",
+     '''        engine.live = any(row.get("status") == "verified" for row in local)''',
+     "        engine.live = bool(stored) and stored == engine.build_identity",
      "tests.test_engine.LiveMeaningTests"),
     ("dropped_streams_silent",
      "formats_engine/api.py",

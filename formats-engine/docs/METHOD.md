@@ -160,10 +160,14 @@ manifest states this as `limits.job_id_required`.
 
 Two numbers, both measured, and they are not interchangeable:
 
-| machine | build | attempts in one pass | wall clock |
-| --- | --- | --- | --- |
-| the builder's | ffmpeg 8.1.3-instinct | 348 | 57.0 s |
-| the Windows runner's | gyan 9.1 essentials | 358 | 186.0 s |
+| machine | build | rows in one pass | attempts in one pass | wall clock |
+| --- | --- | --- | --- | --- |
+| the builder's | ffmpeg 8.1.3-instinct | 348 | 1,620 | 55.2 s |
+| the Windows runner's | gyan 9.1 essentials | 358 | not recorded | 186.0 s |
+
+A row is one (container, intent) check. An attempt is one encoder tried for
+that row, and a row that needs six candidates is six attempts, so the two
+numbers are an order of magnitude apart and are not interchangeable.
 
 `run_all.sh` runs three whole passes spaced apart and merges them, because a
 row's samples have to come from different machine states. Three passes is
@@ -171,6 +175,13 @@ therefore three of the figures above, not one pass: an earlier note in this
 project quoted "about 530 attempts" for a pass, which was the three merged
 passes of one run, and the runner has never measured 530 attempts for a single
 pass.
+
+The shipped table is a merged record rather than one pass: it carries 463 rows
+and 1,735 attempts, where a pass of this build produces 348 rows. The extra
+rows are failed rows from an earlier generation of the audit (ac3 subtitle,
+apm subtitle, a64 audio and others) that no pass of this build produces any
+more. Nothing is published from them - a row is published only when it is
+verified - but they are why the table's row count is larger than a pass's.
 
 The engine does not run this pass at launch. A table whose identity matches the
 build in front of it is used as it is; on a build the table was not measured

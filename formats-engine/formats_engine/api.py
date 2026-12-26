@@ -165,14 +165,16 @@ class Engine:
         self.paths: dict = {}
         self.build_identity: str | None = None
         self.live: bool = False
+        # Rows measured on this build, and rows the table carries from another
+        # one. Only the first are published for this build.
+        self.local_rows: list = []
+        self.foreign_rows: list = []
 
     @classmethod
     def load(
         cls,
         capability_path: str | None = None,
         audit_path: str | None = None,
-        measure: bool = True,
-        measure_only: str | None = None,
         ffmpeg: str | None = None,
         ffprobe: str | None = None,
         state_dir: str | None = None,
@@ -203,6 +205,9 @@ class Engine:
             _seed(paths)
             capability_path = capability_path or paths["capability"]
             audit_path = audit_path or paths["audit"]
+            # An audit path the caller named is also where a table measured
+            # later is written: the app asked for one store, not two.
+            paths["audit"] = audit_path
         if not capability_path:
             raise EngineUnavailable(
                 "no_state_location: no capability table was given and no state "
@@ -220,7 +225,7 @@ class Engine:
             # A table that cannot be parsed is not a table. Refusing here would
             # mean the app never starts again, so it is treated as absent and
             # the build is measured again below.
-            if state_dir is None or not measure:
+            if state_dir is None:
                 raise EngineUnavailable(
                     f"capability_table_unreadable: {capability_path} could not "
                     f"be parsed ({exc}); delete it and let the engine measure "
@@ -246,27 +251,21 @@ class Engine:
         # configuration produce different files.
         stored = (audit_payload.get("build") or {}).get("identity")
         engine.build_identity = build_identity(binaries)
-        engine.live = _is_live(stored, engine.build_identity, audit_payload)
         engine.state_dir = os.path.abspath(state_dir) if state_dir else None
         engine.paths = paths
         engine.measured_here = False
-        if not engine.live and measure:
-            # A table measured on another machine describes another machine,
-            # so its numbers are not published for this one. Nothing is
-            # measured here: a minute inside a launch is a launch the user
-            # reads as a hang. The engine comes up honest and empty, and each
-            # format is measured the first time it is asked for.
-            engine.audit_payload = {
-                "schema": audit_payload.get("schema"),
-                "generated_at": None,
-                "build": {"identity": engine.build_identity},
-                "summary": {},
-                "results": [],
-                "foreign_table_ignored": bool(stored),
-            }
-            engine.audit = audit_index([])
-            engine.generated = ""
-            engine.live = False
+        # A row measured on another machine describes that machine. The rows
+        # are kept, because they are evidence about the build that produced
+        # them, but they are not published for this one: planning and the
+        # capability answer use only the rows measured on this build, and the
+        # table keeps saying which build it came from.
+        local, foreign = _rows_for_this_build(audit_payload.get("results") or [],
+                                              stored, engine.build_identity)
+        engine.audit = audit_index(local)
+        engine.local_rows = local
+        engine.foreign_rows = foreign
+        engine.live = any(row.get("status") == "verified" for row in local)
+        engine.measured_here = False
         return engine
 
     def decide(
@@ -374,10 +373,17 @@ class Engine:
                           "it"}
 
     def capabilities(self, store: str | None = None) -> dict:
-        """What this engine can do, and what each answer costs when measured."""
+        """What this engine can do, and what each answer costs when measured.
 
+        Only rows measured on this build are published. A row measured on
+        another machine stays in the table as evidence about that machine and
+        is not handed out as a cost for this one.
+        """
+
+        payload = dict(self.audit_payload)
+        payload["results"] = list(getattr(self, "local_rows", None) or [])
         return contract._checked(
-            contract.capabilities(self.catalog, self.audit_payload,
+            contract.capabilities(self.catalog, payload,
                                   store or self.state_dir, live=self.live),
             "capabilities")
 
@@ -868,16 +874,33 @@ class Engine:
             return None
         row["measured_here"] = True
         row["measured_seconds"] = round(elapsed, 6)
+        # Load always indexes the rows this build measured, so this is only
+        # for an engine built by hand with no audit at all; without it the
+        # first on-demand row would be written into None.
+        if self.audit is None:
+            self.audit = {}
         self.audit[(muxer, intent)] = row
+        self.local_rows = list(getattr(self, "local_rows", None) or []) + [row]
         payload = self.audit_payload
         results = payload.setdefault("results", [])
         results[:] = [item for item in results
                       if (item.get("muxer"), item.get("intent")) != (muxer, intent)]
         results.append(row)
-        payload["build"] = {"identity": self.build_identity}
+        # The table keeps the identity of the build whose rows it holds. Only
+        # when every row in it was measured here does it become this build's
+        # table; one job does not relabel the rows it never touched. A row that
+        # does not record where it was measured belongs to the build the table
+        # names, not to the one that happens to be running.
+        stored = (payload.get("build") or {}).get("identity")
+        local, foreign = _rows_for_this_build(results, stored,
+                                              self.build_identity)
+        self.local_rows = local
+        self.foreign_rows = foreign
+        if not foreign:
+            payload["build"] = {"identity": self.build_identity}
         payload["generated_at"] = contract._now()
-        payload.pop("foreign_table_ignored", None)
-        self.live = _is_live(self.build_identity, self.build_identity, payload)
+        self.live = any(row.get("status") == "verified"
+                        for row in self.local_rows)
         if self.paths.get("audit"):
             # Written through the atomic path: a row measured once stays
             # measured, and a crash cannot leave a table that will not parse.
@@ -1242,13 +1265,17 @@ def _dropped_streams(source_info, written) -> list[str]:
     return lines
 
 
-def _is_live(stored: str | None, local: str, audit_payload: dict) -> bool:
-    """Whether this engine holds a verified table measured against this build."""
+def _rows_for_this_build(rows, stored, local):
+    """Split a table's rows into those measured on this build and the rest."""
 
-    if not stored or stored != local:
-        return False
-    return any(row.get("status") == "verified"
-               for row in (audit_payload.get("results") or []))
+    keep, drop = [], []
+    for row in rows:
+        measured_on = row.get("measured_on") or stored
+        if measured_on == local:
+            keep.append(row)
+        else:
+            drop.append(row)
+    return keep, drop
 
 
 def measure_here(binaries: Binaries, state_dir: str,

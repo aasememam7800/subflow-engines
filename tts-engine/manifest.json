@@ -1308,7 +1308,7 @@
       ]
     },
     "ram_mb": {
-      "value": 70.7,
+      "value": 72.9,
       "unit": "MB",
       "basis": "measured",
       "measured_at": "2026-12-26",
@@ -1327,12 +1327,12 @@
         "measured_at": "2026-12-26",
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
-        "sample": "the per-cue clips as this engine's offline provider writes them (wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy)), divided by the speech those cues carried",
+        "sample": "the per-cue clips as this engine's offline provider writes them (wav, 24 kHz mono), divided by the speech those cues carried",
         "sample_ref": "file:measurements.json#artefacts.disk-basis",
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 21.1,
-        "condition": "clips kept, wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy); per second of speech, no cue length assumed"
+        "condition": "clips kept, wav, 24 kHz mono; per second of speech, no cue length assumed"
       },
       "clips_kb_per_second_mp3": {
         "value": 24.0,
@@ -1357,12 +1357,12 @@
         "measured_at": "2026-12-26",
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
-        "sample": "the per-cue clips as this engine's offline provider writes them (wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy)), which follow the spoken text of each cue; this is the per-second figure times the 2.11 s of speech per cue this build measured, so the cue length is part of the number",
+        "sample": "the per-cue clips as this engine's offline provider writes them (wav, 24 kHz mono), which follow the spoken text of each cue; this is the per-second figure times the 2.11 s of speech per cue this build measured, so the cue length is part of the number",
         "sample_ref": "file:measurements.json#artefacts.disk-basis",
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 44.6,
-        "condition": "clips kept, wav, 24 kHz mono 16-bit, three files per cue (the raw cue, its trim and its placed copy); assumes 2.11 s of speech per cue, so use clips_kb_per_second when your cues are a different length. A provider that returns mp3 clips writes a different figure: see clips_kb_per_cue_mp3"
+        "condition": "clips kept, wav, 24 kHz mono; assumes 2.11 s of speech per cue, so use clips_kb_per_second when your cues are a different length. A provider that returns mp3 clips writes a different figure: see clips_kb_per_cue_mp3"
       },
       "clips_kb_per_cue_mp3": {
         "value": 50.6,

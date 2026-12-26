@@ -479,9 +479,10 @@ def test_the_retry_and_pacing_contract_has_a_single_attempt_default():
 # declared data file, and every .py in it imports cleanly
 # --------------------------------------------------------------------------
 
-ALLOWED_SUFFIXES = {".py", ".md", ".txt", ".json", ".srt", ".vtt", ".cfg", ".toml"}
-ALLOWED_NAMES = {"LICENSE"}
-SKIP_DIRS = {"__pycache__", ".cache", ".pytest_cache", "out", ".git"}
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import archive_policy  # noqa: E402  the rule the packer itself applies
+
+SKIP_DIRS = set(archive_policy.PACKER_CLEANS) | {".git"}
 
 
 def _tree_files():
@@ -495,11 +496,105 @@ def test_the_tree_holds_only_source_tests_docs_licence_and_data():
     junk = []
     for rel in _tree_files():
         name = os.path.basename(rel)
-        if os.path.splitext(rel)[1] not in ALLOWED_SUFFIXES and name not in ALLOWED_NAMES:
-            junk.append(rel)
+        reason = archive_policy.refusal(rel)
+        if reason:
+            junk.append(f"{rel}: {reason}")
         assert not re.match(r"^_region_[a-z]\.py$", name), rel
     assert not junk, f"unexpected files in the archive: {junk}"
 
+
+def test_a_shell_script_is_allowed_only_under_tools():
+    # The allowance is narrow on purpose: tools/pack.sh ships because the guard
+    # must travel with the tree it guards, and a script anywhere else is still an
+    # unexpected file. A nested script under tools/ is allowed, deliberately.
+    assert archive_policy.allowed("tools/pack.sh")
+    assert archive_policy.allowed("tts_engine/tools/pack.sh")   # how the archive names it
+    assert archive_policy.allowed("tools/deep/x.sh")
+    assert not archive_policy.allowed("pack.sh")
+    assert not archive_policy.allowed("tts_engine/sneak.sh")
+    assert not archive_policy.allowed("tests/helper.sh")
+    assert not archive_policy.allowed("tools/pack.bat")
+
+
+def test_a_file_named_LICENSE_ships_from_anywhere():
+    # A deliberate limit, held here so it is a decision and not an oversight: the
+    # policy judges a file by name and suffix and never reads its contents, and the
+    # name allowlist is checked first. So a shebang file called LICENSE ships from
+    # any directory. It is not a .sh and it is not executable by name; a policy
+    # that read contents to catch it would be a different and much worse policy.
+    assert archive_policy.allowed("LICENSE")
+    assert archive_policy.allowed("samples/LICENSE")
+    assert archive_policy.allowed("tts_engine/LICENSE")
+    # the name rule does not reach a script under any other name
+    assert not archive_policy.allowed("samples/run.sh")
+
+
+def test_the_policy_refuses_a_script_from_a_directory_the_walker_skips():
+    # The reviewer's case, asked of the policy directly: a file under .cache/ is
+    # refused by name rather than made invisible by a filtered walk.
+    offenders = archive_policy.check_paths(
+        ["tts_engine/.cache/evil.sh", "tts_engine/out/x.py", "tts_engine/.git/config"])
+    assert len(offenders) == 3, offenders
+    assert ".cache/evil.sh" in offenders[0][0]
+    assert "never ships" in offenders[0][1]
+
+
+def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path):
+    # The end-to-end form: the packer is the thing that decides what ships, so
+    # the refusal has to come from it, on a tree that really holds the file.
+    import shutil
+
+    copy = tmp_path / "tree"
+    # Copy the tree the packer would pack, and nothing a run left behind. The
+    # mutation journal is in the tree whenever this test runs under the table, and
+    # a journal in the copy makes the packer refuse for that reason before the
+    # policy is ever asked - which is how this test first went red for the wrong
+    # reason. A fixture that carries run state into itself tests the state, not
+    # the rule.
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(
+        *sorted(set(archive_policy.PACKER_CLEANS) | {"out", ".git",
+                                                    ".mutation-in-progress.json"})))
+    # Re-baseline the copy first, so the only guard that can refuse it is the
+    # policy: otherwise a mutation of the policy itself would be masked by the
+    # baseline check noticing that a source file changed, and this test would go
+    # red for a reason that says nothing about what it claims.
+    base = subprocess.run([sys.executable, str(copy / "tools" / "mutation_check.py"),
+                           "--write-baseline"], capture_output=True, text=True, cwd=str(copy))
+    assert base.returncode == 0, base.stderr[-2000:]
+    evil = copy / ".cache" / "evil.sh"
+    evil.parent.mkdir(parents=True, exist_ok=True)
+    evil.write_text("#!/bin/sh\necho hi\n", encoding="utf-8")
+    done = subprocess.run(["sh", str(copy / "tools" / "pack.sh"), "--check"],
+                          capture_output=True, text=True, cwd=str(copy))
+    out = done.stderr + done.stdout
+    # Assert on the policy's own words - the section sentence, the file name and
+    # the reason - not on the exit code alone. pack.sh stops at the first section
+    # that refuses, so a different guard getting there first (a broken manifest,
+    # a stale baseline, a measurements mismatch) gives exit 3 with none of these
+    # strings present, and this test then FAILS. That is the property worth
+    # keeping: a different guard can only make this fail, never make it pass.
+    # Exit 3 by itself would be satisfied by any refusal at all, and would prove
+    # that something refused rather than that the packer applied the policy.
+    assert done.returncode == 3, (
+        f"the packer accepted a tree holding .cache/evil.sh (exit {done.returncode}); "
+        "the policy did not refuse it:\n" + out[-1500:])
+    assert "this tree holds files the archive policy refuses" in out, out[-2000:]
+    assert ".cache/evil.sh" in out, out[-2000:]
+    assert "never ships" in out, out[-2000:]        # the policy's own reason
+
+
+def test_the_packer_accepts_the_tree_as_it_stands():
+    done = subprocess.run(["sh", os.path.join(ROOT, "tools", "pack.sh"), "--check"],
+                          capture_output=True, text=True, cwd=ROOT)
+    assert done.returncode == 0, (
+        f"the packer refused the tree as it stands (exit {done.returncode}):\n"
+        + (done.stdout + done.stderr)[-2000:]
+        + "\nTwo things put this red and the diff above tells them apart:\n"
+          "  1. a shipped source was edited on purpose and the baseline no longer describes it -\n"
+          "     regenerate it with: python3 tools/mutation_check.py --write-baseline\n"
+          "  2. a shipped source changed and nobody meant it to - read the diff and find out what,\n"
+          "     and do not re-baseline until you can name the edit behind every file in that list.\n"
+          "Re-baselining without reading the diff is how a real mismatch gets hidden.")
 
 def test_every_python_file_compiles_and_imports():
     files = [rel for rel in _tree_files() if rel.endswith(".py")]
@@ -540,26 +635,19 @@ def test_the_licence_texts_named_are_the_ones_shipped():
 def test_the_archive_holds_only_those_kinds_of_file(tmp_path):
     # The archive is built here, from this tree, so the test asks the same
     # question on any machine: does what we would ship hold only these kinds of
-    # file? A test that reads a zip beside the tree skips on a fresh extraction
-    # and proves nothing there.
+    # file? The rule it asks is the packer's own, from tools/archive_policy.py, so
+    # this test cannot pass on a policy the packer does not apply.
     import zipfile
 
     built = tmp_path / "tts_engine_check.zip"
-    skip_dirs = {"__pycache__", ".pytest_cache", ".staging", "out", ".git"}
     with zipfile.ZipFile(built, "w", zipfile.ZIP_DEFLATED) as zf:
-        for base, dirs, files in os.walk(ROOT):
-            dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
-            for name in sorted(files):
-                if name.endswith((".pyc", ".pyo")):
-                    continue
-                path = os.path.join(base, name)
-                zf.write(path, os.path.relpath(path, os.path.dirname(ROOT)))
+        for rel in archive_policy.walk_paths(ROOT):
+            zf.write(os.path.join(ROOT, rel), os.path.join(os.path.basename(ROOT), rel))
     with zipfile.ZipFile(built) as zf:
         names = [n for n in zf.namelist() if not n.endswith("/")]
     assert names, "the archive is empty"
+    offenders = archive_policy.check_paths(names)
+    assert not offenders, f"the archive would hold files the policy refuses: {offenders}"
     for name in names:
-        base = os.path.basename(name)
-        assert (os.path.splitext(name)[1] in ALLOWED_SUFFIXES
-                or base in ALLOWED_NAMES), name
         assert "__pycache__" not in name and "/.cache/" not in name, name
         assert "_region_" not in name, name

@@ -102,7 +102,11 @@ def cmd_audit(args) -> int:
     )
     payload = write_results(args.out, catalog, results)
     summary = payload["summary"]
-    print(f"attempts {summary['checks']}  status {summary['by_status']}")
+    # A row is a check; an attempt is one encoder tried for that row. The two
+    # numbers differ by an order of magnitude and were printed under one label.
+    attempts = sum(item.get("attempts", 0) for item in payload.get("results", []))
+    print(f"checks {summary['checks']}  attempts {attempts}  "
+          f"status {summary['by_status']}")
     print(f"wrote {args.out}")
     return 0
 

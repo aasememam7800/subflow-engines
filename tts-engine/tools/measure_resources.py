@@ -17,7 +17,6 @@ artefact, and the manifest is regenerated from code.
 """
 import json
 import os
-import resource
 import sys
 import tempfile
 
@@ -28,6 +27,7 @@ import asyncio  # noqa: E402
 import importlib  # noqa: E402
 
 from tts_engine import contract  # noqa: E402
+from tts_engine.mem import peak_rss_kb  # noqa: E402
 
 dub = importlib.import_module("tts_engine.dub")
 from tts_engine.providers.tone import ToneProvider  # noqa: E402
@@ -58,11 +58,16 @@ def measure(minutes: int, keep_clips: bool) -> dict:
     work = tempfile.mkdtemp(prefix="disk-measure-")
     src, cue_count = build_srt(os.path.join(work, "in.srt"), minutes)
     out = os.path.join(work, "out")
-    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # The engine's own measurement, not a second one written here: a tool that
+    # measures with its own call can carry a defect the engine has already fixed,
+    # and this one did. ru_maxrss is inherited across fork and exec, so a `before`
+    # reading taken that way is the parent's peak, and max(before, after) then
+    # reports the harness no matter what the run did.
+    before = peak_rss_kb()
     opts = dub.DubOptions(voice="tone-en", out_dir=out, provider="tone", max_parallel=4,
                           keep_clips=keep_clips, fmt="mp3", job_id="disk")
     report = asyncio.run(dub.dub_file(src, opts, ToneProvider()))
-    peak = max(before, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    peak = max(before, peak_rss_kb())
     published = 0
     clips = 0
     for base, _dirs, files in os.walk(out):
@@ -118,6 +123,10 @@ def main() -> int:
         "how_to_reproduce": "python3 tools/measure_resources.py",
         "values": values,
     }
+    # the numbers are evidence about THIS machine: say so in the file, not only in a
+    # commit message nobody reads at the point of use
+    from tts_engine.provenance import measurement_provenance
+    record["provenance"] = measurement_provenance()
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(record, fh, ensure_ascii=False, indent=2)
         fh.write("\n")

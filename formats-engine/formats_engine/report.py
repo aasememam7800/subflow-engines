@@ -373,6 +373,10 @@ def merge_runs(paths: list[str]) -> dict:
             identified=base.get("identified", []),
             declared=base.get("declared", True),
             headerless=base.get("headerless", False),
+            # A merged row keeps the revision that measured it, so the pack
+            # check can still tell a row this code produced from one it did not.
+            measured_by=base.get("measured_by", ""),
+            measured_on=base.get("measured_on", ""),
         ))
     return {"schema": "formats-engine/audit/2",
             "generated_at": max(stamps) if stamps else "",
@@ -381,12 +385,30 @@ def merge_runs(paths: list[str]) -> dict:
 
 
 def merge_audits(paths: list[str]) -> dict:
+    """Join shard tables into one, keeping what each row says about itself.
+
+    A row's `measured_by` and `measured_on` are part of the row, not decoration
+    on the table: dropping them here would leave a table whose rows cannot say
+    which code judged them or which build they describe, which is exactly what
+    the engine reads before it publishes a cost. Parts measured by different
+    builds or by different measuring code are refused rather than joined,
+    because the merged table would name one build and hold rows from two.
+    """
+
     results: list[dict] = []
     build = {}
     for path in paths:
         with open(path, "r", encoding="utf-8") as handle:
             payload = json.load(handle)
-        build = payload.get("build", build)
+        part_build = payload.get("build") or {}
+        for key in ("identity", "measurement_code"):
+            seen = build.get(key)
+            if seen and part_build.get(key) and part_build.get(key) != seen:
+                raise ValueError(
+                    f"merge_audits: {path} was measured by {key} "
+                    f"{part_build.get(key)}, the parts before it by {seen}; "
+                    "re-measure the shards together")
+        build = part_build or build
         results.extend(payload.get("results", []))
     from .audit import AuditResult, summarise
 
@@ -408,11 +430,13 @@ def merge_audits(paths: list[str]) -> dict:
             identified=item.get("identified", []),
             declared=item.get("declared", True),
             headerless=item.get("headerless", False),
+            measured_by=item.get("measured_by", ""),
+            measured_on=item.get("measured_on", ""),
         )
         for item in results
     ]
     return {
-        "schema": "formats-engine/audit/1",
+        "schema": "formats-engine/audit/2",
         "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
         "build": build,
         "summary": summarise(objects),

@@ -164,8 +164,12 @@ class StateStore:
         """Why this path cannot be used, or an empty string when it can."""
         if not self.path:
             return NO_PATH
-        where = f"{self.source}={self.path!r}" if self.source and self.source.isupper() \
-            else f"{self.source} {self.path!r}"
+        # The path is rendered, not repr()d. A repr doubles every backslash, so on
+        # Windows the message read C:\\Users\\runneradmin\\... while the caller had
+        # handed in C:\Users\runneradmin\..., and a reader comparing the two saw a
+        # difference that was only in the quoting.
+        where = f"{self.source}={self.path}" if self.source and self.source.isupper() \
+            else f"{self.source} {self.path}"
         if os.path.isdir(self.path):
             return f"{where} is a directory, not a state file"
         directory = os.path.dirname(os.path.abspath(self.path)) or "."

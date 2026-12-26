@@ -149,6 +149,8 @@ def main() -> int:
         "how_to_reproduce": "python3 tools/measure_cancel.py 3",
         "values": values,
     }
+    from tts_engine.provenance import measurement_provenance
+    record["provenance"] = measurement_provenance()
     with open(measurements_path, "w", encoding="utf-8") as fh:
         json.dump(record, fh, ensure_ascii=False, indent=2)
         fh.write("\n")

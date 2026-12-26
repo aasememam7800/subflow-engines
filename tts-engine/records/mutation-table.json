@@ -1,6 +1,6 @@
 {
   "ran_in": "/workspace/tts_engine",
-  "summary": "21 entries: 19 red, 1 declared gap, 1 control green",
+  "summary": "25 entries: 23 red, 1 declared gap, 1 control green",
   "rows": [
     {
       "id": "M01",
@@ -54,8 +54,8 @@
       "new": "                        if False:",
       "verdict": "red",
       "observed": "AssertionError: [Errno 13] Access is denied",
-      "size_before": 12478,
-      "size_after": 12437,
+      "size_before": 12775,
+      "size_after": 12734,
       "size_equal": false
     },
     {
@@ -68,8 +68,8 @@
       "new": "                  )",
       "verdict": "red",
       "observed": "RuntimeError: mem_unavailable: neither psapi.GetProcessMemoryInfo nor kernel32.K32GetProcessMemoryInfo is available, so peak memory cannot be measured on this machine",
-      "size_before": 4575,
-      "size_after": 4536,
+      "size_before": 5655,
+      "size_after": 5616,
       "size_equal": false
     },
     {
@@ -82,8 +82,8 @@
       "new": "    return int(value)",
       "verdict": "red",
       "observed": "assert 524288 == 512",
-      "size_before": 4575,
-      "size_after": 4567,
+      "size_before": 5655,
+      "size_after": 5647,
       "size_equal": false
     },
     {
@@ -96,8 +96,8 @@
       "new": "    return 0",
       "verdict": "red",
       "observed": "assert 0 == 524288",
-      "size_before": 4575,
-      "size_after": 4536,
+      "size_before": 5655,
+      "size_after": 5616,
       "size_equal": false
     },
     {
@@ -265,8 +265,8 @@
       "new": "",
       "verdict": "red",
       "observed": "AssertionError: assert None is <class 'ctypes.c_void_p'>",
-      "size_before": 4575,
-      "size_after": 4518,
+      "size_before": 5655,
+      "size_after": 5598,
       "size_equal": false
     },
     {
@@ -279,8 +279,64 @@
       "new": "",
       "verdict": "red",
       "observed": "AssertionError: None",
-      "size_before": 4575,
-      "size_after": 4495,
+      "size_before": 5655,
+      "size_after": 5575,
+      "size_equal": false
+    },
+    {
+      "id": "M21",
+      "claim": "a budget has a floor: zero is no measurement, not a small one",
+      "file": "tts_engine/mem.py",
+      "test": "tests/test_regressions.py::test_ten_minute_dub_stays_inside_a_small_memory_budget",
+      "expect": "red",
+      "old": "                    return int(line.split()[1])          # already in kB",
+      "new": "                    return 0",
+      "verdict": "red",
+      "observed": "AssertionError: peak RSS 0 kB is not a plausible measurement",
+      "size_before": 5655,
+      "size_after": 5611,
+      "size_equal": false
+    },
+    {
+      "id": "M22",
+      "claim": "the allowlist refuses a shell script outside tools/ - a claim about the shipped policy the packer calls, not about the archive; M23 is the mutation that proves the packer applies it",
+      "file": "tools/archive_policy.py",
+      "test": "tests/test_review3.py::test_a_shell_script_is_allowed_only_under_tools",
+      "expect": "red",
+      "old": "        if rel.startswith(\"tools/\"):",
+      "new": "        if True:",
+      "verdict": "red",
+      "observed": "AssertionError: assert not True",
+      "size_before": 5455,
+      "size_after": 5435,
+      "size_equal": false
+    },
+    {
+      "id": "M23",
+      "claim": "the packer refuses a script from a directory the tests skip",
+      "file": "tools/archive_policy.py",
+      "test": "tests/test_review3.py::test_the_packer_refuses_a_script_from_a_directory_the_walker_skips",
+      "expect": "red",
+      "old": "        if reason:\n            found.append((path, reason))",
+      "new": "        if False:\n            found.append((path, reason))",
+      "verdict": "red",
+      "observed": "AssertionError: the packer accepted a tree holding .cache/evil.sh (exit 0); the policy did not refuse it:",
+      "size_before": 5455,
+      "size_after": 5454,
+      "size_equal": false
+    },
+    {
+      "id": "M24",
+      "claim": "the memory measurement is about this process, not its parent",
+      "file": "tts_engine/mem.py",
+      "test": "tests/test_regressions.py::test_the_memory_measurement_is_about_this_process_not_its_parent",
+      "expect": "red",
+      "old": "        with open(\"/proc/self/status\", \"r\", encoding=\"ascii\") as fh:\n            for line in fh:\n                if line.startswith(\"VmHWM:\"):\n                    return int(line.split()[1])          # already in kB",
+      "new": "        pass",
+      "verdict": "red",
+      "observed": "AssertionError: the child of a 200 MB parent reported 262736 kB against 57872 kB from a small parent: the measurement is reading the parent's peak, not this process",
+      "size_before": 5655,
+      "size_after": 5452,
       "size_equal": false
     },
     {

@@ -507,6 +507,37 @@ implausible when it is exactly what was asked for. The floor needs no such
 scaling. Nothing in this build exposes a rate; this is written down so the next
 person does not have to rediscover it.
 
+### What the Windows run could not prove, and what it can now (26 December 2026)
+
+The Windows run on r10 reported one failure, 266 passes and six skips. Three things came
+out of it.
+
+The two budget tests passed with no peak RSS figure anywhere in the log, so from outside
+the run a pass could not be told from a measurement that returned nothing - which is the
+case the floor exists to catch. Both budget tests now record what they measured, and
+`tests/conftest.py` prints a `memory budgets` section in the terminal summary whether the
+run passes or fails:
+
+    test_ten_minute_dub_stays_inside_a_small_memory_budget: peak 65712 kB against a 120000 kB budget
+    test_verify_memory_is_flat_on_a_ten_minute_track: peak 70528 kB against a 150000 kB budget
+
+`test_a_directory_where_the_state_file_belongs_is_refused_by_name` failed there because the
+engine rendered the state path with `repr()`: on Windows that doubles every backslash, so
+the message read `C:\\Users\\runneradmin\\...` while the caller had passed
+`C:\Users\runneradmin\...`. The message was wrong and the assertion was right, so the
+message is what changed: the path is rendered as given, which also means a reader of a
+failure sees the path they handed in.
+
+Two skip classes stay, and the way to shrink them was simulation rather than permissions.
+`chmod` cannot deny a read on Windows, so the unreadable-file tests could not run there at
+all; both behaviours are now also asserted by raising `PermissionError` from `open()` for
+that one path, which walks the same code on every platform, and the `chmod` tests stay as
+the evidence that real permissions agree where they can be set. A read-only directory is
+not honoured on every filesystem either, so the property that makes those tests survivable
+- a whole CLI dub adds no file to the package - is now asserted on any platform by
+comparing the package's file set before and after a verified run. The two read-only tests
+themselves remain POSIX-only and are called not-proven where they skip, not passed.
+
 ## 13. Behaviour changes accepted as deliberate
 
 These were reported to the product owner and accepted. Read them as decisions,
@@ -777,6 +808,167 @@ The cancellation number is published as what it is: a stated detection bound (th
 50 ms and 100 ms poll intervals) plus a measured return (54.3 ms worst of ten
 trials on this machine), and `worst_case_ms` is their sum, 154.3 ms. A single
 measured figure would be only the unwound part of a wait that starts earlier.
+
+### Where the measurements came from (26 December 2026)
+
+`measurements.json` carries its own provenance, written by the measuring tools rather
+than typed: the machine, the OS and its version, the CPU and architecture, the Python
+that took the measurement and where it came from, the engine version, and the date. An
+artefact from another machine is evidence about that machine, and a package that says
+nothing about where its numbers came from implies they are universal.
+
+    measurements.json sha256 5467b800432ee6ef0f2a3f4a23400fe537b77bf7d6a5f87c8f73826562ee2ba7
+    measured on            e2b.local, Linux 6.1.190+, x86_64, CPython 3.10.12
+
+`tools/pack.sh` recomputes that hash from the file being shipped and refuses to pack if
+it differs from the value recorded here, so a swapped record is visible at pack time. It
+also refuses a record with no provenance block, and prints both machines when the record
+was taken somewhere other than the machine recorded above - a rebuild on new hardware is
+legitimate, but it should be a decision rather than an accident.
+
+### If two places compute the same fact, the second one calls the first (26 December 2026)
+
+Two defects in one day had the same shape. `M21`'s snippet pointed at the `getrusage` line, which
+became a fallback when the real measurement moved to `VmHWM`, so the mutation went green and said so.
+`tools/measure_resources.py` kept its own `getrusage` call and therefore kept the defect the engine
+had just been cured of. In both cases a claim was pointing at a copy of the thing rather than at the
+thing.
+
+The rule: if two places compute the same fact, the second one calls the first, and a test that
+restates the implementation is pointing at a copy. That is why the measuring tool now calls
+`tts_engine.mem.peak_rss_kb()` instead of repeating it, why `M24` puts the old read back rather than
+asserting the new one, and why the packer refuses to have fields typed back into a record its tools
+no longer emit.
+
+### The memory measurement did not measure what its name said (26 December 2026)
+
+`peak_rss_kb()` read `resource.getrusage(RUSAGE_SELF).ru_maxrss`, and on Linux that counter is
+not reset by fork and exec: a child inherits its parent's peak. So a measurement taken in a
+subprocess reported the harness. The evidence pair, measured directly:
+
+    a child of a small parent              45820 kB
+    the same child under a 220 MB parent  235180 kB
+
+The same fault was visible without the experiment: two different budget tests inside one test
+run agreed to the kilobyte, because both were reporting pytest's own floor rather than their
+own work. A budget that can only ever report the runner cannot catch a run that uses too much
+memory, and this one had a provenance block, a hash in AUDIT and a floor.
+
+The fix is `VmHWM` from `/proc/self/status`, which belongs to the current address space and
+starts again after exec; the Windows path is unchanged, because `GetProcessMemoryInfo` is a
+real API about this process rather than an inherited counter. `M24` puts the old read back and
+expects the regression test red:
+`test_the_memory_measurement_is_about_this_process_not_its_parent` spawns the same child twice,
+once from a small parent and once from a parent holding 200 MB, and requires the two to agree
+within 20 MB.
+
+What the corrected numbers are, and how far they moved:
+
+    published MB per minute   4.1    unchanged
+    clip KB per cue         297.5    unchanged
+    disk-basis ram_mb        53.1 -> 54.1   (+1.0 MB)
+    resources.ram_mb         70.7 -> 72.9   (+2.2 MB, +3.1%)
+
+The direction matters more than the size. The old figures were optimistic, not pessimistic: the
+record understated the memory this engine needs, which is the unsafe direction for a budget. The
+sequence is worth reading in full, because the final number alone hides how it got there:
+
+    53.1   the figure in the record, measured with the inherited counter
+    53.5   the first correction, with the engine fixed but the measuring tool not
+    54.1   the corrected tool, calling the engine's own function
+
+The first correction moved it part of the way and reported a step that was evidence only that the
+figure had moved, not that it was sound. The tool that produced it was measuring the parent's floor
+rather than the run's peak, and that was measured rather than inferred from the source line: the
+reviewer imported the shipped tool and ran measure(10, False) twice on one machine, once from a small
+parent and once from a parent holding 400 MB, and got ram_mb 50.3 and 409.3. Same tool, same track,
+only the parent changed, and the figure moved 359 MB. published_mb_per_minute did not move, which is
+the confirmation that 4.1 and 297.5 are elapsed and byte based and were never affected.
+
+The budget conclusion is unchanged: a 1.0 MB movement is 0.85% of the 117.2 MB ceiling and about 5.7%
+of the 15% tolerance the record states, and the elapsed figures never moved. What changed is the
+basis. The record now reports a figure measured by the engine's own function rather than by a copy of
+it.
+
+One limit of the figure is recorded rather than left to be discovered: this is Linux evidence. Where
+/proc/self/status is absent the function falls back to getrusage and returns the parent's peak again,
+and the regression test skips on such a platform rather than failing there. Fixing the fallback is a
+later cut, because it is an engine change and the engine review is running on this code.
+
+The first correction of this section was incomplete, and the reviewer of the shipped r14 found
+it: `tools/measure_resources.py` still took its own `getrusage` reading, so the tool that
+produces the disk-basis figure carried the same inherited-counter defect the engine had just
+been cured of. The 53.1 -> 53.5 step reported at the time was therefore not evidence that the
+figure was sound; it was evidence only that it had moved. The tool now calls
+`tts_engine.mem.peak_rss_kb()` rather than measuring a second time by its own means, and the
+figure re-measured with the corrected call is 54.1. A tool that measures with its own copy of
+the method can keep a defect the engine has already fixed, which is why it now calls the
+engine's function instead of repeating it.
+
+The re-measurement also shows what the tool does not write: `clip_files_per_cue`,
+`clip_format` and `clip_kb_per_second` are no longer in `measurements.json`, because
+`tools/measure_resources.py` does not emit them. `contract.py` supplies the same defaults for
+the two it uses, so the manifest's text and numbers are unchanged; `clip_files_per_cue` was
+descriptive only. That is recorded here rather than fixed by hand, because a number typed into
+a record by hand is the thing this section exists to complain about.
+
+### A budget with no floor passes when nothing is measured (26 December 2026)
+
+Both memory budgets now assert a floor before they compare a ceiling: `peak_kb > 5_000`
+in the ten-minute dub budget and in the verify budget. Without it a measurement forced to
+zero satisfied both ceilings, so the cheapest way to pass a budget was to measure
+nothing - the shape that once shipped a broken measurement under a green table. M21
+forces `tts_engine/mem.py` to return 0 and expects the dub budget red; M22 widens the
+archive allowance so that a shell script may ship from any directory and expects the
+narrowness test red.
+
+`tools/pack.sh` also travels inside the archive, because a guard that is not shipped is
+not a guard on what is shipped. It is the only shell script in the tree, and the archive
+hygiene test allows `.sh` only under `tools/`: a script anywhere else is still an
+unexpected file, and `test_a_shell_script_is_allowed_only_under_tools` holds that line.
+
+### The allowlist belongs to the packer (26 December 2026)
+
+The reviewer put a shell script under `tts_engine/.cache/` in a copy. Both archive hygiene
+tests passed, `tools/pack.sh --check` exited 0, and a real pack shipped 88 entries with the
+script inside. The widening for `tools/pack.sh` did not create that hole - the filtered
+walk predates it - but the hole was real: the tests walked a view that skipped
+`__pycache__`, `.cache`, `.pytest_cache`, `out` and `.git`, and the packer applied no
+suffix policy at all, so a file inside a skipped directory was invisible to every guard
+and shipped anyway.
+
+The rule now lives in `tools/archive_policy.py`, a shipped module that the tests and the
+packer both call, and the packer applies it twice: to every path in the tree, where a
+directory that never ships is walked and its files refused rather than skipped, and to the
+member list of the archive it has just built, before that archive is named or copied. A
+test that walks a filtered view is checking a tree that is not the archive; the packer is
+what decides what ships, so the packer carries the policy.
+
+Two mutations hold it. M22 widens the policy so that a script may ship from any directory
+and expects the narrowness test red. M23 empties the policy's member check and expects the
+packer's own refusal test red - the end-to-end test re-baselines its copy first, because
+the first version of M23 went red on the baseline check noticing that a source file had
+changed, which says nothing about the policy. A red for the wrong reason is not a guard.
+
+Two limits of the policy are decisions rather than oversights. It judges a file by name and
+suffix and never reads contents, and the name allowlist is checked first, so a file called
+`LICENSE` ships from any directory whatever is inside it - the reviewer put a shebang file
+at `samples/LICENSE` and the packer accepted it. That is the price of a name rule: it says
+nothing about what a shipped file does, only about what it is called. Reading contents to
+close it would need a definition of "executable" that survives every encoding, would fail
+open on whatever it could not parse, and would be deciding what ships while pretending to
+be a name rule. The limit stands, and `test_a_file_named_LICENSE_ships_from_anywhere` holds
+it in place so the next reader meets it as a decision.
+
+The end-to-end packer test copies the tree, and the copy must not carry what a run left
+behind: while the mutation table is running there is a journal in the tree, and a journal in
+the copy makes the packer refuse for that reason before the policy is ever asked. That is
+how this test first went red for the wrong reason under M23. It now excludes the journal, so
+the only guard that can refuse the copy is the one the test is about.
+
+`tools/pack.sh` prints the file count and the entry count separately - "files: 78 (86
+entries, 8 of them directories)" - because `unzip -l` calls every entry a file, and a tool
+that reports directories as files produces a figure nobody downstream can reconcile.
 
 ### The suite is shown able to fail (26 December 2026)
 

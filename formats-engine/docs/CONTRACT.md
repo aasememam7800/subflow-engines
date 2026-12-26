@@ -113,7 +113,7 @@ drift from behaviour.
 | `version` | engine version |
 | `generated_at` | when the measurement behind these numbers was taken |
 | `live` | whether the measurement matches the build being used |
-| `operations` | `[{id, available}]` |
+| `operations` | `[{id, available, reason}]` - `available` says whether this build can do the operation at all, not whether a number has been measured for it; `reason` is always present and is null only when `available` is true |
 | `languages` | text languages, or `null` with a reason |
 | `costs` | one entry per measured capability: `{operation, format, intent, codecs, cost, expired, usable, cost_state, note}`; `cost` = `{wall_clock_seconds, output_bytes, seconds_per_megabyte}`, each a cost envelope |
 | `costs_not_measured` | `[{operation, format, intent, reason}]` - every supported operation with no measured cost, named rather than left as a gap |

@@ -34,6 +34,7 @@ import hashlib
 import json
 import os
 import shutil
+import re
 import subprocess
 import sys
 
@@ -147,6 +148,35 @@ TABLE = [
      "file": "tts_engine/mem.py", "test": MEASURE_TEST, "expect": "red",
      "old": "    call.argtypes = [ctypes.c_void_p, ctypes.POINTER(Counters), wintypes.DWORD]\n",
      "new": ""},
+    {"id": "M21", "claim": "a budget has a floor: zero is no measurement, not a small one",
+     "file": "tts_engine/mem.py",
+     "test": "tests/test_regressions.py::test_ten_minute_dub_stays_inside_a_small_memory_budget",
+     "expect": "red",
+     "old": "                    return int(line.split()[1])          # already in kB",
+     "new": "                    return 0"},
+    {"id": "M22", "claim": "the allowlist refuses a shell script outside tools/ - a claim about "
+                            "the shipped policy the packer calls, not about the archive; M23 is the "
+                            "mutation that proves the packer applies it",
+     "file": "tools/archive_policy.py",
+     "test": "tests/test_review3.py::test_a_shell_script_is_allowed_only_under_tools",
+     "expect": "red",
+     "old": '        if rel.startswith("tools/"):',
+     "new": "        if True:"},
+    {"id": "M23", "claim": "the packer refuses a script from a directory the tests skip",
+     "file": "tools/archive_policy.py",
+     "test": "tests/test_review3.py::test_the_packer_refuses_a_script_from_a_directory_the_walker_skips",
+     "expect": "red",
+     "old": "        if reason:\n            found.append((path, reason))",
+     "new": "        if False:\n            found.append((path, reason))"},
+    {"id": "M24", "claim": "the memory measurement is about this process, not its parent",
+     "file": "tts_engine/mem.py",
+     "test": "tests/test_regressions.py::test_the_memory_measurement_is_about_this_process_not_its_parent",
+     "expect": "red",
+     "old": '        with open("/proc/self/status", "r", encoding="ascii") as fh:\n'
+            '            for line in fh:\n'
+            '                if line.startswith("VmHWM:"):\n'
+            '                    return int(line.split()[1])          # already in kB',
+     "new": '        pass'},
     # --- the control: a comment changes no behaviour and must stay green
     {"id": "C00", "claim": "inert control: a comment inside the same function changes nothing",
      "file": "tts_engine/dub.py", "test": LOCK_TEST, "expect": "green",
@@ -224,10 +254,29 @@ def _run(test: str) -> tuple:
 
 
 def _observed(output: str) -> str:
+    """What the table says the mutation produced.
+
+    A message after the exception name says the most. An assertion whose message
+    is a multi-line tuple leaves the first line as a bare "AssertionError:", which
+    tells a reader nothing, so in that case fall back to pytest's own assertion
+    line - it names the values that disagreed, which is the fact the entry exists
+    to record.
+    """
+    e_lines = []
     for line in output.splitlines():
         stripped = line.strip()
         if stripped.startswith("E ") and len(stripped) > 3:
-            return stripped[2:].strip()[:240]
+            e_lines.append(stripped[2:].strip())
+    for text in e_lines:
+        named = re.match(r"^\w*(Error|Exception|Failed)\b:?\s*(.*)$", text)
+        if named and named.group(2).strip():
+            return text[:240]
+    for text in e_lines:
+        if re.match(r"^assert\b.*[=<>!]", text):
+            return text[:240]
+    for text in e_lines:
+        if text:
+            return text[:240]
     for line in output.splitlines():
         if line.startswith("FAILED"):
             return line.strip()[:240]

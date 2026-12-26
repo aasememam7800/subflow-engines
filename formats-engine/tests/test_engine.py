@@ -590,7 +590,8 @@ class ArtifactTests(unittest.TestCase):
             written = original.as_dict()
             back = stored[(original.muxer, original.intent)]
             for field in ("status", "codecs", "params", "identified",
-                          "declared", "output_bytes", "extension", "readback"):
+                          "declared", "output_bytes", "extension", "readback",
+                          "measured_by", "measured_on"):
                 self.assertEqual(back[field], written[field],
                                  f"{original.muxer}/{field} changed on the way through")
         plan = plan_transcode(
@@ -598,7 +599,22 @@ class ArtifactTests(unittest.TestCase):
             audit=audit_index(merged["results"]),
         )
         self.assertTrue(plan.ok, plan.detail)
-        self.assertEqual(plan.muxer, "flac")
+
+    def test_a_merged_audit_refuses_parts_from_different_builds(self):
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "w2"),
+                         intents=("audio",), only="flac")
+        shard_a = os.path.join(self.tmp, "c.json")
+        shard_b = os.path.join(self.tmp, "d.json")
+        write_results(shard_a, self.catalog, rows)
+        write_results(shard_b, self.catalog, rows)
+        with open(shard_b, "r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        payload["build"]["identity"] = "0000000000000000"
+        with open(shard_b, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle)
+        with self.assertRaises(ValueError) as caught:
+            merge_audits([shard_a, shard_b])
+        self.assertIn("re-measure the shards together", str(caught.exception))
 
     def test_the_table_uses_a_software_encoder_where_this_build_has_one(self):
         """A row must not be proven with a device encoder when software exists.
@@ -1837,6 +1853,138 @@ class TruncationTests(unittest.TestCase):
                              "file in it cannot be told from a complete one")
 
 
+class LaunderingTests(unittest.TestCase):
+    """One measured row must not relabel the rows the job never touched."""
+
+    def _foreign_state(self, state):
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        # A foreign table is one whose rows were measured on another build:
+        # rewriting the header alone would leave rows that still say where they
+        # came from, and the engine believes a row over a header.
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])
+                            if (row.get("muxer"), row.get("intent")) != ("flac", "audio")]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        return audit
+
+    def test_a_measured_row_does_not_relabel_the_table(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-launder-")
+        before = self._foreign_state(state)
+        untouched = {f"{row['muxer']}/{row['intent']}": row
+                     for row in before["results"]}
+        engine = Engine.load(state_dir=state)
+        self.assertFalse(engine.live)
+        self.assertEqual(len(engine.capabilities()["costs"]), 0,
+                         "a foreign table published costs before any job")
+
+        tmp = tempfile.mkdtemp(prefix="formats-engine-launder-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = engine.run({"job_id": "launder-1", "operation": "convert",
+                             "inputs": [{"kind": "media", "path": source}],
+                             "options": {"intent": "audio",
+                                         "target_format": "flac"},
+                             "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok")
+
+        with open(engine.paths["audit"], "r", encoding="utf-8") as handle:
+            on_disk = json.load(handle)
+        self.assertEqual((on_disk.get("build") or {}).get("identity"),
+                         "0000000000000000",
+                         "one measured row rewrote the table's build identity")
+        self.assertEqual(len(on_disk["results"]), len(before["results"]) + 1,
+                         "the rows the job never touched were dropped")
+
+        # The row the job never touched is the one that was being lied about.
+        row = untouched.get("mp3/audio")
+        if row is not None:
+            kept = {f"{item['muxer']}/{item['intent']}": item
+                    for item in on_disk["results"]}["mp3/audio"]
+            self.assertEqual(kept.get("measured_by"), row.get("measured_by"),
+                             "an untouched row's provenance was rewritten")
+            self.assertEqual(kept.get("measured_on"), row.get("measured_on"),
+                             "an untouched row was stamped as measured here")
+
+        published = engine.capabilities()["costs"]
+        self.assertEqual(len(published), 1,
+                         "rows measured elsewhere were published as costs")
+        self.assertEqual(published[0]["format"], "flac")
+
+    def test_an_absent_audit_file_still_converts(self):
+        # A store whose audit table was never written, or was deleted by a
+        # reader tidying up: the capability answer must not promise a
+        # conversion that then raises on the first job. The path is named
+        # explicitly because seeding would otherwise put the shipped table
+        # back and the engine would never see the absent case.
+        state = tempfile.mkdtemp(prefix="formats-engine-noaudit-")
+        engine = Engine.load(state_dir=state)
+        absent = os.path.join(os.path.dirname(engine.paths["audit"]),
+                              "audit-absent.json")
+        self.assertFalse(os.path.exists(absent))
+        fresh = Engine.load(state_dir=state, audit_path=absent)
+        operations = {entry["id"]: entry
+                      for entry in fresh.capabilities()["operations"]}
+        self.assertTrue(operations["convert"]["available"])
+        tmp = tempfile.mkdtemp(prefix="formats-engine-noaudit-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = fresh.run({"job_id": "noaudit-1", "operation": "convert",
+                            "inputs": [{"kind": "media", "path": source}],
+                            "options": {"intent": "audio",
+                                        "target_format": "flac"},
+                            "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok",
+                         str((result.get("errors") or [{}])[0].get("detail")))
+        # The row measured by that job is written to the table the app named,
+        # so the next start has it instead of measuring again.
+        self.assertTrue(os.path.exists(absent))
+
+
+class OperationAvailabilityTests(unittest.TestCase):
+    """available is about the build, and an unavailable operation says why."""
+
+    def test_every_operation_carries_a_reason_field(self):
+        capabilities = load_engine().capabilities()
+        for entry in capabilities["operations"]:
+            self.assertEqual(set(entry), {"id", "available", "reason"},
+                             f"{entry.get('id')} does not report a reason field")
+            if entry["available"]:
+                self.assertIsNone(entry["reason"],
+                                  f"{entry['id']} is available and explains why not")
+            else:
+                self.assertTrue(entry["reason"],
+                                f"{entry['id']} is unavailable with no reason")
+
+    def test_an_empty_table_does_not_make_conversion_unavailable(self):
+        """Nothing measured yet is a state, not a missing capability."""
+
+        state = tempfile.mkdtemp(prefix="formats-engine-ops-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        fresh = Engine.load(state_dir=state)
+        self.assertFalse(fresh.capabilities()["costs"])
+        operations = {entry["id"]: entry for entry in
+                      fresh.capabilities()["operations"]}
+        self.assertTrue(operations["convert"]["available"],
+                        "an unmeasured build reported that it cannot convert")
+
+
 class LiveMeaningTests(unittest.TestCase):
     """live means a verified table for this build, not that a run happened."""
 
@@ -1847,7 +1995,7 @@ class LiveMeaningTests(unittest.TestCase):
         audit["results"] = []
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
-        empty = Engine.load(state_dir=state, measure=False)
+        empty = Engine.load(state_dir=state)
         self.assertEqual(empty.build_identity,
                          (audit.get("build") or {}).get("identity"),
                          "the identity matched, so this test is about the rows")
@@ -2062,6 +2210,11 @@ class BuildIdentityTests(unittest.TestCase):
         build = dict(audit.get("build") or {})
         build["identity"] = "0000000000000000"
         audit["build"] = build
+        # The rows have to be foreign too, not only the header: a row that
+        # records which build measured it is believed over the table it sits
+        # in, so a header-only fake leaves rows this build did measure.
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
 

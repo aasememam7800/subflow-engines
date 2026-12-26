@@ -214,6 +214,13 @@ class AuditResult:
     identified: list = field(default_factory=list)
     declared: bool = True
     headerless: bool = False
+    # Which revision of the measuring code produced this row. A change to the
+    # logic that decides a number invalidates the rows it would have changed,
+    # on the commit that made that change, with no clock involved.
+    measured_by: str = ""
+    # The build this row was measured on. A row measured on another machine
+    # describes that machine, whatever table it ends up in.
+    measured_on: str = ""
 
     @property
     def ok(self) -> bool:
@@ -237,6 +244,8 @@ class AuditResult:
             "identified": list(self.identified),
             "declared": self.declared,
             "headerless": self.headerless,
+            "measured_by": self.measured_by,
+            "measured_on": self.measured_on,
         }
 
 
@@ -669,6 +678,8 @@ def run_audit(
                         identified=list(attempt.identified),
                         declared=intent in declared,
                         headerless=attempt.headerless,
+                        measured_by=measurement_code_identity(),
+                        measured_on=build_identity(catalog.binaries),
                     )
                     if first is None:
                         first = result
@@ -758,6 +769,38 @@ def summarise(results: list[AuditResult]) -> dict:
     }
 
 
+# The modules whose logic can change a measured number: how a command is built,
+# which encoder is chosen, how the written file is judged, how the binaries are
+# found, and the policy numbers (sample count, tolerance) that decide what a row
+# publishes. Editing any of them invalidates a row it would have changed.
+MEASUREMENT_MODULES = ("audit.py", "catalog.py", "contract.py", "ffmpeg.py",
+                       "probe.py")
+
+_CODE_IDENTITY: str | None = None
+
+
+def measurement_code_identity() -> str:
+    """A digest of the code that measures and judges a row."""
+
+    global _CODE_IDENTITY
+    if _CODE_IDENTITY is not None:
+        return _CODE_IDENTITY
+    import hashlib
+
+    digest = hashlib.sha256()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in MEASUREMENT_MODULES:
+        path = os.path.join(here, name)
+        digest.update(name.encode("utf-8"))
+        try:
+            with open(path, "rb") as handle:
+                digest.update(handle.read())
+        except OSError:
+            digest.update(b"unreadable")
+    _CODE_IDENTITY = digest.hexdigest()[:16]
+    return _CODE_IDENTITY
+
+
 def atomic_write(path: str, payload: dict) -> None:
     """Write a table so a crash leaves the previous one, never half of this one.
 
@@ -790,7 +833,8 @@ def write_results(path: str, catalog: Catalog, results: list[AuditResult]) -> di
         "schema": "formats-engine/audit/2",
         "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
         "build": {**catalog.binaries.as_dict(),
-                  "identity": build_identity(catalog.binaries)},
+                  "identity": build_identity(catalog.binaries),
+                  "measurement_code": measurement_code_identity()},
         "summary": summarise(results),
         "results": [item.as_dict() for item in results],
     }
