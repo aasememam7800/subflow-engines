@@ -10,7 +10,7 @@ from ocr_engine import imageops
 def _text_image(text="The quick brown fox", size=40, fill=(0, 0, 0), bg=(255, 255, 255),
                 width=900, height=160) -> Image.Image:
     img = Image.new("RGB", (width, height), bg)
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", size)
+    font = ImageFont.truetype(font_file("latin"), size)
     ImageDraw.Draw(img).text((30, height // 2), text, font=font, fill=fill, anchor="lm")
     return img
 

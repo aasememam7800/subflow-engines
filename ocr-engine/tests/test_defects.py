@@ -1271,3 +1271,46 @@ def test_a_manifest_inside_a_declared_directory_counts(tmp_path):
     before = build_id(str(tmp_path), paths=["d"])
     (d / "manifest.json").write_text('{"a": 2}\n')
     assert build_id(str(tmp_path), paths=["d"]) != before
+
+
+def test_every_drawing_test_gets_its_font_from_the_package():
+    """A test that opens a font by a path of its own is a test about the machine.
+
+    Fourteen drawing tests failed on Windows with PIL's "cannot open resource" because
+    two modules hardcoded /usr/share/fonts/... and the rest resolved through a helper
+    whose candidates were system paths. This parses the test modules with ast and
+    requires every ImageFont.truetype call to take its path from the helper, so the
+    check is about the call site rather than about text that mentions a path."""
+    import ast
+
+    root = Path(__file__).resolve().parent
+    offenders = []
+    for path in sorted(root.glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+            if name != "truetype" or not node.args:
+                continue
+            first = node.args[0]
+            ok = (isinstance(first, ast.Call)
+                  and getattr(first.func, "id", getattr(first.func, "attr", ""))
+                  in {"font", "font_file"})
+            if not ok:
+                offenders.append(f"{path.name}:{node.lineno}")
+    assert not offenders, "ImageFont.truetype given a path instead of helpers.font(): " + \
+        ", ".join(offenders)
+
+
+def test_the_packaged_font_is_there_and_opens():
+    """The font a drawing test resolves must exist in the package and open in PIL, and
+    the failure must say which of those is wrong rather than "cannot open resource"."""
+    from PIL import ImageFont
+    from tests.helpers import font
+
+    for script in ("latin", "arabic"):
+        path = Path(font(script))
+        assert path.is_file(), f"no packaged font for {script}: {path}"
+        ImageFont.truetype(font(script), 20)

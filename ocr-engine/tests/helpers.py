@@ -1,6 +1,8 @@
 """Small helpers the tests share. Kept out of conftest so a test can import them."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 
@@ -59,14 +61,35 @@ def require_langs(*names: str) -> None:
                     f"https://github.com/tesseract-ocr/tessdata_fast")
 
 
-def font(script: str = "latin"):
-    """A font path for a test that renders text, or a named skip.
+PACKAGE_FONTS = Path(__file__).resolve().parent / "assets" / "fonts"
+PACKAGE_FONT_FILES = {"latin": "DejaVuSans.ttf", "french": "DejaVuSans.ttf",
+                      "german": "DejaVuSans.ttf", "turkish": "DejaVuSans.ttf",
+                      "spanish": "DejaVuSans.ttf", "english": "DejaVuSans.ttf",
+                      "arabic": "NotoSansArabic-Regular.ttf"}
 
-    A fixed path is a statement about one machine; a skip that lists the places tried
-    is worth more than "cannot open resource"."""
+
+def font(script: str = "latin"):
+    """A font path for a test that renders text, resolved from the package first.
+
+    A font taken from the machine makes the suite a statement about the machine: the
+    Windows runner failed fourteen drawing tests with PIL's "cannot open resource",
+    because the resolver's candidates were Linux paths and one Windows path it could
+    not open. The package carries a font for the Latin scripts, and the path is
+    checked to exist before it is returned, so a missing font says so by name instead
+    of failing inside a drawing call."""
     from tools.make_corpus import font_path
 
+    candidates = []
+    packaged = PACKAGE_FONT_FILES.get(script)
+    if packaged:
+        candidates.append(PACKAGE_FONTS / packaged)
     try:
-        return font_path(script)
+        candidates.append(Path(font_path(script)))
     except FileNotFoundError as exc:
-        pytest.skip(str(exc))
+        if not candidates:
+            pytest.skip(str(exc))
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    pytest.skip(f"no font for {script} in the package or on this machine; tried: "
+                + ", ".join(str(c) for c in candidates))
