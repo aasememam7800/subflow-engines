@@ -144,7 +144,7 @@ jobs:
           # and which reason, in the log rather than in an artifact.
           # --show names the containers whose rows gained audio, because a row
           # that verifies prints nothing in the failure list below.
-          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --require-runner
+          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner
           if ($LASTEXITCODE -ne 0) { Write-Error 'the audit summary could not be read'; exit 1 }
           # What this build does with a codec name, which is where builds differ.
           python -m formats_engine.cli --version
@@ -154,7 +154,7 @@ jobs:
           # in to the log viewer can still see what this build could not do.
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## What this FFmpeg build could not do' -Encoding utf8
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
-          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          python ../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
 
       - name: Read a file from a Windows path with a space and Arabic characters

@@ -35,6 +35,8 @@ def main() -> int:
     parser.add_argument("path", nargs="?", default="data/audit.json")
     parser.add_argument("--show", default="",
                         help="comma-separated muxers to print whether or not they verified")
+    parser.add_argument("--show-codecs", default="",
+                        help="comma-separated video codecs to print every row for, verified or not")
     parser.add_argument("--require-runner", action="store_true",
                         help="refuse to print an audit file that a different FFmpeg build measured")
     args = parser.parse_args()
@@ -56,6 +58,15 @@ def main() -> int:
             print(f"refusing: this audit file was measured by {version}, "
                   f"not by the FFmpeg on this runner ({line.strip()})")
             return 2
+
+    codecs = [c.strip() for c in args.show_codecs.split(",") if c.strip()]
+    if codecs:
+        print(f"rows whose video codec is one of {', '.join(codecs)}:")
+        for row in rows:
+            params = row.get("params") or {}
+            video = params.get("video_codec") or (row.get("codecs") or {}).get("video") or ""
+            if video in codecs:
+                print(row_line(row))
 
     watched = [m.strip() for m in args.show.split(",") if m.strip()]
     if watched:
