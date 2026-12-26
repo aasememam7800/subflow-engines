@@ -172,6 +172,20 @@ jobs:
           python -m formats_engine.cli probe $src
           if ($LASTEXITCODE -ne 0) { Write-Error 'probe refused a readable file in a non-ASCII path'; exit 1 }
 
+      - name: What the rows that did not verify actually are
+        # Always: the counts say this build failed somewhere, the buckets say
+        # whether it is the build's codec set or something a user would hit.
+        if: always()
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path data/audit.json) {
+            python ../.github/scripts/audit_buckets.py data/audit.json --examples 4
+          } else {
+            Write-Output 'no data/audit.json was produced, so nothing to bucket'
+          }
+
       - name: Upload what this engine measured on this runner
         if: always()
         uses: actions/upload-artifact@v4
