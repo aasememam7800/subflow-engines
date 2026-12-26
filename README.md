@@ -58,6 +58,10 @@ Why it is built this way:
 
 ## What this does not prove: no current package has a Windows gate result
 
+**This section describes the gate as frozen at 1.4.5. There is no Windows verdict for any
+1.4 package until the gate step passes its own self-test, so it will be rewritten with
+measured numbers rather than updated to look current.**
+
 The `conformance-gate-1.4.5` job unpacks the gate, verifies its archive hash and
 prints its version, and then stops: the gate's own selftest fails on Windows at one
 case, `c19d-timestamp-drifts-between-calls`, because that fixture makes its drift by
