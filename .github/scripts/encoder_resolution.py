@@ -12,7 +12,12 @@ log fallback is what supplies the real encoder name afterwards.
 """
 from __future__ import annotations
 
+import os
 import sys
+
+# Run from the engine's own directory: the package is next to the caller, not
+# next to this script.
+sys.path.insert(0, os.getcwd())
 
 from formats_engine.catalog import build_catalog
 from formats_engine.ffmpeg import locate
