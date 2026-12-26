@@ -89,10 +89,19 @@ What this does **not** establish:
 - It is **one run on one build**. The runner's FFmpeg is `9.1-essentials_build` from
   gyan.dev, which is not the build the shipped tables were measured on, so the cost rows
   the engines publish here are another machine's numbers.
-- The gate's **own self-test** is still red on Windows at one case,
-  `c19d-timestamp-drifts-between-calls` ("the finding that fired NO, 1 findings, the
-  named one absent"), so the gate's arithmetic is not self-certified on this platform
-  even where its verdicts are.
+- The gate's **own self-test** passed on this run - "result: every check was seen to
+  fail on its own variant", `c19d-timestamp-drifts-between-calls` included ("2 findings,
+  the named one present") - but the same case was **red** two runs earlier on the same
+  gate. It reads a wall clock, and CPython 3.11 on Windows ticks about every 15.6 ms, so
+  it is timing-dependent: it passes when the clock happens to tick and fails when it
+  does not. A self-test case that is a coin flip is a finding about the gate, not a
+  green about the platform, and it is not fixed by having passed here.
+- The **`conformance-gate-1.4.5` job** was still pointing the gate at the folders in
+  this repository rather than at `packages/`, so its `c21_build_identity` finding on OCR
+  was `corpus/arabic_0_*.png` - the development tree again, in the one place the fix had
+  not reached. It now extracts the same shipped artefacts. Until that job runs with
+  them, its verdict (54 pass, 3 fail) is a verdict about trees and cannot be compared
+  with the 56/1 above.
 - TTS r34 is a **refused cut** and OCR r37 has **no mutation-table run**. A green gate
   over those bytes is consistency, not a signature; `packages/EXPECTED.json` says so on
   every run.

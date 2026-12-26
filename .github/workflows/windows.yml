@@ -1012,6 +1012,76 @@ jobs:
             if ($code -ne 0) { Write-Error 'the gate selftest did not pass on this platform'; exit 1 }
           } finally { Pop-Location }
 
+      - name: Give gate 1.4.5 the shipped artefacts, not the trees
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # This job was still pointing the gate at the repository's folders, so
+          # its c21 finding on OCR was about the development tree's corpus/
+          # directory - the same defect the conformance job had, in the one place
+          # nobody had looked. The gate is given the archive a user would get.
+          $expected = Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json
+          $root = Join-Path (Get-Location) 'g145-subjects'
+          if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
+            $tar = Join-Path 'packages' "$engine.tar.gz"
+            $zip = Join-Path 'packages' "$engine.zip"
+            $stage = Join-Path $env:RUNNER_TEMP "$engine-g145-stage"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            New-Item -ItemType Directory -Force -Path $stage | Out-Null
+            if (Test-Path $tar) {
+              tar -xzf $tar -C $stage
+              if ($LASTEXITCODE -ne 0) { Write-Error "the shipped archive for $engine did not unpack"; exit 1 }
+              $source = $tar
+            } elseif (Test-Path $zip) {
+              Expand-Archive -Path $zip -DestinationPath $stage -Force
+              $source = $zip
+            } else {
+              Write-Error "no shipped artefact for $engine in packages/: a check cannot judge a subject that is not there"
+              exit 1
+            }
+            $record = $expected.engines.$engine
+            if (-not $record) { Write-Error "packages/EXPECTED.json records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
+            $digest = (Get-FileHash $source -Algorithm SHA256).Hash.ToLower()
+            Write-Output "  judging ${engine}: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
+            Write-Output "  status of this cut: $($record.status)"
+            if ($digest -ne $record.sha256) {
+              Write-Error "the $engine subject is STALE: the archive in packages/ has sha256 $digest and packages/EXPECTED.json records $($record.sha256) for $($record.build) ($($record.cut)), so no verdict was produced"
+              exit 1
+            }
+            $top = @(Get-ChildItem -Path $stage -Directory)
+            $filesAtRoot = @(Get-ChildItem -Path $stage -File)
+            if ($top.Count -eq 1 -and $filesAtRoot.Count -eq 0) { $pkg = $top[0].FullName }
+            elseif ($filesAtRoot.Count -gt 0) { $pkg = $stage }
+            else { Write-Error "the $engine archive unpacks to $($top.Count) directories and no files, so its package root cannot be identified"; exit 1 }
+            $manifest = Join-Path $pkg 'manifest.json'
+            if (-not (Test-Path $manifest)) {
+              Write-Error "the $engine artefact has no manifest.json at its root, so it is not a package and no verdict was produced"
+              exit 1
+            }
+            $build = (Get-Content $manifest -Raw | ConvertFrom-Json).build
+            if ($build -ne $record.build) {
+              Write-Error "the $engine package says it is build $build and packages/EXPECTED.json records $($record.build) for $($record.cut), so no verdict was produced"
+              exit 1
+            }
+            $declared = @((Get-Content $manifest -Raw | ConvertFrom-Json).shipped_paths)
+            $undeclared = @()
+            foreach ($entry in @(Get-ChildItem -Path $pkg -Force | Where-Object { $_.Name -ne 'manifest.json' })) {
+              $covered = $false
+              foreach ($d in $declared) {
+                if ($entry.Name -eq $d -or $d.StartsWith($entry.Name + '/') -or $d.StartsWith($entry.Name + '\')) { $covered = $true; break }
+              }
+              if (-not $covered) { $undeclared += $entry.Name }
+            }
+            if ($undeclared.Count -gt 0) {
+              Write-Error "the subject for $engine is a dev tree: it carries $($undeclared -join ', ') at its root and its manifest declares none of them, so no verdict was produced"
+              exit 1
+            }
+            Copy-Item -Recurse -Force $pkg (Join-Path $root $engine)
+            Write-Output "  $engine -> g145-subjects/$engine ($((Get-ChildItem -Recurse -File (Join-Path $root $engine) | Measure-Object).Count) files, from the shipped artefact)"
+          }
+
       - name: Run gate 1.4.5 against the engines in this repository
         shell: pwsh
         run: |
@@ -1027,9 +1097,9 @@ jobs:
           # a top-level module named link does not exist here. The report's own
           # source line says whether the layer was consulted.
           python -m conformance run `
-            --engine formats-engine:formats-engine `
-            --engine tts-engine:tts `
-            --engine ocr-engine:ocr `
+            --engine g145-subjects/formats-engine:formats-engine `
+            --engine g145-subjects/tts-engine:tts `
+            --engine g145-subjects/ocr-engine:ocr `
             --layer engine_link.link `
             --layer-root engine-link `
             --json-out gate-1.4.5-out/report.json --md-out gate-1.4.5-out/report.md
@@ -1047,9 +1117,10 @@ jobs:
       - name: Print each package's build identity as the gate computes it
         # This step measures and does not judge, so it runs whatever the steps above
         # did: always() is the point of it. The gate's own run step is where a package
-        # is judged, and on Windows that step never executes while the gate's selftest
-        # is red - which it is, on the frozen 1.4.5 cut, at c19d, because that fixture
-        # reads a wall clock and CPython 3.11 on Windows ticks about every 15.6 ms.
+        # is judged. This step stays because a measured identity is worth having even when
+        # that step is green, and because the selftest's c19d case reads a wall clock:
+        # CPython 3.11 on Windows ticks about every 15.6 ms, so that case has been seen
+        # both red and green on this platform with nothing in the gate changed.
         # The one question this platform exists to answer is whether a package's build
         # identity recomputes to the value its manifest declares on a filesystem that is
         # not POSIX, so it is answered here, with the gate's own arithmetic imported
