@@ -161,7 +161,9 @@ Two follow-ups from the same hour, both about the same class of mistake:
 
 - **Put `working-directory` on every step, including the ones that want the repository
   root.** A step that sets none inherits an ambient default nobody wrote down, which is how
-  `../.github/scripts` was correct in one step and wrong in the next.
+  `../.github/scripts` was correct in one step and wrong in the next. Done for the four steps
+  that invoke a script by a repository-relative path, which is the class that bit; the rest
+  still inherit the default and are the remaining work.
 - **The labeller was two steps in two directories** - one unpacked the gate and changed into
   it, another stayed at the root, and the same relative idea had to be right in both. The
   label call now uses `$env:GITHUB_WORKSPACE`, which makes it one absolute path; the

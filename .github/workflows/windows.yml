@@ -996,6 +996,7 @@ jobs:
 
       - name: Drive the self-test labeller with synthetic outcomes
         shell: pwsh
+        working-directory: .
         run: |
           $ErrorActionPreference = 'Stop'
           # The labeller decides whether a red self-test is a flake or a finding, and the
@@ -1012,6 +1013,7 @@ jobs:
 
       - name: Prove every check can fail, the gate's own selftest
         shell: pwsh
+        working-directory: .
         run: |
           $ErrorActionPreference = 'Stop'
           # The claim is that every check was seen to fail on its own variant.
@@ -1133,6 +1135,7 @@ jobs:
       - name: Run gate 1.4.5 against the engines in this repository
         if: always()
         shell: pwsh
+        working-directory: .
         run: |
           $ErrorActionPreference = 'Stop'
           # Relative paths on purpose, and the gate is imported from PYTHONPATH
@@ -1176,6 +1179,7 @@ jobs:
         # from the unpacked package rather than copied. A copy would agree with itself.
         if: always()
         shell: pwsh
+        working-directory: .
         run: |
           $ErrorActionPreference = 'Stop'
           # CONFORMANCE_GATE_ROOT is written into GITHUB_ENV by the unpack step, so it
