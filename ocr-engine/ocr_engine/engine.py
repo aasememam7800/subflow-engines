@@ -537,12 +537,26 @@ class OcrEngine:
                                          "detail": str(exc)}]
                     return None
                 from .video import stream_frames
+                pending: list = []
+
+                def window_done():
+                    """Wait for every frame of the window that is about to go."""
+                    for future in pending:
+                        try:
+                            future.result()
+                        except Exception:
+                            pass
+                    pending.clear()
+
                 frame_stream = stream_frames(
                     source, fps=fps, out_dir=work, ffmpeg=options.get("ffmpeg"),
                     start=float(start) if start is not None else None,
                     max_frames=budget + 1,
                     max_seconds=(float(window) if window is not None
-                                 else const.MAX_VIDEO_SECONDS))
+                                 else const.MAX_VIDEO_SECONDS),
+                    chunk_frames=int(options.get("frame_window")
+                                     or const.FRAME_WINDOW),
+                    on_window_done=window_done)
                 # the total is what the duration says it will be, since the frames
                 # are no longer all written before reading starts
                 total = int(round(min(float(duration), const.MAX_VIDEO_SECONDS) * fps))
@@ -558,7 +572,6 @@ class OcrEngine:
                 # at once, every frame of a long video was decoded and written
                 # before a single one was read
                 window = max(2, workers * 2)
-                pending = []
                 stream = enumerate(frame_stream)
                 pool = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
                 exhausted = False

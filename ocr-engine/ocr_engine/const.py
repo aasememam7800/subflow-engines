@@ -23,6 +23,8 @@ FRAMES_PER_SECOND_RULE = (
     "two frames a second is the rate burned-in text changes at: more repeats work "
     "on frames that cannot differ, fewer misses a cue shorter than the interval")
 MAX_FRAMES = 3600
+# how many frames are written to disk at once while a video is read
+FRAME_WINDOW = 40
 MAX_FRAMES_RULE = (
     "the frame budget one job may read; past it the job is refused with "
     "video_too_long instead of running for hours")
@@ -44,11 +46,14 @@ FRAME_REGIONS = (
              "costs: on a busy background it also reads noise as text, which is "
              "what a wrong cue looks like"),
 )
-DEFAULT_FRAME_REGION = "subtitle_band"
+# The product decision: on-screen text, titles, signs and burned-in subtitles, so
+# the default reads the whole frame. The band stays as an explicit choice.
+DEFAULT_FRAME_REGION = "full"
 FRAME_REGION_DEFAULT_RULE = (
-    "the default is the band because this engine is for burned-in subtitles and a "
-    "cue nobody wrote is worse than a cue it missed; full frame is offered for text "
-    "that is not a subtitle, with its false positives named")
+    "the default is the full frame because the product reads on-screen text, "
+    "titles, signs and burned-in subtitles, and a band default misses every title "
+    "and sign in the video; the band is offered as an explicit choice for a clip "
+    "that carries only subtitles, and it is faster and quieter there")
 MAX_VIDEO_SECONDS_RULE = (
     "half an hour, which is the frame budget at the stated rate; a longer file is "
     "refused with video_too_long rather than read in part")

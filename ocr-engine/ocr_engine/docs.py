@@ -138,7 +138,7 @@ def manifest() -> dict:
                      "cost.read.video_10s_band", "ms per 10 s clip",
                      with_range=True)},
             ],
-            "why_the_band_is_the_default": const.FRAME_REGION_DEFAULT_RULE,
+            "why_this_default": const.FRAME_REGION_DEFAULT_RULE,
         },
         "resources": {
             "cpu_cores": envelope.policy(

@@ -549,6 +549,11 @@ jobs:
           python-version: '3.11'
           architecture: 'x64'
 
+      - name: Put a pinned FFmpeg on PATH
+        # The video cases read frames through ffmpeg, so the engine needs one.
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
       - name: Install tesseract the way a Windows machine gets it
         shell: pwsh
         run: |
@@ -579,15 +584,30 @@ jobs:
           python ../.github/scripts/ocr_discovery.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the discovery probe failed'; exit 1 }
 
+      - name: What the engine does on this machine, by case
+        # Always: these are the Windows answers, and a red step above must not
+        # be the reason nobody sees them. Each case prints its own line, and a
+        # failure prints the exception's own text rather than a summary.
+        if: always()
+        working-directory: ocr-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ../.github/scripts/ocr_windows_probe.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr windows probe failed'; exit 1 }
+
       - name: Run the engine's own test suite
         working-directory: ocr-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # -rs so the log names every skip. The review archive ships without
-          # tessdata or fonts, so a test that needs a language model may skip or
-          # fail here for a reason that is the archive and not the engine, and
-          # the log will say which.
+          # -rs so the log names every skip. The shipped archive carries the
+          # models and not the tests, so when there is no tests directory this
+          # step says so instead of reporting a suite that never ran.
+          if (-not (Test-Path tests)) {
+            Write-Output 'the shipped archive carries no tests directory: no suite was run here'
+            exit 0
+          }
           python -m pytest tests -q -rs
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
 

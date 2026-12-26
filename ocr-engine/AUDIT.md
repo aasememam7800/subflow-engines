@@ -103,13 +103,17 @@ not the first; a repair to other digits moves neither.
 
 ## 3a. Two limits that are named rather than fixed
 
-**A split Korean word at the end of a line stays split.** The Hangul join fires
-when a run of isolated syllables sits inside a phrase: 화 면 에 표시된 becomes
-화면에 표시된, and a line that is only 이 집 그 앞 keeps its spacing. A line like
-이 집 그 앞 화 면 에, where the run to join is the tail and the word before it is
-itself one syllable, is not joined. Telling 이 집 from 화 면 needs a dictionary this
-engine does not carry, and a rule loose enough to join the tail would also join
-four real words, so the case is named here instead.
+**A two-syllable split is never joined.** The Hangul join needs a run of at least
+three isolated syllables inside a phrase: 화 면 에 표시된 becomes 화면에 표시된, and
+a line that is only 이 집 그 앞 keeps its spacing. Two-syllable Korean words are
+ordinary - 화면, 영상, 자막, 다음, 회의 - so a split two-syllable word is not
+repaired: 다음 화 면 에서 만나요 stays split, and so do 그 집 화 면 에 and 네 개.
+Lowering the threshold to two would join two real one-syllable words that are
+followed by another word, which is the mistake this boundary avoids. A dictionary
+is what would settle it, and this engine does not carry one.
+
+*Footnote:* a run at the end of a line after a one-syllable word, as in
+이 집 그 앞 화 면 에, is not joined either, for the same reason.
 
 **A test can pass for the wrong reason.** The region mapping divided by the input
 width instead of the cropped width, which put every box outside the page on a

@@ -131,7 +131,7 @@ def sample_frames(path: str | Path, *, fps: float, out_dir: str | Path,
 def stream_frames(path: str | Path, *, fps: float, out_dir: str | Path,
                   ffmpeg: str | None = None, start: float | None = None,
                   max_frames: int | None = None, max_seconds: float | None = None,
-                  chunk_frames: int = 40):
+                  chunk_frames: int = 40, on_window_done=None):
     """Yield (timestamp, path) while writing at most chunk_frames at a time.
 
     Writing every frame of a clip as PNG before reading starts made the disk cost
@@ -154,8 +154,12 @@ def stream_frames(path: str | Path, *, fps: float, out_dir: str | Path,
         window_dir = out / f"window-{written:07d}"
         window_dir.mkdir(parents=True, exist_ok=True)
         if previous_window is not None:
-            # one window of grace, so a reader that is still working on the last
-            # frame of the previous window never finds it deleted underneath it
+            # the caller says when the previous window is finished with: with two
+            # workers its frames are still being read when this point is reached,
+            # and deleting on request rather than on completion is what made
+            # two-worker mode fail on every clip
+            if callable(on_window_done):
+                on_window_done()
             shutil.rmtree(previous_window, ignore_errors=True)
         cmd = [binary, "-hide_banner", "-loglevel", "error", "-y",
                "-ss", f"{window_start:.3f}", "-i", str(path),

@@ -236,7 +236,7 @@
   }
  ],
  "frame_region": {
-  "default": "subtitle_band",
+  "default": "full",
   "values": [
    {
     "id": "full",
@@ -277,7 +277,7 @@
     }
    }
   ],
-  "why_the_band_is_the_default": "the default is the band because this engine is for burned-in subtitles and a cue nobody wrote is worse than a cue it missed; full frame is offered for text that is not a subtitle, with its false positives named"
+  "why_this_default": "the default is the full frame because the product reads on-screen text, titles, signs and burned-in subtitles, and a band default misses every title and sign in the video; the band is offered as an explicit choice for a clip that carries only subtitles, and it is faster and quieter there"
  },
  "resources": {
   "cpu_cores": {
