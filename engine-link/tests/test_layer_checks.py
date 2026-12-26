@@ -16,7 +16,7 @@ from dataclasses import replace
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine, write_manifest, inp
+from conftest import DEFAULT_COST, INPUT_BASE, make_engine, write_manifest, inp
 from engine_link import EngineLink, Request, errors, loader, state
 from engine_link.errors import EngineLinkError
 
@@ -507,13 +507,13 @@ def test_a_file_with_no_engine_readback_gets_no_borrowed_sentence(state_root, br
 
     outcome = RunOutcome(
         job_id="job-1", engine_id="stub", operation="echo", status="ok",
-        outputs=[Output(kind="text", path="/tmp/out.txt", format="txt",
+        outputs=[Output(kind="text", path=inp("out.txt"), format="txt",
                         language="en", voice=None, size_bytes=4, verified=True,
                         readback=None, engine_verified=True,
                         verification="layer")],
         metrics={}, warnings=[], errors=[],
         report=ReportDoc(present=True, kind="document", value={"ok": True}),
-        routing={}, not_applicable=[], workspace="/tmp", duration_ms=1.0,
+        routing={}, not_applicable=[], workspace=INPUT_BASE, duration_ms=1.0,
         conformance=[])
     link = EngineLink([], state_root, brand)
     sentences = link.file_sentences(outcome)
@@ -766,11 +766,40 @@ def test_a_plan_built_by_hand_with_a_list_of_inputs_fails_by_name(state_root, br
     assert "mapping of kind to path" in caught.value.detail
 
 
+def test_a_missing_input_is_refused_and_the_same_path_is_accepted_once_it_exists(
+        state_root, brand, tmp_path):
+    """A positive control, so the check can fail wherever it runs.
+
+    Asserting that a path does not exist passes on any platform where the path
+    never existed, whether or not the code checks anything. The same path is
+    therefore run twice: refused while it is absent, accepted once it is there.
+    """
+
+    from engine_link.model import Plan
+
+    link = EngineLink([], state_root, brand)
+    target = str(tmp_path / "an-input.txt")
+
+    def plan_for(path):
+        return Plan(engine_id="e", operation="echo", inputs={"text": path},
+                    options={}, output_base=None, reason="", decisions=[],
+                    alternatives=[], cost=None, estimate_ms=None, cost_reason="",
+                    engine_kind="stub", job_id="job-1")
+
+    with pytest.raises(EngineLinkError) as caught:
+        link._validate(plan_for(target))
+    assert caught.value.code == errors.PLAN_INVALID
+    assert "does not exist" in caught.value.detail
+
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write("now it exists\n")
+    link._validate(plan_for(target))
+
+
 @pytest.mark.parametrize("inputs,reason", [
     ({}, "empty"),
     ({"text": None}, "none"),
     ({"text": "None"}, "the string"),
-    ({"text": "/tmp/does-not-exist.txt"}, "does not exist"),
     ({"": inp("in.txt")}, "empty string"),
 ])
 def test_a_plan_with_a_bad_input_is_refused_by_name(state_root, brand, inputs, reason):
