@@ -341,6 +341,32 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
 
+      - name: Extract the engines cold, into a fresh directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # c08 asks what a run ADDED beside the engine's own code, so a file
+          # that was already there is invisible to it: a warm tree makes that
+          # check mean nothing. Every gate run therefore starts from a
+          # directory that did not exist a moment ago, and the log says so
+          # rather than anyone having to trust it. The copies are made from the
+          # checkout, so a package that ships a warm cache is named here too.
+          $root = Join-Path (Get-Location) 'conformance/.cold'
+          $existed = Test-Path $root
+          Write-Output "cold extraction root: $root"
+          Write-Output "the root existed before this step: $existed"
+          if ($existed) { Remove-Item -Recurse -Force $root }
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          foreach ($engine in @('formats-engine', 'tts-engine')) {
+            $dir = Join-Path $root $engine
+            Copy-Item -Recurse -Force $engine $dir
+            $files = (Get-ChildItem -Recurse -File $dir | Measure-Object).Count
+            Write-Output "  $engine -> $dir ($files files)"
+            Get-ChildItem -Recurse -Directory -Force $dir |
+              Where-Object { $_.Name -in @('__pycache__', '.cache', 'work') } |
+              ForEach-Object { Write-Output "  carried in the package: $($_.FullName.Substring($root.Length + 1))" }
+          }
+
       - name: Run the conformance gate against the engines in this repository
         working-directory: conformance
         shell: pwsh
@@ -350,9 +376,12 @@ jobs:
           # something that can drift is a judge that can go green for a reason
           # unrelated to what it is judging.
           New-Item -ItemType Directory -Force -Path out | Out-Null
+          # Relative paths on purpose. The gate splits --engine on the first
+          # colon, so an absolute Windows path would be split at its drive
+          # letter; .cold is a sibling of this working directory instead.
           python -m conformance run `
-            --engine ../formats-engine:formats-engine `
-            --engine ../tts-engine:tts `
+            --engine .cold/formats-engine:formats-engine `
+            --engine .cold/tts-engine:tts `
             --absent "ocr=design only: no code exists yet" `
             --json-out out/report.json --md-out out/report.md
           $gate = $LASTEXITCODE

@@ -5,3 +5,5 @@ ffmpeg-bin/
 out/
 .ci-out/
 work/
+conformance/.cold/
+conformance/out/
