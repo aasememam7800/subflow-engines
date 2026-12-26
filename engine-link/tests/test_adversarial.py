@@ -119,6 +119,12 @@ def test_cancellation_reaches_the_engine_and_the_layer_believes_the_answer(stub_
 
 
 # 6 -------------------------------------------------------------------------
+@pytest.mark.skipif(os.name == "nt",
+                    reason="a directory's mode does not deny writing on Windows, so "
+                           "this test cannot create the condition it needs; the "
+                           "portable form is "
+                           "test_an_engine_state_directory_that_cannot_be_made_is_a_"
+                           "named_refusal")
 def test_a_state_directory_that_cannot_be_written_is_a_named_refusal(tmp_path, stub_dir,
                                                                      brand):
     directory = make_engine(stub_dir, "a", id="alpha")

@@ -344,6 +344,120 @@ def test_an_output_replaced_while_it_was_being_read_is_caught(monkeypatch, tmp_p
     assert data == b"one line\n", "the bytes read before the swap are still returned"
 
 
+def test_a_name_is_rechecked_by_digest_where_the_platform_reports_no_index(
+        monkeypatch, tmp_path):
+    """Windows can leave `st_ino` at 0, and that is "no index", not "another file".
+
+    `os.stat` on a path falls back to `_wstat` when it cannot open the path to
+    query the file index - what happens past the 260-character limit - and
+    `_wstat` reports `st_ino` as 0 while `fstat` on the descriptor has the real
+    value. Comparing the two then fired on a file nobody had touched, which is
+    how the layer came to call its own writes replaced. Where there is no index
+    to compare, the layer reads the name again and compares digests.
+    """
+
+    from engine_link import run as run_module
+
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    real_stat = os.stat
+
+    def no_index(target, *args, **kwargs):
+        info = real_stat(target, *args, **kwargs)
+        if str(target) == str(path):
+            return os.stat_result((info.st_mode, 0, 0, info.st_nlink, info.st_uid,
+                                   info.st_gid, info.st_size, info.st_atime,
+                                   info.st_mtime, info.st_ctime))
+        return info
+
+    monkeypatch.setattr(run_module.os, "stat", no_index)
+    read, data = run_module._read_descriptor(str(path), parse=True)
+    assert read["state"] == "ok", read["why"]
+    assert read["name_check"] == "digest"
+    assert data == b"one line\n"
+
+
+def test_the_digest_recheck_is_a_check_and_not_a_pass(monkeypatch, tmp_path):
+    """Same size, different bytes: the second read catches what the index would."""
+
+    from engine_link import run as run_module
+
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    real_stat = os.stat
+
+    def no_index(target, *args, **kwargs):
+        info = real_stat(target, *args, **kwargs)
+        if str(target) == str(path):
+            return os.stat_result((info.st_mode, 0, 0, info.st_nlink, info.st_uid,
+                                   info.st_gid, info.st_size, info.st_atime,
+                                   info.st_mtime, info.st_ctime))
+        return info
+
+    monkeypatch.setattr(run_module.os, "stat", no_index)
+    monkeypatch.setattr(run_module, "_hash_name", lambda target: "0" * 64)
+    read, _ = run_module._read_descriptor(str(path), parse=True)
+    assert read["state"] == "replaced"
+
+
+@pytest.mark.skipif(os.name == "nt",
+                    reason="on Windows os.stat may report no file index at all, "
+                           "which is the case the digest fallback covers")
+def test_the_name_check_uses_the_file_index_where_the_platform_has_one(tmp_path):
+    """The stronger check is the one that runs where it can: the index, not a reread."""
+
+    from engine_link import run as run_module
+
+    path = tmp_path / "out.txt"
+    path.write_text("one line\n")
+    read, _ = run_module._read_descriptor(str(path), parse=True)
+    assert read["name_check"] == "identity"
+
+
+def test_a_missing_result_document_is_still_reported_when_an_output_failed(
+        stub_dir, state_root, brand, tmp_path):
+    """Two things are wrong with this job and the record says both.
+
+    The document finding used to be raised only while the job was still ok, so a
+    file the layer failed hid the missing document behind it: one failure turned
+    the other into an absence.
+    """
+
+    link = link_for(stub_dir, state_root, brand, id="phantom-and-quiet",
+                    mode="phantom_output")
+    outcome = run_one(link, tmp_path)
+    codes = [row.code for row in outcome.errors]
+    assert errors.OUTPUT_MISSING in codes, codes
+    assert errors.RESULT_DOCUMENT_MISSING in codes, codes
+    assert outcome.status == "failed"
+
+
+def test_an_output_that_failed_to_read_is_not_also_a_slot_without_a_primary():
+    """One read failure, one finding: a failed file is not a conformance defect.
+
+    The slot rule asks "can the app tell which file to show". A file the layer
+    has just failed cannot be shown at all, and answering "no primary" for it
+    reported one defect twice, in the wrong vocabulary.
+    """
+
+    from engine_link.model import Output
+    from engine_link.run import _conformance_problems
+
+    broken = Output(kind="text", path=inp("out.txt"), format="txt",
+                    language="en", voice=None, size_bytes=4, verified=False,
+                    readback=None, engine_verified=False,
+                    verification="failed", primary=None)
+    codes = [row.code for row in _conformance_problems([broken])]
+    assert errors.SLOT_NO_PRIMARY not in codes, codes
+
+    # The control: the same file, read, is a slot question and is asked.
+    fine = Output(kind="text", path=inp("out.txt"), format="txt",
+                  language="en", voice=None, size_bytes=4, verified=True,
+                  readback=None, engine_verified=True,
+                  verification="layer", primary=None)
+    assert errors.SLOT_NO_PRIMARY in [row.code for row in _conformance_problems([fine])]
+
+
 # ---------------------------------------------------------------------------
 # 12: a zero deadline
 # ---------------------------------------------------------------------------
@@ -894,7 +1008,9 @@ def test_two_inputs_that_resolve_to_one_kind_are_refused_not_dropped(stub_dir,
                                     "notes": inp("x.txt")}))
     reasons = " ".join(row.reason for row in caught.value.reasons)
     assert "two inputs resolve to the same kind" in reasons
-    assert inp("in.txt") in reasons and inp("x.txt") in reasons
+    # `repr`, because the message quotes both paths: on Windows the quoted form
+    # carries doubled backslashes and the plain path is not in the text.
+    assert repr(inp("in.txt")) in reasons and repr(inp("x.txt")) in reasons
 
     # The code, checked where it is raised: a request-level problem, not a
     # malformed Plan.

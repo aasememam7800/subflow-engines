@@ -33,4 +33,4 @@ __all__ = [
     "Quantity", "Decision", "Alternative",
 ]
 
-__version__ = "1.3.10"
+__version__ = "1.3.11"

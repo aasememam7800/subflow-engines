@@ -505,6 +505,11 @@ class Output:
     # app can compare this with the file it opens later: the verdict is about
     # these bytes, not about the name.
     layer_digest: str | None = None
+    # What the layer's re-check of the name established: `identity` when the
+    # platform reported a file index for both the descriptor and the name and
+    # the two matched, `digest` when it did not and the name was read a second
+    # time and hashed instead. `None` on an output the layer could not read.
+    name_check: str | None = None
 
     @property
     def file_name(self) -> str:

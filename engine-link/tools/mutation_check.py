@@ -10,11 +10,23 @@ layer's rules.
 
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV = dict(os.environ)
+# A mutated module and the module it replaced can differ by nothing but the
+# text, and Python's cached bytecode is keyed on size and whole-second mtime: a
+# restore followed by the next edit inside the same second, with the same size,
+# leaves a `.pyc` from the previous mutation in place and the run then tests the
+# wrong source. Clearing the caches and not writing new ones removes the guess.
+ENV["PYTHONDONTWRITEBYTECODE"] = "1"
+
+
+def _forget_bytecode():
+    for cache in ROOT.rglob("__pycache__"):
+        shutil.rmtree(cache, ignore_errors=True)
 
 # Not listed, and why: "the contract version is compared for equality again"
 # (`in SUPPORTED_CONTRACT_VERSIONS` -> `== IMPLEMENTED_CONTRACT_VERSION`). With one
@@ -153,6 +165,41 @@ MUTATIONS = [
      '        with state.lock(self.state_root, on_wait=announce_wait):',
      '        with state.lock(self.state_root):',
      'tests/test_layer_checks.py::test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait'),
+    ("a missing file index is read as an index",
+     'engine_link/run.py',
+     '    return (device, inode) if device and inode else None',
+     '    return (device, inode)',
+     'tests/test_layer_checks.py::test_a_name_is_rechecked_by_digest_where_the_platform_reports_no_index'),
+    ("a name with no file index is not rechecked at all",
+     'engine_link/run.py',
+     '    if _hash_name(target) != out["digest"]:',
+     '    if False:',
+     'tests/test_layer_checks.py::test_the_digest_recheck_is_a_check_and_not_a_pass'),
+    ("an output that failed to read is also a slot with no primary",
+     'engine_link/run.py',
+     '    showable = [row for row in outputs if row.verification != "failed"]',
+     '    showable = list(outputs)',
+     'tests/test_layer_checks.py::test_an_output_that_failed_to_read_is_not_also_a_slot_without_a_primary'),
+    ("a missing result document is hidden by a failed output",
+     'engine_link/run.py',
+     '    if _expects_document(handle) and not report.present and (status == "ok"\n                                                             or own_failure):',
+     '    if _expects_document(handle) and not report.present and status == "ok":',
+     'tests/test_layer_checks.py::test_a_missing_result_document_is_still_reported_when_an_output_failed'),
+    ("a package that cannot load is dropped instead of reported",
+     'engine_link/link.py',
+     '                exc.fields.setdefault("directory", directory)\n                self.failures.append(exc)\n                continue',
+     '                exc.fields.setdefault("directory", directory)\n                continue',
+     'tests/test_interface.py::test_a_package_that_cannot_load_is_a_named_failure_not_an_absence'),
+    ("the account of what loaded is complete whatever it holds",
+     'engine_link/link.py',
+     '            "accounted": all(row["loaded"] or row["failures"] for row in rows),',
+     '            "accounted": True,',
+     'tests/test_interface.py::test_a_package_the_layer_lost_is_detectable'),
+    ("the module surface a checker reads is not there",
+     'engine_link/link.py',
+     'implemented_contract_version = contract.IMPLEMENTED_CONTRACT_VERSION',
+     'implemented_contract_version = ""',
+     'tests/test_interface.py::test_the_contract_numbers_are_module_attributes'),
     ("engine modules are imported by their own name",
      'engine_link/loader.py',
      '    alias = top if existing is None else (',
@@ -186,6 +233,7 @@ for name, file, old, new, test in MUTATIONS:
             path.write_text(text)
         results.append((name, "PATTERN NOT FOUND", ""))
         continue
+    _forget_bytecode()
     try:
         run = subprocess.run([sys.executable, '-m', 'pytest', test, '-q', '--no-header', '-x'],
                              cwd=ROOT, env=ENV, capture_output=True, text=True)

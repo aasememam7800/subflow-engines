@@ -18,6 +18,7 @@ import hashlib
 import os
 import secrets
 import tempfile
+import threading
 
 WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} \
     | {f"LPT{i}" for i in range(1, 10)}
@@ -195,33 +196,67 @@ def lock(root: str, timeout: float = 600.0, on_wait=None):
     import time
 
     path = os.path.join(os.path.abspath(root), ".engine-link.lock")
+    here = _thread_lock(path)
     handle = open(path, "a+b")
     started = time.monotonic()
     announced = False
+    held = False
     try:
         while True:
-            try:
-                _lock_file(handle)
-                break
-            except OSError:
-                if not announced:
-                    announced = True
-                    if on_wait is not None:
-                        try:
-                            on_wait()
-                        except Exception:      # a progress callback that raises
-                            pass
-                if time.monotonic() - started > timeout:
-                    raise EngineLinkError(
-                        f"another job held the engine state at {path!r} for more than "
-                        f"{timeout:g}s", errors.STATE_LOCKED, path=path)
-                time.sleep(0.05)
+            if here.acquire(blocking=False):
+                try:
+                    _lock_file(handle)
+                except OSError:
+                    here.release()
+                else:
+                    held = True
+                    break
+            if not announced:
+                announced = True
+                if on_wait is not None:
+                    try:
+                        on_wait()
+                    except Exception:          # a progress callback that raises
+                        pass
+            if time.monotonic() - started > timeout:
+                raise EngineLinkError(
+                    f"another job held the engine state at {path!r} for more than "
+                    f"{timeout:g}s", errors.STATE_LOCKED, path=path)
+            time.sleep(0.05)
         yield path
     finally:
         try:
-            _unlock_file(handle)
+            if held:
+                _unlock_file(handle)
         finally:
             handle.close()
+            if held:
+                here.release()
+
+
+THREAD_LOCKS: dict = {}
+THREAD_LOCKS_GUARD = threading.Lock()
+
+
+def _thread_lock(path: str) -> threading.Lock:
+    """The lock for this state root inside this process.
+
+    The file lock is the one that holds across app instances, and on POSIX it
+    also holds between two threads of one process. Windows byte-range locks are
+    taken by the process, and two handles in one process that both lock the same
+    byte do not behave like two processes: whether the second waits, fails, or
+    is let in is the platform's business, and a job must not depend on it. One
+    lock per state root in this process as well means two threads here contend
+    on every platform, the second one waits and says so, and neither can write
+    into the other's state whatever the operating system's lock does.
+    """
+
+    key = _real(path)
+    with THREAD_LOCKS_GUARD:
+        found = THREAD_LOCKS.get(key)
+        if found is None:
+            found = THREAD_LOCKS[key] = threading.Lock()
+        return found
 
 
 def _lock_file(handle) -> None:

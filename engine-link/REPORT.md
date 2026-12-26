@@ -1,5 +1,12 @@
 # Sardoon: the engine layer against three real engines
 
+> **This run predates 1.3.11.** It is the transcript of the run at the top of the
+> file and is left as it was recorded. Two things changed after it: the name
+> re-check in `_read_descriptor` reports "no file index" separately from "the
+> file was replaced" (`Output.name_check`), and a package that cannot load is
+> accounted for by `EngineLink.discovery_account()`. Neither changes a result
+> below.
+
 Run at 2026-12-26 09:26:04
 
 ## Engines loaded

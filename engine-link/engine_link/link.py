@@ -25,6 +25,16 @@ from .model import Capability, Plan, Quantity, RunOutcome
 from .router import Request, RouteRefused, route
 
 
+# The interface a checker binds to. A gate handed this layer by module name reads
+# these two names off the module, so they are the specification:
+# `engine_link.link.supported_contract_versions` and
+# `engine_link.link.implemented_contract_version`. They are the same values the
+# instance properties return, and both surfaces exist on purpose - a checker that
+# imported the module, and an app that already holds an EngineLink.
+supported_contract_versions = contract.SUPPORTED_CONTRACT_VERSIONS
+implemented_contract_version = contract.IMPLEMENTED_CONTRACT_VERSION
+
+
 class EngineLink:
     """The app's handle on its engines."""
 
@@ -113,6 +123,48 @@ class EngineLink:
             loaded[handle.engine_id] = handle
         self.handles = list(loaded.values())
         return loaded
+
+    def discovery_account(self) -> dict:
+        """Every package the layer was pointed at, and where each one ended up.
+
+        A handle list is not an account on its own: an empty list means either
+        "no engine was configured" or "every engine failed to load", and those
+        are different things to the person reading it. One row per configured
+        directory makes the two lists add up, so a package in neither is itself
+        detectable, and the reason travels with the package that is missing
+        instead of becoming an absence.
+        """
+
+        def key(value: str) -> str:
+            return os.path.normcase(os.path.realpath(os.path.abspath(value)))
+
+        by_directory: dict = {}
+        for failure in self.failures:
+            directory = failure.fields.get("directory")
+            if directory:
+                by_directory.setdefault(key(str(directory)), []).append(failure)
+        loaded = {key(handle.directory): handle for handle in self.handles}
+        rows = []
+        for directory in self.engine_dirs:
+            handle = loaded.get(key(str(directory)))
+            failures = by_directory.get(key(str(directory)), [])
+            rows.append({
+                "directory": str(directory),
+                "engine": handle.engine_id if handle is not None else None,
+                "loaded": handle is not None,
+                "failures": [{"code": row.code, "detail": row.detail,
+                              "source": row.source} for row in failures],
+            })
+        return {
+            "configured": len(self.engine_dirs),
+            "loaded": sum(1 for row in rows if row["loaded"]),
+            "failed": sum(1 for row in rows if not row["loaded"]),
+            # Every configured package is in one column or the other. A row that
+            # is neither loaded nor refused would be a package the layer lost,
+            # and `accounted` false is how that shows up instead of a short list.
+            "accounted": all(row["loaded"] or row["failures"] for row in rows),
+            "packages": rows,
+        }
 
     def handle(self, engine_id: str) -> EngineHandle:
         for handle in self.handles:

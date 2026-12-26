@@ -87,10 +87,21 @@ A second run path is not to be added back under any name.
   them, and only then re-checks that the name still points at the same file. The
   size, the digest and the parsed content all come from those bytes.
   `Output.layer_digest` is the sha256 of them, so the app can confirm the file it
-  opens later is the file the layer checked. **What is left of the window:** the
-  layer's verdict is about the bytes it hashed; a file replaced *after* the layer
-  closed it is caught by the app comparing `layer_digest`, and by nothing else.
-  The layer cannot hold the descriptor open for the app's later read.
+  opens later is the file the layer checked. **The name re-check is one of two
+  questions, and `Output.name_check` says which one was answered.** `identity`
+  means the platform reported a file index (`st_dev`, `st_ino`) for both the
+  descriptor and the name and the two matched. `digest` means it reported none
+  for the name — what Windows does when it cannot open the path to query the
+  index, and what it does past the 260-character path limit — so the layer read
+  the name a second time and compared digests instead. A name that cannot be
+  read again at all is a replacement, not an unverified check. **What is left of
+  the window:** the verdict is about the bytes the layer hashed; a file replaced
+  *after* the layer closed it is caught by the app comparing `layer_digest`, and
+  by nothing else. The layer cannot hold the descriptor open for the app's later
+  read. Where the platform reports no index the re-check is that second read, so
+  a file swapped for other bytes of the same length between the two reads is
+  caught; a swap that leaves identical bytes is not something the app could see
+  either.
 - **The result document is this job's.** It must be inside the workspace, be a
   regular file, be readable as JSON, and have been written after the job started.
   `ReportDoc.digest` is the sha256 of the bytes the layer parsed.
@@ -214,10 +225,28 @@ to load cannot report. With one version in the supported set the branch is
 unreachable today, and it is labelled as such in the code and in the test that
 covers it: it is the mechanism a second entry activates.
 
-The layer exposes both numbers (`link.implemented_contract_version`,
-`link.supported_contract_versions`) and the engines below the implemented version
-(`link.below_implemented_contract()`), so a gate reads the layer's answer instead
-of scraping a constant out of a file.
+**Where a checker reads the two numbers.** The interface is the module, and the
+two names are module attributes:
+
+```python
+import engine_link.link as layer
+layer.supported_contract_versions    # ('1.3',)
+layer.implemented_contract_version   # '1.3'
+```
+
+A checker handed the layer by module name reads them there, without constructing
+anything, and that is the surface this contract guarantees. `EngineLink` exposes
+the same two values as instance properties of the same names for a caller that
+already holds an instance, and `EngineLink.below_implemented_contract()` lists the
+loaded engines that follow an older version. The instance properties are the same
+numbers, not a second source: nothing is stored per instance, and
+`engine_link.contract` holds the one definition both read.
+
+Both surfaces exist because both callers exist. What went wrong three cuts in a
+row was that each side described its own surface and neither said which one was
+the interface: the module name in 1.3.4, the import form in 1.3.5, and the
+attribute surface in 1.3.6. The paragraph above is the specification, and
+`tests/test_interface.py` is what holds it.
 
 ## Engine text in the app's voice
 

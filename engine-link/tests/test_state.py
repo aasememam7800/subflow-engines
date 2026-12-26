@@ -31,6 +31,9 @@ def test_a_state_root_that_cannot_be_created_is_refused(tmp_path):
     assert caught.value.code == errors.STATE_NOT_WRITABLE
 
 
+@pytest.mark.skipif(os.name == "nt",
+                    reason="on Windows a directory's mode does not deny writing, so "
+                           "this test cannot create the condition it needs")
 def test_an_unwritable_state_root_is_refused(tmp_path):
     root = tmp_path / "read-only"
     root.mkdir()
@@ -84,6 +87,9 @@ def test_a_working_directory_is_never_reused(tmp_path, monkeypatch):
     assert caught.value.code == errors.WORKSPACE_EXISTS
 
 
+@pytest.mark.skipif(os.name == "nt",
+                    reason="on Windows a directory's mode does not deny writing, so "
+                           "this test cannot create the condition it needs")
 def test_an_unwritable_output_directory_is_refused(tmp_path):
     root = state.prepare_root(str(tmp_path / "state"))
     base = tmp_path / "out"
@@ -95,6 +101,21 @@ def test_an_unwritable_output_directory_is_refused(tmp_path):
         assert caught.value.code == errors.STATE_NOT_WRITABLE
     finally:
         os.chmod(base, stat.S_IRWXU)
+
+
+def test_an_output_base_that_is_a_file_is_refused(tmp_path):
+    """The portable form of the case above: a base that cannot be a directory.
+
+    A mode bit is how POSIX denies writing and Windows does not deny it that
+    way, so this is the case that has to run on both.
+    """
+
+    root = state.prepare_root(str(tmp_path / "state"))
+    blocker = tmp_path / "out"
+    blocker.write_text("not a directory")
+    with pytest.raises(EngineLinkError) as caught:
+        state.workspace(str(blocker), root, "job")
+    assert caught.value.code == errors.STATE_NOT_WRITABLE
 
 
 def test_a_digest_notices_a_change(tmp_path):

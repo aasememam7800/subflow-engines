@@ -213,11 +213,19 @@ def _interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
                 row.verification = "partial"
                 row.problem = ("the job did not finish, so this file is not a result")
 
+    own_failure = False
     if any(row.verification == "failed" for row in outputs) and status == "ok":
         notes.append("an output failed the layer's own checks, so the job is failed")
         status = "failed"
+        own_failure = True
 
-    if _expects_document(handle) and not report.present and status == "ok":
+    # The document finding is not conditional on the job still being ok: a file
+    # the layer failed and a result document the engine never wrote are two
+    # separate things wrong with one job, and reporting only the first made the
+    # second an absence. When the engine itself reported the failure, the
+    # document is not a second finding - the engine's own failure is the finding.
+    if _expects_document(handle) and not report.present and (status == "ok"
+                                                             or own_failure):
         problems.append(EngineErrorRow(
             errors.RESULT_DOCUMENT_MISSING,
             report.detail or "the engine promised a result document and returned none"))
@@ -330,6 +338,7 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
         verification = "layer"
         problem = None
         digest = None
+        name_check = None
 
         def fail(code: str, detail: str) -> None:
             nonlocal verification, problem
@@ -363,6 +372,7 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             wants_parse = _wants_parse(str(kind or ""), fmt)
             read, data = _read_descriptor(str(path), parse=wants_parse)
             digest = read.get("digest")
+            name_check = read.get("name_check")
             if read["state"] != "ok":
                 fail(_read_code(read["state"]),
                      f"{os.path.basename(str(path))}: {read['why']}")
@@ -392,7 +402,7 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             engine_verified=engine_verified, problem=problem,
             exists=exists, actual_size=actual, verification=verification,
             inside_workspace=inside, primary_problem=primary_problem,
-            layer_digest=digest,
+            layer_digest=digest, name_check=name_check,
         ))
     return outputs, problems
 
@@ -467,8 +477,13 @@ def _conformance_problems(outputs: list[Output]) -> list[EngineErrorRow]:
                                            f"{name}: {output.primary_problem}"))
             typed.add((output.kind, output.language))
 
+    # An output the layer has just failed is not one the app can be told to
+    # show, so it is not part of a slot question: reporting "no primary file"
+    # for a slot whose only file failed to read turned one read failure into a
+    # conformance finding as well, and pointed a reader at the wrong defect.
+    showable = [row for row in outputs if row.verification != "failed"]
     slots: dict[tuple, list[Output]] = {}
-    for output in outputs:
+    for output in showable:
         if not output.kind:
             continue
         slots.setdefault((output.kind, output.language), []).append(output)
@@ -592,15 +607,62 @@ def _read_descriptor(path: str, parse: bool) -> tuple[dict, bytes | None]:
     finally:
         os.close(descriptor)
     out.update(state="ok", size=size, digest=digest.hexdigest())
+    body = b"".join(chunks) if parse else None
+    # Two different findings, kept apart. "The name now points at another file"
+    # and "the platform would not tell me where the name points" are not the
+    # same answer and must not share a message. On POSIX `fstat` and `stat` both
+    # carry the file index and comparing it settles the question. On Windows
+    # `os.stat` on a path can come back from `_wstat` with `st_ino` left at 0 -
+    # what happens past the 260-character path limit - while `fstat` on the
+    # descriptor has the real value, so comparing the two fired on files nobody
+    # had touched and reported the layer's own read as a replacement. Where the
+    # index is unavailable the layer pays for a second read of the name and
+    # compares digests: the verdict stays about the bytes, and `name_check` says
+    # which question was answered. CONTRACT states what the second read covers.
     try:
         after = os.stat(target)
     except OSError:
         after = None
-    if after is None or (after.st_dev, after.st_ino) != (info.st_dev, info.st_ino) \
-            or after.st_size != size:
+    here, there = _identity(info), (_identity(after) if after is not None else None)
+    if after is None or after.st_size != size:
         out.update(state="replaced",
                    why="the file was replaced while it was being read")
-    return out, (b"".join(chunks) if parse else None)
+        return out, body
+    if here is not None and there is not None:
+        out["name_check"] = "identity"
+        if here != there:
+            out.update(state="replaced",
+                       why="the file was replaced while it was being read")
+        return out, body
+    out["name_check"] = "digest"
+    if _hash_name(target) != out["digest"]:
+        out.update(state="replaced",
+                   why="the file was replaced while it was being read")
+    return out, body
+
+
+def _identity(info) -> tuple | None:
+    """The file index a stat result carries, where the platform reports one."""
+
+    device = getattr(info, "st_dev", 0) or 0
+    inode = getattr(info, "st_ino", 0) or 0
+    return (device, inode) if device and inode else None
+
+
+def _hash_name(path: str) -> str | None:
+    """The sha256 of the bytes the name holds now, or None if it will not open."""
+
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as handle:
+            while True:
+                block = handle.read(1 << 20)
+                if not block:
+                    break
+                digest.update(block)
+    except OSError:
+        return None
+    return digest.hexdigest()
 
 
 def _stat(path: str):
