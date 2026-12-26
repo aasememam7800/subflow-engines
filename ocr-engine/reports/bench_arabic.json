@@ -1,0 +1,411 @@
+{
+  "engine": {
+    "name": "ocr-engine",
+    "version": "0.1.0",
+    "tesseract": "tesseract 4.1.1",
+    "tessdata": "/workspace/ocr-engine/tessdata",
+    "installed_langs": [
+      "ara",
+      "eng",
+      "jpn",
+      "jpn_vert",
+      "kor",
+      "osd"
+    ],
+    "strategy": "auto",
+    "psm": 0,
+    "min_conf": 40.0
+  },
+  "lang": "auto",
+  "images": 24,
+  "elapsed_s": 23.5,
+  "ms_per_image": 1887,
+  "overall": {
+    "n": 24,
+    "cer_mean": 0.066,
+    "cer_max": 1.0,
+    "wer_mean": 0.125,
+    "conf_mean": 84.6
+  },
+  "by_condition": {
+    "blurred": {
+      "n": 3,
+      "cer_mean": 0.0,
+      "cer_max": 0.0,
+      "wer_mean": 0.0,
+      "conf_mean": 92.3
+    },
+    "clean": {
+      "n": 3,
+      "cer_mean": 0.0081,
+      "cer_max": 0.0244,
+      "wer_mean": 0.0556,
+      "conf_mean": 88.7
+    },
+    "dark": {
+      "n": 3,
+      "cer_mean": 0.1035,
+      "cer_max": 0.1463,
+      "wer_mean": 0.254,
+      "conf_mean": 84.3
+    },
+    "low_contrast": {
+      "n": 3,
+      "cer_mean": 0.0,
+      "cer_max": 0.0,
+      "wer_mean": 0.0,
+      "conf_mean": 91.8
+    },
+    "noisy": {
+      "n": 3,
+      "cer_mean": 0.0,
+      "cer_max": 0.0,
+      "wer_mean": 0.0,
+      "conf_mean": 92.2
+    },
+    "outlined": {
+      "n": 3,
+      "cer_mean": 0.3821,
+      "cer_max": 1.0,
+      "wer_mean": 0.4841,
+      "conf_mean": 52.5
+    },
+    "rotated": {
+      "n": 3,
+      "cer_mean": 0.0,
+      "cer_max": 0.0,
+      "wer_mean": 0.0,
+      "conf_mean": 92.1
+    },
+    "small": {
+      "n": 3,
+      "cer_mean": 0.0345,
+      "cer_max": 0.0488,
+      "wer_mean": 0.2064,
+      "conf_mean": 83.1
+    }
+  },
+  "by_script": {
+    "arabic": {
+      "n": 24,
+      "cer_mean": 0.066,
+      "cer_max": 1.0,
+      "wer_mean": 0.125,
+      "conf_mean": 84.6
+    }
+  },
+  "rows": [
+    {
+      "name": "arabic_0_clean.png",
+      "script": "arabic",
+      "condition": "clean",
+      "lang_used": "ara+eng",
+      "conf": 92.2,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "مرحبا بكم في هذا الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 1067
+    },
+    {
+      "name": "arabic_0_dark.png",
+      "script": "arabic",
+      "condition": "dark",
+      "lang_used": "ara+eng",
+      "conf": 87.3,
+      "cer": 0.0909,
+      "cer_raw": 0.0909,
+      "wer": 0.1667,
+      "hypothesis": "مرحبا بكم في وز| الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 3040
+    },
+    {
+      "name": "arabic_0_small.png",
+      "script": "arabic",
+      "condition": "small",
+      "lang_used": "ara+eng",
+      "conf": 91.4,
+      "cer": 0.0303,
+      "cer_raw": 0.0303,
+      "wer": 0.1667,
+      "hypothesis": "مرحبا بكم قي هذا الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 1814
+    },
+    {
+      "name": "arabic_0_low_contrast.png",
+      "script": "arabic",
+      "condition": "low_contrast",
+      "lang_used": "ara+eng",
+      "conf": 91.9,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "مرحبا بكم في هذا الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 1153
+    },
+    {
+      "name": "arabic_0_rotated.png",
+      "script": "arabic",
+      "condition": "rotated",
+      "lang_used": "ara+eng",
+      "conf": 92.4,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "مرحبا بكم في هذا الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 950
+    },
+    {
+      "name": "arabic_0_blurred.png",
+      "script": "arabic",
+      "condition": "blurred",
+      "lang_used": "ara+eng",
+      "conf": 93.2,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "مرحبا بكم في هذا الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 955
+    },
+    {
+      "name": "arabic_0_noisy.png",
+      "script": "arabic",
+      "condition": "noisy",
+      "lang_used": "ara+eng",
+      "conf": 92.5,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "مرحبا بكم في هذا الفيديو التعليمي",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 3834
+    },
+    {
+      "name": "arabic_0_outlined.png",
+      "script": "arabic",
+      "condition": "outlined",
+      "lang_used": "ara+eng",
+      "conf": 0.0,
+      "cer": 1.0,
+      "cer_raw": 1.0,
+      "wer": 1.0,
+      "hypothesis": "",
+      "reference": "مرحبا بكم في هذا الفيديو التعليمي",
+      "ms": 4527
+    },
+    {
+      "name": "arabic_1_clean.png",
+      "script": "arabic",
+      "condition": "clean",
+      "lang_used": "ara+eng",
+      "conf": 82.1,
+      "cer": 0.0244,
+      "cer_raw": 0.0244,
+      "wer": 0.1667,
+      "hypothesis": "الاجتماع يوم الخميس الساعة التاسعة والنتصف",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 3884
+    },
+    {
+      "name": "arabic_1_dark.png",
+      "script": "arabic",
+      "condition": "dark",
+      "lang_used": "ara+eng+jpn+kor",
+      "conf": 87.1,
+      "cer": 0.0732,
+      "cer_raw": 0.1463,
+      "wer": 0.1667,
+      "hypothesis": "| الاجتماع يوم الخميس الساعة التاسعة وال 。 |",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 1678
+    },
+    {
+      "name": "arabic_1_small.png",
+      "script": "arabic",
+      "condition": "small",
+      "lang_used": "ara+eng",
+      "conf": 79.2,
+      "cer": 0.0244,
+      "cer_raw": 0.0244,
+      "wer": 0.1667,
+      "hypothesis": "الاجتماع يوم الخميس الساعة التاسعة والتصف",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 2508
+    },
+    {
+      "name": "arabic_1_low_contrast.png",
+      "script": "arabic",
+      "condition": "low_contrast",
+      "lang_used": "ara+eng",
+      "conf": 91.6,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 1022
+    },
+    {
+      "name": "arabic_1_rotated.png",
+      "script": "arabic",
+      "condition": "rotated",
+      "lang_used": "ara+eng",
+      "conf": 91.7,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 1077
+    },
+    {
+      "name": "arabic_1_blurred.png",
+      "script": "arabic",
+      "condition": "blurred",
+      "lang_used": "ara+eng",
+      "conf": 91.9,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 977
+    },
+    {
+      "name": "arabic_1_noisy.png",
+      "script": "arabic",
+      "condition": "noisy",
+      "lang_used": "ara+eng",
+      "conf": 92.2,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 1715
+    },
+    {
+      "name": "arabic_1_outlined.png",
+      "script": "arabic",
+      "condition": "outlined",
+      "lang_used": "ara+eng",
+      "conf": 86.6,
+      "cer": 0.0488,
+      "cer_raw": 0.0976,
+      "wer": 0.1667,
+      "hypothesis": "ؤ الاجتماع يوم الخميس الساعة التاسعة والنصف |",
+      "reference": "الاجتماع يوم الخميس الساعة التاسعة والنصف",
+      "ms": 2139
+    },
+    {
+      "name": "arabic_2_clean.png",
+      "script": "arabic",
+      "condition": "clean",
+      "lang_used": "ara+eng",
+      "conf": 91.8,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 1005
+    },
+    {
+      "name": "arabic_2_dark.png",
+      "script": "arabic",
+      "condition": "dark",
+      "lang_used": "ara+eng",
+      "conf": 78.4,
+      "cer": 0.1463,
+      "cer_raw": 0.1463,
+      "wer": 0.4286,
+      "hypothesis": "زا النص مكتوب على |رشاشة لاختبار القراءة ؤ",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 2793
+    },
+    {
+      "name": "arabic_2_small.png",
+      "script": "arabic",
+      "condition": "small",
+      "lang_used": "ara+eng",
+      "conf": 78.6,
+      "cer": 0.0488,
+      "cer_raw": 0.0488,
+      "wer": 0.2857,
+      "hypothesis": "هذا التص مكتوب على الشاشة لاخحتبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 2395
+    },
+    {
+      "name": "arabic_2_low_contrast.png",
+      "script": "arabic",
+      "condition": "low_contrast",
+      "lang_used": "ara+eng",
+      "conf": 91.8,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 1302
+    },
+    {
+      "name": "arabic_2_rotated.png",
+      "script": "arabic",
+      "condition": "rotated",
+      "lang_used": "ara+eng",
+      "conf": 92.1,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 1077
+    },
+    {
+      "name": "arabic_2_blurred.png",
+      "script": "arabic",
+      "condition": "blurred",
+      "lang_used": "ara+eng",
+      "conf": 91.9,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 1105
+    },
+    {
+      "name": "arabic_2_noisy.png",
+      "script": "arabic",
+      "condition": "noisy",
+      "lang_used": "ara+eng",
+      "conf": 92.0,
+      "cer": 0.0,
+      "cer_raw": 0.0,
+      "wer": 0.0,
+      "hypothesis": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 1301
+    },
+    {
+      "name": "arabic_2_outlined.png",
+      "script": "arabic",
+      "condition": "outlined",
+      "lang_used": "ara+eng",
+      "conf": 71.0,
+      "cer": 0.0976,
+      "cer_raw": 0.0976,
+      "wer": 0.2857,
+      "hypothesis": "زا النص مكتوب على ررشاشة لاختبار القراءة",
+      "reference": "هذا النص مكتوب على الشاشة لاختبار القراءة",
+      "ms": 1983
+    }
+  ]
+}

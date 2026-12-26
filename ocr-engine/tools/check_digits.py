@@ -1,0 +1,56 @@
+"""Does the model read Arabic-Indic digits, or does page segmentation break them?
+
+Renders the digit strings the page corpus uses, reads each one on its own at
+three segmentation modes, and records expected against observed. If the model
+cannot read ١٢٣٤ on a clean single line, no segmentation choice will save it.
+
+    python3 tools/check_digits.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+
+from ocr_engine.imageops import prepare  # noqa: E402
+from ocr_engine.tesseract import Tesseract  # noqa: E402
+
+FONT = "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
+CASES = [
+    ("digits_only", "١٢٣٤"),
+    ("digits_with_unit", "١٢٣٤ جنيهًا"),
+    ("digits_in_sentence", "المبلغ ١٢٣٤ جنيهًا مصريًا"),
+    ("latin_date", "2026/12/26"),
+]
+PSMS = [7, 6, 3]
+
+
+def main() -> int:
+    engine = Tesseract()
+    font = ImageFont.truetype(FONT, 48)
+    rows = []
+    for name, text in CASES:
+        for psm in PSMS:
+            img = Image.new("RGB", (900, 100), (255, 255, 255))
+            ImageDraw.Draw(img).text((880, 50), text, font=font, fill=(0, 0, 0),
+                                     anchor="rm", direction="rtl", language="ar")
+            got = engine.ocr(prepare(img).image, lang="ara", psm=psm)
+            rows.append({"case": name, "expected": text, "psm": psm,
+                         "observed": got["text"], "confidence": round(got["conf"], 1),
+                         "exact": got["text"] == text})
+    out = ROOT / "reports" / "digits_ar.json"
+    out.write_text(json.dumps({"font": FONT, "lang": "ara", "cases": rows},
+                              indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    for row in rows:
+        print(f"{row['case']:20s} psm {row['psm']}  {row['observed']!r:38s} "
+              f"conf {row['confidence']:5.1f}  exact={row['exact']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

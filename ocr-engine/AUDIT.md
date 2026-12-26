@@ -1,0 +1,131 @@
+# Audit: measurements withdrawn, and absences found
+
+This file records what was measured wrongly and what was never handled. A number
+that is quietly superseded gets quoted later as if it were sound, and a failure
+mode that no line handled is invisible until it happens in front of a person.
+
+## 1. A withdrawn measurement: the slash in the Arabic digit fixture
+
+**What was measured.** In the numeral work on 2026-12-26, one fixture was the
+string `2026/12/26`, rendered at 48 px in
+`/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf` and read with the
+Arabic model at psm 3, 6 and 7 (`tools/check_digits.py`, case `latin_date`). It
+returned `'20-6'` at confidence 77. The earlier numeral probe returned
+`'2026012026'` for the same string under the English model.
+
+**Why it is void.** NotoSansArabic has no glyph for the slash. It draws
+`.notdef`, and the rendering measured exactly the ink signature of U+FFFF: 197
+ink pixels, identical bounding box. The image therefore contained a tofu box
+where a separator should be, so every number attached to that case measured the
+font's glyph coverage, not the engine's reading. Both the `'20-6'` and the
+`'2026012026'` results are withdrawn. They are not merely suspect; they are void.
+
+**What replaced it.** The fixture is now `2026-12-26`, rendered in
+`/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf`, and it is read as `'2026-12-6'`
+with character error 0.100 as written and 0.100 by value (the final `2` is
+dropped). `tools/bench_numerals.py` now checks every case for missing glyphs
+against the U+FFFF signature before measuring it and prints the result; all six
+current cases are tofu-free.
+
+**What is not affected.** The nine-language page corpus never contained a slash:
+its Arabic pages carry `:` and Arabic-Indic digits, both of which the font has as
+real glyphs. So the page matrix in `reports/bench_pages_*.json` stands. It was
+checked rather than assumed, by reading every reference string in
+`.cache/pages/manifest.json` and finding no `/` in any of them.
+
+## 2. Absences: failure modes nothing handled
+
+These are findings first. Where a fix follows, the fix is named, but the finding
+is that no line handled the case at all, which is why no test could have found it.
+
+**A. A hung tesseract surfaced as `internal_error` after 180 seconds.**
+`tesseract.ocr` passed a timeout to `subprocess.run` and never caught
+`subprocess.TimeoutExpired`, so the exception left the recogniser, left the
+per-page handler, and was flattened to `internal_error` at the engine boundary.
+An app could not tell a hung binary from a bug in this engine, and it waited three
+minutes for the news. Fixed: a named `TesseractError` ("did not answer within N
+s"), which the job reports as `tesseract_failed`. Test:
+`tests/test_defects.py::test_a_hung_tesseract_is_a_named_failure_not_a_timeout_exception`.
+
+**B. A deleted state directory raised `FileNotFoundError` out of the engine.**
+Nothing recreated the store, and the work directory lives inside it, so the first
+`TemporaryDirectory` after the deletion raised a bare `OSError` at the caller. A
+contract that says every failure is a status and an error list was being broken by
+the most ordinary event in a container: a directory that went away. Fixed: the
+work directory is recreated or fails by name, the store rebuilds itself, and the
+result carries `state_recreated`. Test:
+`tests/test_defects.py::test_a_state_directory_that_disappears_does_not_raise`.
+
+**C. The manifest declared a 100 megapixel image cap that nothing enforced.**
+`limits.max_image_pixels` has been published since the first manifest while no
+line in the engine read `MAX_IMAGE_PIXELS`. A 12000x12000 image was accepted and
+read, because it happened to sit under PIL's own decompression-bomb guard. The
+engine was relying on a library's policy as if it were its own. This is the whole
+pattern of today in one sentence: a number in a manifest that no line reads, and a
+library that happens to be laxer standing in for a decision the engine never made. Fixed: the
+declared cap is enforced in `imageops.load_image` and refused with
+`image_too_large`, naming the cap and the image's size. Test:
+`tests/test_defects.py::test_the_declared_pixel_cap_is_enforced_and_named`.
+
+**D. Recovery from a vanished store was silent.**
+The store rebuilt itself and said nothing, so the app could not tell "no state"
+from "state that was lost": measured costs, settings and job history were gone
+with no signal. Fixed: a `state_recreated` warning. Test:
+`tests/test_defects.py::test_a_recreated_state_store_is_reported_not_silent`.
+
+## 3. The Arabic numerals limit, and why it is still a limit
+
+Five repairs were tried against Arabic-Indic digits and none recovers them: a
+digits-only character whitelist over both scripts, `classify_bln_numeric_mode`,
+`ara+eng` and `eng` with the whitelist, per-glyph reads at psm 10 after column
+segmentation, and the confirmation-gated repair in `ocr_engine/numerals.py`. The
+model returns the same wrong digits at psm 3, 6 and 7 on a clean single line, so
+the failure is in the model, not in segmentation. The limit stands, with what was
+tried recorded in the measurement record `quality.numerals.ar`.
+
+The repair that ships is deliberately narrow: Latin digit runs only, only when the
+first read is under 80 confidence, only when a second read at a different
+segmentation mode agrees, and only when the digit count is unchanged. It fires on
+none of the current fixtures, including the legitimate-Latin one. Its result
+travels as `result["repairs"]` and a `numerals_repaired` warning, because a number
+the engine rewrote is not a number tesseract read.
+
+**The repair changes the script of a number.** A repaired Arabic-Indic numeral
+comes back in Latin digits: ١٥٠٠ becomes 1500. That may well be what an app wants,
+and it is stated nowhere else, so it is stated here and in the repair warning's
+detail: a number the engine rewrites may change script, and a person reading the
+delivered file will see it.
+
+Both rates are published for every page: `cer` as written, and `cer_by_value`
+with numerals compared by value. A repair to the right value moves the second and
+not the first; a repair to other digits moves neither.
+
+
+## 3a. Two limits that are named rather than fixed
+
+**A split Korean word at the end of a line stays split.** The Hangul join fires
+when a run of isolated syllables sits inside a phrase: 화 면 에 표시된 becomes
+화면에 표시된, and a line that is only 이 집 그 앞 keeps its spacing. A line like
+이 집 그 앞 화 면 에, where the run to join is the tail and the word before it is
+itself one syllable, is not joined. Telling 이 집 from 화 면 needs a dictionary this
+engine does not carry, and a rule loose enough to join the tail would also join
+four real words, so the case is named here instead.
+
+**A test can pass for the wrong reason.** The region mapping divided by the input
+width instead of the cropped width, which put every box outside the page on a
+region read. It was verified with a band crop, where the crop width happens to
+equal the input width, so the divisor was right in the only case that was checked.
+The regression test now uses a region narrower than the page and asserts that every
+box lands inside it, which is the property that matters, not a number that happens
+to match.
+
+## 4. Widening a language list is not a safe change
+
+Auto used four models in its broad pass (ara, eng, kor, jpn) because the script
+guess needs one model per script family. Widening auto to reach the five Latin
+models looked like a one-line change to a list, and it made Korean pages come back
+empty: the broad pass had been narrowed to ara+eng, so a Korean page had no Hangul
+model in the first pass and the guess had nothing to guess from. The fix was to
+keep the broad pass at four and let the focused pass reach the other five. The
+lesson is in the order of the failure: the language list said nine, the guess
+still needed its four, and only driving a Korean page showed the difference.

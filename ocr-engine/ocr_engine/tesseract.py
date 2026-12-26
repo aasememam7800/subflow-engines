@@ -1,0 +1,244 @@
+"""Thin, tested wrapper around the tesseract command line.
+
+Two outputs are requested in a single run: TSV for word boxes and confidence,
+and TXT for the recogniser's own line order (which is already correct for RTL
+scripts). Nothing here re-implements bidi."""
+from __future__ import annotations
+
+import csv
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+from .text import clean_output
+
+
+class TesseractError(RuntimeError):
+    pass
+
+
+def find_binary(explicit: str | None = None) -> str:
+    """The binary to run: what the caller passed, then the env var, then the copy
+    the app ships beside the package, then the system install.
+
+    The shipped copy wins over the system one on purpose: a machine with an old
+    system tesseract and no Arabic model must not read Arabic with the wrong
+    thing."""
+    shipped = Path(__file__).resolve().parent.parent
+    # a normal Windows install is tesseract.exe on PATH or under Program Files, and
+    # "tesseract" without the extension never resolves there
+    names = ("tesseract", "tesseract.exe")
+    candidates = [explicit, os.environ.get("OCR_TESSERACT")]
+    for name in names:
+        for folder in ("", "bin", "vendor"):
+            candidates.append(str(shipped / folder / name))
+    for name in names:
+        found = shutil.which(name)
+        if found:
+            candidates.append(found)
+    for root in (os.environ.get("PROGRAMFILES"), os.environ.get("PROGRAMFILES(X86)")):
+        if root:
+            candidates.append(os.path.join(root, "Tesseract-OCR", "tesseract.exe"))
+    # an explicit path that is not a file is a caller error, not a reason to fall
+    # back to some other tesseract and read with the wrong thing silently
+    for explicit_path in (explicit, os.environ.get("OCR_TESSERACT")):
+        if explicit_path and not Path(explicit_path).is_file():
+            raise TesseractError(
+                f"the tesseract path given ({explicit_path}) is not a file")
+    for candidate in candidates:
+        # a folder named tesseract beside the package used to be executed
+        if candidate and Path(candidate).is_file():
+            return str(candidate)
+    raise TesseractError(
+        "tesseract not found: it is not beside the package, not on PATH, and "
+        "OCR_TESSERACT names nothing. Install it or set OCR_TESSERACT.")
+
+
+def find_tessdata(explicit: str | None = None) -> Path:
+    candidates: list[Path] = []
+    if explicit:
+        candidates.append(Path(explicit))
+    if os.environ.get("OCR_TESSDATA"):
+        candidates.append(Path(os.environ["OCR_TESSDATA"]))
+    candidates.append(Path(__file__).resolve().parent.parent / "tessdata")
+    # models sit beside the binary on a Windows install
+    try:
+        beside = Path(find_binary()).resolve().parent / "tessdata"
+        candidates.append(beside)
+    except TesseractError:
+        pass
+    candidates.extend(sorted(Path("/usr/share/tesseract-ocr").glob("*/tessdata")))
+    candidates.append(Path("/usr/share/tessdata"))
+    for path in candidates:
+        if path.is_dir() and any(path.glob("*.traineddata")):
+            return path
+    raise TesseractError(
+        "no tessdata directory with traineddata files found; set OCR_TESSDATA."
+    )
+
+
+class Tesseract:
+    def __init__(self, binary: str | None = None, tessdata: str | Path | None = None,
+                 timeout: int = 180, temp_dir: str | None = None):
+        self.binary = find_binary(binary)
+        self.temp_dir = temp_dir
+        self.tessdata = find_tessdata(str(tessdata) if tessdata else None)
+        self.timeout = timeout
+        self._version: str | None = None
+        self._langs: set[str] | None = None
+
+    # -- environment -------------------------------------------------------
+    @property
+    def version(self) -> str:
+        if self._version is None:
+            out = subprocess.run([self.binary, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+            self._version = (out.stdout or out.stderr).splitlines()[0].strip()
+        return self._version
+
+    def available_langs(self) -> set[str]:
+        if self._langs is None:
+            self._langs = {p.stem for p in self.tessdata.glob("*.traineddata")}
+        return set(self._langs)
+
+    def _env(self) -> dict[str, str]:
+        env = dict(os.environ)
+        env["TESSDATA_PREFIX"] = str(self.tessdata)
+        env.setdefault("OMP_THREAD_LIMIT", "1")
+        return env
+
+    # -- recognition -------------------------------------------------------
+    def ocr(
+        self,
+        image: Image.Image | str | Path,
+        *,
+        lang: str = "eng",
+        psm: int = 3,
+        oem: int = 1,
+        extra: tuple[str, ...] = (),
+        timeout: int | None = None,
+        cancel=None,
+    ) -> dict:
+        """Recognise one image. Returns text, mean confidence, word rows and stderr."""
+        missing = [l for l in lang.split("+") if l not in self.available_langs()]
+        if missing:
+            raise TesseractError(
+                f"language(s) {missing} not installed in {self.tessdata}; "
+                f"available: {sorted(self.available_langs())}"
+            )
+        if self.temp_dir:
+            try:
+                # the state directory can vanish between two jobs; a work
+                # directory that cannot be made is a named failure
+                os.makedirs(self.temp_dir, exist_ok=True)
+            except OSError as exc:
+                raise TesseractError(
+                    f"the work directory {self.temp_dir} cannot be created: {exc}") from None
+        with tempfile.TemporaryDirectory(prefix="ocr-tess-",
+                                         dir=self.temp_dir) as tmp:
+            tmpdir = Path(tmp)
+            if isinstance(image, Image.Image):
+                image_path = tmpdir / "input.png"
+                image.save(image_path)
+            else:
+                image_path = Path(image)
+                if not image_path.exists():
+                    raise TesseractError(f"image not found: {image_path}")
+            outbase = tmpdir / "out"
+            # relative names with cwd set to the work directory: a temp path under
+            # an Arabic Windows user name must never reach tesseract's argv
+            cmd = [self.binary, image_path.name, outbase.name,
+                   "-l", lang, "--psm", str(psm), "--oem", str(oem), *extra,
+                   "tsv", "txt"]
+            try:
+                if cancel is None:
+                    proc = subprocess.run(cmd, cwd=str(tmpdir), capture_output=True,
+                                          text=True, encoding="utf-8",
+                                          errors="replace", env=self._env(),
+                                          timeout=timeout or self.timeout)
+                else:
+                    # a cancel has to reach the process: a 180 s tesseract pass is
+                    # the longest wait this engine can impose on a person
+                    proc = self._run_cancellable(cmd, str(tmpdir),
+                                                 timeout or self.timeout, cancel)
+            except OSError as exc:
+                raise TesseractError(
+                    f"tesseract could not be run at {self.binary}: {exc}") from None
+            except subprocess.TimeoutExpired:
+                # a hung recogniser is a failure of this engine to answer, not an
+                # exception the app has to catch: name it and let the job fail
+                raise TesseractError(
+                    f"tesseract did not answer within {timeout or self.timeout} s on "
+                    f"{image_path.name}; the page was abandoned") from None
+            if proc.returncode != 0:
+                raise TesseractError(f"tesseract failed ({proc.returncode}): {proc.stderr.strip()[:500]}")
+            tsv_path = outbase.with_suffix(".tsv")
+            txt_path = outbase.with_suffix(".txt")
+            rows = self._parse_tsv(tsv_path) if tsv_path.exists() else []
+            text = clean_output(txt_path.read_text(encoding="utf-8", errors="replace")) if txt_path.exists() else ""
+            stderr = "\n".join(
+                line for line in proc.stderr.splitlines()
+                if "Invalid resolution" not in line and line.strip()
+            )
+            return {"text": text, "rows": rows, "stderr": stderr,
+                    "conf": self.mean_conf(rows), "lang": lang, "psm": psm}
+
+    def _run_cancellable(self, cmd, cwd: str, timeout: float, cancel):
+        """Run and stop: the process is killed when the caller cancels."""
+        import time as _time
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True,
+                                encoding="utf-8", errors="replace", env=self._env())
+        started = _time.monotonic()
+        while proc.poll() is None:
+            if callable(cancel) and cancel():
+                proc.kill()
+                proc.communicate()
+                raise TesseractError("the read was cancelled while tesseract was "
+                                     "working; the process was stopped")
+            if _time.monotonic() - started > timeout:
+                proc.kill()
+                proc.communicate()
+                raise TesseractError(
+                    f"tesseract did not answer within {timeout} s; it was stopped")
+            _time.sleep(0.2)
+        out, err = proc.communicate()
+        return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+    @staticmethod
+    def _parse_tsv(path: Path) -> list[dict]:
+        rows: list[dict] = []
+        with path.open(newline="", encoding="utf-8", errors="replace") as handle:
+            reader = csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_NONE)
+            for raw in reader:
+                try:
+                    if int(raw.get("level", 0)) != 5:
+                        continue
+                    conf = float(raw.get("conf", -1))
+                    text = (raw.get("text") or "").strip()
+                    if conf < 0 or not text:
+                        continue
+                    rows.append({
+                        "block": int(raw.get("block_num", 0)),
+                        "par": int(raw.get("par_num", 0)),
+                        "line": int(raw.get("line_num", 0)),
+                        "conf": conf,
+                        "text": text,
+                        "left": int(raw.get("left", 0)),
+                        "top": int(raw.get("top", 0)),
+                        "width": int(raw.get("width", 0)),
+                        "height": int(raw.get("height", 0)),
+                    })
+                except (TypeError, ValueError):
+                    continue
+        return rows
+
+    @staticmethod
+    def mean_conf(rows: list[dict]) -> float:
+        weight = sum(max(1, len(r["text"])) for r in rows)
+        if not weight:
+            return 0.0
+        return sum(r["conf"] * max(1, len(r["text"])) for r in rows) / weight

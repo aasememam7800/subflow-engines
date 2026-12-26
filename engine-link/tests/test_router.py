@@ -253,6 +253,24 @@ def test_a_provider_is_only_a_decision_when_there_is_a_choice(stub_dir, state_ro
     assert any(a.option == "provider" for a in plan.alternatives)
 
 
+def test_a_provider_that_always_needs_a_key_is_never_chosen(stub_dir, state_root, brand):
+    """The record said "none is chosen" and then set the first one anyway."""
+
+    link = build(stub_dir, state_root, brand, dict(
+        name="a", id="alpha",
+        providers=[{"id": "local", "needs_key": True},
+                   {"id": "cloud", "needs_key": True}]))
+    plan = link.route(echo())
+    assert "provider" not in plan.options
+    decisions = [d for d in plan.decisions if d.dimension == "provider"]
+    assert len(decisions) == 1
+    assert decisions[0].chosen == ""
+    assert "needs your own key" in decisions[0].reason
+    offered = [a for a in plan.alternatives if a.option == "provider"]
+    assert {a.value for a in offered} == {"local", "cloud"}
+    assert all("needs your own key" in a.reason for a in offered)
+
+
 def test_every_decision_and_every_alternative_carries_a_reason(stub_dir, state_root, brand):
     link = build(stub_dir, state_root, brand,
                  dict(name="a", id="alpha", costs=[row(9.0)]),

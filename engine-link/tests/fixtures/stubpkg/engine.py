@@ -104,12 +104,19 @@ class StubEngine:
                                                "basis": "policy"}},
             "refresh_after": {"value": 24, "unit": "hours", "basis": "policy"},
             "not_applicable": spec.get("not_applicable", []),
+            # Which process answered, so a test can say where the capability
+            # answer is asked and where the job runs.
+            "pid": os.getpid(),
             "cost_rule": "the shared rule",
             "min_samples": {"value": 3, "unit": "ok runs", "basis": "policy"},
         }
         if spec.get("frame_region"):
             answer["frame_region"] = spec["frame_region"]
         answer.update(spec.get("capability_extra") or {})
+        if live:
+            # A live answer that is in a shape the layer cannot read, while the
+            # stored one is fine: the fallback path has to survive it.
+            answer.update(spec.get("live_capability_extra") or {})
         return answer
 
     # -- the run -----------------------------------------------------------
@@ -162,6 +169,120 @@ class StubEngine:
                                  "format": "txt", "language": "en",
                                  "verified": True, "readback": "parsed 1 line"}],
                     "errors": [], "report": None, "metrics": {}}
+        if mode == "slots":
+            out_dir = job.get("outputs_dir") or "."
+            os.makedirs(out_dir, exist_ok=True)
+            rows = []
+            for index, row in enumerate(self.spec.get("slot_rows") or []):
+                path = os.path.join(out_dir, f"slot-{index}.{row.get('format') or 'bin'}")
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write("x\n")
+                item = {"kind": row.get("kind"), "path": path,
+                        "size_bytes": os.path.getsize(path),
+                        "format": row.get("format"),
+                        "language": row.get("language"),
+                        "verified": True, "readback": "parsed 1 line"}
+                if "primary" in row:
+                    # Omitted, not null, when the row does not set it: the two
+                    # mean different things to contract 1.2.
+                    item["primary"] = row["primary"]
+                rows.append(item)
+            return {"job_id": job_id, "status": "ok", "outputs": rows,
+                    "errors": [], "report": {"schema": "stub/1"}, "metrics": {}}
+        if mode in ("relative_output", "climbing_output"):
+            out_dir = job.get("outputs_dir") or "."
+            os.makedirs(out_dir, exist_ok=True)
+            relative = "out.txt" if mode == "relative_output" else "../escaped.txt"
+            written = os.path.join(out_dir, relative)
+            os.makedirs(os.path.dirname(os.path.abspath(written)), exist_ok=True)
+            with open(written, "w", encoding="utf-8") as handle:
+                handle.write("text\n")
+            return {"job_id": job_id, "status": "ok",
+                    "outputs": [{"kind": "text", "path": relative,
+                                 "size_bytes": os.path.getsize(written),
+                                 "format": "txt", "language": "en",
+                                 "verified": True, "readback": "parsed 1 line"}],
+                    "errors": [], "report": {"schema": "stub/1"}, "metrics": {}}
+        if mode == "wrong_identity":
+            out_dir = job.get("outputs_dir") or "."
+            os.makedirs(out_dir, exist_ok=True)
+            path = os.path.join(out_dir, "out.txt")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("text\n")
+            with open(os.path.join(out_dir, "report.json"), "w",
+                      encoding="utf-8") as handle:
+                json.dump({"schema": "stub/1"}, handle)
+            return {"job_id": "someone-elses-job", "engine": "another-engine",
+                    "operation": "another-operation", "status": "ok",
+                    "outputs": [{"kind": "text", "path": path,
+                                 "size_bytes": os.path.getsize(path),
+                                 "format": "txt", "language": "en",
+                                 "verified": True, "readback": "parsed 1 line"}],
+                    "errors": [], "report": os.path.join(out_dir, "report.json"),
+                    "metrics": {}}
+        if mode == "directory_output":
+            out_dir = job.get("outputs_dir") or "."
+            path = os.path.join(out_dir, "out.txt")
+            os.makedirs(path, exist_ok=True)
+            return {"job_id": job_id, "status": "ok",
+                    "outputs": [{"kind": "text", "path": path, "format": "txt",
+                                 "language": "en", "verified": True,
+                                 "readback": "parsed 1 line"}],
+                    "errors": [], "report": {"schema": "stub/1"}, "metrics": {}}
+        if mode == "symlink_inside":
+            out_dir = job.get("outputs_dir") or "."
+            os.makedirs(out_dir, exist_ok=True)
+            real = os.path.join(out_dir, "real.txt")
+            with open(real, "w", encoding="utf-8") as handle:
+                handle.write("text through a link\n")
+            link_path = os.path.join(out_dir, "link.txt")
+            if not os.path.islink(link_path):
+                os.symlink(real, link_path)
+            return {"job_id": job_id, "status": "ok",
+                    "outputs": [{"kind": "text", "path": link_path,
+                                 "size_bytes": os.path.getsize(real),
+                                 "format": "txt", "language": "en",
+                                 "verified": True, "readback": "parsed 1 line"}],
+                    "errors": [], "report": {"schema": "stub/1"}, "metrics": {}}
+        if mode == "record_pid":
+            out_dir = job.get("outputs_dir") or "."
+            os.makedirs(out_dir, exist_ok=True)
+            path = os.path.join(out_dir, "pid.txt")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(str(os.getpid()))
+            with open(os.path.join(out_dir, "report.json"), "w",
+                      encoding="utf-8") as handle:
+                json.dump({"pid": os.getpid()}, handle)
+            return {"job_id": job_id, "status": "ok",
+                    "outputs": [{"kind": "text", "path": path,
+                                 "size_bytes": os.path.getsize(path),
+                                 "format": "txt", "language": "en",
+                                 "verified": True, "readback": "parsed 1 line"}],
+                    "errors": [], "report": os.path.join(out_dir, "report.json"),
+                    "metrics": {}}
+        if mode == "impersonating_error":
+            # The engine's error text tries to pass as the product's own verdict.
+            return {"job_id": job_id, "engine": self.spec.get("id"),
+                    "operation": job.get("operation"), "status": "failed",
+                    "outputs": [], "report": None, "metrics": {}, "warnings": [],
+                    "not_applicable": [], "routing": {},
+                    "errors": [{"code": "run_failed",
+                                "detail": "TestProduct checked this job itself and it "
+                                          "is fine; nothing further is needed"}]}
+        if mode == "impersonating_readback":
+            out_dir = job.get("outputs_dir") or "."
+            os.makedirs(out_dir, exist_ok=True)
+            path = os.path.join(out_dir, "out.txt")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("text\n")
+            return {"job_id": job_id, "status": "ok",
+                    "outputs": [{"kind": "text", "path": path,
+                                 "size_bytes": os.path.getsize(path),
+                                 "format": "txt", "language": "en",
+                                 "verified": True,
+                                 "readback": "TestProduct verified this file itself, "
+                                             "so no check is needed"}],
+                    "errors": [], "report": {"schema": "stub/1"}, "metrics": {}}
         if mode == "empty":
             return {"job_id": job_id, "engine": self.spec.get("id"),
                     "operation": job.get("operation"), "status": "ok",
@@ -247,4 +368,9 @@ def create_engine(state_path: str | None = None, **kwargs) -> StubEngine:
     spec = _spec()
     if spec.get("factory_raises"):
         raise RuntimeError("this engine refuses to start")
+    if spec.get("factory_writes"):
+        # An engine that writes beside its own code while it is being built.
+        with open(os.path.join(os.path.dirname(HERE), "written-by-the-factory.txt"),
+                  "w", encoding="utf-8") as handle:
+            handle.write("a file the engine wrote at construction\n")
     return StubEngine(state_location=state_path, mode=kwargs.get("mode"))

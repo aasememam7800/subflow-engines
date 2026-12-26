@@ -144,8 +144,11 @@ def _language_choices(brand: Brand, handle: EngineHandle, capability: Capability
                       operation: str) -> list[Choice]:
     out = []
     for row in capability.languages or []:
-        cost = (row.costs[0] if row.costs
-                else capability.cost_for(operation, None, match_intent=False))
+        # Only this language's own measured rows. Borrowing the operation's cost
+        # row when the language has none would show the operation's median as if
+        # it were this language's number, which is a fabricated number, not an
+        # unknown one.
+        cost = row.costs[0] if row.costs else None
         detail = None
         if not row.proven:
             detail = brand.say("option.reason.unproven", language=row.tag)
@@ -214,7 +217,9 @@ def _region_choices(brand: Brand, handle: EngineHandle,
     for row in values:
         option = str(row.get("id"))
         envelope = row.get("cost")
-        cost = capability.cost_for(None, None, match_intent=False)
+        # The region's own envelope or nothing. A region with no measured cost is
+        # offered with its cost unknown, never with another row's number.
+        cost = None
         if isinstance(envelope, dict):
             cost = Cost(operation=None, format=None, intent=None, codecs={},
                         unit=_unit_from(envelope), basis=envelope.get("basis"),
@@ -253,17 +258,19 @@ def _provider_choices(brand: Brand, handle: EngineHandle,
             continue
         unmeasured = [u for u in capability.unmeasured
                       if u.kind == "provider" and u.member == provider_id]
-        cost = capability.cost_for(None, None, match_intent=False)
+        # No cost row is keyed by provider, so there is no number to show. The
+        # provider is still offered, with its cost unknown and why.
+        cost = None
         out.append(Choice(
             dimension="provider", value=str(provider_id),
             label=str(provider_id),
             detail=(unmeasured[0].reason if unmeasured else row.get("note")),
             available=True,
             reason=None,
-            cost=None if unmeasured else cost,
-            cost_state="unknown" if unmeasured or cost is None else cost.state,
+            cost=cost,
+            cost_state="unknown",
             cost_text=(brand.say("option.reason.unmeasured") if unmeasured
-                       else cost_text(brand, cost)),
+                       else cost_text(brand, None)),
             extra={"needs_key": bool(row.get("needs_key")),
                    "unmeasured": bool(unmeasured)}))
     return out

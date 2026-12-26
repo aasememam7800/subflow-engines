@@ -179,13 +179,17 @@ def _inside(path: str, root: str) -> bool:
 
 
 @contextlib.contextmanager
-def lock(root: str, timeout: float = 600.0):
+def lock(root: str, timeout: float = 600.0, on_wait=None):
     """One engine job at a time, across threads and across app instances.
 
     The engine state directory is shared, so two jobs writing into it at once is
     how one run's files land inside another's record. The lock is an OS file
     lock on `<root>/.engine-link.lock`: it is released when the process ends,
     even if it crashes, which a lock file with a pid in it is not.
+
+    `on_wait` is called once, the first time the lock is found held, before the
+    caller starts blocking. That is what lets a job say "waiting" while it
+    waits, instead of showing nothing for however long the previous job takes.
     """
 
     import time
@@ -193,12 +197,20 @@ def lock(root: str, timeout: float = 600.0):
     path = os.path.join(os.path.abspath(root), ".engine-link.lock")
     handle = open(path, "a+b")
     started = time.monotonic()
+    announced = False
     try:
         while True:
             try:
                 _lock_file(handle)
                 break
             except OSError:
+                if not announced:
+                    announced = True
+                    if on_wait is not None:
+                        try:
+                            on_wait()
+                        except Exception:      # a progress callback that raises
+                            pass
                 if time.monotonic() - started > timeout:
                     raise EngineLinkError(
                         f"another job held the engine state at {path!r} for more than "

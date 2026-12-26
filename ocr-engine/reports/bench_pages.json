@@ -1,0 +1,29 @@
+{
+ "reads_per_condition": 2,
+ "rows": [
+  {
+   "language": "ar",
+   "n": 16,
+   "worst_cer": 0.1048,
+   "worst_raw_cer": 0.1238,
+   "by_condition": {
+    "clean": 0.1048,
+    "small": 0.1048,
+    "dark": 0.0952,
+    "outlined": 0.1048
+   }
+  },
+  {
+   "language": "en",
+   "n": 16,
+   "worst_cer": 0.0,
+   "worst_raw_cer": 0.0,
+   "by_condition": {
+    "clean": 0.0,
+    "small": 0.0,
+    "dark": 0.0,
+    "outlined": 0.0
+   }
+  }
+ ]
+}

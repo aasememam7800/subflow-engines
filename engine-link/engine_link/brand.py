@@ -22,6 +22,9 @@ DEFAULT_SENTENCES: dict[str, str] = {
     # -- loading -----------------------------------------------------------
     "engine.loaded": "{product} loaded the {kind} engine {id}, version {version}.",
     "engine.load_failed": "{product} is not using the engine at {directory}: {detail}",
+    "engine.load_failed.engine": (
+        "{product} is not using the engine at {directory}. The engine said, in its "
+        "own words: {detail}"),
     "engine.missing": "{product} found no engine package at {directory}.",
     "engine.no_manifest": (
         "The package at {directory} has no manifest and no contract surface "
@@ -127,6 +130,8 @@ DEFAULT_SENTENCES: dict[str, str] = {
     "option.reason.default": "the engine's declared default",
     "option.reason.only": "the only value that works for this request",
     "option.reason.unmeasured": "offered, but no successful run has measured it",
+    "option.reason.not_default": (
+        "offered, but the engine's declared default was chosen"),
     "option.reason.unproven": (
         "offered, but quality in {language} has not been measured"),
     "option.reason.misses": "cheaper, but {caveat}",
@@ -173,15 +178,22 @@ DEFAULT_SENTENCES: dict[str, str] = {
     "job.ok.counts": (
         "Finished. {total} file(s): {checked} checked by {product} itself and "
         "{engine_only} read back by the engine only."),
-    "job.file.layer": "{name}: checked by {product} ({detail})",
+    "job.file.layer": "{name}: checked by {product} itself",
+    "job.file.readback": (
+        "{name}: the engine read it back and said, in its own words: {detail}"),
     "job.file.engine_only": (
         "{name}: the engine read it back; {product} did not check what is inside"),
     "job.file.partial": "{name}: partial, the job did not finish",
     "job.file.failed": "{name}: failed ({detail})",
     "job.ok.no_output": "Finished. The engine produced its result document.",
+    "job.conformance": (
+        "The engine's outputs do not meet the contract: {count} finding(s). {first}"),
+    "job.file.conformance": "{name}: {detail}",
     "job.unverified": (
         "Finished, but {count} output(s) did not verify: {detail}"),
     "job.failed": "The job failed: {code}. {detail}",
+    "job.failed.engine": (
+        "The job failed: {code}. The engine said, in its own words: {detail}"),
     "job.cancelled": (
         "The job was cancelled. {count} partial output(s) are on disk and none "
         "of them counts as a result."),

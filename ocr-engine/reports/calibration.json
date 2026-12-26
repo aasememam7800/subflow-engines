@@ -1,0 +1,41 @@
+{
+  "calibration_ms": {
+    "value": 2903,
+    "low": 2807,
+    "high": 2973,
+    "samples": 3,
+    "values": [
+      2903,
+      2973,
+      2807
+    ],
+    "sample": "one clean image per language, 9 languages, single worker, 3 repetitions",
+    "languages": [
+      "ara",
+      "eng",
+      "fra",
+      "deu",
+      "tur",
+      "spa",
+      "kor",
+      "jpn",
+      "chi_sim"
+    ]
+  },
+  "video_10s_ms": {
+    "value": 4509,
+    "low": 4482,
+    "high": 4540,
+    "samples": 3,
+    "values": [
+      4509,
+      4482,
+      4540
+    ],
+    "sample": "10 s clip at 2 fps, bottom band, English, 3 repetitions",
+    "clip": ".cache/video_en.mp4",
+    "fps": 2,
+    "band": "bottom:0.3"
+  },
+  "measured_at": "2026-12-26T07:32:43+0200"
+}

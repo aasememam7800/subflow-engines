@@ -84,18 +84,29 @@ class EngineHandle:
                 return self._live_capability
             try:
                 raw = self._ask(live=True)
-            except EngineLinkError as exc:
+                # A malformed live answer is a failed live query, not a crash out
+                # of `capability()` and out of `route()`: an engine that answers
+                # with a mapping where a list belongs gets the stored answer and
+                # a note saying what went wrong.
+                self._live_capability = contract.normalize_capability(raw, self.info)
+            except Exception as exc:          # EngineLinkError included
+                code = getattr(exc, "code", errors.CAPABILITY_FAILED)
+                detail = getattr(exc, "detail", f"{type(exc).__name__}: {exc}")
                 fallback = self.capability(live=False)
-                fallback.notes.append(f"live query failed: {exc.code}: {exc.detail}")
+                fallback.notes.append(f"live query failed: {code}: {detail}")
                 return fallback
-            self._live_capability = contract.normalize_capability(raw, self.info)
             return self._live_capability
         if self._capability is not None:
             return self._capability
         if self.capability_error is not None:
             raise self.capability_error
         raw = self._ask(live=False)
-        capability = contract.normalize_capability(raw, self.info)
+        try:
+            capability = contract.normalize_capability(raw, self.info)
+        except Exception as exc:              # a document in the wrong shape
+            raise EngineLinkError(
+                f"the capability answer could not be read: "
+                f"{type(exc).__name__}: {exc}", errors.CAPABILITY_FAILED) from exc
         problems = contract.capability_disagreements(capability, self.info)
         if problems:
             # A capability answer that contradicts the manifest is not cached:
@@ -117,7 +128,8 @@ class EngineHandle:
             raw = binding.call_with(fn, live=bool(live), store=self.state_dir)
         except Exception as exc:  # an engine that raises is a failed answer
             raise EngineLinkError(
-                f"{type(exc).__name__}: {exc}", errors.CAPABILITY_FAILED) from exc
+                f"{type(exc).__name__}: {exc}", errors.CAPABILITY_FAILED,
+                source="engine") from exc
         if not isinstance(raw, dict):
             raise EngineLinkError(
                 f"the capability answer is a {type(raw).__name__}, not a document",
@@ -156,6 +168,11 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
         raise EngineLinkError(f"no engine package at {directory!r}",
                               errors.MISSING_DIRECTORY, directory=path)
     notes: list[str] = []
+    # Taken before anything is imported or constructed. An engine's import-time
+    # code runs in this process, and a snapshot taken after it would make
+    # whatever it wrote part of the baseline — which is how a package writes code
+    # at import and is never seen to change.
+    digest_before = fingerprint(path)
     manifest_file = os.path.join(path, MANIFEST_FILE)
     if os.path.exists(manifest_file):
         raw = _read_manifest_file(manifest_file)
@@ -184,11 +201,8 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
             f"the engine follows contract version {info.contract_version!r} and this "
             f"layer speaks {contract.CONTRACT_VERSION!r}",
             errors.CONTRACT_VERSION, version=info.contract_version)
-    if not info.contract_version:
-        notes.append("the manifest does not declare a contract version")
-
     handle = EngineHandle(info, engine, entry, engine_state, notes,
-                          state_parameter=parameter, fingerprint=fingerprint(path))
+                          state_parameter=parameter, fingerprint=digest_before)
     if verify:
         try:
             handle.capability(live=False)
@@ -252,6 +266,7 @@ def _construct(info: EngineInfo, entry: dict, directory: str, engine_state: str,
         module = _import_engine(directory, str(module_name))
     except Exception as exc:
         raise EngineLinkError(f"{type(exc).__name__}: {exc}", errors.ENTRY_UNIMPORTABLE,
+                              source="engine",
                               module=str(module_name)) from exc
     try:
         factory = binding.resolve(module, str(factory_path))
@@ -316,29 +331,54 @@ def _module_origin(module: Any) -> str:
         else os.path.realpath(path)
 
 
-def fingerprint(directory: str) -> str:
-    """A cheap fingerprint of an engine package: names, sizes and timestamps.
+# The only names the fingerprint skips: things Python writes on import, and
+# version control. Everything else in an engine directory is engine content, so
+# an engine that writes a cache or a log beside its own code shows up as a
+# change — which is the contract violation it is, not a blind spot to tolerate.
+IGNORED_NAMES = {"__pycache__", ".git", ".pytest_cache"}
 
-    The module and the manifest are read once, at load. If the package changes
-    underneath, the layer has to know before it runs the old code against the new
-    files.
+
+def fingerprint(directory: str) -> str:
+    """A fingerprint of an engine package by content, not by name and date.
+
+    A size and a timestamp cannot see a same-length edit with the timestamp
+    restored, and they cannot see a deleted file at all. So the digest is over
+    the bytes: every file's path and the sha256 of what is in it. The cost is
+    reading the package once at load and once per run, which for these packages
+    is a few megabytes.
+
+    Every excluded name is a hole an engine could load code from, so the list is
+    short and shrinking (`CONTRACT.md` tracks it).
     """
 
-    ignored = {"__pycache__", ".cache", ".git", "state", "logs", ".pytest_cache"}
     digest = hashlib.sha256()
     for base, dirs, files in os.walk(directory):
-        dirs[:] = sorted(name for name in dirs if name not in ignored)
+        dirs[:] = sorted(name for name in dirs if name not in IGNORED_NAMES)
         for name in sorted(files):
             if name.endswith((".pyc", ".pyo")):
                 continue
             full = os.path.join(base, name)
-            try:
-                info = os.stat(full)
-            except OSError:
-                continue
             digest.update(os.path.relpath(full, directory).encode("utf-8"))
-            digest.update(f"{info.st_size}:{info.st_mtime_ns}".encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(_file_digest(full).encode("ascii"))
+            digest.update(b"\0")
     return digest.hexdigest()
+
+
+def _file_digest(path: str) -> str:
+    """The sha256 of one file, or a marker for one that cannot be read."""
+
+    file_digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as handle:
+            while True:
+                block = handle.read(1 << 20)
+                if not block:
+                    break
+                file_digest.update(block)
+    except OSError:
+        return "<unreadable>"
+    return file_digest.hexdigest()
 
 
 def _call_factory(factory: Any, engine_state: str,
@@ -368,7 +408,8 @@ def _create(factory: Any, engine_state: str,
             engine = factory()
         except Exception as exc:
             raise EngineLinkError(f"{type(exc).__name__}: {exc}",
-                                  errors.FACTORY_FAILED, state=engine_state) from exc
+                                  errors.FACTORY_FAILED, source="engine",
+                                  state=engine_state) from exc
         notes.append("the engine's entry takes no state location")
         return engine, None
     last: Exception | None = None
@@ -380,11 +421,14 @@ def _create(factory: Any, engine_state: str,
                 last = exc
                 continue
             raise EngineLinkError(f"{type(exc).__name__}: {exc}",
-                                  errors.FACTORY_FAILED, state=engine_state) from exc
+                                  errors.FACTORY_FAILED, source="engine",
+                                  state=engine_state) from exc
         except Exception as exc:
             raise EngineLinkError(f"{type(exc).__name__}: {exc}",
-                                  errors.FACTORY_FAILED, state=engine_state) from exc
+                                  errors.FACTORY_FAILED, source="engine",
+                                  state=engine_state) from exc
     raise EngineLinkError(f"{type(last).__name__}: {last}", errors.FACTORY_FAILED,
+                          source="engine",
                           state=engine_state)
 
 

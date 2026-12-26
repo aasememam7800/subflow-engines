@@ -13,10 +13,11 @@ layout, the job workspace and every sentence a person reads.
 from __future__ import annotations
 
 import os
+import time
 from typing import Iterable, Sequence
 
 from . import choices as choices_module
-from . import errors, loader, run as run_module, state
+from . import errors, jobs, loader, run as run_module, state
 from .brand import Brand
 from .errors import EngineLinkError
 from .loader import EngineHandle, load
@@ -28,13 +29,20 @@ class EngineLink:
     """The app's handle on its engines."""
 
     def __init__(self, engine_dirs: Sequence[str] | str, state_root: str,
-                 brand: Brand, live: bool = False, verify: bool = True):
+                 brand: Brand, live: bool = False, verify: bool = True,
+                 slot_rule: str = "report"):
         if isinstance(engine_dirs, str):
             engine_dirs = [engine_dirs]
         self.engine_dirs = [str(path) for path in engine_dirs or []]
         self.brand = brand
         self.live = bool(live)
         self.verify = bool(verify)
+        # `report` states a slot violation in the record; `enforce` fails the job.
+        # It is `report` today because the shipped engines predate contract 1.2
+        # and mark no primary; flip it to `enforce` when they do.
+        if slot_rule not in ("report", "enforce"):
+            raise ValueError("slot_rule is 'report' or 'enforce'")
+        self.slot_rule = slot_rule
         self.state_root = state.prepare_root(
             self._state_outside_the_engines(state_root))
         self.handles: list[EngineHandle] = []
@@ -75,7 +83,7 @@ class EngineLink:
             except Exception as exc:              # a package that crashes the loader
                 self.failures.append(EngineLinkError(
                     f"{type(exc).__name__}: {exc}", errors.ENTRY_UNIMPORTABLE,
-                    directory=directory))
+                    source="engine", directory=directory))
                 continue
             if handle.engine_id in loaded:
                 self.failures.append(EngineLinkError(
@@ -113,9 +121,14 @@ class EngineLink:
         name is added once, by the sentence, rather than inside every detail.
         """
 
-        return [self.brand.say("engine.load_failed", detail=exc.detail,
-                               directory=exc.fields.get("directory", ""))
-                for exc in self.failures]
+        sentences = []
+        for exc in self.failures:
+            key = ("engine.load_failed.engine" if getattr(exc, "source", "layer") == "engine"
+                   else "engine.load_failed")
+            sentences.append(self.brand.say(
+                key, detail=exc.detail,
+                directory=exc.fields.get("directory", "")))
+        return sentences
 
     # -- choices -----------------------------------------------------------
     def choices(self, operation: str, options: dict | None = None,
@@ -140,6 +153,10 @@ class EngineLink:
             timeout: float | None = None) -> RunOutcome:
         """One job, one lock, one child process, and the layer's own verdict.
 
+        This is the app's only path to an engine: the job is built and run in a
+        child process the layer owns, so the deadline and the cancellation are
+        the layer's to enforce. There is no in-process branch beside it.
+
         The state directory is shared, so a job holds the state lock for as long
         as it runs: two jobs in one app, or two app instances, cannot write into
         it at the same time. The engine package is fingerprinted when it is
@@ -152,10 +169,39 @@ class EngineLink:
             raise EngineLinkError(
                 f"the engine package at {handle.directory!r} changed after it was "
                 f"loaded", errors.ENGINE_CHANGED, directory=handle.directory)
-        with state.lock(self.state_root):
-            return run_module.execute(handle, plan, self.state_root,
-                                      progress=progress, cancel=cancel,
-                                      timeout=timeout)
+        started = time.monotonic()
+        waited = {"blocked": False}
+
+        def announce_wait() -> None:
+            """Say the job is queued, before it starts blocking on the lock.
+
+            The stage is the layer's own word for it: `waiting`. An app that
+            shows progress has to be able to tell "we are queued behind the
+            previous job" from "the engine is working", because they are
+            different sentences and different decisions about a timeout.
+            """
+
+            # The lock was held on the first non-blocking attempt: this job
+            # blocks. Recorded as a fact, so nothing has to infer it from a
+            # duration that may round to zero.
+            waited["blocked"] = True
+            if progress is None:
+                return
+            event = jobs.normalize_progress(
+                {"stage": "waiting", "job_id": plan.job_id,
+                 "detail": "another job is using the engine"}, plan.job_id)
+            if event is not None:
+                progress(event)
+
+        with state.lock(self.state_root, on_wait=announce_wait):
+            lock_wait_ms = round((time.monotonic() - started) * 1000, 1)
+            outcome = run_module.execute(handle, plan, self.state_root,
+                                         progress=progress, cancel=cancel,
+                                         timeout=timeout, slot_rule=self.slot_rule)
+        outcome.lock_waited = waited["blocked"]
+        outcome.lock_wait_ms = lock_wait_ms
+        outcome.elapsed_ms = round((time.monotonic() - started) * 1000, 1)
+        return outcome
 
     def cleanup(self, outcome: RunOutcome) -> bool:
         """Throw away a failed or cancelled job's working directory.
@@ -163,15 +209,27 @@ class EngineLink:
         A finished job's output belongs to the person; a job that did not finish
         leaves nothing worth keeping, and a directory per attempt is how a disk
         fills up. Returns whether anything was removed.
+
+        It only ever removes a directory the layer created for this job — the
+        outcome says so itself, and an outcome the layer did not build says
+        nothing, so nothing is deleted. The previous guard was
+        `_inside(workspace, dirname(workspace))`, which is true for every
+        directory that exists: a check that could not fail.
         """
 
         import shutil
 
         if outcome.status == "ok" or not outcome.workspace:
             return False
-        if not state._inside(outcome.workspace, self.state_root) and \
-                not state._inside(outcome.workspace, os.path.dirname(outcome.workspace)):
+        if not outcome.workspace_created:
             return False
+        target = state._real(outcome.workspace)
+        if target == state._real(self.state_root):
+            return False
+        for handle in self.handles:
+            if state._inside(target, handle.state_dir):
+                # The engine's own state directory is never a job workspace.
+                return False
         try:
             shutil.rmtree(outcome.workspace, ignore_errors=False)
         except OSError:
@@ -218,6 +276,24 @@ class EngineLink:
 
     # -- sentences ---------------------------------------------------------
     def outcome_sentence(self, outcome: RunOutcome) -> str:
+        """The sentence the app shows, with any contract finding in words.
+
+        A finding never stays in a field only: whatever the status, if the
+        outputs broke the contract the sentence says so, because an app that
+        shows only "finished" would be showing a clean job that is not one.
+        """
+
+        sentence = self._outcome_sentence(outcome)
+        # Only a job whose files are being presented as results needs the
+        # finding added: a failed job's sentence already says it failed, and its
+        # files are not results to judge.
+        if outcome.status == "ok" and outcome.conformance and not outcome.conforming:
+            extra = self.conformance_sentence(outcome)
+            if extra and extra not in sentence:
+                sentence = f"{sentence} {extra}"
+        return sentence
+
+    def _outcome_sentence(self, outcome: RunOutcome) -> str:
         brand = self.brand
         if outcome.status == "cancelled":
             return brand.say("job.cancelled", count=len(outcome.outputs))
@@ -227,6 +303,10 @@ class EngineLink:
             detail = first.detail if first else ""
             if code == errors.RESULT_DOCUMENT_MISSING:
                 return brand.say("job.no_result_document")
+            if first is not None and first.source == "engine":
+                # The engine's own words, attributed: the app's failure sentence
+                # must not present them as its own finding.
+                return brand.say("job.failed.engine", code=code, detail=detail)
             return brand.say("job.failed", code=code, detail=detail)
         bad = [o for o in outcome.outputs if o.verification == "failed"]
         if bad:
@@ -238,6 +318,21 @@ class EngineLink:
         engine_only = sum(1 for o in outcome.outputs if o.verification == "engine_only")
         return brand.say("job.ok.counts", total=len(outcome.outputs),
                          checked=checked, engine_only=engine_only)
+
+    def conformance_sentence(self, outcome: RunOutcome) -> str:
+        """The contract findings, in a sentence a person reads, not a field."""
+
+        if outcome.conforming:
+            return ""
+        first = outcome.conformance[0].detail if outcome.conformance else ""
+        return self.brand.say("job.conformance", count=len(outcome.conformance),
+                              first=first)
+
+    def conformance_sentences(self, outcome: RunOutcome) -> list[str]:
+        """One sentence per finding, for an app that lists them."""
+
+        return [self.brand.say("job.file.conformance", name=row.code, detail=row.detail)
+                for row in outcome.conformance or []]
 
     def file_sentences(self, outcome: RunOutcome) -> list[str]:
         """One sentence per file: who checked it, and what they found.
@@ -252,8 +347,15 @@ class EngineLink:
         for output in outcome.outputs:
             name = output.file_name or output.path or "output"
             if output.verification == "layer":
-                out.append(brand.say("job.file.layer", name=name,
-                                     detail=output.readback or "the layer's own check"))
+                # The layer's line carries the layer's own words only. An
+                # engine's `readback` is free text the engine wrote, and putting
+                # it inside the product's finding would make the engine's
+                # sentence read as the app's check. It gets its own line,
+                # attributed.
+                out.append(brand.say("job.file.layer", name=name))
+                if output.readback:
+                    out.append(brand.say("job.file.readback", name=name,
+                                         detail=output.readback))
             elif output.verification == "engine_only":
                 out.append(brand.say("job.file.engine_only", name=name))
             elif output.verification == "partial":

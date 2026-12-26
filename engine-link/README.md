@@ -54,7 +54,34 @@ print(link.outcome_sentence(outcome)) # "Finished. 6 output(s), each one read ba
 ```
 
 `link.run` accepts `progress=` (one normalized event per engine event) and
-`cancel=` (a `threading.Event` or any callable), and an optional `timeout=`.
+`cancel=` (a `threading.Event` or any callable), and an optional `timeout=` in
+seconds. A deadline of zero is refused by name, not read as "no deadline".
+
+Two numbers matter when jobs queue: `outcome.duration_ms` is the run,
+`outcome.lock_wait_ms` is how long it waited for the previous job to let go of
+the engine state, and `outcome.elapsed_ms` is both plus the bookkeeping. The
+deadline covers the run and not the queue, and a queued job emits one progress
+event with stage `waiting` before it blocks.
+
+## Two verdicts, and the app has to read both
+
+`outcome.verified` is the layer's check of the files: status ok, every output
+passed the layer's own checks, and the result document is this job's.
+
+`outcome.conforming` is contract 1.2: one primary per `(kind, language)` slot,
+`primary` a real boolean, and every file output's kind one of the six file kinds.
+**It is false whenever there is a finding, false whenever the status is not ok,
+and false when there was no result at all** — `outcome.conformance` is `None`
+then and `outcome.conformance_assessed` says the rules were never judged.
+
+A job can be verified and not conforming. Today all three engines are: their
+files pass every check the layer can make and they mark no primary. That is
+reported rather than enforced until they conform (`slot_rule="report"` is the
+default and `"enforce"` fails the job; `CONTRACT.md` carries the count and the
+death date). An app built from this document that reads only `verified` will show
+a job as clean when its outputs break the rule, which is why the sentence the app
+shows comes from `link.outcome_sentence(outcome)` and ends with the finding in
+words.
 
 ## What it guarantees
 
@@ -73,7 +100,12 @@ print(link.outcome_sentence(outcome)) # "Finished. 6 output(s), each one read ba
   result document is present, inside the job's workspace and written by this job.
   A garbage file with a convincing dictionary around it comes out not verified.
   Media the layer cannot parse is marked `engine_only` and says so. The engine's
-  own claim is kept beside it as `engine_verified`, never merged in.
+  own claim is kept beside it as `engine_verified`, never merged in. The file is
+  judged through one descriptor: opened, `fstat`-ed, read, hashed, and the name
+  re-checked against the same file afterwards, with `layer_digest` in the record
+  so the app can confirm the file it opens later is the one the layer checked.
+- **The contract's output rules are reported, not assumed.** `conforming`,
+  `conformance` and `conformance_assessed` are the second verdict (above).
 - **The layer holds the clock and the cancel flag.** The call runs in a child
   process: a deadline terminates and kills it, and a cancellation the engine
   ignores still comes back as `cancelled`.
@@ -87,7 +119,11 @@ print(link.outcome_sentence(outcome)) # "Finished. 6 output(s), each one read ba
   nothing beside an engine's code and nothing in the user's home. Containment is
   checked on resolved, case-folded paths, so a junction or a symlink cannot
   smuggle one directory into another, and an engine that changed on disk after it
-  was loaded is refused rather than run.
+  was loaded is refused rather than run — by a fingerprint of the package's
+  content, so a same-length edit with the timestamp restored is still a change.
+  The two limits of that containment (a link inside the job that points inside is
+  contained; a hard link is invisible to a path check) are written down in
+  `CONTRACT.md`.
 - **Nothing is hidden that can work.** `choices()` lists every voice, language,
   automatic detection, frame region, provider and output format the engine
   declares, each with the cost the engine states and the state of that
@@ -103,9 +139,11 @@ print(link.outcome_sentence(outcome)) # "Finished. 6 output(s), each one read ba
 show. A plan carries the chosen engine, the reason, each decision with the
 values it rejected, the cost row and its state, and the estimate when the
 request states enough to compute one. An outcome carries the status, every
-output with `size_bytes`, `readback` and `verified`, the metrics, the warnings,
-the errors with `code` and `detail`, the nested result document, the workspace
-and the engine's own routing block.
+output with `size_bytes`, `readback`, `verified`, `verification` and
+`layer_digest`, the metrics, the warnings, the errors with `code` and `detail`,
+the nested result document with its digest, the workspace, the two verdicts
+(`verified` and `conforming`, with `conformance_assessed` and the findings), and
+the engine's own routing block.
 
 ## Running it
 

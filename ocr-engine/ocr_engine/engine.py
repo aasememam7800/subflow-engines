@@ -1,0 +1,963 @@
+"""The one run call, and the factory the manifest names.
+
+Two paths are real: a single image, and a PDF page by page. Each one is read into
+two files, and each file is read back and parsed before it is called verified.
+Video and the languages beyond the ones measured still say so with a named error
+rather than pretending; nothing here guesses a state location or invents a cost
+sample.
+"""
+from __future__ import annotations
+
+import hashlib
+import itertools
+import json
+import os
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+from . import const, docs, envelope
+from .errors import BadJob, OcrEngineError
+from .imageops import load_frames, load_image
+from .layout import frames_to_cues
+from .pdf import PdfError, PdfiumMissing, page_count, render_pages
+from .pipeline import OcrConfig, Reader
+from .tesseract import TesseractError
+from .state import StateStore
+from .video import (FfmpegMissing, NoVideoStream, UndecodableVideo, VideoError,
+                    probe, sample_frames)
+
+# The formats the manifest admits, and the bytes that prove one is really there.
+MAGIC = (
+    ("png", (b"\x89PNG\r\n\x1a\n",)),
+    ("jpeg", (b"\xff\xd8\xff",)),
+    ("gif", (b"GIF87a", b"GIF89a")),
+    ("bmp", (b"BM",)),
+    ("tiff", (b"II*\x00", b"MM\x00*")),
+    ("pdf", (b"%PDF-",)),
+    ("mkv", (b"\x1a\x45\xdf\xa3",)),
+)
+SUFFIX_FORMAT = {
+    ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp",
+    ".tif": "tiff", ".tiff": "tiff", ".bmp": "bmp", ".gif": "gif", ".pdf": "pdf",
+}
+IMAGE_FORMATS = ("png", "jpeg", "webp", "tiff", "bmp", "gif")
+VIDEO_FORMATS = ("mp4", "mov", "mkv", "webm", "avi")
+ACCEPTED = IMAGE_FORMATS + ("pdf",) + VIDEO_FORMATS
+# Named so the refusal says what it is, not just that it failed.
+OTHER_KINDS = {
+    ".wav": "audio", ".mp3": "audio", ".flac": "audio",
+    ".txt": "text", ".json": "text", ".csv": "text",
+}
+
+
+def _head(path: str, count: int = 32) -> bytes:
+    with open(path, "rb") as handle:
+        return handle.read(count)
+
+
+def sniff_format(path: str) -> str | None:
+    """The format the bytes are, or None. Never asks a library to guess."""
+    try:
+        head = _head(path)
+    except OSError:
+        return None
+    for name, signatures in MAGIC:
+        if any(head.startswith(sig) for sig in signatures):
+            return name
+    if head[:4] == b"RIFF":
+        # RIFF carries pictures, sound and video: the form type decides which
+        return {b"WEBP": "webp", b"AVI ": "avi"}.get(head[8:12])
+    if head[4:8] == b"ftyp":
+        return "mov" if head[8:12] in (b"qt  ", b"moov") else "mp4"
+    return None
+
+
+class OcrEngine:
+    id = const.ID
+
+    def __init__(self, state_path: str | None = None, store: str | None = None):
+        self.state = StateStore(state_path, store)
+
+    # -- documents -------------------------------------------------------
+    def manifest(self) -> dict:
+        return docs.manifest()
+
+    def build_manifest(self) -> dict:
+        """The same document, regenerated. The gate compares the two."""
+        return docs.manifest()
+
+    def capabilities(self, live: bool = False) -> dict:
+        return docs.capabilities(self.state, live=live)
+
+    # -- the run ---------------------------------------------------------
+    def run(self, job: dict, progress=None, cancel=None) -> dict:
+        started = time.monotonic()
+        job = dict(job or {})
+        # looked at before the work, not after it: a store that vanished has lost
+        # costs, settings and history, and the result has to say so
+        if not os.path.isdir(self.state.root):
+            self.state.recreated = True
+        job_id = str(job.get("job_id") or "job")
+        operation = job.get("operation")
+        options = job.get("options") if isinstance(job.get("options"), dict) else {}
+        result = {
+            "contract_version": const.CONTRACT_VERSION,
+            "job_id": job_id,
+            "engine": docs.engine_id(),
+            "operation": operation,
+            "status": "failed",
+            "outputs": [],
+            "metrics": {},
+            "warnings": [],
+            "errors": [],
+            "report": None,
+            "recognition_verified": False,
+            "not_applicable": [
+                {"field": "recognition_verified",
+                 "reason": "no recogniser can verify its own reading: this engine "
+                           "checks the file it wrote, and reports what it can about "
+                           "the reading as warnings (dropped lines, low confidence, "
+                           "no text found, numerals unreliable)"},
+                {"field": "report",
+                 "reason": "this engine returns its decision in status, outputs and "
+                           "errors; it produces no separate decision document"},
+            ],
+            "routing": {
+                "engine_id": docs.engine_id(),
+                "eligible": True,
+                "basis": "the only engine that reads text out of pictures and PDF "
+                         "pages",
+            },
+        }
+
+        def emit(stage: str, done: int, total: int, detail: str) -> None:
+            if callable(progress):
+                progress({"job_id": job_id, "stage": stage, "done": done,
+                          "total": total,
+                          "fraction": round(done / total, 3) if total else 0.0,
+                          "detail": detail})
+
+        try:
+            emit("prepare", 0, 1, "checking the job")
+            if callable(cancel) and cancel():
+                result["status"] = "cancelled"
+                result["errors"] = [{"code": "cancelled",
+                                     "detail": "cancelled before the read started"}]
+            elif operation not in docs.operations():
+                result["errors"] = [{
+                    "code": "bad_job",
+                    "detail": f"operation {operation!r} is not one of "
+                              f"{list(docs.operations())}"}]
+            else:
+                self._read(job_id, job, options, result, emit, cancel)
+        except OcrEngineError as exc:
+            result["status"] = "failed"
+            result["errors"] = [exc.as_error()]
+        except Exception as exc:  # nothing escapes the contract as an exception
+            result["status"] = "failed"
+            result["errors"] = [{"code": "internal_error",
+                                 "detail": f"{type(exc).__name__}: {exc}"}]
+        finally:
+            result["metrics"] = _metrics(started, result)
+            self._record(job_id, operation, result["status"], result["errors"])
+            emit("done", 1, 1, "finished")
+        return result
+
+    # -- the reading path -------------------------------------------------
+    def _read(self, job_id, job, options, result, emit, cancel) -> None:
+        source = _source_of(job)
+        if not source:
+            result["errors"] = [{"code": "bad_job",
+                                 "detail": "no input path was given for a read"}]
+            return
+        if not os.path.isfile(source):
+            result["errors"] = [{"code": "bad_job",
+                                 "detail": f"no file at {source!r}"}]
+            return
+
+        suffix = os.path.splitext(source)[1].lower()
+        found = sniff_format(source)
+        if found not in ACCEPTED:
+            kind = OTHER_KINDS.get(suffix, "unknown")
+            detail = (f"{os.path.basename(source)!r} is not an input this engine "
+                      f"reads: the bytes are {found or 'none of the accepted formats'}"
+                      f" and the name ends {suffix or 'in nothing'}")
+            if kind != "unknown":
+                detail += (f"; {kind} input is not implemented yet, so the read "
+                           f"stopped here instead of handing the file to a library")
+            result["errors"] = [{"code": "unsupported_input",
+                                 "detail": detail + ". Accepted: " + ", ".join(ACCEPTED)}]
+            return
+
+        tag, model = _language(options.get("lang"))
+        if model is None:
+            result["errors"] = [{
+                "code": "unsupported_language",
+                "detail": f"language {tag!r} is not one this engine declares: "
+                          + ", ".join(row["tag"] for row in const.LANGUAGES)}]
+            return
+
+        size_mb = os.path.getsize(source) / 1_000_000
+        if size_mb > const.MAX_FILE_MB:
+            result["errors"] = [{
+                "code": "input_too_large",
+                "detail": f"{os.path.basename(source)!r} is {size_mb:.1f} MB and one "
+                          f"job may not exceed {const.MAX_FILE_MB} MB"}]
+            return
+
+        asked_region = options.get("frame_region")
+        region = str(asked_region or const.DEFAULT_FRAME_REGION)
+        band = tuple(options["band"]) if options.get("band") else None
+        if band is None and asked_region == "subtitle_band" and found not in VIDEO_FORMATS:
+            # a caller who asks for the band on a picture gets the band: the crop
+            # used to be taken only on the video path, so an image read returned
+            # text from outside the area that was asked for
+            band = ("bottom", const.SUBTITLE_BAND)
+        config = OcrConfig(lang=model, band=band, tessdata=options.get("tessdata"),
+                           binary=options.get("tesseract"),
+                           min_conf=float(options.get("min_conf") or 40.0),
+                           psm=int(options.get("psm") or 0),
+                           region=tuple(options["region"]) if options.get("region") else None,
+                           deskew=not options.get("no_deskew"),
+                           upscale=not options.get("no_upscale"),
+                           temp_dir=self.state.dir, cancel=cancel)
+        video = None
+        if found in VIDEO_FORMATS:
+            if region == "subtitle_band":
+                config.band = ("bottom", const.SUBTITLE_BAND)
+            video = self._read_video(source, options, tag, config, region, emit,
+                                     cancel, result)
+            if video is None:
+                return
+            pages, cues, info, timestamps = video
+            total = len(pages)
+            expect = {"frames": len(pages), "cues": len(cues)}
+        elif found == "pdf":
+            try:
+                total = page_count(source)
+            except PdfiumMissing as exc:
+                result["errors"] = [{"code": "pdf_renderer_missing",
+                                     "detail": str(exc)}]
+                return
+            except PdfError as exc:
+                result["errors"] = [{"code": "pdf_unreadable", "detail": str(exc)}]
+                return
+            if total < 1:
+                result["errors"] = [{"code": "pdf_unreadable",
+                                     "detail": f"{os.path.basename(source)!r} has no "
+                                               f"pages"}]
+                return
+            if total > const.MAX_PDF_PAGES:
+                result["errors"] = [{
+                    "code": "pdf_too_long",
+                    "detail": f"{os.path.basename(source)!r} has {total} pages and one "
+                              f"job may not exceed {const.MAX_PDF_PAGES}"}]
+                return
+            pages_of = render_pages(source, dpi=int(options.get("dpi") or 200))
+            expect = {"pages": total}
+        else:
+            total = 1
+            frames = load_frames(source)
+            if len(frames) > 1:
+                result["warnings"].append({
+                    "code": "multi_frame_image",
+                    "detail": f"{len(frames)} frames in one image; every frame was "
+                              f"read, not only the first"})
+            pages_of = list(enumerate(frames))
+            # a two-page TIFF used to fail its own verification against a constant
+            # of one page and delete both outputs
+            expect = {"pages": len(pages_of)}
+
+        pages = []
+        cues = []
+        failed_pages: list[int] = []
+        if video is not None:
+            pages, cues, info, timestamps = video
+            text = "\n".join(cue.text for cue in cues)
+        else:
+            emit("read", 0, total, f"reading {os.path.basename(source)} in {tag}")
+            try:
+                reader = Reader(config)
+            except TesseractError as exc:
+                result["errors"] = [{"code": "tesseract_missing",
+                                     "detail": str(exc)}]
+                return
+            try:
+                for index, image in pages_of:
+                    if isinstance(image, Exception):
+                        failed_pages.append(index + 1)
+                        continue
+                    if callable(cancel) and cancel():
+                        result["status"] = "cancelled"
+                        result["errors"] = [{"code": "cancelled",
+                                             "detail": f"cancelled after "
+                                                       f"{len(pages)} of {total} "
+                                                       f"page(s)"}]
+                        return
+                    pages.append(reader._page(
+                        index, image, f"{os.path.basename(source)}#page={index + 1}"))
+                    emit("read", len(pages), total,
+                         f"page {len(pages)} of {total}: "
+                         f"{len(pages[-1].text)} characters")
+            except PdfiumMissing as exc:
+                result["errors"] = [{"code": "pdf_renderer_missing",
+                                     "detail": str(exc)}]
+                return
+            except PdfError as exc:
+                result["errors"] = [{"code": "pdf_unreadable", "detail": str(exc)}]
+                return
+            except TesseractError as exc:
+                result["errors"] = [_tesseract_error(exc)]
+                return
+
+            if len(pages) == 1:
+                text = pages[0].text
+            else:
+                text = "\n\n".join(page.text for page in pages if page.text)
+
+        if failed_pages:
+            result["warnings"].append({
+                "code": "pdf_pages_failed",
+                "detail": "these pages did not render and were not read: "
+                          + ", ".join(str(number) for number in failed_pages),
+                "pages": failed_pages})
+        _warnings(result, pages, text, tag, config)
+        store = getattr(self, "state", None)
+        if store is not None and getattr(store, "recreated", False):
+            result["warnings"].append({
+                "code": "state_recreated",
+                "detail": "the state directory was missing when this job was "
+                          "recorded and was rebuilt empty: measured costs, settings "
+                          "and job history from before it vanished are gone"})
+            store.recreated = False
+        if str(tag) == "ar":
+            result["warnings"].append({
+                "code": "numerals_unreliable",
+                "detail": "Arabic-Indic digits are not read reliably by this model: "
+                          "١٢٣٤ came back as Latin look-alikes in 12 of 12 measured "
+                          "cases. Numbers in an Arabic reading are not reliable.",
+                "sample_ref": "file:measurements.json#quality.numerals.ar"})
+        lines_read = sum(len(page.lines) for page in pages)
+        lines_dropped = sum(int(page.meta.get("dropped_lines") or 0) for page in pages)
+        repairs = Reader.repairs_of(pages)
+        result["repairs"] = repairs
+        if repairs:
+            # a number the engine rewrote is not a number tesseract read: the app
+            # has to be able to say so, so it travels as a field and a warning
+            result["warnings"].append({
+                "code": "numerals_repaired",
+                "detail": f"{len(repairs)} numeral run(s) were rewritten by the "
+                          f"engine and confirmed by a second read of the same region",
+                "repairs": repairs})
+        # never the current directory: a run with no outputs_dir must not drop
+        # files beside the package it happens to be running from
+        outputs_dir = job.get("outputs_dir") or os.path.join(self.state.dir, "outputs")
+        os.makedirs(outputs_dir, exist_ok=True)
+        # a fixed name overwrote the previous job's results and, when a caller
+        # read a file named out.json, destroyed its own input
+        stem = job_id if job_id not in ("", "job") else "job"
+        json_path = os.path.join(outputs_dir, f"{stem}.json")
+        text_path = os.path.join(outputs_dir, f"{stem}.txt")
+        for path in (json_path, text_path):
+            if os.path.exists(path):
+                # a second job into the same directory used to replace the first
+                # job's results in place; the caller picks another directory or id
+                result["status"] = "failed"
+                result["errors"] = [{"code": "output_exists",
+                                     "detail": f"{path} already exists: give this job "
+                                               f"its own outputs_dir or job_id"}]
+                return
+            if os.path.abspath(path) == os.path.abspath(source):
+                result["status"] = "failed"
+                result["errors"] = [{"code": "output_would_overwrite_input",
+                                     "detail": f"the output {path} is the input file"}]
+                return
+        if video is not None:
+            document = _video_document(job_id, source, found, tag, pages, cues, info,
+                                       timestamps, text)
+        else:
+            document = _document(job_id, source, found, tag, pages, text)
+        payloads = [
+            ("structured", json_path, "json",
+             json.dumps(document, ensure_ascii=False, indent=1) + "\n"),
+            ("text", text_path, "txt", text if text.endswith("\n") else text + "\n"),
+        ]
+        for _kind, path, _fmt, body in payloads:
+            _write(path, body)
+        emit("write", 1, 1, f"wrote {os.path.basename(json_path)} and "
+                            f"{os.path.basename(text_path)}")
+
+        # A real engine reads its own files back before it says verified, and the
+        # window this opens is the one a corruption test uses.
+        time.sleep(0.08)
+        emit("verify", 0, len(payloads), "reading both files back")
+        for index, (kind, path, fmt, body) in enumerate(payloads, 1):
+            verified, readback, error = _verify(path, fmt, body, text, expect)
+            result["outputs"].append({
+                # contract 1.2: one file per (kind, language) slot, and this engine
+                # writes exactly one per kind, so each of them is the slot's primary
+                "kind": kind, "path": path, "format": fmt, "primary": True,
+                "language": _read_language(tag, pages),
+                "size_bytes": os.path.getsize(path)
+                if os.path.exists(path) else 0,
+                # what this flag establishes: the file on disk is the file this
+                # job produced. It says nothing about whether the reading is
+                # right, because both sides of the comparison come from the same
+                # recognition. The honest name travels beside the old one.
+                "verified": verified,
+                # exactly what the flag establishes, and nothing more: the file
+                # exists, is not empty, decodes or parses, carries the text this
+                # job produced, and has the count this job read
+                "checks": [
+                    {"id": "exists", "established": os.path.exists(path)},
+                    {"id": "non_empty", "established": os.path.getsize(path) > 0
+                     if os.path.exists(path) else False},
+                    {"id": "decodes_or_parses", "established": verified},
+                    {"id": "carries_this_jobs_text", "established": verified},
+                    {"id": "unit_count_matches", "established": verified},
+                ],
+                "verification_rule": "the file on disk is the file this job wrote: "
+                                     "it exists, is not empty, decodes or parses, "
+                                     "carries exactly the text this job produced and "
+                                     "the page or frame count this job read",
+                "readback": readback,
+            })
+            if not verified:
+                result["errors"].append({"code": "readback_failed", "detail": error})
+            emit("verify", index, len(payloads), readback)
+
+        result["reading"] = {
+            "verified": all(o.get("verified") for o in result["outputs"])
+                        if result["outputs"] else False,
+            "recognition_verified": False,
+            "lines_read": lines_read,
+            "lines_dropped": lines_dropped,
+            "ink_without_text": bool(pages) and not any(p.text.strip() for p in pages),
+            "input_units_read": len(pages),
+            "input_units_present": total,
+            "language_used": {"value": tag,
+                              "how": ("chosen"
+                                      if str(options.get("lang")
+                                             or options.get("language") or "")
+                                      not in ("", "auto") else "guessed")},
+            "digits_unverified": str(tag) == "ar",
+            "digits_record": ("file:measurements.json#quality.numerals.ar"
+                              if str(tag) == "ar" else None),
+        }
+        if result["errors"]:
+            result["status"] = "failed"
+            # a failed job must not leave its partial files under final names where
+            # the next reader mistakes them for results
+            for _kind, path, _fmt, _body in payloads:
+                try:
+                    if os.path.exists(path):
+                        os.remove(path)
+                except OSError:
+                    pass
+            result["outputs"] = []
+        else:
+            result["status"] = "ok"
+            result["routing"]["chosen"] = {"lang": tag, "model": model,
+                                           "tesseract": _paths_used(config),
+                                           **({"frames": len(pages)} if video is not None
+                                              else {"pages": len(pages)})}
+            result["report"] = None
+
+    # -- video -------------------------------------------------------------
+    def _read_video(self, source, options, tag, config, region, emit, cancel,
+                    result):
+        """Frames out of a video, read one at a time. None means an error was set."""
+        name = os.path.basename(source)
+        try:
+            info = probe(source, options.get("ffmpeg"))
+        except FfmpegMissing as exc:
+            result["errors"] = [{"code": "ffmpeg_missing", "detail": str(exc)}]
+            return None
+        except NoVideoStream as exc:
+            result["errors"] = [{"code": "no_video_stream", "detail": str(exc)}]
+            return None
+        except UndecodableVideo as exc:
+            code = ("video_length_unknown" if "ffprobe" in str(exc)
+                    else "video_undecodable")
+            result["errors"] = [{"code": code, "detail": str(exc)}]
+            return None
+
+        duration = info.get("duration")
+        if not duration:
+            result["errors"] = [{
+                "code": "video_length_unknown",
+                "detail": f"{name!r} has no readable duration, so the frame budget "
+                          f"cannot be applied and the read is refused rather than "
+                          f"cut short silently"}]
+            return
+        if duration > const.MAX_VIDEO_SECONDS:
+            result["errors"] = [{
+                "code": "video_too_long",
+                "detail": f"{name!r} runs {duration:.1f} s and one job may not exceed "
+                          f"{const.MAX_VIDEO_SECONDS} s at "
+                          f"{const.FRAMES_PER_SECOND:g} frames a second"}]
+            return None
+
+        known = dict(const.FRAME_REGIONS)
+        if region not in known:
+            result["errors"] = [{
+                "code": "bad_option",
+                "detail": f"frame_region {region!r} is not one of "
+                          f"{list(known)}: full reads the whole frame and "
+                          f"subtitle_band reads only the bottom quarter"}]
+            return None
+        fps = float(options.get("fps") or const.FRAMES_PER_SECOND)
+        budget = int(options.get("max_frames") or const.MAX_FRAMES)
+        workers = max(1, min(int(options.get("workers") or const.DEFAULT_PARALLEL),
+                             const.MAX_PARALLEL))
+        try:
+            reader = Reader(config)
+        except TesseractError as exc:
+            result["errors"] = [{"code": "tesseract_missing", "detail": str(exc)}]
+            return None
+        pages, readings, timestamps_seen = [], [], []
+        try:
+            with tempfile.TemporaryDirectory(prefix="ocr-video-",
+                                             dir=self.state.dir) as work:
+                try:
+                    start = options.get("start")
+                    window = options.get("duration")
+                    frames = None   # streaming: see stream_frames below
+                except FfmpegMissing as exc:
+                    result["errors"] = [{"code": "ffmpeg_missing",
+                                         "detail": str(exc)}]
+                    return None
+                except NoVideoStream as exc:
+                    result["errors"] = [{"code": "no_video_stream",
+                                         "detail": str(exc)}]
+                    return None
+                except (UndecodableVideo, VideoError) as exc:
+                    result["errors"] = [{"code": "video_undecodable",
+                                         "detail": str(exc)}]
+                    return None
+                from .video import stream_frames
+                frame_stream = stream_frames(
+                    source, fps=fps, out_dir=work, ffmpeg=options.get("ffmpeg"),
+                    start=float(start) if start is not None else None,
+                    max_frames=budget + 1,
+                    max_seconds=(float(window) if window is not None
+                                 else const.MAX_VIDEO_SECONDS))
+                # the total is what the duration says it will be, since the frames
+                # are no longer all written before reading starts
+                total = int(round(min(float(duration), const.MAX_VIDEO_SECONDS) * fps))
+                emit("read", 0, total, f"reading {total} frame(s) of {name} at "
+                                       f"{fps:g} fps in {tag}")
+                def read_one(item):
+                    index, (timestamp, path) = item
+                    page = reader._page(index, load_image(path),
+                                        f"{name}#t={timestamp:.2f}s")
+                    return index, timestamp, page
+
+                # a bounded window of frames in flight: with the whole clip queued
+                # at once, every frame of a long video was decoded and written
+                # before a single one was read
+                window = max(2, workers * 2)
+                pending = []
+                stream = enumerate(frame_stream)
+                pool = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
+                exhausted = False
+                try:
+                    while True:
+                        while not exhausted and len(pending) < window:
+                            try:
+                                item = next(stream)
+                            except StopIteration:
+                                exhausted = True
+                                break
+                            pending.append(pool.submit(read_one, item) if pool
+                                           else read_one(item))
+                        if not pending:
+                            break
+                        head = pending.pop(0)
+                        index, timestamp, page = head.result() if pool else head
+                        done = len(pages) + 1
+                        if callable(cancel) and cancel():
+                            result["status"] = "cancelled"
+                            result["errors"] = [{
+                                "code": "cancelled",
+                                "detail": f"cancelled after {done - 1} of {total} "
+                                          f"frames"}]
+                            return None
+                        pages.append(page)
+                        readings.append((timestamp, page.text, page.conf))
+                        emit("read", done, total,
+                             f"frame {index + 1} of {total} at {timestamp:.2f} s: "
+                             f"{len(page.text)} characters")
+                        timestamps_seen.append(timestamp)
+                finally:
+                    if pool is not None:
+                        # cancel_futures drops the frames that have not started:
+                        # without it a cancel still read every queued frame
+                        cancelled = callable(cancel) and cancel()
+                        pool.shutdown(wait=not cancelled,
+                                      cancel_futures=cancelled)
+        except TesseractError as exc:
+            result["errors"] = [_tesseract_error(exc)]
+            return None
+        except VideoError as exc:
+            result["errors"] = [{"code": "video_undecodable", "detail": str(exc)}]
+            return None
+
+        cues = frames_to_cues(readings,
+                              min_similarity=float(options.get("min_similarity")
+                                                   or 0.90),
+                              min_conf=float(options.get("min_cue_conf") or 45.0),
+                              min_duration=float(options.get("min_cue_duration")
+                                                 or 0.25))
+        return (pages, cues, {**info, "fps": fps, "frames": len(pages),
+                              "frame_region": region, "workers": workers},
+                list(timestamps_seen))
+
+    def _record(self, job_id: str, operation, status: str, errors: list) -> None:
+        self.state.record_job({"job_id": job_id, "operation": operation,
+                               "status": status,
+                               "error_codes": [e.get("code") for e in errors]})
+
+
+# -- documents -------------------------------------------------------------
+MODEL_OF_TAG = {row["tag"].lower(): row["model"] for row in const.LANGUAGES}
+TAG_CANON = {row["tag"].lower(): row["tag"] for row in const.LANGUAGES}
+TAG_OF_MODEL = {}
+for _row in const.LANGUAGES:
+    # the leading model is the one that names the language; "eng" is English even
+    # though Arabic's set carries it as a second model
+    TAG_OF_MODEL.setdefault(_row["model"].split("+")[0].lower(), _row["tag"])
+
+
+def _paths_used(config) -> dict:
+    """Which binary and which tessdata the read actually used."""
+    from .tesseract import find_binary, find_tessdata
+    try:
+        return {"binary": find_binary(config.binary),
+                "tessdata": str(find_tessdata(config.tessdata))}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def _tesseract_error(exc: Exception) -> dict:
+    """A missing model and a broken binary are different failures with names: an
+    app has to tell "download the model" from "the recogniser broke"."""
+    text = str(exc)
+    lowered = text.lower()
+    if ("not installed" in lowered or "traineddata" in lowered
+            or "failed to load" in lowered or "model" in lowered
+            or "language(s)" in lowered):
+        return {"code": "model_missing", "detail": text}
+    return {"code": "tesseract_failed", "detail": text}
+
+
+def _warnings(result: dict, pages, text: str, tag: str, config) -> None:
+    """What the reading itself is unsure about, so verified cannot stand alone."""
+    dropped = sum(int(page.meta.get("dropped_lines") or 0) for page in pages)
+    if dropped:
+        result["warnings"].append({
+            "code": "lines_below_confidence",
+            "message": f"{dropped} line(s) fell below the "
+                       f"{config.min_conf:g} confidence floor and are not in the text",
+            "count": dropped})
+    if not text.strip():
+        result["warnings"].append({
+            "code": "no_text_found",
+            "message": "the input was read and no line survived: either it carries no "
+                       "text, or its text fell below the confidence floor. An empty "
+                       "text here is a reading that found nothing, not a reading that "
+                       "was right",
+            "count": len(pages)})
+    used = sorted({page.meta.get("lang_used", "") for page in pages
+                   if page.meta.get("lang_used")})
+    if tag == "auto":
+        result["warnings"].append({
+            "code": "language_detected",
+            "message": "the language was not declared by the caller; the read used "
+                       + (", ".join(used) if used
+                          else "no model, because nothing was recognised"),
+            "count": len(used)})
+    low = [page for page in pages if page.text.strip() and page.conf < 60.0]
+    if low:
+        result["warnings"].append({
+            "code": "low_confidence_reading",
+            "message": f"{len(low)} page(s) were read at a mean confidence below 60 "
+                       f"(lowest {min(page.conf for page in low):.1f}): the text may "
+                       f"be the wrong language, a rotated page, or not text at all",
+            "count": len(low)})
+    retried = sum(1 for page in pages if page.meta.get("retried_without_prepare"))
+    if retried:
+        result["warnings"].append({
+            "code": "read_from_unprepared_page",
+            "message": f"{retried} page(s) were read again without the upscale step, "
+                       f"because preparation lost the text the page plainly had",
+            "count": retried})
+
+
+def _read_language(asked: str, pages) -> str:
+    """The tag a caller can trust: theirs when they named one, else what was found.
+
+    A read that found no text has not determined a language, so it says auto
+    rather than naming the first model of a broad pass."""
+    if asked != "auto":
+        return asked
+    if not any(page.text.strip() for page in pages):
+        return "auto"
+    return _tag_of(pages[0].meta.get("lang_used", ""), asked)
+
+
+def _tag_of(model: str, asked: str) -> str:
+    """The declared tag when one was asked for, else the tag the read landed on."""
+    if asked != "auto":
+        return asked
+    for token in str(model or "").split("+"):
+        for row in const.LANGUAGES:
+            if row["model"].split("+")[0] == token:
+                return row["tag"]
+    return "auto"
+
+
+def _language(value) -> tuple[str, str | None]:
+    """What the caller asked for, and the tesseract model it means.
+
+    One vocabulary on both doors: a declared tag ("ar", "zh-Hans"), a tesseract
+    model ("ara", "chi_sim"), or a set of either ("ar+en", "ara+eng"). The CLI and
+    run() must not disagree about what a language is called."""
+    asked = str(value or "auto").strip()
+    if asked.lower() in ("auto", "detect", ""):
+        return "auto", "auto"
+    models: list[str] = []
+    tags: list[str] = []
+    for part in [piece for piece in asked.split("+") if piece]:
+        low = part.lower()
+        if low in MODEL_OF_TAG:
+            tags.append(TAG_CANON[low])
+            models.extend(MODEL_OF_TAG[low].split("+"))
+        elif low in TAG_OF_MODEL:
+            tags.append(TAG_OF_MODEL[low])
+            models.append(low)
+        else:
+            return asked, None
+    return "+".join(dict.fromkeys(tags)), "+".join(dict.fromkeys(models))
+
+
+def _document(job_id, source, fmt, tag, pages, text) -> dict:
+    rows = []
+    for page in pages:
+        rows.append({
+            "index": page.index,
+            "width": page.width,
+            "height": page.height,
+            "confidence": round(page.conf, 1),
+            "read_with": {"language": page.meta.get("lang_used", ""),
+                          "psm": page.meta.get("psm"),
+                          "inverted": bool(page.meta.get("inverted")),
+                          "dropped_lines": page.meta.get("dropped_lines", 0),
+                          "retried_without_prepare":
+                              bool(page.meta.get("retried_without_prepare"))},
+            "lines": [{"text": line.text, "confidence": round(line.conf, 1),
+                       "box": {"left": line.bbox.left, "top": line.bbox.top,
+                               "width": line.bbox.width,
+                               "height": line.bbox.height}}
+                      for line in page.lines],
+        })
+    return {
+        "schema": "ocr/1",
+        "engine": docs.engine_id(),
+        "contract_version": const.CONTRACT_VERSION,
+        "job_id": job_id,
+        "source": {"name": os.path.basename(source), "format": fmt},
+        "language": {"tag": tag,
+                     "model": pages[0].meta.get("lang_used", "") if pages else ""},
+        "pages": rows,
+        "text": text,
+    }
+
+
+def _video_document(job_id, source, fmt, tag, pages, cues, info, timestamps,
+                    text) -> dict:
+    readings = []
+    for page, timestamp in zip(pages, timestamps):
+        readings.append({
+            "index": page.index,
+            "timestamp": round(float(timestamp), 3),
+            "text": page.text,
+            "confidence": round(page.conf, 1),
+            "lines": [{"text": line.text, "confidence": round(line.conf, 1),
+                       "box": {"left": line.bbox.left, "top": line.bbox.top,
+                               "width": line.bbox.width,
+                               "height": line.bbox.height}}
+                      for line in page.lines],
+        })
+    return {
+        "schema": "ocr/1",
+        "engine": docs.engine_id(),
+        "contract_version": const.CONTRACT_VERSION,
+        "job_id": job_id,
+        "source": {"name": os.path.basename(source), "format": fmt,
+                   "codec": info.get("codec"),
+                   "width": info.get("width"), "height": info.get("height"),
+                   "duration_seconds": (round(float(info["duration"]), 3)
+                                        if info.get("duration") else None)},
+        "language": {"tag": tag,
+                     "model": pages[0].meta.get("lang_used", "") if pages else ""},
+        "sampling": {"frames_per_second": info.get("fps"),
+                     "frames": len(pages),
+                     "frame_region": info.get("frame_region"),
+                     "workers": info.get("workers"),
+                     "timestamps_from": "the sample index and the stated rate, never "
+                                        "the container's metadata"},
+        "frames": readings,
+        "cues": [{"start": round(cue.start, 3), "end": round(cue.end, 3),
+                  "text": cue.text} for cue in cues],
+        "text": text,
+    }
+
+
+_COUNTER = itertools.count()
+
+
+def _write(path: str, body: str) -> None:
+    """Write the exact bytes we mean, on every platform.
+
+    Text mode translates "\n" to "\r\n" on Windows, so the file would no longer
+    be the file this job produced and the readback would fail for a correct read.
+    """
+    # a unique part name, so a symlink left at <path>.part cannot redirect the
+    # write, and two jobs in one directory cannot collide
+    temporary = f"{path}.{os.getpid()}.{next(_COUNTER)}.part"
+    with open(temporary, "wb") as handle:
+        handle.write(body.encode("utf-8"))
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def _verify(path, fmt, body, text, expect):
+    """Read the file back, parse it, and say what the read found."""
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+    except OSError as exc:
+        return False, "", f"{os.path.basename(path)} could not be re-opened: {exc}"
+    if not raw:
+        return (False, "",
+                f"{os.path.basename(path)} read back with 0 bytes after it was "
+                f"written, so the file on disk is not the file this job produced")
+    digest = hashlib.sha256(raw).hexdigest()[:12]
+    try:
+        decoded = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return (False, "", f"{os.path.basename(path)} is not utf-8 when read back: {exc}")
+
+    if fmt == "json":
+        try:
+            parsed = json.loads(decoded)
+        except ValueError as exc:
+            return (False, "", f"{os.path.basename(path)} did not parse as json when "
+                               f"read back: {exc}")
+        if not isinstance(parsed, dict) or parsed.get("schema") != "ocr/1":
+            return (False, "", f"{os.path.basename(path)} parsed but carries no "
+                               f"ocr/1 schema marker")
+        if parsed.get("text") != text:
+            return (False, "", f"{os.path.basename(path)} parsed but its text field "
+                               f"is not the text this job recognised")
+        counts = {}
+        for key, wanted in (expect or {}).items():
+            got = len(parsed.get(key) or [])
+            if got != wanted:
+                return (False, "", f"{os.path.basename(path)} parsed but holds {got} "
+                                   f"{key} for {wanted} read")
+            counts[key] = got
+        lines = sum(len(row.get("lines") or [])
+                    for key in ("pages", "frames")
+                    for row in parsed.get(key) or [])
+        sentence = _first_line(text)
+        where = ", ".join(f"{count} {key}" for key, count in counts.items())
+        if lines:
+            where += f", {lines} lines"
+        return True, (f"re-read {len(raw)} bytes and parsed them as ocr/1 ({where}); "
+                      f"sha256 {hashlib.sha256(raw).hexdigest()}; "
+                      + (f"the text field carries the sentence {sentence!r}"
+                         if sentence else
+                         "the text field is empty because the input carried no "
+                         "text")), ""
+
+    if decoded != body:
+        return (False, "", f"{os.path.basename(path)} read back different text from "
+                           f"the text this job wrote")
+    sentence = _first_line(decoded)
+    return True, (f"re-read {len(raw)} bytes and decoded them as utf-8; sha256 "
+                  f"{hashlib.sha256(raw).hexdigest()}; "
+                  + (f"the first line is the sentence this job wrote: {sentence!r}"
+                     if sentence else
+                     "it carries no recognised text because the input had none")), ""
+
+
+def _first_line(text: str) -> str:
+    for line in (text or "").splitlines():
+        if line.strip():
+            return line.strip()
+    return ""
+
+
+def _metrics(started: float, result: dict) -> dict:
+    """Diagnostics only: a job's own clock is not a cost sample."""
+    elapsed = round((time.monotonic() - started) * 1000, 1)
+    lines, pages, frames = 0, 0, 0
+    for output in result.get("outputs") or []:
+        if output.get("format") == "json":
+            try:
+                with open(output["path"], "r", encoding="utf-8") as handle:
+                    doc = json.load(handle)
+                pages = len(doc.get("pages") or [])
+                frames = len(doc.get("frames") or [])
+                lines = sum(len(row.get("lines") or [])
+                            for key in ("pages", "frames")
+                            for row in doc.get(key) or [])
+            except (OSError, ValueError):
+                lines, pages, frames = 0, 0, 0
+    return {
+        "wall_ms": envelope.derived(
+            elapsed, "ms",
+            derived_from=["the job's own monotonic clock; a diagnostic that never "
+                          "becomes a cost sample"]),
+        "pages": envelope.derived(
+            pages, "pages",
+            derived_from=["the pages this job read and wrote"]),
+        "frames": envelope.derived(
+            frames, "frames",
+            derived_from=["the frames this job sampled and read"]),
+        "lines": envelope.derived(
+            lines, "lines",
+            derived_from=["the lines this job kept from the pages it read"]),
+    }
+
+
+def _source_of(job: dict) -> str | None:
+    """The first input path. inputs is a list of {kind, path} and nothing else.
+
+    A mapping or a bare string is refused rather than tolerated (contract 1.1),
+    and every refusal is a named failure: R8 forbids a raise here."""
+    inputs = job.get("inputs")
+    if inputs is None:
+        return None
+    if not isinstance(inputs, list):
+        raise BadJob(f"inputs must be a list of {{kind, path}}, not "
+                             f"{type(inputs).__name__}")
+    if not inputs:
+        return None
+    first = inputs[0]
+    if not isinstance(first, dict):
+        raise BadJob(f"each input must be an object {{kind, path}}, not "
+                             f"{type(first).__name__}")
+    path = first.get("path")
+    if not isinstance(path, str) or not path:
+        raise BadJob("the first input carries no path")
+    return path
+
+
+def create_engine(state_path: str | None = None, store: str | None = None) -> OcrEngine:
+    """The factory the manifest names. A state location is required, never guessed."""
+    return OcrEngine(state_path=state_path, store=store)

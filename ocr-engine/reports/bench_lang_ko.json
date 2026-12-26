@@ -1,0 +1,77 @@
+{
+ "language": "ko",
+ "script": "korean",
+ "cost": {
+  "values": [
+   622.1,
+   622.5,
+   626.5
+  ],
+  "n": 3,
+  "median": 622.5,
+  "range": {
+   "low": 622.1,
+   "high": 626.5
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "korean_1_clean.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "회의는 목요일 오전 아홈시반입 니다",
+    "status": "ok",
+    "cer": 0.0667
+   },
+   "small": {
+    "file": "korean_1_small.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "회의는 목요일 오전 OFS 시반입 니다",
+    "status": "ok",
+    "cer": 0.2
+   },
+   "dark": {
+    "file": "korean_1_dark.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "회의는 목요일 오전 아홈시반입 니다",
+    "status": "ok",
+    "cer": 0.0667
+   },
+   "outlined": {
+    "file": "korean_1_outlined.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "회의는 목요일 오전 아옵시반입 니다",
+    "status": "ok",
+    "cer": 0.0667
+   }
+  },
+  "cer_values": [
+   0.0667,
+   0.2,
+   0.0667,
+   0.0667
+  ],
+  "worst": 0.2,
+  "median": 0.0667
+ },
+ "timed": [
+  {
+   "ms": 626.5,
+   "status": "ok",
+   "text": "회의는 목요일 오전 아홈시반입 니다",
+   "errors": []
+  },
+  {
+   "ms": 622.1,
+   "status": "ok",
+   "text": "회의는 목요일 오전 아홈시반입 니다",
+   "errors": []
+  },
+  {
+   "ms": 622.5,
+   "status": "ok",
+   "text": "회의는 목요일 오전 아홈시반입 니다",
+   "errors": []
+  }
+ ]
+}

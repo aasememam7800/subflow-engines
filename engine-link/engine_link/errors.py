@@ -10,19 +10,28 @@ from __future__ import annotations
 
 
 class EngineLinkError(RuntimeError):
-    """A failure with a code the app can branch on."""
+    """A failure with a code the app can branch on.
+
+    `source` says whose words `detail` is: `layer` for the layer's own account,
+    `engine` when it is the engine's message (its exception, its import error).
+    An app that shows the detail has to attribute it, so the distinction travels
+    with the error instead of being guessed at the sentence.
+    """
 
     code = "engine_link_error"
 
-    def __init__(self, detail: str, code: str | None = None, **fields):
+    def __init__(self, detail: str, code: str | None = None, source: str = "layer",
+                 **fields):
         super().__init__(detail)
         self.detail = detail
+        self.source = source
         if code:
             self.code = code
         self.fields = dict(fields)
 
     def as_error(self) -> dict:
-        return {"code": self.code, "detail": self.detail, **self.fields}
+        return {"code": self.code, "detail": self.detail, "source": self.source,
+                **self.fields}
 
 
 # -- loading ---------------------------------------------------------------
@@ -54,6 +63,7 @@ ENGINE_INELIGIBLE = "engine_ineligible"
 WORKSPACE_EXISTS = "workspace_exists"
 RUN_RAISED = "run_raised"
 RUN_TIMED_OUT = "run_timed_out"
+RUN_TIMEOUT_INVALID = "run_timeout_invalid"
 RUN_CANCELLED = "run_cancelled"
 RUN_DIED = "run_died"
 ENGINE_CHANGED = "engine_changed"
@@ -62,7 +72,18 @@ RESULT_DOCUMENT_MISSING = "result_document_missing"
 OUTPUT_MISSING = "output_missing"
 OUTPUT_OUTSIDE_WORKSPACE = "output_outside_workspace"
 OUTPUT_KIND_UNKNOWN = "output_kind_unknown"
+OUTPUT_KIND_MISSING = "output_kind_missing"
+OUTPUT_NOT_REGULAR = "output_not_regular_file"
+OUTPUT_REPLACED = "output_replaced_while_reading"
 OUTPUT_NO_READBACK = "output_no_readback"
 OUTPUT_CONTENT = "output_content_unreadable"
+SLOT_NO_PRIMARY = "slot_no_primary"
+SLOT_TWO_PRIMARIES = "slot_two_primaries"
+SLOT_DUPLICATE_FORMAT = "slot_duplicate_format"
+SLOT_PRIMARY_TYPE = "slot_primary_not_boolean"
+# A file output whose kind is not one of contract 1.2's six. Named for the case
+# that found it, kept as the same code for the whole family.
+OUTPUT_KIND_NOT_A_FILE_KIND = "output_kind_not_a_file_kind"
+REPORT_AS_FILE = OUTPUT_KIND_NOT_A_FILE_KIND
 OUTPUT_SIZE_MISMATCH = "output_size_mismatch"
 EMPTY_RESULT = "empty_result"

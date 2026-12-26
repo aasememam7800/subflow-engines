@@ -21,6 +21,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
 import time
 
@@ -32,6 +33,74 @@ from .model import Quantity
 from .router import Request, RouteRefused
 
 PRODUCT = "Sardoon"
+
+# How far the runner looks for files an engine wrote where it should not, and
+# how many it will hold in a snapshot. A check that silently stops looking is
+# the thing this section exists to avoid, so a truncated snapshot says so.
+WATCH_DEPTH = 4
+WATCH_LIMIT = 5000
+
+
+def watched_roots() -> list[str]:
+    """The places a stray write would land: the app's cwd, the home, the temp dir."""
+
+    out = []
+    for candidate in (os.getcwd(), os.path.expanduser("~"), tempfile.gettempdir()):
+        if candidate and os.path.isdir(candidate):
+            out.append(os.path.abspath(candidate))
+    return out
+
+
+def snapshot(roots, allowed=()) -> tuple[dict, bool]:
+    """Every file under `roots` outside `allowed`, with its size and mtime.
+
+    This is what makes "nothing was written outside the two directories" a check
+    that can fail: it is a comparison of two states of the disk, not a filter
+    applied to a list that was already only under the state root.
+    """
+
+    keep_out = [os.path.abspath(str(path)) for path in allowed if path]
+    seen: dict[str, tuple] = {}
+    for root in roots:
+        root = os.path.abspath(str(root))
+        base_depth = root.rstrip(os.sep).count(os.sep)
+        for base, dirs, files in os.walk(root):
+            if base.count(os.sep) - base_depth >= WATCH_DEPTH:
+                dirs[:] = []
+            dirs[:] = sorted(name for name in dirs
+                             if not any(_under(os.path.join(base, name), other)
+                                        for other in keep_out))
+            for name in files:
+                full = os.path.join(base, name)
+                if any(_under(full, other) for other in keep_out):
+                    continue
+                try:
+                    info = os.stat(full)
+                except OSError:
+                    continue
+                seen[full] = (info.st_size, info.st_mtime_ns)
+                if len(seen) > WATCH_LIMIT:
+                    return seen, True
+    return seen, False
+
+
+def new_files(before: dict, after: dict) -> list[str]:
+    """The files that were not there before."""
+
+    return sorted(path for path in after if path not in before)
+
+
+def outside_the_state(capability, root: str) -> list[str]:
+    """The state files an engine declared that are not under the app's root."""
+
+    base = os.path.abspath(root)
+    return sorted(path for path in (capability.state.files or [])
+                  if not os.path.abspath(path).startswith(base + os.sep))
+
+
+def _under(path: str, root: str) -> bool:
+    path, root = os.path.abspath(path), os.path.abspath(root)
+    return path == root or path.startswith(root + os.sep)
 
 
 # ---------------------------------------------------------------------------
@@ -234,6 +303,9 @@ def run_jobs(link: EngineLink, jobs: list[dict], output_base: str,
                        "progress_events": len(progress_seen)})
         echo("status:  " + outcome.status + f"  ({outcome.duration_ms:.0f} ms)")
         echo("says:    " + link.outcome_sentence(outcome))
+        if not outcome.conforming:
+            for line in link.conformance_sentences(outcome):
+                echo("  contract " + line)
         for line in link.file_sentences(outcome):
             echo("  file     " + line)
         for output in outcome.outputs:
@@ -309,73 +381,108 @@ def main(argv=None) -> int:
                  "clip": os.path.join(args.media, "clip.mp4")}
         media = {k: v for k, v in media.items() if os.path.exists(v)}
 
+    # `--json` is a stream, so it carries the record and nothing else: the human
+    # rendering is what the default does. A flag that prints both is a stream
+    # nothing can parse.
+    say = (lambda *a, **k: None) if args.json else print
     before = {path: state.tree_digest(path) for path in directories}
+    allowed = [args.state, args.out]
+    watched = watched_roots()
+    disk_before, truncated_before = snapshot(watched, allowed)
     started = time.time()
     link = EngineLink(engine_dirs=directories, state_root=args.state, brand=brand,
                       live=args.live)
     handles = link.discover()
-    print(f"{brand.product}: {len(handles)} engine(s) loaded from {len(directories)} "
+    say(f"{brand.product}: {len(handles)} engine(s) loaded from {len(directories)} "
           f"director(ies)")
     for handle in link.handles:
-        print("  " + link.load_sentence(handle) +
+        say("  " + link.load_sentence(handle) +
               (f"  [manifest from {handle.info.manifest_source}]" if
                handle.info.manifest_source != "file" else ""))
         for note in handle.notes:
-            print("    note: " + note)
+            say("    note: " + note)
         capability = handle.capability(live=args.live)
         current = [c for c in capability.costs if c.state == "current"]
         under = capability.state.under(link.state_root)
-        print(f"    operations {[o.id for o in capability.operations]} "
+        say(f"    operations {[o.id for o in capability.operations]} "
               f"costs {len(capability.costs)} ({len(current)} current) "
               f"languages {len(capability.languages or [])}")
-        print(f"    state directory given: {handle.state_dir}; the engine's own "
+        say(f"    state directory given: {handle.state_dir}; the engine's own "
               f"files: {len(capability.state.files)}, all under the app's root: {under}")
     for failure in link.failures:
-        print(f"  FAILED {failure.code}: {failure.detail}")
+        say(f"  FAILED {failure.code}: {failure.detail}")
 
-    if args.show_choices:
+    if args.show_choices and not args.json:
         print_choices(link)
     if not media:
         print("no sample media: pass --make-media or --media", file=sys.stderr)
         return 2
-    records = run_jobs(link, jobs_for(media), args.out, brand)
+    records = run_jobs(link, jobs_for(media), args.out, brand, echo=say)
 
     after = {path: state.tree_digest(path) for path in directories}
     changed = [path for path in before if before[path] != after[path]]
-    outside = []
+    disk_after, truncated_after = snapshot(watched, allowed)
+    strays = new_files(disk_before, disk_after)
+    truncated = truncated_before or truncated_after
     root = os.path.abspath(args.state)
     out_root = os.path.abspath(args.out)
-    for path in link.state_files():
-        if not path.startswith(root + os.sep):
-            outside.append(path)
-    print("")
-    print("=" * 78)
-    print("WHAT THE RUN PROVED")
-    print("=" * 78)
-    print(f"engine packages unchanged: {'yes' if not changed else 'NO: ' + str(changed)}")
-    print(f"state files under {root}: {len(link.state_files())}, "
-          f"outside it: {len(outside)}")
-    print(f"outputs under {out_root}")
+    declared_outside = {handle.engine_id: outside_the_state(handle.capability(live=False),
+                                                            root)
+                        for handle in link.handles}
+    say("")
+    say("=" * 78)
+    say("WHAT THE RUN PROVED")
+    say("=" * 78)
+    say(f"engine packages unchanged: {'yes' if not changed else 'NO: ' + str(changed)}")
+    say(f"state files under {root}: {len(link.state_files())}")
+    if truncated:
+        say(f"files created outside {root} and {out_root}: not fully checked — the "
+              f"snapshot of {', '.join(watched)} hit its {WATCH_LIMIT}-file limit")
+    else:
+        say(f"files created outside {root} and {out_root} while the jobs ran: "
+              f"{len(strays)}" + (f" {strays[:5]}" if strays else ""))
+    say("engine-declared state files outside the root: "
+          + (", ".join(f"{engine} {len(paths)}"
+                       for engine, paths in declared_outside.items() if paths)
+             or "none"))
+    say(f"outputs under {out_root}")
     ok = [r for r in records if r.get("routed") and r.get("outcome", {}).get("status") == "ok"]
-    print(f"jobs routed and ok: {len(ok)} of {len(records)}")
+    say(f"jobs routed and ok: {len(ok)} of {len(records)}")
+    findings: dict[str, int] = {}
+    for record in records:
+        outcome = record.get("outcome") or {}
+        for row in outcome.get("conformance") or []:
+            findings[(record.get("plan") or {}).get("engine", "?")] = \
+                findings.get((record.get("plan") or {}).get("engine", "?"), 0) + 1
+    if findings:
+        say("contract findings by engine: " + ", ".join(
+            f"{engine} {count}" for engine, count in sorted(findings.items())))
     for record in records:
         status = (record.get("outcome") or {}).get("status", "refused")
-        print(f"  {record['name']:16s} {status:10s} "
+        say(f"  {record['name']:16s} {status:10s} "
               f"{(record.get('plan') or {}).get('engine', '-')}")
-    print(f"took {time.time() - started:.1f} s")
+    say(f"took {time.time() - started:.1f} s")
 
     if args.report:
-        write_report(args.report, brand, link, records, changed, outside, before, after)
-        print("report: " + args.report)
+        write_report(args.report, brand, link, records, changed, strays, before, after,
+                     declared_outside=declared_outside, truncated=truncated,
+                     watched=watched, allowed=allowed)
+        say("report: " + args.report)
     if args.json:
         print(json.dumps({"engines": [h.engine_id for h in link.handles],
                           "failures": [f.as_error() for f in link.failures],
                           "jobs": records,
                           "engine_packages_changed": changed,
-                          "state_outside_root": outside}, default=str, indent=1))
+                          "files_outside_the_two_directories": strays,
+                          "snapshot_truncated": truncated,
+                          "engine_state_outside_root": {
+                              engine: paths
+                              for engine, paths in declared_outside.items() if paths}},
+                         default=str, indent=1))
     problems = [r for r in records if not r.get("routed")
                 or r.get("outcome", {}).get("status") != "ok"]
-    return 0 if not problems and not changed and not outside else 1
+    outside = strays or any(declared_outside.values())
+    return 0 if not problems and not changed and not outside and not truncated else 1
 
 
 def print_choices(link: EngineLink) -> None:
@@ -398,7 +505,9 @@ def print_choices(link: EngineLink) -> None:
 
 
 def write_report(path: str, brand: Brand, link: EngineLink, records: list[dict],
-                 changed: list[str], outside: list[str], before: dict, after: dict) -> None:
+                 changed: list[str], strays: list[str], before: dict, after: dict,
+                 declared_outside: dict | None = None, truncated: bool = False,
+                 watched: list[str] | None = None, allowed: list[str] | None = None) -> None:
     lines = [f"# {brand.product}: the engine layer against three real engines", ""]
     lines.append("Run at " + time.strftime("%Y-%m-%d %H:%M:%S"))
     lines.append("")
@@ -432,14 +541,17 @@ def write_report(path: str, brand: Brand, link: EngineLink, records: list[dict],
         lines.append(f"- cost: {plan['cost_reason']}")
         outcome = record["outcome"]
         lines.append(f"- status: **{outcome['status']}**, "
-                     f"{outcome['duration_ms']:.0f} ms")
+                     f"{outcome['duration_ms']:.0f} ms run"
+                     + (f", waited {outcome['lock_wait_ms']:.0f} ms for the lock"
+                        if outcome.get("lock_wait_ms") else ""))
         lines.append(f"- {record['sentence']}")
         for sentence in record.get("file_sentences") or []:
             lines.append(f"  - {sentence}")
         for output in outcome["outputs"]:
             lines.append(f"  - `{output['kind']}` {os.path.basename(output['path'] or '')} "
                          f"{output['actual_size']} bytes, verified={output['verified']}"
-                         + (f" :: {output['readback']}" if output.get("readback") else ""))
+                         + (f" :: the engine read back: {output['readback']}"
+                            if output.get("readback") else ""))
         if outcome["report"]["present"]:
             lines.append(f"  - result document: {outcome['report']['kind']} "
                          f"{outcome['report'].get('path') or 'in the result'}")
@@ -448,7 +560,16 @@ def write_report(path: str, brand: Brand, link: EngineLink, records: list[dict],
     lines.append("")
     lines.append("## Nothing written outside the two directories")
     lines.append(f"- engine packages unchanged: {'yes' if not changed else changed}")
-    lines.append(f"- state files outside the state root: {outside or 'none'}")
+    if truncated:
+        lines.append(f"- files created outside {allowed}: **not fully checked** — the "
+                     f"snapshot of {watched} hit its {WATCH_LIMIT}-file limit")
+    else:
+        lines.append(f"- files created outside {allowed} while the jobs ran: "
+                     f"{len(strays)}" + (f" — {strays[:5]}" if strays else ""))
+    lines.append(f"- engine-declared state files outside the state root: "
+                 + (", ".join(f"{engine} {len(paths)}"
+                              for engine, paths in (declared_outside or {}).items()
+                              if paths) or "none"))
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
 

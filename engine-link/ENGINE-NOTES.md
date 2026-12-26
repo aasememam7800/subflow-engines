@@ -145,9 +145,24 @@ Recorded before it becomes a surprise at packaging time.
   used for voice caching). The contract says an engine writes nothing beside its
   code; on a machine where the app is installed under Program Files that write
   fails, and it also means the package changes on disk after it was loaded. The
-  layer's package fingerprint ignores `.cache`, `__pycache__`, `.git`, `state`
-  and `logs` for that reason, and reports the rest of the drift.
+  fingerprint now covers it: `.cache`, `state` and `logs` came out of the
+  exclusion list, so an engine that writes there is refused on its next run with
+  `engine_changed`. That refusal is the forcing function, and this note is where
+  the engine owner can see why it happens. In this build the cache was already
+  present and unchanged across the five runner jobs, so no run was refused; the
+  first engine that writes to it during a run will be.
 - **`report_en.md` and `report_en.json` share the kind `report`**, so a check that
   goes by kind alone tried to parse the markdown as JSON. The layer now lets the
   format decide what a file is: `json` is parsed, a text format is decoded, and
-  anything else is `engine_only`.
+  anything else is `engine_only`. Under contract 1.2 both files are also a
+  finding: `report` is not a file kind, and a report belongs inside the run
+  result.
+- **No engine marks a primary output.** Every output from all three packages
+  omits `primary`, so every `(kind, language)` slot it writes is a
+  `slot_no_primary` finding. That is 10 of the 13 findings in `CONTRACT.md`, and
+  it is the whole of OCR's six. Marking one file per slot `"primary": true` is a
+  one-line change per job and is what turns the slot rule on for good.
+- **`formats-engine` reports its conversion as kind `media`**, which its manifest
+  declares and contract 1.2 does not allow: a file output is `audio`, `video` or
+  `subtitles` by intent. Both checks run, so it passes the manifest check and
+  fails the file-kind one, which is exactly why the two are kept apart.

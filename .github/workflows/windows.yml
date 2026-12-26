@@ -364,7 +364,7 @@ jobs:
           Write-Output "the root existed before this step: $existed"
           if ($existed) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($engine in @('formats-engine', 'tts-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
             $dir = Join-Path $root $engine
             Copy-Item -Recurse -Force $engine $dir
             $files = (Get-ChildItem -Recurse -File $dir | Measure-Object).Count
@@ -389,7 +389,7 @@ jobs:
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
-            --absent "ocr=design only: no code exists yet" `
+            --engine .cold/ocr-engine:ocr `
             --json-out out/report.json --md-out out/report.md
           $gate = $LASTEXITCODE
           # The report goes into the log and onto the run's own page, so a
@@ -493,7 +493,7 @@ jobs:
           Write-Output "the root existed before this step: $existed"
           if ($existed) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($piece in @('engine-link', 'formats-engine', 'tts-engine')) {
+          foreach ($piece in @('engine-link', 'formats-engine', 'tts-engine', 'ocr-engine')) {
             $dir = Join-Path $root $piece
             Copy-Item -Recurse -Force $piece $dir
             $files = (Get-ChildItem -Recurse -File $dir | Measure-Object).Count
@@ -511,7 +511,8 @@ jobs:
           $root = $env:ENGINE_LINK_ROOT
           $env:ENGINE_LINK_ENGINES = (@(
             (Join-Path $root 'formats-engine'),
-            (Join-Path $root 'tts-engine')
+            (Join-Path $root 'tts-engine'),
+            (Join-Path $root 'ocr-engine')
           ) -join [IO.Path]::PathSeparator)
           Write-Output "engines under the layer: $env:ENGINE_LINK_ENGINES"
           Push-Location (Join-Path $root 'engine-link')
@@ -519,6 +520,67 @@ jobs:
             python -m pytest tests -q -rs
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
           } finally { Pop-Location }
+
+  ocr_engine:
+    name: ocr-engine (required, offline)
+    # The engine that runs an external binary, which is where Windows differs
+    # most: a normal install puts tesseract.exe under Program Files, a name
+    # without the extension never resolves there, and tessdata has its own
+    # Windows location. This job installs tesseract the way a machine gets it,
+    # then asks the engine what it sees in each case, by name.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install tesseract the way a Windows machine gets it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Chocolatey is on the runner image. This is a normal install, which
+          # is the case the engine's discovery has to get right.
+          choco install tesseract --no-progress -y
+          $install = 'C:\Program Files\Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          Write-Output "installed: $install"
+          & (Join-Path $install 'tesseract.exe') --version
+
+      - name: Install the test dependency
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --upgrade pip
+          python -m pip install pytest==9.2.0
+
+      - name: Where the engine finds tesseract, and what it does when it cannot
+        working-directory: ocr-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python ../.github/scripts/ocr_discovery.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the discovery probe failed'; exit 1 }
+
+      - name: Run the engine's own test suite
+        working-directory: ocr-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # -rs so the log names every skip. The review archive ships without
+          # tessdata or fonts, so a test that needs a language model may skip or
+          # fail here for a reason that is the archive and not the engine, and
+          # the log will say which.
+          python -m pytest tests -q -rs
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
 
   report:
     name: report (required, offline)

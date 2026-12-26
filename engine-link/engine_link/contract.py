@@ -28,8 +28,26 @@ from .model import (Accept, Capability, Cost, EngineInfo, LanguageInfo, Language
                     Unmeasured, Voice, envelope_dict, envelope_value, is_expired,
                     now_utc, parse_time)
 
+# The document version the engines emit today. The layer *also* checks the 1.2
+# rules below (output slots, the six file kinds); those are checks on top of the
+# documents, not a different document version, so this stays where the engines
+# are until their manifests move.
 CONTRACT_VERSION = "1.0"
 DEFAULT_MIN_SAMPLES = 3
+
+# Contract 1.2: the kinds a *file* output may have, and the only place they are
+# written down. `run` imports this tuple rather than keeping its own copy,
+# because two copies of a rule are two rules.
+FILE_KINDS = ("text", "structured", "audio", "video", "subtitles", "image")
+# What travels inside the result document instead of being a file on disk. A
+# file output declared as one of these is off-contract.
+DOCUMENT_KINDS = ("report", "decision")
+
+
+def is_file_kind(kind) -> bool:
+    """Whether a file output's kind is one of the contract's six."""
+
+    return str(kind) in FILE_KINDS
 
 
 # ---------------------------------------------------------------------------
@@ -68,7 +86,10 @@ def normalize_manifest(raw: Mapping, directory: str, source: str) -> EngineInfo:
     """One manifest, in the app's shape. Missing fields raise, they are not filled."""
 
     raw = dict(raw or {})
-    for field_name in ("id", "version", "operations", "entry"):
+    # `contract_version` is required by CONTRACT.md, so it is required here. A
+    # manifest that does not say which contract it follows cannot be checked
+    # against one, and a note in `notes` was a quieter rule than the document's.
+    for field_name in ("contract_version", "id", "version", "operations", "entry"):
         if not raw.get(field_name):
             raise KeyError(field_name)
     notes: list[str] = []

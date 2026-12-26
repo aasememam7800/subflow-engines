@@ -496,6 +496,15 @@ class Output:
     actual_size: int | None = None
     verification: str = "failed"
     inside_workspace: bool | None = None
+    primary: bool | None = None
+    slot: tuple | None = None
+    # What the engine put in `primary` when it was not a JSON boolean (`1`,
+    # `"true"`), kept as text so the record can say what arrived.
+    primary_problem: str | None = None
+    # The sha256 of the bytes the layer read through its own descriptor. The
+    # app can compare this with the file it opens later: the verdict is about
+    # these bytes, not about the name.
+    layer_digest: str | None = None
 
     @property
     def file_name(self) -> str:
@@ -506,8 +515,17 @@ class Output:
 
 @dataclass
 class EngineErrorRow:
+    """One error: its code, its detail, and whose words the detail is.
+
+    `source` is `layer` for a detail the layer wrote and `engine` for one the
+    engine wrote (its own `errors` row, or the exception it raised). The app has
+    to know which, because an engine's sentence shown as the product's finding is
+    the same defect as an engine's readback shown as the product's check.
+    """
+
     code: str
     detail: str
+    source: str = "layer"
 
 
 @dataclass
@@ -521,6 +539,9 @@ class ReportDoc:
     detail: str | None = None
     inside_workspace: bool | None = None
     fresh: bool | None = None
+    # The sha256 of the bytes the layer read from the document, so the app can
+    # confirm the file it opens later is the one the layer parsed.
+    digest: str | None = None
 
 
 @dataclass
@@ -548,13 +569,34 @@ class RunOutcome:
     not_applicable: list[tuple[str, str]]
     workspace: str
     duration_ms: float
+    # Whether this job found the lock held and had to block. A fact about the
+    # code, taken from the first non-blocking attempt, not a duration that could
+    # round to zero on a fast machine.
+    lock_waited: bool = False
+    # How long it waited, and the wall clock from asking for the lock to the
+    # outcome. For the app to show a person; the deadline covers the run, not the
+    # queue, so an app that wants a total needs both.
+    lock_wait_ms: float = 0.0
+    elapsed_ms: float | None = None
     engine_result: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
     started_at: float | None = None
+    # `None` means the contract rules were never assessed: no result document
+    # came back, so there were no outputs to judge. It is not an empty list,
+    # because an empty list would read as "assessed and clean".
+    conformance: list["EngineErrorRow"] | None = None
+    # Whether the layer itself created this job's working directory. A directory
+    # it did not create is never deleted by `cleanup`.
+    workspace_created: bool = False
 
     @property
     def verified(self) -> bool:
         """The layer's verdict: ok, every output checked here, and a document.
+
+        This is one of two verdicts, not the whole answer: a job can be
+        `verified` and still not `conforming` (its files passed every check the
+        layer can make and still break contract 1.2's output rules), and a job
+        that failed before returning anything is neither.
 
         A cancelled or failed job is never verified. An output the engine read
         back but the layer could not parse is not verified either: it is
@@ -565,6 +607,25 @@ class RunOutcome:
         if self.status != "ok":
             return False
         return all(output.verification == "layer" for output in self.outputs)
+
+    @property
+    def conformance_assessed(self) -> bool:
+        """Whether the contract rules were checked at all for this job."""
+
+        return self.conformance is not None
+
+    @property
+    def conforming(self) -> bool:
+        """Whether the outputs met the contract's own rules (slots, file kinds).
+
+        False whenever there is a finding, whatever the status says, and false
+        when the rules were never assessed: a field that says `true` on a job
+        that returned nothing would be worse than no field at all.
+        """
+
+        if self.status != "ok" or self.conformance is None:
+            return False
+        return not self.conformance
 
     @property
     def engine_claims_verified(self) -> bool:
@@ -591,7 +652,15 @@ class RunOutcome:
             "not_applicable": [{"field": f, "reason": r} for f, r in self.not_applicable],
             "workspace": self.workspace,
             "duration_ms": self.duration_ms,
+            "lock_waited": self.lock_waited,
+            "lock_wait_ms": self.lock_wait_ms,
+            "elapsed_ms": self.elapsed_ms,
             "notes": list(self.notes),
+            "conforming": self.conforming,
+            "conformance_assessed": self.conformance_assessed,
+            "conformance": (None if self.conformance is None
+                            else [row.__dict__ for row in self.conformance]),
+            "workspace_created": self.workspace_created,
         }
 
 

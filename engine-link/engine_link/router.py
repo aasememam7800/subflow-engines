@@ -414,25 +414,33 @@ def decide_options(handle: EngineHandle, capability: Capability, request: Reques
                                   brand.say("option.reason.asked")))
     elif len(providers) > 1 or (len(providers) == 1 and providers[0].get("needs_key")):
         free = [row for row in providers if not row.get("needs_key")]
-        chosen = (free or providers)[0].get("id")
-        if not free:
-            # Every provider needs a key of the user's. The layer does not pick
-            # one and pretend it works; the request has to name it.
-            decisions.append(Decision(
-                "provider", "", brand.say("option.provider.needs_key")))
-        if chosen:
+        if free:
+            chosen = free[0].get("id")
             options["provider"] = chosen
             decisions.append(Decision("provider", chosen,
                                       brand.say("option.reason.default")))
+        else:
+            # Every provider needs a key of the user's, and the layer cannot know
+            # which one the person has set up. It picks none and leaves the option
+            # unset: one decision, saying that, and each provider offered below
+            # with the fact attached. Before this, the same block recorded "none
+            # is chosen" and then set the first one anyway.
+            chosen = None
+            decisions.append(Decision(
+                "provider", "", brand.say("option.provider.needs_key")))
         for row in providers:
             if row.get("id") == chosen:
                 continue
             unmeasured = any(u.kind == "provider" and u.member == row.get("id")
                              for u in capability.unmeasured)
+            if row.get("needs_key"):
+                reason = brand.say("option.provider.needs_key")
+            elif unmeasured:
+                reason = brand.say("option.reason.unmeasured")
+            else:
+                reason = brand.say("option.reason.not_default")
             alternatives.append(Alternative(
-                handle.engine_id, "provider", row.get("id"),
-                brand.say("option.reason.unmeasured") if unmeasured
-                else brand.say("option.reason.asked"), True))
+                handle.engine_id, "provider", row.get("id"), reason, True))
     return options, decisions, alternatives, notes
 
 

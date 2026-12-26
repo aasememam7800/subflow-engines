@@ -3,51 +3,75 @@
 An engine returning a convincing dictionary is not evidence. The layer makes the
 checks it can make itself and says plainly which ones it could not:
 
-- every output file exists, is a regular file, is inside this job's workspace,
-  is the size the engine claimed, and its kind is one the manifest declares;
+- every output file is inside this job's workspace, is a regular file, is the
+  size the engine claimed, and its kind is a file kind the manifest declares;
+- the file is opened through one descriptor, and the bytes that descriptor
+  returned are the bytes the verdict is about: they are hashed, and the name is
+  re-checked against the same file afterwards, so a file swapped under the
+  layer is caught rather than believed. The digest goes into the record as
+  `layer_digest` so the app can confirm the file it opens later is the one the
+  layer checked;
 - the engine's readback sentence is present;
-- what the file is can be checked for text and JSON, so it is decoded and parsed;
+- what the file is can be checked for text and JSON, so those bytes are decoded
+  and parsed;
 - a media file cannot be parsed here, so it is marked `engine_only`: the engine
   read it back, the layer did not, and the record says so.
 
-`Output.verification` is `layer`, `engine_only` or `failed`. `RunOutcome.verified`
-is true only when the engine said ok, every output passed the layer's own checks,
-and the result document the manifest promises is present, inside the workspace
-and written by this job. The engine's own claim is kept beside it as
-`engine_verified`, never merged into the layer's verdict.
+Two verdicts, not one. `RunOutcome.verified` is true only when the engine said
+ok, every output passed the layer's own checks, and the result document the
+manifest promises is present, inside the workspace and written by this job.
+`RunOutcome.conforming` is the contract 1.2 answer — output slots and file kinds
+— and is false whenever there is a finding, and false when there is no result to
+judge. The engine's own claim is kept beside them as `engine_verified`, never
+merged into either.
 
 The call itself runs in a child process (`worker.py`) so a deadline and a
 cancellation are the layer's to enforce: an engine that ignores both is stopped
-and reported, not waited for.
+and reported, not waited for. A deadline of zero seconds is refused by name
+rather than read as "no deadline".
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import stat
 import time
 from typing import Any, Mapping
 
-from . import errors, jobs, worker
+from . import contract, errors, jobs, worker
+from .contract import DOCUMENT_KINDS, FILE_KINDS
 from .errors import EngineLinkError
 from .loader import EngineHandle
 from .model import (EngineErrorRow, Output, Plan, ReportDoc, RunOutcome,
                     envelope_dict)
 
 STATUSES = ("ok", "failed", "cancelled")
-DOCUMENT_KINDS = ("report", "decision")
+# The layer's own reading of a file, for the kinds it can parse. These are not
+# contract rules: a format that names itself is parsed as that format.
 TEXT_FORMATS = {"txt", "srt", "vtt", "webvtt", "ass", "ssa", "ttml", "dfxp", "md"}
 JSON_KINDS = {"structured", "report"}
-MEDIA_KINDS = {"media", "audio", "video", "subtitles", "image"}
 
 
 def execute(handle: EngineHandle, plan: Plan, state_root: str, progress=None,
-            cancel=None, timeout: float | None = None, in_process: bool = False) -> RunOutcome:
-    """Run one plan on one engine and return the outcome the app can show."""
+            cancel=None, timeout: float | None = None,
+            slot_rule: str = "report") -> RunOutcome:
+    """Run one plan on one engine and return the outcome the app can show.
+
+    There is one path: the job is built and run in a child process the layer
+    owns, so the deadline and the cancellation are the layer's to enforce. There
+    is no in-process branch to disagree with it.
+    """
+
+    started = time.time()
+    refusal = _timeout_problem(timeout)
+    if refusal:
+        # Nothing is created for a deadline that is not a deadline.
+        return _failed(plan, "", 0.0, errors.RUN_TIMEOUT_INVALID, refusal, started)
 
     workspace = jobs.job_workspace(plan.output_base, state_root, plan.job_id)
     job = jobs.build_job(plan, workspace)
-    started = time.time()
 
     def relay(event):
         if progress is None:
@@ -55,18 +79,6 @@ def execute(handle: EngineHandle, plan: Plan, state_root: str, progress=None,
         normalized = jobs.normalize_progress(event, plan.job_id)
         if normalized is not None:
             progress(normalized)
-
-    if in_process:
-        began = time.monotonic()
-        try:
-            raw = handle.run(job, progress=relay, cancel=cancel, timeout=timeout)
-        except Exception as exc:
-            elapsed = round((time.monotonic() - began) * 1000, 1)
-            return _failed(plan, workspace, elapsed, errors.RUN_RAISED,
-                           f"{type(exc).__name__}: {exc}", started)
-        elapsed = round((time.monotonic() - began) * 1000, 1)
-        return interpret(raw, handle, plan, workspace, elapsed, started=started,
-                         cancel=cancel)
 
     outcome = worker.run_in_worker(
         {"engine_dir": handle.directory, "module": handle.info.entry.get("module"),
@@ -78,11 +90,15 @@ def execute(handle: EngineHandle, plan: Plan, state_root: str, progress=None,
     kind = outcome.get("kind")
     if kind == "result":
         return interpret(outcome.get("result"), handle, plan, workspace, elapsed,
-                         started=started, cancel=cancel)
+                         started=started, cancel=cancel, slot_rule=slot_rule)
     if kind == "timeout":
         return _failed(plan, workspace, elapsed, errors.RUN_TIMED_OUT,
                        f"the engine passed its {outcome.get('limit')}s limit and was "
                        f"stopped after {outcome.get('elapsed')}s", started)
+    if kind == "timeout_invalid":
+        return _failed(plan, workspace, elapsed, errors.RUN_TIMEOUT_INVALID,
+                       str(outcome.get("detail") or "the deadline was not a deadline"),
+                       started)
     if kind == "cancelled":
         return _failed(plan, workspace, elapsed, errors.RUN_CANCELLED,
                        str(outcome.get("detail") or "cancelled"), started,
@@ -95,27 +111,55 @@ def execute(handle: EngineHandle, plan: Plan, state_root: str, progress=None,
                    started)
 
 
+def _timeout_problem(timeout) -> str:
+    """Why this deadline cannot be run, or an empty string when it can.
+
+    `timeout=0` used to mean "no deadline" by accident of a truthiness test. A
+    caller who passes zero means "do not wait", and running for ever instead is
+    the opposite of what they asked for, so it is a refusal with a name.
+    """
+
+    if timeout is None:
+        return ""
+    try:
+        seconds = float(timeout)
+    except (TypeError, ValueError):
+        return (f"a deadline of {timeout!r} is not a number of seconds: pass a "
+                f"positive number, or None for no deadline")
+    if seconds != seconds or seconds <= 0:
+        return (f"a deadline of {timeout!r} seconds is not a deadline: pass a "
+                f"positive number, or None for no deadline")
+    return ""
+
+
 def _failed(plan: Plan, workspace: str, elapsed: float, code: str, detail: str,
             started: float, status: str = "failed") -> RunOutcome:
     return RunOutcome(
         job_id=plan.job_id, engine_id=plan.engine_id, operation=plan.operation,
         status=status, outputs=[], metrics={}, warnings=[],
-        errors=[EngineErrorRow(code, detail)],
+        errors=[EngineErrorRow(code, detail,
+                               source=("engine" if code == errors.RUN_RAISED
+                                       else "layer"))],
         report=ReportDoc(present=False, kind="none", detail=detail),
         routing={}, not_applicable=[], workspace=workspace, duration_ms=elapsed,
         engine_result={}, notes=["the engine did not return a result the layer could "
-                                 "use"], started_at=started)
+                                 "use"], started_at=started,
+        # No result, so the contract rules were never assessed. `None` says that;
+        # an empty list would say "assessed and clean".
+        conformance=None, workspace_created=bool(workspace))
 
 
 def interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
               elapsed: float, started: float | None = None,
-              cancel=None, notes: list[str] | None = None) -> RunOutcome:
+              cancel=None, notes: list[str] | None = None,
+              slot_rule: str = "report") -> RunOutcome:
     """Turn one engine result into the app's outcome, checking every claim."""
 
     notes = list(notes or [])
     started = started if started is not None else time.time()
     try:
-        return _interpret(raw, handle, plan, workspace, elapsed, started, cancel, notes)
+        return _interpret(raw, handle, plan, workspace, elapsed, started, cancel, notes,
+                          slot_rule)
     except Exception as exc:                    # a malformed result is a failure
         return _failed(plan, workspace, elapsed, errors.RESULT_INVALID,
                        f"the result could not be read: {type(exc).__name__}: {exc}",
@@ -123,7 +167,8 @@ def interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
 
 
 def _interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
-               elapsed: float, started: float, cancel, notes: list[str]) -> RunOutcome:
+               elapsed: float, started: float, cancel, notes: list[str],
+               slot_rule: str = "report") -> RunOutcome:
     problems: list[EngineErrorRow] = []
     if not isinstance(raw, Mapping):
         return _failed(plan, workspace, elapsed, errors.RESULT_INVALID,
@@ -139,12 +184,22 @@ def _interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
         return _failed(plan, workspace, elapsed, errors.RESULT_INVALID,
                        "; ".join(shape), started)
 
+    # The job's identity is the plan's. An engine that writes another job's id
+    # into its document does not get to rename the job the app is holding.
+    for field_name, ours in (("job_id", plan.job_id), ("engine", plan.engine_id),
+                             ("operation", plan.operation)):
+        claimed = result.get(field_name)
+        if claimed is not None and str(claimed) != str(ours):
+            notes.append(f"the engine's document calls this {field_name} "
+                         f"{claimed!r}; the layer ran {ours!r} and the record uses "
+                         f"the layer's")
+
     outputs, output_problems = _outputs(result.get("outputs") or [], workspace,
                                         handle)
     problems.extend(output_problems)
     report = _report(result.get("report"), workspace, started)
     problems.extend(EngineErrorRow(str(row.get("code") or "engine_error"),
-                                   str(row.get("detail") or ""))
+                                   str(row.get("detail") or ""), source="engine")
                     for row in _error_rows(result.get("errors")))
 
     if status != "ok":
@@ -189,12 +244,22 @@ def _interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
         notes.append(f"{len(engine_only)} output(s) are media the layer cannot parse: "
                      f"the engine read them back and the layer did not")
 
+    conformance = _conformance_problems(outputs)
+    if conformance and slot_rule == "enforce" and status == "ok":
+        problems.extend(conformance)
+        status = "failed"
+        notes.append("the outputs break the contract's output rules and the layer is "
+                     "set to enforce them, so the job is failed")
+    elif conformance:
+        notes.append("the outputs break the contract's output rules; the record says "
+                     "which, and the engine needs to meet them")
+
     metrics = {key: envelope_dict(value) or value
                for key, value in (result.get("metrics") or {}).items()}
     return RunOutcome(
-        job_id=str(result.get("job_id") or plan.job_id),
-        engine_id=str(result.get("engine") or plan.engine_id),
-        operation=str(result.get("operation") or plan.operation),
+        job_id=plan.job_id,
+        engine_id=plan.engine_id,
+        operation=plan.operation,
         status=status,
         outputs=outputs,
         metrics=metrics,
@@ -208,6 +273,8 @@ def _interpret(raw: Any, handle: EngineHandle, plan: Plan, workspace: str,
         engine_result=result,
         notes=notes,
         started_at=started,
+        conformance=conformance,
+        workspace_created=True,
     )
 
 
@@ -245,16 +312,24 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
     for row in rows:
         row = dict(row or {})
         path = row.get("path")
+        if isinstance(path, str) and path and not os.path.isabs(path):
+            # An engine may name an output relative to the outputs_dir it was
+            # given; join it there before anything looks at it, so the check is
+            # about the file the engine meant and not about the app's cwd.
+            path = os.path.join(workspace, path)
         claimed = _int_or_none(row.get("size_bytes"))
         readback = row.get("readback")
         engine_verified = bool(row.get("verified"))
         kind = row.get("kind")
         fmt = str(row.get("format") or "").lower()
+        primary, primary_problem = _primary(row)
         inside = _inside(path, workspace)
-        exists = bool(path) and os.path.isfile(str(path))
-        actual = os.path.getsize(str(path)) if exists else None
+        info = _stat(str(path)) if path else None
+        exists = info is not None
+        actual = info.st_size if info is not None else None
         verification = "layer"
         problem = None
+        digest = None
 
         def fail(code: str, detail: str) -> None:
             nonlocal verification, problem
@@ -267,13 +342,16 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
         elif not inside:
             fail(errors.OUTPUT_OUTSIDE_WORKSPACE,
                  f"{path!r} is outside this job's working directory")
-        elif not exists:
+        elif info is None:
             fail(errors.OUTPUT_MISSING, f"the engine listed {path!r} and no such file "
                                         f"exists")
+        elif not stat.S_ISREG(info.st_mode):
+            fail(errors.OUTPUT_NOT_REGULAR,
+                 f"{path!r} is not a regular file")
         elif claimed is not None and actual is not None and claimed != actual:
             fail(errors.OUTPUT_SIZE_MISMATCH,
                  f"{path!r}: engine said {claimed} bytes, file is {actual} bytes")
-        elif declared and kind and str(kind) not in declared:
+        elif not _kind_is_declared(kind, declared):
             fail(errors.OUTPUT_KIND_UNKNOWN,
                  f"the engine returned a {kind!r} output and its manifest declares "
                  f"{sorted(declared)}")
@@ -281,52 +359,255 @@ def _outputs(rows, workspace: str, handle: EngineHandle) -> tuple[list[Output],
             fail(errors.OUTPUT_NO_READBACK,
                  f"the engine gave no readback for {os.path.basename(str(path))}")
         else:
-            checked, why = _check_content(str(path), str(kind or ""), fmt)
-            if checked is False:
-                fail(errors.OUTPUT_CONTENT, why)
-            elif checked is None:
-                verification = "engine_only"
-                problem = ("the layer cannot parse this kind of file, so only the "
-                           "engine read it back")
+            # One descriptor, and the bytes it returned are what is judged.
+            wants_parse = _wants_parse(str(kind or ""), fmt)
+            read, data = _read_descriptor(str(path), parse=wants_parse)
+            digest = read.get("digest")
+            if read["state"] != "ok":
+                fail(_read_code(read["state"]),
+                     f"{os.path.basename(str(path))}: {read['why']}")
+            elif read["size"] != actual:
+                fail(errors.OUTPUT_REPLACED,
+                     f"{path!r} changed size while it was being read")
+            else:
+                checked, why = _check_bytes(os.path.basename(str(path)),
+                                            str(kind or ""), fmt, data)
+                if checked is False:
+                    fail(errors.OUTPUT_CONTENT, why)
+                elif checked is None:
+                    verification = "engine_only"
+                    problem = ("the layer cannot parse this kind of file, so only the "
+                               "engine read it back")
         if verification != "failed" and not engine_verified:
             # The engine did not read it back; the layer's checks still stand, but
             # the record must not pretend the engine verified it.
             problem = problem or "the engine did not read this file back"
         outputs.append(Output(
             kind=kind, path=(str(path) if path else None), format=(fmt or None),
+            primary=primary,
+            slot=((kind, row.get("language")) if kind else None),
             language=row.get("language"), voice=row.get("voice"),
             size_bytes=claimed, verified=(verification == "layer"),
             readback=(readback if isinstance(readback, str) else None),
             engine_verified=engine_verified, problem=problem,
             exists=exists, actual_size=actual, verification=verification,
-            inside_workspace=inside,
+            inside_workspace=inside, primary_problem=primary_problem,
+            layer_digest=digest,
         ))
     return outputs, problems
 
 
-def _check_content(path: str, kind: str, fmt: str) -> tuple[bool | None, str]:
-    """What the file is, where the layer can tell. None means it cannot tell."""
+def _primary(row: Mapping) -> tuple[bool | None, str | None]:
+    """The `primary` marker: a JSON boolean, or a finding that says what came.
 
-    name = os.path.basename(path)
+    An absent field means "not marked" and the slot rule reports it as a slot
+    with no primary. Anything present that is not a boolean — `null`, `1`,
+    `"true"`, `"yes"` — is a value the layer cannot read as a yes or a no, and
+    it is a type finding rather than a missing one: the engine did write
+    something, and what it wrote is not what the contract asks for. Guessing
+    which one it meant is exactly what the slot rule exists to stop, and the
+    gate names the same defect the same way.
+    """
+
+    if "primary" not in row:
+        return None, None
+    value = row.get("primary")
+    if isinstance(value, bool):
+        return value, None
+    return None, (f"primary is {value!r}, a {type(value).__name__}, not a JSON "
+                  f"boolean; contract 1.2 requires true or false")
+
+
+def _kind_is_declared(kind, declared: set) -> bool:
+    """Check two of two: the operation's manifest declares this kind."""
+
+    return not (declared and kind and str(kind) not in declared)
+
+
+def _kind_is_a_file_kind(kind) -> bool:
+    """Check one of two: the kind is one of contract 1.2's six file kinds.
+
+    Separate from the manifest check on purpose. "The manifest declares it" and
+    "it is a file kind at all" are different assertions, and an engine can pass
+    either one alone: formats-engine declares `media`, and TTS declares `report`.
+    """
+
+    return contract.is_file_kind(kind)
+
+
+def _conformance_problems(outputs: list[Output]) -> list[EngineErrorRow]:
+    """Contract 1.2's output rules, as findings a person can read.
+
+    Three assertions, kept apart so a reader can tell which one failed:
+
+    1. every file output has a kind, and that kind is one of the six file kinds
+       (`report` and `media` are not among them);
+    2. `primary` is a JSON boolean, not `1` or `"true"`;
+    3. a slot — one `(kind, language)` — has exactly one primary, and every
+       other file in it is a different format of that primary. Two primaries,
+       none, or two alternates of one format all leave the app guessing.
+    """
+
+    problems: list[EngineErrorRow] = []
+    typed: set[tuple] = set()
+    for output in outputs:
+        name = output.file_name or "an output"
+        if not output.kind:
+            problems.append(EngineErrorRow(
+                errors.OUTPUT_KIND_MISSING,
+                f"{name} has no kind; contract 1.2 requires one of "
+                f"{', '.join(FILE_KINDS)}"))
+        elif not _kind_is_a_file_kind(output.kind):
+            problems.append(EngineErrorRow(
+                errors.OUTPUT_KIND_NOT_A_FILE_KIND,
+                f"{name} is a file output of kind {output.kind!r}; a file output's "
+                f"kind is one of {', '.join(FILE_KINDS)}"))
+        if output.primary_problem:
+            problems.append(EngineErrorRow(errors.SLOT_PRIMARY_TYPE,
+                                           f"{name}: {output.primary_problem}"))
+            typed.add((output.kind, output.language))
+
+    slots: dict[tuple, list[Output]] = {}
+    for output in outputs:
+        if not output.kind:
+            continue
+        slots.setdefault((output.kind, output.language), []).append(output)
+    for slot, rows in slots.items():
+        if slot in typed:
+            # The type finding above is this slot's finding; saying "no primary"
+            # as well would report one defect twice and point at the wrong one.
+            continue
+        primaries = [row for row in rows if row.primary is True]
+        if not primaries:
+            problems.append(EngineErrorRow(
+                errors.SLOT_NO_PRIMARY,
+                f"slot {slot[0]}/{slot[1] or '-'} has no primary file, so the app "
+                f"cannot tell which one to show"))
+        elif len(primaries) > 1:
+            problems.append(EngineErrorRow(
+                errors.SLOT_TWO_PRIMARIES,
+                f"slot {slot[0]}/{slot[1] or '-'} has {len(primaries)} primary files"))
+        else:
+            primary = primaries[0]
+            formats = [row.format for row in rows if row is not primary]
+            if primary.format in formats:
+                problems.append(EngineErrorRow(
+                    errors.SLOT_DUPLICATE_FORMAT,
+                    f"slot {slot[0]}/{slot[1] or '-'} has an alternate with the "
+                    f"primary's own format {primary.format!r}"))
+            seen = set()
+            for fmt in formats:
+                if fmt in seen:
+                    problems.append(EngineErrorRow(
+                        errors.SLOT_DUPLICATE_FORMAT,
+                        f"slot {slot[0]}/{slot[1] or '-'} has two alternates in "
+                        f"format {fmt!r}"))
+                    break
+                seen.add(fmt)
+    return problems
+
+
+def _wants_parse(kind: str, fmt: str) -> bool:
+    return _parse_kind(kind, fmt) is not None
+
+
+def _parse_kind(kind: str, fmt: str) -> str | None:
+    """`json`, `text`, or None when the layer cannot say what is inside."""
+
     # The format decides when it names one: a report can be json or markdown.
-    wants_json = fmt == "json" or (kind in JSON_KINDS and not fmt)
-    wants_text = kind == "text" or fmt in TEXT_FORMATS
-    if wants_json:
+    if fmt == "json" or (kind in JSON_KINDS and not fmt):
+        return "json"
+    if kind == "text" or fmt in TEXT_FORMATS:
+        return "text"
+    return None
+
+
+def _check_bytes(name: str, kind: str, fmt: str, data: bytes | None) -> tuple[bool | None, str]:
+    """What the bytes are, where the layer can tell. None means it cannot tell."""
+
+    wanted = _parse_kind(kind, fmt)
+    if wanted is None:
+        return None, ""
+    if data is None:
+        return False, f"{name}: the layer read no bytes to check"
+    if wanted == "json":
         try:
-            with open(path, "r", encoding="utf-8") as handle:
-                json.load(handle)
-        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            json.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
             return False, f"{name} is not JSON the layer could parse: {exc}"
         return True, ""
-    if wants_text:
-        try:
-            with open(path, "rb") as handle:
-                raw = handle.read()
-            raw.decode("utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            return False, f"{name} is not UTF-8 text the layer could decode: {exc}"
-        return True, ""
-    return None, ""
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return False, f"{name} is not UTF-8 text the layer could decode: {exc}"
+    return True, ""
+
+
+def _read_code(state: str) -> str:
+    return {
+        "missing": errors.OUTPUT_MISSING,
+        "not_regular": errors.OUTPUT_NOT_REGULAR,
+        "replaced": errors.OUTPUT_REPLACED,
+        "unreadable": errors.OUTPUT_CONTENT,
+    }.get(state, errors.OUTPUT_CONTENT)
+
+
+def _read_descriptor(path: str, parse: bool) -> tuple[dict, bytes | None]:
+    """Read one file through one descriptor, and say what that descriptor was.
+
+    Checking a name and then opening it leaves a window: between the two, the
+    name can point somewhere else. So the layer opens first, asks the descriptor
+    what it is (`fstat`), reads the bytes from it, hashes them, and only then
+    re-checks that the name still points at the same file. What comes back is
+    the size, the digest and — when the caller will parse them — the bytes, all
+    from the same open file.
+    """
+
+    out: dict = {"state": "missing", "why": "", "size": None, "digest": None}
+    target = os.path.realpath(path)
+    try:
+        descriptor = os.open(target, os.O_RDONLY)
+    except OSError as exc:
+        out["why"] = str(exc.strerror or exc)
+        return out, None
+    digest = hashlib.sha256()
+    chunks: list[bytes] = []
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode):
+            out.update(state="not_regular", why="it is not a regular file")
+            return out, None
+        size = 0
+        while True:
+            block = os.read(descriptor, 1 << 20)
+            if not block:
+                break
+            size += len(block)
+            digest.update(block)
+            if parse:
+                chunks.append(block)
+    except OSError as exc:
+        out.update(state="unreadable", why=str(exc.strerror or exc))
+        return out, None
+    finally:
+        os.close(descriptor)
+    out.update(state="ok", size=size, digest=digest.hexdigest())
+    try:
+        after = os.stat(target)
+    except OSError:
+        after = None
+    if after is None or (after.st_dev, after.st_ino) != (info.st_dev, info.st_ino) \
+            or after.st_size != size:
+        out.update(state="replaced",
+                   why="the file was replaced while it was being read")
+    return out, (b"".join(chunks) if parse else None)
+
+
+def _stat(path: str):
+    try:
+        return os.stat(path)
+    except OSError:
+        return None
 
 
 def _report(value, workspace: str, started: float) -> ReportDoc:
@@ -343,25 +624,29 @@ def _report(value, workspace: str, started: float) -> ReportDoc:
             return ReportDoc(present=False, kind="path", path=path,
                              detail=f"the result document at {path!r} is outside this "
                                     f"job's working directory")
-        if not os.path.isfile(path):
+        info = _stat(path)
+        if info is None:
             return ReportDoc(present=False, kind="path", path=path,
                              detail=f"the result document at {path!r} does not exist")
-        try:
-            mtime = os.path.getmtime(path)
-        except OSError as exc:
-            return ReportDoc(present=False, kind="path", path=path, detail=str(exc))
-        if mtime < started - 2.0:
+        if not stat.S_ISREG(info.st_mode):
+            return ReportDoc(present=False, kind="path", path=path,
+                             detail=f"the result document at {path!r} is not a "
+                                    f"regular file")
+        if info.st_mtime < started - 2.0:
             return ReportDoc(present=False, kind="path", path=path,
                              detail=f"the result document at {path!r} was written "
                                     f"before this job started")
+        read, data = _read_descriptor(path, parse=True)
+        if read["state"] != "ok":
+            return ReportDoc(present=False, kind="path", path=path,
+                             detail=f"the result document at {path!r}: {read['why']}")
         try:
-            with open(path, "r", encoding="utf-8") as handle:
-                document = json.load(handle)
-        except (OSError, ValueError) as exc:
+            document = json.loads((data or b"").decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
             return ReportDoc(present=False, kind="path", path=path,
                              detail=f"{type(exc).__name__}: {exc}")
         return ReportDoc(present=True, kind="path", path=path, value=document,
-                         inside_workspace=True, fresh=True)
+                         inside_workspace=True, fresh=True, digest=read["digest"])
     return ReportDoc(present=False, kind="none",
                      detail=f"a report of type {type(value).__name__}")
 

@@ -21,6 +21,8 @@ import sys
 import time
 import traceback
 
+from . import binding
+
 
 def _resolve(module, path: str):
     node = module
@@ -47,7 +49,10 @@ def _child(conn, config: dict, job: dict, cancel_event) -> None:  # pragma: no c
             except (OSError, ValueError):
                 pass
 
-        result = engine.run(job, progress=progress, cancel=cancel_event.is_set)
+        # The same tolerant call the layer uses everywhere: only the keywords
+        # this engine's run actually accepts.
+        result = binding.call_with(engine.run, positional=(job,), progress=progress,
+                                   cancel=cancel_event.is_set)
         conn.send(("result", result))
     except BaseException as exc:                      # nothing escapes as a traceback
         try:
@@ -72,6 +77,17 @@ def run_in_worker(config: dict, job: dict, timeout: float | None = None,
     """
 
     started = time.monotonic()
+    if timeout is not None:
+        try:
+            seconds = float(timeout)
+        except (TypeError, ValueError):
+            return {"kind": "timeout_invalid", "elapsed": 0.0,
+                    "detail": f"a deadline of {timeout!r} is not a number of seconds"}
+        if seconds != seconds or seconds <= 0:
+            # Zero used to fall through `if timeout` as "no deadline", which is
+            # the opposite of what a caller asking for zero wants.
+            return {"kind": "timeout_invalid", "elapsed": 0.0,
+                    "detail": f"a deadline of {timeout!r} seconds is not a deadline"}
     try:
         context = multiprocessing.get_context("spawn")
         parent, child = context.Pipe(duplex=False)
@@ -84,7 +100,7 @@ def run_in_worker(config: dict, job: dict, timeout: float | None = None,
                 "elapsed": 0.0}
     child.close()
 
-    deadline = started + float(timeout) if timeout else None
+    deadline = started + float(timeout) if timeout is not None else None
     seen_cancel = False
     try:
         while True:

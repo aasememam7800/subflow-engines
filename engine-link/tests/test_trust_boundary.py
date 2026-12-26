@@ -185,3 +185,96 @@ def test_an_engine_that_changes_after_loading_is_refused(stub_dir, state_root, b
     with pytest.raises(EngineLinkError) as caught:
         link.run(plan)
     assert caught.value.code == errors.ENGINE_CHANGED
+
+
+# 11 ------------------------------------------------------------------------
+def _slots_stub(stub_dir, state_root, brand, mode, rows):
+    return link_for(stub_dir, state_root, brand, id=f"slots-{mode}", mode="slots",
+                    produces=[{"kind": "audio", "formats": ["wav", "mp3"]},
+                              {"kind": "text", "formats": ["txt"]},
+                              {"kind": "report", "formats": ["json"]}],
+                    slot_rows=rows)
+
+
+def _run_slots(link, tmp_path):
+    plan = link.route(Request("echo", {"text": "/tmp/in.txt"},
+                              output_base=str(tmp_path / "out")))
+    return link.run(plan)
+
+
+def test_a_slot_with_no_primary_is_a_conformance_finding(stub_dir, state_root, brand,
+                                                         tmp_path):
+    link = _slots_stub(stub_dir, state_root, brand, "none", [
+        {"kind": "audio", "format": "wav", "language": "en"},
+        {"kind": "audio", "format": "mp3", "language": "en"}])
+    outcome = _run_slots(link, tmp_path)
+    codes = {row.code for row in outcome.conformance}
+    assert errors.SLOT_NO_PRIMARY in codes
+    assert outcome.status == "ok"          # reported, not enforced, until 1.2 lands
+    assert outcome.conforming is False     # a finding is never a pass
+    assert "do not meet the contract" in link.outcome_sentence(outcome)
+    assert link.conformance_sentences(outcome)
+
+
+def test_enforcing_the_slot_rule_fails_the_job(stub_dir, state_root, brand, tmp_path):
+    directory = make_engine(stub_dir, "strict", id="strict", mode="slots",
+                            produces=[{"kind": "audio", "formats": ["wav", "mp3"]},
+                                      {"kind": "report", "formats": ["json"]}],
+                            slot_rows=[{"kind": "audio", "format": "wav",
+                                        "language": "en"},
+                                       {"kind": "audio", "format": "mp3",
+                                        "language": "en"}])
+    link = EngineLink([directory], state_root, brand, slot_rule="enforce")
+    link.discover()
+    outcome = _run_slots(link, tmp_path)
+    assert outcome.status == "failed"
+    assert any(row.code == errors.SLOT_NO_PRIMARY for row in outcome.errors)
+
+
+def test_two_primaries_in_one_slot_and_two_alternates_of_one_format(stub_dir, state_root,
+                                                                   brand, tmp_path):
+    link = _slots_stub(stub_dir, state_root, brand, "double", [
+        {"kind": "audio", "format": "wav", "language": "en", "primary": True},
+        {"kind": "audio", "format": "mp3", "language": "en", "primary": True}])
+    codes = {row.code for row in _run_slots(link, tmp_path).conformance}
+    assert errors.SLOT_TWO_PRIMARIES in codes
+
+    link = _slots_stub(stub_dir, state_root, brand, "dup", [
+        {"kind": "audio", "format": "wav", "language": "en", "primary": True},
+        {"kind": "audio", "format": "mp3", "language": "en"},
+        {"kind": "audio", "format": "mp3", "language": "en"}])
+    codes = {row.code for row in _run_slots(link, tmp_path).conformance}
+    assert errors.SLOT_DUPLICATE_FORMAT in codes
+
+
+def test_two_languages_in_one_kind_are_two_slots(stub_dir, state_root, brand, tmp_path):
+    link = _slots_stub(stub_dir, state_root, brand, "two-languages", [
+        {"kind": "audio", "format": "wav", "language": "en", "primary": True},
+        {"kind": "audio", "format": "wav", "language": "ar", "primary": True}])
+    assert _run_slots(link, tmp_path).conformance == []
+
+
+def test_a_report_as_a_file_kind_is_off_contract(stub_dir, state_root, brand, tmp_path):
+    link = _slots_stub(stub_dir, state_root, brand, "report-file", [
+        {"kind": "report", "format": "json", "language": None, "primary": True}])
+    codes = {row.code for row in _run_slots(link, tmp_path).conformance}
+    assert errors.REPORT_AS_FILE in codes
+
+
+def test_a_relative_output_path_is_joined_onto_the_workspace(stub_dir, state_root, brand,
+                                                             tmp_path):
+    """Relative means relative to the job's outputs_dir, not to the app's cwd."""
+
+    link = link_for(stub_dir, state_root, brand, id="relative", mode="relative_output")
+    outcome = run_one(link, tmp_path)
+    assert outcome.status == "ok", outcome.errors
+    assert outcome.outputs[0].verification == "layer"
+    assert outcome.outputs[0].inside_workspace is True
+
+
+def test_a_relative_output_that_climbs_out_is_refused(stub_dir, state_root, brand,
+                                                      tmp_path):
+    link = link_for(stub_dir, state_root, brand, id="climber", mode="climbing_output")
+    outcome = run_one(link, tmp_path)
+    assert outcome.status == "failed"
+    assert any(row.code == errors.OUTPUT_OUTSIDE_WORKSPACE for row in outcome.errors)

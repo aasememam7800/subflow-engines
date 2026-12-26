@@ -31,5 +31,5 @@ __all__ = [
     "Quantity", "Decision", "Alternative",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.3.2"
 CONTRACT_VERSION = "1.0"
