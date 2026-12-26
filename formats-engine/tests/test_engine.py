@@ -2212,6 +2212,62 @@ class StaleClaimTests(unittest.TestCase):
                          (result.get("errors") or [{}])[0].get("detail"))
         self.assertFalse(os.path.exists(lock), "the stale claim was left behind")
 
+    def test_the_liveness_probe_does_not_touch_the_process_it_asks_about(self):
+        """A probe must not be able to terminate what it is probing."""
+
+        # The spy covers both entry points that can reach a pid from a lock:
+        # the probe itself and the stale-lock decision that calls it. It does
+        # not watch every module in the package; a probe reintroduced elsewhere
+        # would need its own test.
+        if os.name == "nt":  # pragma: no cover - the Windows runner
+            called = []
+            original = api.os.kill
+
+            def spy(*args, **kwargs):
+                called.append(args)
+                return original(*args, **kwargs)
+
+            api.os.kill = spy
+            try:
+                self.assertTrue(api.process_is_alive(os.getpid()))
+                lock = os.path.join(tempfile.mkdtemp(prefix="probe-"), "x.lock")
+                with open(lock, "w", encoding="ascii") as handle:
+                    handle.write(f"{os.getpid()} 0\n")
+                self.assertFalse(api._lock_is_stale(lock))
+            finally:
+                api.os.kill = original
+            self.assertEqual(called, [],
+                             "the liveness probe signalled the process it "
+                             "was asked about")
+        else:
+            self.assertTrue(api.process_is_alive(os.getpid()))
+        self.assertTrue(api.process_is_alive(os.getpid()),
+                        "the process the probe was asked about is gone")
+
+    def test_two_conversions_to_one_destination_both_return(self):
+        """The product behaviour the Windows probe broke."""
+
+        out = tempfile.mkdtemp(prefix="formats-engine-twice-out-")
+        first = self.engine.run(self._job(out, "twice-1"))
+        second = self.engine.run(self._job(out, "twice-2"))
+        self.assertEqual(first["status"], "ok",
+                         (first.get("errors") or [{}])[0].get("detail"))
+        self.assertEqual(second["status"], "ok",
+                         (second.get("errors") or [{}])[0].get("detail"))
+
+    def test_the_stale_lock_path_needs_no_signal_to_be_deliverable(self):
+        """Staleness is decided by asking, not by sending."""
+
+        out = tempfile.mkdtemp(prefix="formats-engine-claim-out-")
+        lock = os.path.join(out, "x.lock")
+        for content, stale in ((f"{os.getpid()} 0\n", False),
+                               ("999999 0\n", True),
+                               ("not a pid\n", True),
+                               ("", True)):
+            with open(lock, "w", encoding="ascii") as handle:
+                handle.write(content)
+            self.assertEqual(api._lock_is_stale(lock), stale, content)
+
     def test_a_live_lock_is_refused_and_the_file_is_named(self):
         out = tempfile.mkdtemp(prefix="formats-engine-claim-out-")
         lock = os.path.join(out, "in.flac.lock")

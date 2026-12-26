@@ -1,5 +1,68 @@
 # Changelog
 
+## r41 - 26 December 2026
+
+**The Windows liveness probe now tells two Win32 answers apart.** `OpenProcess`
+fails with `ERROR_INVALID_PARAMETER` (87) when the pid does not exist and with
+`ERROR_ACCESS_DENIED` (5) when it does and may not be inspected. Both were
+answered "alive", so on Windows a lock naming a dead pid was never reclaimed and
+that output path stayed unconvertible forever with nothing naming the file to
+delete - the failure `_lock_is_stale`'s own docstring says it exists to prevent.
+87 is now dead and anything else is alive, read through `ctypes.get_last_error`
+with `use_last_error=True` already set. The test that asserts a lock naming pid
+999999 is stale is the proof: it fails under the old mapping and passes under
+this one.
+
+**The probe test no longer proves itself.** It compared `os.getpid()` to itself,
+which cannot fail, and its spy watched one call to one function. The spy now
+covers both entry points that can reach a pid from a lock - the probe and the
+stale-lock decision - and the test's docstring says what it does not cover. The
+survival check is a second call to the probe rather than a comparison with
+itself.
+
+**ffmpeg's output is decoded as UTF-8 on every platform.** `subprocess.run` had
+`text=True` and `errors="replace"` with no encoding, so Windows decoded with the
+ANSI code page and an Arabic title in a file's metadata arrived in the error
+detail as replacement characters - and that detail is what a person reads when a
+conversion fails. `api.py` already named `encoding="utf-8"` for the same reason;
+this was the other call site.
+
+**Recorded, not fixed, because nobody has tested them on Windows:**
+
+- `os.replace` is `MoveFileEx` with `REPLACE_EXISTING`: atomic, but it fails with
+  a sharing violation when the destination is open in another process, so a
+  consumer holding the table or an output makes the atomic write fail where
+  POSIX would succeed. There is no test for it.
+- There is no `MAX_PATH` handling and no reserved-name check, so a target named
+  `nul.flac` writes to the null device and a long path fails with `OSError`.
+
+
+## r40 - 26 December 2026
+
+**The liveness probe no longer terminates the process it probes.** The stale-lock
+check used `os.kill(pid, 0)` as a liveness probe. On POSIX that is a probe. On
+Windows it is not: any signal other than `CTRL_C_EVENT` or `CTRL_BREAK_EVENT`
+goes to `TerminateProcess` with the exit code set to the signal, so a probe of a
+live pid kills it - and the pid in a lock can be the caller's own, which makes
+two conversions to one destination in one process kill that process. That is a
+product defect, not a test artefact, and it explains the runs that died at the
+same test with no summary and a green step.
+
+`process_is_alive(pid)` now asks the operating system instead of signalling it:
+on Windows `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` and
+`GetExitCodeProcess`, which has no effect on the process it asks about; on POSIX
+`os.kill(pid, 0)` as before. `os.kill` is not reachable on Windows under any
+branch.
+
+Three tests: the probe is asked about the current process and the process
+survives, with a spy on Windows that fails if `os.kill` is called at all; two
+conversions to one destination in one process both return, which is the product
+behaviour the defect broke; and staleness is decided by asking, so a lock naming
+this process is live, a lock naming an impossible pid is stale, and a lock with
+garbage or nothing in it is stale - none of which needs a signal to be
+deliverable.
+
+
 ## r39 - 26 December 2026
 
 **The exclusion set is one contract constant.** A path with a component named

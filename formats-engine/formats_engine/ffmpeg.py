@@ -130,6 +130,11 @@ def run(
             stderr=subprocess.PIPE,
             timeout=timeout,
             text=True,
+            # Decode as UTF-8 on every platform. Without this, Windows decodes
+            # with the ANSI code page, so an Arabic title in a file's metadata
+            # arrives in the error detail as replacement characters - and that
+            # detail is what a person reads when a conversion fails.
+            encoding="utf-8",
             errors="replace",
         )
     except subprocess.TimeoutExpired as exc:
