@@ -5,7 +5,7 @@ The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 | rule | what it says | check |
 | --- | --- | --- |
 | R1 | basis is measured, derived or policy; a policy number names its rule in `derived_from` | c03 |
-| R2 | `contract_version` is the string `"1.3"` everywhere, compared as two integers | c02 |
+| R2 | `contract_version` is one of the versions the layer reads, compared as two integers, and never below the one it implements | c02 |
 | R3 | `licence` is `{id, path, ...}`; both required; `path` names the LICENSE file | c02 |
 | R4 | `capabilities.state` is `{store, key, files}`; settings live in `settings_state` | c02, c08 |
 | R5 | one `cost` envelope per row, `secondary_costs` optional, `range` on every cost envelope | c02, c06 |
@@ -82,14 +82,17 @@ Every field the contract names is present in both documents, including inside
 envelope. Extra fields are allowed. A field missing from many rows is reported
 once per field with the count.
 
-`contract_version` must be the contract this gate enforces, `"1.3"`, compared as
+`contract_version` must be a member of the set this run judges against, compared as
 two integers, and must be the same value and type on every engine in the run: a
-dispatcher comparing versions cannot compare `1` with `"1.3"`. An engine still
-declaring `"1.0"` is refused by name, because the shape of a job's inputs and the
-floor under a measured cost both changed in 1.1 and a gate that accepted 1.0 would
-be judging a contract nobody is building to; 1.2 adds `outputs[].primary` and the
-slot rule, and a gate that accepted 1.1 would be judging a contract nobody is
-building to either.
+dispatcher comparing versions cannot compare `1` with `"1.3"`. The set is resolved,
+never assumed: `--contract-versions` first, then the integration layer
+(`link.supported_contract_versions`), and with neither the run is a gate error. The
+gate has no set of its own to fall back on. An engine below the version the layer
+implements is refused by name, because a version the runtime still serves but these
+checks no longer describe would pass a gate that has stopped describing it: 1.1
+changed the shape of a job's inputs and the floor under a measured cost, and 1.2
+added `outputs[].primary` and the slot rule. The run result's own `contract_version`
+must equal the manifest's.
 
 `accepts[].encodings` is the character encodings a text input may arrive in: a
 list of strings, or null with a reason for an engine that reads no text.
@@ -537,3 +540,16 @@ c15's floor is the contract's, `spec.MIN_SAMPLES_FLOOR = 3`, not the engine's ow
 declaration. A declared `min_samples` below it is a finding and the floor stays 3,
 so an engine cannot exempt its own single-sample costs by declaring 1. An engine
 may declare more than 3; it may never declare less.
+
+## The contract set is resolved, not assumed
+
+The gate asks, in this order: `--contract-versions`; the integration layer
+(`link.supported_contract_versions`, `link.implemented_contract_version`). There is
+no third source. With neither a flag nor a layer the gate reports a gate error and
+exits 2: a gate that resolved its own set when nobody answered would be green on a
+machine where the layer was never installed, which is the defect this replaces. The
+report names the source next to the set, and a run told by flag says plainly that
+the layer was not consulted, because a flag run has not confirmed that the layer
+agrees.
+A gate that compared against its own constant would disagree with the layer the day
+the layer reads a second version, and the layer is what runs on a user's machine.

@@ -9,6 +9,11 @@ MARKS = {PASS: "PASS", FAIL: "FAIL", SKIP: "SKIP", ABSENT: "ABSENT", ERROR: "ERR
 def text(report) -> str:
     data = report.to_dict()
     lines = [f"conformance gate {data['gate_version']}   {data['generated_at']}"]
+    if data.get("contract"):
+        lines.append("contract set: " + ", ".join(data["contract"].get("declared") or [])
+                     + "   source: " + str(data["contract"].get("source")))
+    if data.get("gate_error"):
+        lines.append("GATE ERROR: " + str(data["gate_error"]))
     engines = ", ".join(
         f"{e['id']} {e['version'] or ''}".strip() for e in data["engines"]) or "none"
     absent = ", ".join(f"{a['id']} (absent)" for a in data["absent"])
@@ -60,6 +65,11 @@ def markdown(report) -> str:
            f"{summary.get('not_applicable', 0)} not applicable: "
            f"{summary.get('engine_checks', summary['pass'])} checks against the engine, "
            f"{summary.get('not_applicable', 0)} against the gate's own router)."]
+    if data.get("contract"):
+        out.append(f"Contract set: {', '.join(data['contract'].get('declared') or [])} "
+                   f"— source: {data['contract'].get('source')}.")
+    if data.get("gate_error"):
+        out.append(f"**GATE ERROR:** {data['gate_error']}")
     if summary.get("suppressed_findings"):
         out.append(f"{summary['suppressed_findings']} findings were suppressed beyond "
                    f"the twelve printed per check.")

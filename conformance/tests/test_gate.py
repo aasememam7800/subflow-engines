@@ -167,9 +167,30 @@ def test_shipped_archive_carries_no_bytecode_and_names_itself(tmp_path):
         os.path.join(ROOT, "conformance", "spec.py"), encoding="utf-8").read()
 
 
+def test_the_contract_set_is_resolved_and_names_its_source():
+    from conformance import contract
+    nothing = contract.resolve()
+    assert nothing["available"] is False and "no contract set" in nothing["source"]
+    resolved = contract.resolve(list(spec.SUPPORTED_CONTRACT_VERSIONS))
+    assert resolved["available"] is True and (1, 3) in resolved["versions"]
+    assert "NOT consulted" in resolved["source"]
+    asked = contract.resolve(["1.3", "1.4"])
+    assert asked["versions"] == [(1, 3), (1, 4)]
+    assert "NOT consulted" in asked["source"]
+    assert contract.below("1.2", asked) is True
+    assert contract.below("1.4", asked) is False
+
+
+def test_versions_compare_as_two_integers():
+    from conformance import contract
+    assert contract.pair("1.10") > contract.pair("1.9")
+    assert contract.below("1.2", {"implemented": (1, 3)}) is True
+    assert contract.below("1.3", {"implemented": (1, 3)}) is False
+
+
 def test_contract_and_gate_versions_moved_together():
     assert spec.CONTRACT_VERSION == "1.3"
-    assert spec.GATE_VERSION == "1.3.2"
+    assert spec.GATE_VERSION == "1.3.5"
 
 
 def _job_manifest():
@@ -585,7 +606,8 @@ def test_c17_passes_a_file_kind(tmp_path):
 
 def _rendered(path, engine_id):
     from conformance import report, runner
-    report_obj = runner.run_gate([{"id": engine_id, "path": path}])
+    report_obj = runner.run_gate([{"id": engine_id, "path": path}],
+                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS))
     return report_obj.to_dict(), report.text(report_obj), report.markdown(report_obj)
 
 

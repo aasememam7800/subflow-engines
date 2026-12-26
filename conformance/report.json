@@ -1,6 +1,25 @@
 {
- "gate_version": "1.3.3",
- "generated_at": "2026-12-26T07:01:39+00:00",
+ "gate_version": "1.3.4",
+ "contract": {
+  "available": true,
+  "versions": [
+   [
+    1,
+    3
+   ]
+  ],
+  "implemented": [
+   1,
+   3
+  ],
+  "source": "told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees",
+  "asked_layer": false,
+  "declared": [
+   "1.3"
+  ]
+ },
+ "gate_error": "",
+ "generated_at": "2026-12-26T07:22:46+00:00",
  "summary": {
   "engines": 1,
   "pass": 16,

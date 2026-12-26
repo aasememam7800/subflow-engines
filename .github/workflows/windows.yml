@@ -398,10 +398,17 @@ jobs:
           # Relative paths on purpose. The gate splits --engine on the first
           # colon, so an absolute Windows path would be split at its drive
           # letter; .cold is a sibling of this working directory instead.
+          # 1.3.5 asks a module called `link` for the contract set. This
+          # repository carries the layer as engine_link, whose link.py uses
+          # relative imports, so it cannot be imported as a top-level `link` and
+          # the set is told to the gate instead. The gate prints its own source
+          # line saying the layer was not consulted, so the report cannot be read
+          # as the layer having agreed.
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
             --engine .cold/ocr-engine:ocr `
+            --contract-versions 1.3 `
             --json-out out/report.json --md-out out/report.md
           $gate = $LASTEXITCODE
           # The report goes into the log and onto the run's own page, so a
@@ -438,6 +445,7 @@ jobs:
             $env:GATE_C16_MODE = $mode
             python -m conformance run `
               --engine ../.github/scripts/gate-c16-fixture:fixture-engine `
+              --contract-versions 1.3 `
               --json-out "out/c16-$mode.json" --md-out "out/c16-$mode.md" > "out/c16-$mode.txt"
             Write-Output "gate exit for $mode : $LASTEXITCODE"
             Get-Content "out/c16-$mode.txt" | Select-String -Pattern 'c16_output_slots' -Context 0,6 |

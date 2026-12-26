@@ -30,6 +30,11 @@ def main(argv=None) -> int:
                           "tested with the network blocked)")
     run.add_argument("--router-mode", choices=("correct", "naive"), default="correct",
                      help="naive is the fault injection for check 11")
+    run.add_argument("--contract-versions", default=None,
+                     help="comma-separated contract versions this run judges against, "
+                          "the last one being the implemented version. Without it the "
+                          "integration layer is asked; if that fails the gate reports a "
+                          "gate error and exits 2 rather than judging against its own set")
     run.add_argument("--input-shape", choices=("list", "mapping"), default="list",
                      help="the shape the harness builds a job's inputs in. 'mapping' "
                           "is the 1.0 shape and the fault injection for check 14: "

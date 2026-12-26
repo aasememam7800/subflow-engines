@@ -413,7 +413,8 @@ MUTATIONS = [
         "name": "c16-output-directory",
         "check": "c16_output_slots",
         "behaviour": "output_directory",
-        "note": "a directory claimed as an output, reported at the size the OS gives",
+        "note": "a directory claimed as an output, reported at the size the OS gives and "
+                "not verified, so only c16 can be the check that refuses it",
     },
     {
         "name": "c17-non-file-kind",
@@ -470,6 +471,7 @@ EXPECTED_FIELDS = {
     "c01-run-without-progress": "run(job, progress=...)",
     "c02-missing-licence": "licence",
     "c02b-old-contract-version": "contract_version",
+    "c02b-old-contract-version-against-a-layer": "contract_version",
     "c03-bare-number": "ram_mb",
     "c03b-unknown-basis": "basis",
     "c04-null-without-entry": "codecs",

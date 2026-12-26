@@ -1,6 +1,6 @@
 # Conformance report
 
-Gate 1.3.3 run at 2026-12-26T07:01:39+00:00.
+Gate 1.3.4 run at 2026-12-26T07:22:46+00:00.
 Verdict: **PASS** (16 pass, 0 fail, 0 skip, 0 absent, 1 not applicable: 16 checks against the engine, 1 against the gate's own router).
 
 ## reference-fixture 1.0.0

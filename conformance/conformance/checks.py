@@ -299,16 +299,35 @@ def required_fields(ev, ctx, check: Check) -> Check:
         check.fail(engine, f"costs[].cost.{field}", "a cost envelope field",
                    f"missing in {count} of {cost_total} rows")
     # R2: the contract's version, the string "1.3", compared as two integers
+    # R2: membership in the set the layer reads, asked rather than assumed
+    contract = ctx.get("contract") or {}
+    supported = contract.get("versions") or []
+    declared = ", ".join(contract.get("declared") or [])
     mine = man.get("contract_version")
     mine_pair = _contract_pair(mine)
     if not isinstance(mine, str):
-        check.fail(engine, "contract_version", 'the string "1.3"', repr(mine))
+        check.fail(engine, "contract_version", f"one of {declared}", repr(mine))
     elif mine_pair is None:
-        check.fail(engine, "contract_version", 'the string "1.3"', repr(mine))
-    elif mine_pair != _contract_pair(spec.CONTRACT_VERSION):
+        check.fail(engine, "contract_version", f"one of {declared}", repr(mine))
+    elif mine_pair not in supported:
         check.fail(engine, "contract_version",
-                   f"the contract this gate enforces ({spec.CONTRACT_VERSION})",
+                   f"a version {contract.get('source') or 'the gate'} reads "
+                   f"({declared})", repr(mine))
+    elif contract.get("implemented") and mine_pair < tuple(contract["implemented"]):
+        # wired per engine: a version the runtime still serves but the gate's checks
+        # no longer describe is the silent pass this rule exists to close
+        check.fail(engine, "contract_version",
+                   f"the contract the runtime implements "
+                   f"({contract.get('implemented_text')}), not one below it",
                    repr(mine))
+    # R2b: the run result's own contract_version must be the manifest's
+    run_versions = ctx.get("run_versions") or {}
+    if engine in run_versions:
+        said = run_versions[engine]
+        if _contract_pair(said) != mine_pair:
+            check.fail(engine, "run.contract_version",
+                       f"the manifest's contract_version {mine!r}",
+                       repr(said))
     for other, value in (ctx.get("fleet_versions") or {}).items():
         if other == engine:
             continue

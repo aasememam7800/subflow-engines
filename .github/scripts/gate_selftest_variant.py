@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -22,7 +23,6 @@ VARIANT = "c16-output-directory"
 
 def main() -> int:
     sys.path.insert(0, os.getcwd())
-    from conformance import runner
     from conformance.fixtures import build as fixtures
 
     work = tempfile.mkdtemp(prefix="gate-variant-")
@@ -31,14 +31,44 @@ def main() -> int:
     if VARIANT not in paths:
         print(f"{VARIANT}: the gate's fixtures do not build a variant by that name")
         return 1
+    # The number behind the row: the variant declares size_bytes as what the OS
+    # reports for a directory, which is a block multiple on Linux and zero on
+    # Windows. Printing it here means a change in the finding carries the number
+    # that caused it instead of being inferred from which check went red.
+    probe_dir = os.path.join(work, "a-directory")
+    os.makedirs(probe_dir, exist_ok=True)
+    probe_file = os.path.join(work, "a-file")
+    with open(probe_file, "wb") as handle:
+        handle.write(b"x" * 44)
+    print(f"{VARIANT}: os.path.getsize of a directory here: {os.path.getsize(probe_dir)}")
+    print(f"{VARIANT}: os.path.getsize of a 44-byte file here: {os.path.getsize(probe_file)}")
     print(f"{VARIANT}: fixture at {paths[VARIANT]!r}")
     with open(os.path.join(paths[VARIANT], "mutation.json"), encoding="utf-8") as fh:
         print(f"{VARIANT}: mutation {json.dumps(json.load(fh), ensure_ascii=False)}")
 
-    report = runner.run_gate([{"id": "variant", "path": paths[VARIANT]}],
-                             absent=[], allow_network=False,
-                             router_mode="correct", probe_timeout=300)
-    payload = report.to_dict() if hasattr(report, "to_dict") else report
+    # The gate is run through its own command line, the same way the job runs it,
+    # so this cannot drift from what the job does. 1.3.5 asks a module called
+    # `link` for the contract set; this repository carries the layer as
+    # engine_link, whose link.py uses relative imports and cannot be imported as
+    # a top-level `link`, so the set is told to the gate and its source line says
+    # the layer was not consulted.
+    report_path = os.path.join(work, "variant-report.json")
+    done = subprocess.run([sys.executable, "-m", "conformance", "run",
+                           "--engine", f"{paths[VARIANT]}:variant",
+                           "--contract-versions", "1.3",
+                           "--json-out", report_path,
+                           "--md-out", os.path.join(work, "variant-report.md")],
+                          capture_output=True, text=True, errors="replace")
+    print(f"{VARIANT}: gate exit {done.returncode}")
+    if not os.path.exists(report_path):
+        print(f"{VARIANT}: the gate wrote no report")
+        print((done.stdout or "")[-800:])
+        print((done.stderr or "")[-800:])
+        return 1
+    with open(report_path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    print(f"{VARIANT}: contract source "
+          + json.dumps((payload.get("contract") or {}).get("source")))
     failed = []
     for engine in payload.get("engines", []):
         for check in engine.get("checks", []):
@@ -51,7 +81,7 @@ def main() -> int:
                 print(f"    expected={finding.get('expected')!r}")
                 print(f"    found={finding.get('found')!r}")
     print(f"{VARIANT}: checks that failed: {sorted(set(failed))}")
-    print(f"{VARIANT}: expected exactly ['c16_output_slots']")
+    print(f"{VARIANT}: expected exactly ['c16_output_slots'] and c09_run_result passing")
     return 0 if sorted(set(failed)) == ["c16_output_slots"] else 1
 
 

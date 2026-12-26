@@ -89,6 +89,8 @@ class Report:
         default_factory=lambda: datetime.datetime.now(datetime.timezone.utc)
         .replace(microsecond=0).isoformat())
     gate_version: str = ""
+    contract: dict = dataclasses.field(default_factory=dict)
+    gate_error: str = ""
 
     def to_dict(self) -> dict:
         counts = {PASS: 0, FAIL: 0, SKIP: 0, ABSENT: 0, ERROR: 0}
@@ -107,6 +109,8 @@ class Report:
         counts[ABSENT] += len(self.absent)
         return {
             "gate_version": self.gate_version,
+            "contract": self.contract,
+            "gate_error": self.gate_error,
             "generated_at": self.generated_at,
             "summary": {
                 "engines": len(self.engines) + len(self.absent),
@@ -116,8 +120,8 @@ class Report:
                 "engine_checks": counts[PASS] + counts[FAIL] + counts[SKIP],
                 "suppressed_findings": suppressed,
                 "gate_errors": counts[ERROR],
-                "verdict": "pass" if counts[FAIL] == 0 and counts[ERROR] == 0
-                           else "fail",
+                "verdict": ("fail" if counts[FAIL] or counts[ERROR] or self.gate_error
+                            else "pass"),
             },
             "engines": [e.to_dict() for e in self.engines],
             "absent": self.absent,

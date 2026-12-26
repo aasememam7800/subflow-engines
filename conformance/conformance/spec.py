@@ -21,8 +21,13 @@ unnamed number is unreadable by definition, and a cost hidden in an extra field
 is a cost nobody can act on.
 """
 
-CONTRACT_VERSION = "1.3"
-GATE_VERSION = "1.3.3"
+# the contract versions this gate knows how to judge. It is never used to judge an
+# engine: the set is resolved from the layer or from --contract-versions, and this
+# tuple is only what the gate itself implements, so a runtime ahead of it is a gate
+# error (conformance/contract.py).
+SUPPORTED_CONTRACT_VERSIONS = ("1.3",)
+CONTRACT_VERSION = SUPPORTED_CONTRACT_VERSIONS[-1]
+GATE_VERSION = "1.3.5"
 
 # --- manifest --------------------------------------------------------------
 MANIFEST_REQUIRED = (

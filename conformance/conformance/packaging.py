@@ -94,7 +94,9 @@ def verify(target: str) -> str:
                          f"but shipped {shipped!r}")
     report = subprocess.run(
         [sys.executable, "-m", "conformance", "run",
-         "--engine", os.path.join(root, "conformance", "fixtures", "reference") + ":ref"],
+         "--engine", os.path.join(root, "conformance", "fixtures", "reference") + ":ref",
+         "--contract-versions", ",".join(__import__("conformance.spec",
+                                                    fromlist=["x"]).SUPPORTED_CONTRACT_VERSIONS)],
         cwd=root, capture_output=True, text=True, env=env)
     header = (report.stdout or "").splitlines()[0] if report.stdout else ""
     if shipped not in header:

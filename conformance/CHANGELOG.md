@@ -1,5 +1,51 @@
 # Changes an engine has to make
 
+## 1.3.5 — the three findings that made the gate green when it should not have been
+
+Nothing here changes what a correct 1.3 engine must do. Every item closes a way the
+gate could pass something it had not judged.
+
+- **The below-implemented rule is wired.** 1.3.4 computed it and then built the check
+  context with `below_implemented=False`, so the rule never ran outside its tests. It
+  now compares each engine's version with the resolved implemented version, per
+  engine, and the self-test has a case where an engine on 1.0 is judged against a set
+  of 1.0 and 1.3 and must be refused with that reason named.
+- **A module named `link` is not the layer.** Importability alone let a two-line
+  `link.py` satisfy the "ask the layer" path and produce a green report claiming the
+  layer had answered. The module must carry `supported_contract_versions`,
+  `implemented_contract_version` and `below_implemented_contract()`; anything else is
+  treated as no layer at all, and the report says so.
+- **A runtime ahead of the gate is a gate error.** If the layer reads or implements a
+  version newer than the newest one this gate implements, the gate refuses to judge:
+  what it passes is not what the app will run.
+- A run that judged no engine and recorded none absent is no longer a pass.
+- `--contract-versions` that cannot be read is refused by name instead of falling
+  through to the layer.
+- The run result's own `contract_version` is compared with the manifest's.
+- A flag run takes the last element of `--contract-versions` as the implemented
+  version, stated in the help text, rather than inventing the maximum.
+- The self-test now exercises the set and layer paths: no engine, an unreadable flag,
+  a decoy `link` module, a runtime ahead of the gate, and an engine below the
+  implemented contract.
+- The `c16-output-directory` variant reports the directory as not verified, so it
+  trips c16 on Windows as well as Linux instead of also tripping c09 there (a
+  directory's size is 0 on Windows, which c09 reads as a zero-byte verified output).
+
+## 1.3.4 — the contract set is asked for, not assumed
+
+The gate no longer compares `contract_version` with its own constant. It resolves
+the set of versions it judges against, in this order: `--contract-versions`, then
+the integration layer (`link.supported_contract_versions` and
+`link.implemented_contract_version`). There is no third source: with neither a flag
+nor a layer the gate reports a gate error and exits 2, because a gate that resolved
+its own set when nobody answered would be green on a machine where the layer was
+never installed. The report names the source next to the set, and a flag run says
+plainly that the layer was not consulted.
+
+An engine's `contract_version` must be a member of that set, and must not be below
+the version the layer implements. Nothing changes for an engine on 1.3.
+
+
 ## 1.3.3 — the tolerance floor and its cap
 
 - **A zero-spread row may not publish a zero tolerance.** When the samples are

@@ -1,69 +1,35 @@
-# What this build exercised — gate 1.3.1, contract 1.3
+# What this build exercised — gate 1.3.5, contract 1.3
 
-**The three real engine packages were not available to this build**, so nothing
-here is a claim about them. What was exercised is the gate against the fixtures it
-ships:
+**The three real engine packages were not available to this build**, so nothing here
+is a claim about them. What was exercised is the gate against the fixtures it ships.
 
-- `report.txt` / `report.json` / `report.md`: the reference fixture, seventeen
-  checks, sixteen against the engine and one against the gate's own router, which
-  is recorded as not applicable because no two engines in that run share an
-  operation, input kind and format.
-- `selftest.txt` / `selftest.json`: every case, all as expected, each broken
-  variant failing its own check by name **and by field** (`build.py` carries
-  `EXPECTED_FIELDS`).
-- **Unexercised on this platform:** the case fold in c16's containment rule
-  (`os.path.normcase` is a no-op on POSIX). Present and unexercised here, not
-  passing.
+`selftest.txt` is the verbatim self-test output; `selftest.json` carries every case's
+report, the failing checks and the field each finding named. `report.md` and
+`report.txt` are a run against the reference fixture.
 
-The 1.0.4 run against the real engines is kept below as history.
+## The findings from the independent review, and how each was closed
 
----
+| # | finding | closed by | proved by |
+|---|---|---|---|
+| 1 | the below-implemented rule was dead: `runner.py` built the check context with `below_implemented=False`, so `contract.below()` was called only from tests | c02 now compares each engine's version with the resolved implemented version, per engine, with no flag to switch it off | self-test case `below-the-implemented-contract-fails-c02`: an engine on 1.0 judged against a set of 1.0 and 1.3 is refused, and the finding names `contract_version` and says "not one below it" |
+| 2 | false green: `importlib.import_module("link")` accepted a look-alike module and the report claimed the layer had answered | the module must carry `supported_contract_versions`, `implemented_contract_version` and `below_implemented_contract()`; anything else is no layer at all and the report says which | `a-module-called-link-is-not-the-layer`: a decoy `link.py` on `sys.path` gives a gate error, not a pass |
+| 3 | a runtime ahead of the gate was not a gate error: nothing compared the resolved set with what the gate implements | `contract.behind_the_gate()` refuses to judge when the layer reads or implements a version newer than this gate implements | `a-runtime-ahead-of-the-gate-is-a-gate-error`: a layer declaring 1.4/1.5 gives a gate error naming both |
+| 4 | the markdown renderer never named the contract source or a gate error | `report.markdown()` carries the "Contract set … — source: …" line and a `**GATE ERROR:**` line | asserted inside the self-test, which renders every case's report through `_from_dict` |
+| 5 | `run_gate` with no engines and no layer returned verdict "pass" | a run that judged nothing and recorded nothing absent is a gate error, and the verdict counts gate errors | `no-engine-no-layer-is-not-a-pass` |
+| 6 | an unparseable `--contract-versions` fell through to the layer silently | refused by name, before the layer is asked | `unreadable-contract-versions-is-refused` |
+| 7 | the run result's `contract_version` was never compared with the manifest's | c02 compares them as two integers and names `run.contract_version` | the reference fixture passes it; a variant that disagrees is the c02 case above |
+| 8 | a flag run invented `implemented` as `max(supported)` | the last element of `--contract-versions` is the implemented version, stated in `--help` and RULES R2 | `--help` text and the RULES prose below |
+| 9 | the old fallback inside c02 and the `spec.SUPPORTED_CONTRACT_VERSIONS` comment describing it | both removed; `spec` now says the tuple is what the gate implements and never what it judges against | the selftest and unit tests pass with no set resolved from `spec` |
+| 10 | the self-test and packaging bypassed the layer path, so none of the above could be caught | the self-test now has five set-and-layer cases that go through `run_gate` with a decoy and an ahead layer on `sys.path` | the five lines under "the contract set and the layer" in `selftest.txt` |
+| 11 | two doc contradictions (`conformance run --help`, RULES c02 prose) | both rewritten: no fallback set, the below-implemented rule stated, the run result's version included | RULES.md R2 and the c02 prose |
+| 12 | Windows: `c16-output-directory` also failed c09 | the variant reports the directory as `verified: false` with no readback, so only c16 can refuse it; c09's zero-byte rule was firing because a directory's size is 0 on Windows and a block multiple on Linux | the variant is green as a single failure in the self-test on Linux; the Windows row needs the runner to confirm |
 
-# What the engines pass and fail under CONTRACT v1.0 — gate 1.0.4 (history)
+## What was not verified here
 
-Run: TTS `0.4.0` (archive `8fe3b9e0`), formats-engine `1.3.2` (r6, provisional,
-not a baseline), OCR absent by design. One real job per engine; nothing in either engine was
-changed. `report.txt` is the run, `report.json` the same for a machine,
-`selftest.txt` the proof that every check can fail.
-
-**Fleet: 18 checks pass, 8 fail, 1 engine absent.** TTS 13 pass / 0 fail on
-`8fe3b9e0`; formats r6 5 pass / 8 fail (provisional).
-
-## TTS 0.4.0 (8fe3b9e0) — 13 pass, 0 fail
-
-Every check passes: the three calls with the contract's keywords and no network
-for `capabilities(live=False)`, required fields including a licence with a
-LICENSE and `state {store, key, files}`, envelopes with all three bases, a
-manifest equal to what the code generates, cost arithmetic recomputed from the
-published sample values `[117.9, 172.8, 131.5]`, declared flags, state isolation,
-a run result whose damaged output comes back `verified: false` with the reason in
-`errors`, the registered schema exemption, routing, provenance resolving on every
-measured envelope, and a refusal with nothing written when no state location is
-given.
-
-`not_applicable` now carries only `limits.max_minutes` and `languages[].voices`;
-everything else moved to `scope_excluded` with a reason.
-
-## formats-engine 1.3.2 (r6, provisional) — 5 pass, 8 fail
-
-Pass: c03 envelopes, c05 manifest from code, c07 flags, c10 schema exemption,
-c11 routing.
-
-Fail: c01 (`on_progress` instead of `progress`; no `live` parameter), c02 (no
-`expiry_rule`, no `cost_rule`, `licence.path` null, 158 cost rows missing
-`expired`/`usable`/`cost_state`/`note`/`tolerance`/`samples` and `cost` is three
-envelopes instead of one), c04 (`costs.probe` is a scope declaration sitting in
-`not_applicable`), c06 (no range, no samples), c08 (cannot start from the state
-directory; relative `state.files`; writes nothing there), c09 (no `size_bytes`, no
-`readback`), c12 (316 measured envelopes with no `sample_ref`), c13 (constructs
-and runs with no state location, defaulting to `data/` beside its code).
-
-## The gate itself
-
-`selftest.txt`: 23 cases, all as expected. The reference engine passes all
-thirteen checks and exercises the whole contract on the default path: three
-basis values, a cost row with `secondary_costs`, a nested registered schema, a
-scope declaration in `scope_excluded`. `reference-image-only-engine` is an engine
-whose only input is a PNG: the harness writes a real image, the run happens, and
-the corruption test is exercised. Each broken variant fails exactly its own
-check.
+- The three real engine packages are not on this machine. The gate has been run
+  against its own fixtures only.
+- Windows: no Windows machine was available to this build. The c16 fix above is
+  reasoned from the reported finding and the two `os.path.getsize` behaviours, not
+  observed on Windows.
+- `os.path.normcase` is a no-op on POSIX, so the case-fold branch of the containment
+  check is exercised only by the case-spelled-inside case the reviewer ran on Windows.

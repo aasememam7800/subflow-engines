@@ -717,7 +717,10 @@ def _engine_class():
                 return result
         return Engine
     if behaviour == "output_directory":
-        # a directory at the path, reported with the size the OS reports for it
+        # a directory at the path, reported with the size the OS reports for it and
+        # verified false: nothing read it back as a file, and a directory's size is 0
+        # on Windows and a block multiple on Linux, so claiming it verified would make
+        # this variant trip c09 on one platform and not the other
         class Engine(_Engine):
             def run(self, job, progress=None, cancel=None) -> dict:
                 result = super().run(job, progress, cancel)
@@ -725,8 +728,10 @@ def _engine_class():
                     return result
                 target = os.path.join(job["outputs_dir"], "report-dir")
                 os.makedirs(target, exist_ok=True)
-                result["outputs"][0].update(
-                    path=target, size_bytes=os.path.getsize(target))
+                output = result["outputs"][0]
+                output.update(path=target, size_bytes=os.path.getsize(target),
+                              verified=False, checks={})
+                output.pop("readback", None)
                 return result
         return Engine
     if behaviour == "two_kinds":
