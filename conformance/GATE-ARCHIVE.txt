@@ -9,3 +9,15 @@ Two archives are called 1.3.6 and only this one is signed; the other is
 who needs to know which one ran should use the hash above. The gate itself
 reports its version in its report; this file reports which archive the tree in
 this repository was unpacked from, which the gate cannot know.
+
+What the check in the workflow proves, and what it does not.
+
+The conformance job unpacks the archive in gate-archive/, compares its hash to
+the one above, and compares every tracked file under conformance/ to the
+archive. That proves INTERNAL CONSISTENCY: the tree is the one this file says it
+is, and the file has not been separated from the archive it names.
+
+It does not prove AUTHENTICITY. A commit that replaced both the archive and this
+file's hash would pass the check. Authenticity is established by the signature
+that cites 3850c5bd, which is a different control, and the two are kept separate
+so that a green here is not read as provenance.
