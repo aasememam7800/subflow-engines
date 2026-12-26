@@ -269,20 +269,85 @@ def test_every_output_declares_one_primary_per_slot(tmp_path):
 
 
 def test_an_unreadable_state_file_is_reported_and_never_moved(tmp_path):
+    """An unreadable store is reported, not moved and not treated as corrupt.
+
+    Made unreadable in the way each platform can actually do it. `os.chmod(path, 0)`
+    cannot deny read access on Windows - it only toggles the read-only attribute - so
+    there the state path is a DIRECTORY: opening one raises on both platforms, and the
+    store reports it the same way. Without that, the Windows run would have exercised
+    nothing and any warning would have passed the test for the wrong reason.
+    """
     src = _srt(tmp_path)
     state_path = tmp_path / "state.json"
-    state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}', encoding="utf-8")
-    original = state_path.read_bytes()
-    os.chmod(state_path, 0)
+    original = None
+    if os.name == "nt":
+        state_path.mkdir()
+    else:
+        state_path.write_text('{"schema": 1, "engines": {"tts": {"costs": []}}}',
+                              encoding="utf-8")
+        original = state_path.read_bytes()
+        os.chmod(state_path, 0)
     try:
         result = contract.Engine(state_path=str(state_path)).run(_job(src, tmp_path / "out"))
     finally:
-        os.chmod(state_path, stat.S_IRUSR | stat.S_IWUSR)
+        if original is not None:
+            os.chmod(state_path, stat.S_IRUSR | stat.S_IWUSR)
     assert result["status"] == "ok", result["errors"]
     assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
-    assert state_path.read_bytes() == original, "a file that could not be read was changed"
+    if original is not None:
+        assert state_path.read_bytes() == original, "a file that could not be read was changed"
+    else:
+        assert state_path.is_dir(), "the path was moved or replaced"
     assert not [n for n in os.listdir(str(tmp_path)) if ".corrupt-" in n], \
         "an unreadable file was quarantined as if it were corrupt"
+
+
+def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_retried(
+        tmp_path, monkeypatch):
+    """Two refusals wear the same exception and only one of them clears by waiting.
+
+    A sharing violation is a reader holding the file for a moment. An access denial is
+    a permission the engine does not have: retrying it delays the same error and hides
+    which one happened. Asserted on the number of attempts, which the filesystem
+    cannot show on both platforms at once - a read-only FILE is still replaceable on
+    POSIX, where replacing needs write permission on the directory.
+    """
+    path = tmp_path / "state.json"
+    state.StateStore(str(path)).update({"seed": 1})
+    real_replace = os.replace
+    attempts = {"n": 0}
+
+    def denied(src, dst):
+        attempts["n"] += 1
+        exc = PermissionError(13, "Access is denied")
+        exc.winerror = 5                        # ERROR_ACCESS_DENIED
+        raise exc
+
+    monkeypatch.setattr(state.os, "replace", denied)
+    started = time.time()
+    with pytest.raises(PermissionError) as caught:
+        state.StateStore(str(path)).update({"seed": 2})
+    elapsed = time.time() - started
+    message = str(caught.value)
+    assert "state_unwritable" in message, message
+    assert str(path) in message, message
+    assert attempts["n"] == 1, f"{attempts['n']} attempts for a denied write"
+    assert elapsed < (state.READ_ATTEMPTS * state.READ_RETRY_S) / 2, (
+        f"{elapsed:.2f} s: a denied write was retried")
+
+    attempts["n"] = 0
+
+    def sharing(src, dst):
+        attempts["n"] += 1
+        if attempts["n"] < 3:
+            exc = PermissionError(13, "The process cannot access the file")
+            exc.winerror = 32                   # ERROR_SHARING_VIOLATION
+            raise exc
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(state.os, "replace", sharing)
+    state.StateStore(str(path)).update({"seed": 3})
+    assert attempts["n"] == 3, f"{attempts['n']} attempts for a sharing violation"
 
 
 def test_a_busy_state_store_does_not_take_the_delivery_with_it(tmp_path, monkeypatch):

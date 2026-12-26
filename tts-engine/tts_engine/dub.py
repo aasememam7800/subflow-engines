@@ -124,14 +124,26 @@ def _pid_alive(pid: int) -> Optional[bool]:
     if pid <= 0:
         return False
     if os.name == "nt":
-        # os.kill(pid, 0) terminates a process on Windows, so ask the kernel.
+        # os.kill(pid, 0) terminates a process on Windows, so ask the kernel - and ask
+        # the right question. A successful OpenProcess only says the process OBJECT
+        # still exists: Windows keeps it while any handle to it is open, which is the
+        # normal case for a child the parent has just waited on. Liveness is
+        # GetExitCodeProcess returning STILL_ACTIVE; anything else means it has exited.
         try:
             import ctypes
-            handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED
-            if handle:
-                ctypes.windll.kernel32.CloseHandle(handle)
-                return True
-            return False
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
+            if not handle:
+                # 87 is ERROR_INVALID_PARAMETER: no such process. Anything else is a
+                # question this probe cannot answer, and the caller keeps the lock.
+                return False if kernel32.GetLastError() == 87 else None
+            try:
+                code = ctypes.c_ulong()
+                if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                    return None
+                return code.value == 259        # STILL_ACTIVE
+            finally:
+                kernel32.CloseHandle(handle)
         except Exception:
             return None
     try:

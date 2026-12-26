@@ -804,3 +804,13 @@ the manifest is unchanged for it. The same checkout had converted the probe's ow
 input subtitle to CRLF, so whether the engine or the input supplied the CR is answered
 by the next Windows run: the parser already normalises CRLF and CR to LF on read
 (`subtitles.py`), and the writers now fix their own line endings either way.
+
+The lock is worth its own line, because the first fix made the failure harder to see.
+Round one asked whether a handle could be opened, which answers "does this process
+OBJECT still exist". Round one's guard - a process that started after the lock file
+was written cannot be its holder - was correct reasoning about pid reuse, and it then
+defended the wrong answer: the dead child had started BEFORE the lock file, so the
+guard said "the holder is this process" and kept the lock. A second, correct check on
+top of a wrong first one produced a confident wrong answer instead of a doubtful one.
+The rule: ask the primitive that answers the question you actually have - is it still
+RUNNING, not does it still EXIST - and add guards only for a failure you have seen.

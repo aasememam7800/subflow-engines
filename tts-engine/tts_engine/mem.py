@@ -31,10 +31,27 @@ def peak_rss_kb() -> int:
         counters = Counters()
         counters.cb = ctypes.sizeof(Counters)
         kernel32 = ctypes.windll.kernel32
-        psapi = ctypes.windll.psapi
-        if not psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(),
-                                          ctypes.byref(counters), counters.cb):
-            raise OSError("GetProcessMemoryInfo failed")
+        # Two exports do this job and which one exists depends on the build: psapi.dll
+        # exports GetProcessMemoryInfo, and on builds without a loadable psapi the
+        # same function is kernel32.K32GetProcessMemoryInfo. Asking only for the first
+        # made the probe raise on the machine, so both are tried and a failure names
+        # the symbol rather than saying "failed".
+        call = None
+        for module_name, symbol in (("psapi", "GetProcessMemoryInfo"),
+                                    ("kernel32", "K32GetProcessMemoryInfo")):
+            try:
+                call = getattr(getattr(ctypes.windll, module_name), symbol)
+                break
+            except (AttributeError, OSError):
+                continue
+        if call is None:
+            raise RuntimeError(
+                "mem_unavailable: neither psapi.GetProcessMemoryInfo nor "
+                "kernel32.K32GetProcessMemoryInfo is available, so peak memory "
+                "cannot be measured on this machine")
+        if not call(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            raise OSError(
+                f"GetProcessMemoryInfo returned 0 (GetLastError={kernel32.GetLastError()})")
         return int(counters.PeakWorkingSetSize // 1024)
 
     import resource                            # POSIX

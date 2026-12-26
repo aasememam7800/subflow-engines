@@ -263,7 +263,18 @@ class StateStore:
                     try:
                         os.replace(tmp, self.path)
                         break
-                    except PermissionError:
+                    except PermissionError as exc:
+                        # Two different refusals wear the same exception. A sharing
+                        # violation is a reader holding the file for a moment and it
+                        # clears on its own; an access denial is a permission the
+                        # engine does not have and will not get by waiting. Only the
+                        # first is retried - retrying the second is a delay before the
+                        # same error, and it hides which one happened.
+                        if getattr(exc, "winerror", None) not in (32, 33):
+                            raise PermissionError(
+                                f"state_unwritable: {self.path} could not be written "
+                                f"({exc}); the store was not changed and nothing was "
+                                f"quarantined") from exc
                         if attempt == READ_ATTEMPTS - 1:
                             raise
                         time.sleep(READ_RETRY_S)
