@@ -112,6 +112,12 @@ jobs:
           # and which reason, in the log rather than in an artifact.
           python ../.github/scripts/audit_summary.py data/audit-win-part-0.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'the audit summary could not be read'; exit 1 }
+          # The same lines on the run's own page, so a reader who is not signed
+          # in to the log viewer can still see what this build could not do.
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## What this FFmpeg build could not do' -Encoding utf8
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
+          python ../.github/scripts/audit_summary.py data/audit-win-part-0.json | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
 
       - name: Read a file from a Windows path with a space and Arabic characters
         working-directory: formats-engine
