@@ -556,11 +556,42 @@ jobs:
             # Windows directory and the files are created there. That adaptation
             # is this runner's, not the package's, and the log says so before the
             # suite runs, so a red suite here is never read as the layer's own.
-            python ../../.github/scripts/engine_link_windows_fixture.py
+            python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/engine_link_windows_fixture.py')
             if ($LASTEXITCODE -ne 0) { Write-Error 'the fixture adaptation failed'; exit 1 }
             python -m pytest tests -q -rs
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
           } finally { Pop-Location }
+
+      - name: The two contention tests, eight times each
+        # Always: a contention failure is the finding this repetition exists for,
+        # and a red suite above must not be the reason nobody sees it.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          $env:ENGINE_LINK_ENGINES = (@(
+            (Join-Path $root 'formats-engine'),
+            (Join-Path $root 'tts-engine'),
+            (Join-Path $root 'ocr-engine')
+          ) -join [IO.Path]::PathSeparator)
+          Push-Location (Join-Path $root 'engine-link')
+          $failed = 0
+          try {
+            $tests = @(
+              'tests/test_trust_boundary.py::test_two_jobs_do_not_run_at_the_same_time',
+              'tests/test_layer_checks.py::test_a_job_that_waits_for_the_lock_says_so_and_reports_the_wait'
+            )
+            foreach ($test in $tests) {
+              foreach ($round in 1..8) {
+                python -m pytest $test -q > $null 2>&1
+                $code = $LASTEXITCODE
+                Write-Output ("contention {0} round {1}: exit {2}" -f $test, $round, $code)
+                if ($code -ne 0) { $failed += 1 }
+              }
+            }
+          } finally { Pop-Location }
+          if ($failed -ne 0) { Write-Error "$failed contention round(s) failed"; exit 1 }
 
   ocr_engine:
     name: ocr-engine (required, offline)
