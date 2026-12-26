@@ -1,4 +1,5 @@
-edge-tts>=7.0
-numpy>=1.24
-# dev only
-pytest>=7
+# Runtime dependencies, pinned to the versions this build was tested with
+# (Python 3.10.12, Linux, 26 December 2026). A range lets a new release
+# change behaviour under the engine without a contract change.
+edge-tts==7.4.2
+numpy==2.2.6

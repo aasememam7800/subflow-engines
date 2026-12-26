@@ -9,6 +9,8 @@ from tts_engine.dub import DubOptions, dub_file
 from tts_engine.providers.tone import ToneProvider
 from tts_engine.sync import SyncOptions
 from tts_engine.verify import verify_dir
+def fpath(report, key):
+    return os.path.join(report["out_dir"], report["files"][key])
 
 SRT = """1
 00:00:00,500 --> 00:00:01,900
@@ -29,16 +31,16 @@ def run_dub(tmp_path, srt_text=SRT, **kwargs):
     src = tmp_path / "in.srt"
     src.write_text(srt_text, encoding="utf-8")
     provider = ToneProvider()
-    opts = DubOptions(voice="tone-ar", out_dir=str(tmp_path / "out"), provider="tone", **kwargs)
+    opts = DubOptions(voice="tone-ar", out_dir=str(tmp_path / "out"), provider="tone",
+                      allow_script_mismatch=True, **kwargs)
     report = asyncio.run(dub_file(str(src), opts, provider))
     return report
 
 
 def test_end_to_end_dub_and_verify(tmp_path):
     report = run_dub(tmp_path)
-    files = report["files"]
     for key in ("wav", "mp3", "srt", "words_vtt", "report_json", "report_md"):
-        assert os.path.exists(files[key]), key
+        assert os.path.exists(fpath(report, key)), key
     assert report["totals"]["spoken"] == 3
     assert report["totals"]["failed"] == 0
 
@@ -47,7 +49,7 @@ def test_end_to_end_dub_and_verify(tmp_path):
     assert result["cues_matched"] == 3
     assert result["onset_offset_ms"]["max_abs"] <= 20
 
-    retimed = subtitles.parse_subtitles(open(files["srt"], encoding="utf-8").read())
+    retimed = subtitles.parse_subtitles(open(fpath(report, "srt"), encoding="utf-8").read())
     assert len(retimed) == 3
     assert subtitles.check_timeline(retimed) == []
     assert retimed[0].start_ms == 500
@@ -118,4 +120,4 @@ def test_one_failed_cue_does_not_lose_the_run(tmp_path):
     assert report["totals"]["failed"] == 1
     assert report["totals"]["spoken"] == 2
     assert any("synthesis failed" in w for w in report["warnings"])
-    assert os.path.exists(report["files"]["mp3"])
+    assert os.path.exists(fpath(report, "mp3"))

@@ -69,17 +69,27 @@ def test_strip_markup_removes_style_not_words():
 
 
 def test_wrap_text_two_lines():
-    text = "a" * 20 + " " + "b" * 20 + " " + "c" * 20
+    text = "a" * 18 + " " + "b" * 18 + " " + "c" * 18
     wrapped = subtitles.wrap_text(text, max_chars=40, max_lines=2)
-    assert len(wrapped.split("\n")) == 2
+    lines = wrapped.split("\n")
+    assert len(lines) == 2
     assert wrapped.replace("\n", " ") == text
-    assert max(len(line) for line in wrapped.split("\n")) <= 45
+    assert max(len(line) for line in lines) <= 40
 
 
 def test_wrap_breaks_a_word_longer_than_the_line():
     wrapped = subtitles.wrap_text("x" * 95, max_chars=40, max_lines=2)
-    assert len(wrapped.split("\n")) == 2
-    assert wrapped.replace("\n", "").replace(" ", "") == "x" * 95
+    lines = wrapped.split("\n")
+    assert all(len(line) <= 40 for line in lines)  # width is the hard limit
+    assert wrapped.replace("\n", "") == "x" * 95  # no space inserted into the word
+
+
+def test_wrap_never_exceeds_the_requested_width():
+    text = " ".join(["alpha"] * 20)
+    wrapped = subtitles.wrap_text(text, max_chars=20, max_lines=2)
+    lines = wrapped.split("\n")
+    assert all(len(line) <= 20 for line in lines)
+    assert wrapped.replace("\n", " ") == text
 
 
 def test_check_timeline_reports_overlap():

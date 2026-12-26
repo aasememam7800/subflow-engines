@@ -1,130 +1,689 @@
-# Audit - 26 December 2026
+# Audit - 26 December 2026 (second pass, after the independent review)
 
-Everything below was run on this machine, in this order, against the code in this
-folder. Nothing here touched the SubFlow tree.
+Environment: Python 3.10.12, numpy 2.2.6, edge-tts 7.4.2, ffmpeg 8.1.3, Linux.
+Voices came from the live Edge service. Nothing here touched the app's tree.
 
-Environment: Python 3.10.12, numpy 2.2.6, edge-tts 7.4.2, ffmpeg 8.1.3.
-Voices came from the live Microsoft Edge endpoint over the network.
+## 1. Corrections to the first audit
 
-## 1. Test suite
+Two claims in the first audit did not hold and are withdrawn:
+
+- **"Rendered length equals the declared length exactly (0 ms)."** That was a
+  tautology: the declared length allocates the buffer and the WAV is written from
+  it. It proves the writer, not the sync. The real measures are the placement
+  error below.
+- **"Onset error 20-44 ms."** That measured the audible attack, including the
+  25 ms guard band the trim keeps, not jitter. With each clip's own attack
+  subtracted, placement error is **0-10 ms** (mean 0.0-7.5 ms per run), and the
+  reviewer's envelope cross-correlation independently found 0 ms on the cues it
+  could match.
+
+## 2. Test suite
 
 | run | command | result |
 | --- | --- | --- |
-| offline | `python3 -m pytest -q tests/` | **36 passed, 3 skipped** (1.3 s) |
-| live | `RUN_LIVE_TTS=1 python3 -m pytest -q tests/test_edge_live.py` | **3 passed** (2.2 s) |
+| offline | `python3 -m pytest -q tests/` | **234 passed, 5 skipped** (27 s) |
+| live | `RUN_LIVE_TTS=1 python3 -m pytest -q tests/` | **239 passed, 0 skipped** (38 s) |
 
-The 3 skipped tests are the live ones; they are skipped by default so the suite
-runs with no network.
+The five skipped offline are the live tests: four in `tests/test_edge_live.py`
+and the punctuation test in `tests/test_review4.py`, which speaks two Arabic
+lines through the real service. One test per finding lives in
+`tests/test_regressions.py` (D1-D10 and the minors), `tests/test_review2.py`
+(N1-N11), `tests/test_review3.py` (the third review), `tests/test_review4.py`
+(the punctuation defect), `tests/test_contract_v11.py` (contract v1.1),
+`tests/test_languages.py` (multi-language), and, for the nine defects in section
+4, `tests/test_r2.py`: one test per defect, named for the defect it would have
+caught.
 
-What the offline tests actually pin down, rather than just execute:
+## 2b. How this round's nine defects were found
 
-- slot maths: exact fit, 1.47x compression, compression stopping at `max_speed`
-  with overflow 90 ms on a hand-computed case, min-gap, centring, a cue with no
-  room at all, the last cue bounded by the track length, the `shift` policy
-  moving the next cue to 2040 ms;
-- word timings scaled by exactly 1/rate (500 ms word -> 340 ms at 1.47x);
-- retimed subtitles never overlap even when the audio overflows;
-- SRT/VTT parsing: BOM, CRLF, missing blank line between cues, `mm:ss.mmm`,
-  cue settings after the arrow, numeric cue text kept, broken timestamps
-  dropped;
-- end-to-end with a deterministic provider: files produced, rendered length
-  equals the declared length to 0 ms, measured onsets within 20 ms of plan,
-  markup not spoken but kept in the subtitle, a failed cue recorded without
-  losing the other cues, parallel synthesis identical to serial.
+The nine defects in section 4 were not found by the eleven rounds of driving
+that produced sections 1-3. They were found by an external reader who read the
+code and the documents without running anything, and who then wrote down what
+the documents claimed next to what the code did. Every one of the nine is a gap
+between a sentence this package makes about itself and the code behind it:
 
-## 2. Live runs, measured
+- concurrency: README and the `dub_file` docstring said two runs do not write
+  over each other, while the clip namespace and the output paths were shared;
+- timeouts: `timeout_s` was documented as bounding a request, and was applied to
+  `list_voices` only;
+- cancellation: the contract said the caller learns the run has stopped, while
+  workers kept synthesizing after the caller was told;
+- preflight: the check was documented as resolving the binary the run would use,
+  and used `shutil.which`, ignoring `TTS_FFMPEG`/`TTS_FFPROBE` and the version;
+- errors: the contract promised a stable code for every failure, and provider
+  failures arrived as exceptions;
+- progress: the contract documented a progress shape and stage names that no
+  code emitted;
+- publishing: the docstring said a directory holds one complete set, while files
+  were written straight to their final names;
+- video: the contract advertised a video input the engine could not reach;
+- the rest: voice-versus-language, one task per cue, malformed timestamps, the
+  cp1256/cp1252 heuristic, unpinned requirements, `refresh_manifest` writing
+  beside the package, and a state store with no lock that read corruption as an
+  empty file.
 
-`verify` re-reads the rendered WAV, finds rising edges of sound, and compares
-them with the plan. Offsets are measured audio against planned position.
+What that says about the method: driving a build proves the paths you drive. A
+document that promises more than the driven paths is unverified text, and only a
+reader who checks each sentence against the code finds that. The fix for the
+process is the contract-to-code table in `records/contract-to-code-r2.md`: one
+row per contract sentence, the line that implements it, and whether the two
+agree. A sentence with no line behind it is a defect before anyone runs it.
 
-| run | voice | cues | track | compression | onset mean / max | length error max | verify |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `out/live_ar` (samples/ar_demo.srt) | ar-EG-SalmaNeural | 4 | 12.65 s | 2 cues, max 1.362x | 20 ms / 30 ms | 70 ms | **pass** |
-| `out/live_en` (samples/en_demo.srt) | en-US-AriaNeural | 3 | 9.15 s | none | 33 ms / 40 ms | 200 ms | **pass** |
-| `out/stress_ar` (20 cues) | ar-EG-SalmaNeural | 20 | 119.73 s | none | 26 ms / 44 ms | 120 ms | **pass** |
-| `out/tight_ar` (deliberately too tight) | ar-EG-ShakirNeural | 3 | 6.09 s | 2 overflow, 1 overlap | 25 ms / 40 ms | n/a | **fail, by design** |
+## 3. What the review found, and what happened to it
 
-Rendered length equalled the declared length exactly (0 ms error) in all four
-runs. No clipping in any run (clip fraction 0.000000).
+| id | finding | fix | test | reviewer's probe now |
+| --- | --- | --- | --- | --- |
+| D1 | `-shortest` cut the picture to the dub length | audio padded with `apad`, output bounded by the video's own duration; `mix` bounded the same way | `test_mux_keeps_the_whole_picture`, `test_mux_replace_pads_short_dub_to_the_video` | p4: 12/12 combinations return the full 20 s and 60 s picture; p3 H: 20 s source, 3 s dub -> 20 s out |
+| D2 | a failed cue lost its line, run called itself good | failed cue keeps its source line at its original timing; verify fails on `failed > 0` and on a subtitle cue count that does not match; CLI exits 1 | `test_failed_cue_keeps_its_line_and_fails_verification`, `test_every_cue_failing_is_a_failure`, `test_cli_exit_code_is_non_zero_when_a_cue_failed` | p2 A: line kept, verify `ok=False`; p2 B: all-fail run writes files but verify fails; p15 V: CLI exit 1 with and without `--verify` |
+| D3 | verify failed a correct Shakir run (mean 72.5, max 210) | search window opens at the previous cue's end + gap; needs 30 ms of sound, not one frame; each clip's own attack is subtracted | `test_onset_search_ignores_a_gap_inside_the_previous_cue`, `test_onset_needs_more_than_one_loud_frame`, `test_verify_tolerates_a_small_shift_and_rejects_a_large_one` | Shakir on `ar_demo.srt`: verify **ok**, mean 2.5 ms, max 10 ms; p12 cross-correlation 0 ms, corr 0.999 on cues 1, 3, 4 |
+| D4 | cp1256 SRT raised UnicodeDecodeError | encoding fallback UTF-8 -> cp1256/cp1252 chosen by content (Arabic letters win) -> replace, with a warning in the report | `test_cp1256_subtitle_is_read_not_crashed`, `test_dub_accepts_a_cp1252_file` | p2 C: accepted |
+| D5 | relative report paths broke `verify` from another cwd | report on disk stores paths relative to the run directory; verify resolves against that directory (and by name for older reports); copied run verifies its own audio | `test_report_paths_are_relative_and_verify_works_from_elsewhere` | p14 T: verify from another cwd resolves; copied directory measures its own WAV |
+| D6 | two cues numbered 1 shared one clip | cues are numbered by position; text never collides | `test_repeated_cue_numbers_do_not_share_audio` | p7 I: two clips, two cues, each its own line, verify ok |
+| D7 | dead code: `keep_clips` unused, overlap count discarded, `wrap` ignored, min_gap not passed | `--drop-clips` removes the work directory; overlap count and milliseconds reported; `wrap` removed from the karaoke writer; `min_gap` reaches `retimed_cues` | `test_drop_clips_removes_the_work_directory`, `test_min_gap_reaches_the_retimed_subtitles`, `test_overlap_milliseconds_are_measured` | p7 J: clips exist by default and are deleted with `--drop-clips` |
+| D8 | `--max-speed 6` planned 6x while `atempo` clamped at 4x; `--total-ms` silently raised | options validated (1.0-4.0, non-negative gaps, known modes); `total_ms` shorter than the subtitles is an error | `test_impossible_options_are_rejected`, `test_total_shorter_than_the_subtitles_is_rejected` | p1 item 7 and p2 E now raise `ValueError` instead of planning an impossible rate |
+| D9 | peak RSS 156 MB at 10 min, ~1.4 GB at 2 h | the mix is a sparse file, not a RAM buffer; only the current clip and one 1 M-sample chunk are resident | `test_ten_minute_dub_stays_inside_a_small_memory_budget` | measured **65.7 MB at 10 min, 66.5 MB at 20 min, 67.7 MB at 40 min** - flat, not linear |
+| D10 | Linux ffmpeg path baked in; Arabic names crashed a legacy console | ffmpeg found via PATH first, bundled path only if it exists, clear error naming `TTS_FFMPEG`; CLI reconfigures stdout to UTF-8 with replacement | `test_missing_ffmpeg_names_the_right_setting`, `test_ffmpeg_on_path_is_preferred_over_the_bundled_build`, `test_cli_survives_a_legacy_console_code_page` | the console test runs with `PYTHONIOENCODING=cp1252` and exits 0 |
 
-Speed: 20 cues / 120 s of audio in 8.0 s wall clock at 4 parallel requests
-(~15x real time, dominated by the network); the 4-cue demo took 2.3 s.
+Minors also fixed: same-start cues are separated instead of shrinking one to a
+millisecond; `strip_markup` keeps `< 10`, `> 15` and `<Enter>` because only real
+tags are removed; `wrap_text` balances lines instead of over-stuffing the last
+one and never inserts a space inside a broken word; `check_timeline` flags
+zero-length cues.
 
-## 3. A real defect the verifier caught
+Rejected, with reasons:
 
-The first live run **failed**: onsets were 150, 120, 160 and 200 ms late, mean
-157.5 ms. Cause: Edge audio starts with 100-200 ms of silence, and placing the
-file at the cue start puts the silence on the cue and the speech after it. Every
-cue was late by the same amount - the classic dub drift that sounds "almost
-right".
+- **Per-cue shift budget** (one reading of D7): rejected. Per-cue budgets let the
+  whole dub drift away from the picture one cue at a time with nothing stopping
+  it; the file-wide cap with the remainder reported as overflow is the safer
+  trade. The drift is now reported as `total_shift_ms`, and verify fails when it
+  exceeds the cap.
+- **Absolute paths in `report.json`**: rejected. They make a copied run measure
+  the original audio, which is the D5 trap itself.
 
-Fix: trim each clip to its audible speech (10 ms frames, -40 dB below peak,
-25 ms guard band) before planning, and shift word boundaries by the trimmed
-amount. Same four cues after the fix: 30, 10, 10, 30 ms, mean 20 ms.
+## 4. Multi-language
 
-That is the reason `verify` exists as a separate pass: the planner cannot see
-this, because from its point of view every clip started exactly on time.
+- `Target(language, voice)`; the voice is chosen per language and a voice that
+  does not cover the language is refused (`VoiceLanguageError`) with the
+  languages and voices it does cover.
+- Each language writes its own directory and files: `dub_ar.mp3`, `dub_ar.srt`,
+  `dub_ar.words.vtt`, `report_ar.json`.
+- Tested offline with two languages through a provider whose pace differs by
+  voice: speech length, retimed SRT and word VTT all differ per language and
+  each verifies on its own audio (`test_each_language_gets_its_own_audio_and_timings`).
+- Tested live with Arabic (ar-EG-SalmaNeural) and English (en-US-AriaNeural):
+  4 cues / 12.65 s and 3 cues / 9.15 s, both verify ok, placement error 7.5 ms
+  and 0.0 ms mean. Two different scripts, both timed correctly.
 
-A second defect came out of the first real mux attempt: `mix` mode asked ffmpeg
-to blend the original track, which fails outright when the video has no audio
-stream, and left a half-written mp4 behind. Fixed by probing the input and
-falling back to `replace`, and by deleting a partial output on any mux failure.
-Two tests cover it.
+## 5. Live measurements, final code
 
-## 4. Deliberate failure, to show it is not a rubber stamp
+| run | voice | cues | track | compression | placement error mean / max | verify |
+| --- | --- | --- | --- | --- | --- | --- |
+| `out/live_ar` | ar-EG-SalmaNeural | 4 | 12.65 s | 2 cues, max 1.362x | 7.5 / 20 ms | **pass** |
+| `out/live_en` | en-US-AriaNeural | 3 | 9.15 s | none | 0.0 / 0 ms | **pass** |
+| `out/voice_shakir` | ar-EG-ShakirNeural | 4 | 12.65 s | 1 cue, 1.046x | 2.5 / 10 ms | **pass** |
+| `out/tight_ar` | ar-EG-ShakirNeural | 3 | 6.09 s | 2 overflow | - | **fail, by design** |
 
-`out/tight_ar` gives three cues slots shorter than their speech on purpose.
-Result: 2 overflow, 1 overlap, warning "cue 1 speech runs 1838 ms into cue 2",
-and `verify` returns `ok: false` with "1 cue(s) not found in the track" - the
-second cue's onset cannot be found because the first cue's audio is still
-running over it. The engine reports the problem and refuses to call the run
-good; it does not silently produce a broken file that looks fine.
+`tight_ar` now fails for the right reason: "1 cue overlaps (1838 ms of doubled
+speech)" rather than a mis-matched onset.
 
-## 5. What was verified
+## 6. What was verified, and what was not
 
-- Speech lands on the cue: 20-44 ms measured onset error on real voices, over
-  27 live cues and 120 s of audio.
-- Speech stops where it should: rendered cue lengths within 70-200 ms of the
-  declared speech length (the slack is trailing room tone and natural pauses).
-- Compression really happens and really fits: a cue needing 2.52x is rendered
-  at 2.52x and stops 3960 ms into a 3960 ms slot (offline test, exact).
-- Volume is even across cues: two clips 6 dB apart come out within 1.5 dB.
-- Outputs are consistent: retimed SRT parses back clean, never overlaps, one
-  cue per spoken line; word VTT is monotonic inside each cue.
-- The video mux carries the dub: 12.64 s mp4, H.264 + AAC, audio RMS -21.1 dBFS,
-  peak -5.1 dBFS, Arabic subtitles render shaped and right-to-left when burned
-  (checked by eye on two extracted frames).
-- 309 voices listed, 32 Arabic; `ar-EG-SalmaNeural` and `ar-EG-ShakirNeural`
-  both synthesize with word boundaries.
+Verified: placement on real voices across three voices and two scripts; the mux
+keeping the full picture for every combination of 20 s and 60 s sources with
+3 s, 8 s and 19 s dubs; a failed cue keeping its line while the run reports
+failure; cp1256 and cp1252 inputs; copied run directories verifying their own
+audio; flat memory from 10 to 40 minutes; multi-language output with per-language
+timings; Arabic subtitles rendering shaped and right-to-left when burned (two
+extracted frames inspected).
 
-## 6. What was not verified
+Not verified: pronunciation quality (nobody listened, no ASR round-trip); real
+Windows (code read only); a 2-hour film end to end (memory is flat to 40 minutes,
+but the verifier still loads the whole track to measure it: about 345 MB at 2 h);
+ASS/SSA input; offline voices; per-character voices; lip sync.
 
-- **Pronunciation quality.** Nobody listened to the output and no speech
-  recogniser was run over it. Duration, word boundaries and timing are measured;
-  "does Salma say the words correctly" is not.
-- **Windows.** Everything ran on Linux with this ffmpeg build. The code is pure
-  Python plus ffmpeg and has no platform-specific call, but it has not run on
-  Windows, and the audio has not been played through a Windows player.
-- **Long files.** The largest real run was 2 minutes. A 2-hour film would hold
-  ~2000 clips on disk and a ~700 MB int16 buffer at 24 kHz mono (about 170 MB
-  if it were float32 at 16 kHz); memory behaviour at that size is untested.
-- **ASS/SSA input.** Not supported, so a SubFlow project using ASS would need
-  conversion first.
-- **Offline voices.** Edge requires internet. No local voice was tested.
-- **Several voices per file.** One voice per run.
-- **Lip sync.** Cue-level only; nothing aligns to mouth movements.
-- **Edge terms.** Whether this voice source may be used in a commercial product
-  is a licensing question, not a technical one, and it was not checked.
+## 7. Reviewer's probes
 
-## 7. Known limits of the engine itself
+Run against this code with the reviewer's package: p1, p2, p3, p4, p5, p7, p9,
+p12, p13 (concurrency half), p14, p15. p3, p12 and p14 needed their report paths
+resolved against the run directory because of the D5 change; p1, p2 and p13's
+second half stop at a path or at the `max_speed` validation that now raises by
+design. p6, p8 and p10 are the live probes and were not re-run in this pass.
 
-- When speech does not fit even at `max_speed`, the default is to report it and
-  let the audio overlap the next cue. `--overflow-policy shift` moves later cues
-  (capped at 1.5 s) instead. Neither shortens the text; that decision needs a
-  product rule.
-- Level matching is per-cue RMS, not EBU R128, and `mix` mode applies one fixed
-  gain to the original track instead of ducking under speech.
-- `--start-mode center` shifts speech later inside its slot; it never starts
-  before the cue.
-- The `tone` provider is a test double that writes a 220 Hz tone. It exists so
-  the timing tests can be exact and offline; it is not a voice.
+
+## 8. Second review (N1-N11)
+
+| id | finding | fix | test |
+| --- | --- | --- | --- |
+| N1 | ar-EG + ar-SA collapsed to one directory and one output | the directory label is the full language tag (`ar-eg`, `ar-sa`); two targets that would share a directory are refused | `test_language_labels_keep_the_region`, `test_two_targets_for_one_directory_are_refused`, `test_two_regions_of_one_language_do_not_collide` |
+| N2 | a UTF-8 Arabic file with one bad byte was spoken as cp1256 mojibake | damaged-UTF-8 detection runs before the legacy code pages (a genuine cp1256 file turns most high bytes into U+FFFD; a UTF-8 file with one stray byte loses one) | `test_damaged_utf8_arabic_is_not_spoken_as_mojibake` |
+| N3 | a UTF-16 file (Notepad "Unicode") was refused as "no cues" | UTF-16 by byte order mark, read before anything else | `test_utf16_subtitle_is_read` |
+| N5 | words.vtt dropped cues that dub.srt kept | a cue without word timings is written as plain text | `test_words_vtt_keeps_a_failed_cue` |
+| N6 | verify held the whole track in memory several times over | the track is streamed in 1 M-sample blocks and the envelope is built per block; clips are analysed the same way | `test_verify_memory_is_flat_on_a_ten_minute_track` |
+| N7 | `--wrap` produced lines wider than asked | width is a hard limit; if the text cannot fit in max_lines it gets more lines, never wider ones | `test_wrap_never_exceeds_the_requested_width`, `test_wrap_breaks_a_word_longer_than_the_line` |
+| N8 | our own karaoke VTT, fed back in, spoke its timestamps | VTT inline timestamps are stripped as markup | `test_strip_markup_removes_vtt_timestamps`, `test_our_own_karaoke_vtt_is_not_read_out_loud` |
+| N9 | a markup-only cue vanished silently | it is reported as "only styling, nothing to speak"; cues moved out of an overlap are reported | `test_markup_only_cue_is_reported_not_silently_dropped`, `test_overlapping_input_cues_are_moved_and_reported` |
+| N10 | a dead branch in verify (shift can never exceed its own cap) | removed | - |
+| N11 | the mix file is sparse on ext4 but fully allocated on NTFS | no mix file at all: each cue is rendered once to a clip, then the WAV is laid out ten seconds at a time | `test_no_full_length_scratch_file_is_written` |
+
+Memory, measured after the change: dub 47.9 / 48.5 / 49.7 MB and verify 70.0 /
+70.1 / 70.5 MB at 10 / 20 / 40 minutes. Verify was 291 / 539 / 1035 MB in the
+review, and its cost no longer grows with the track.
+
+Design point: the surface is documented as "speak this text with this voice",
+not translation, and a script mismatch between the text and the voice is refused
+with a message saying the engine does not translate
+(`test_arabic_text_with_an_english_voice_is_refused_plainly`).
+
+
+## 9. Nine languages through the provider interface
+
+Method: `tts_engine.language_check` writes a two-line subtitle file in each
+language, dubs it through Edge, and verifies the result. Nothing is asserted
+without a measurement.
+
+# Voices per language
+
+Provider: `edge`. Two cues per language, 8 s track.
+
+| language | tag | script | voice | gender | voices offered | male / female | placement mean / max | verify |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arabic | `ar` | arabic | `ar-EG-SalmaNeural` | Female | 32 (more than one) | 16 / 16 | 0.0 / 0 ms | ok |
+| English | `en` | latin | `en-US-AriaNeural` | Female | 44 (more than one) | 22 / 22 | 0.0 / 0 ms | ok |
+| French | `fr` | latin | `fr-FR-YvetteNeural` | Female | 10 (more than one) | 6 / 4 | 0.0 / 0 ms | ok |
+| German | `de` | latin | `de-DE-TanjaNeural` | Female | 6 (more than one) | 3 / 3 | 0.0 / 0 ms | ok |
+| Turkish | `tr` | latin | `tr-TR-EmelNeural` | Female | 2 (more than one) | 1 / 1 | 0.0 / 0 ms | ok |
+| Korean | `ko` | hangul | `ko-KR-SunHiNeural` | Female | 3 (more than one) | 2 / 1 | 0.0 / 0 ms | ok |
+| Japanese | `ja` | han | `ja-JP-NanamiNeural` | Female | 2 (more than one) | 1 / 1 | 0.0 / 0 ms | ok |
+| Spanish | `es` | latin | `es-ES-ElviraNeural` | Female | 45 (more than one) | 22 / 23 | 0.0 / 0 ms | ok |
+| Chinese (Simplified) | `zh-hans` | han | `zh-CN-XiaoxiaoNeural` | Female | 8 (more than one) | 4 / 4 | 10.0 / 20 ms | ok |
+
+Notes:
+
+- Every one of the nine has more than one usable voice; the narrowest are
+  Japanese and Turkish with 2 each, Korean with 3. The app can offer a voice
+  choice everywhere, with no language that has a single voice.
+- All nine verify with placement error at or below 10 ms mean and 20 ms max.
+- Chinese was requested as `zh-Hans` and resolved to `zh-CN-XiaoxiaoNeural`;
+  the check confirms that `zh-TW` and `zh-HK` voices do not cover `zh-Hans`
+  (`test_chinese_script_tags`).
+- A language requested without a region now picks its main region's voice
+  (fr-FR, not fr-BE), which is why French and German resolved to Yvette and
+  Tanja rather than the Belgian and Austrian voices the catalogue lists first.
+- The full nine-language run is also a live test
+  (`test_all_nine_languages_dub_and_verify`), so the matrix is reproducible from
+  the suite.
+
+
+## 10. Shared engine contract
+
+Added without touching the proven path: `tts_engine/contract.py` (manifest,
+capabilities, run), `tts_engine/state.py` (one store, one key per engine),
+`tts_engine/dispatch.py` (reference router), `manifest.json`, and `CONTRACT.md`
+as the written shape. Ten tests in `tests/test_contract.py`.
+
+Measured, through the contract:
+
+- a one-language dub of `samples/en_demo.srt` (3 cues, 9.15 s): wall 1,503 ms,
+  placement 0.0 ms mean / 0 max, status ok, six output files, cost recorded as
+  164.3 ms per audio second and 19.7 KB per audio second (mp3);
+- a one-language dub of `samples/ar_demo.srt` (4 cues, 12.65 s): wall 1,642 ms,
+  placement 7.5 / 20 ms, cost 129.8 ms per audio second;
+- capabilities with `live=False` answers from the stored catalogue: 76 languages,
+  the nine proven ones flagged, no network call.
+
+Every number in the manifest and the capability answer is an envelope with
+`basis` (measured or derived), `measured_at`, `expires_at`, `measured_version`,
+`sample` or `derived_from`; a test walks both documents and fails on any bare
+number outside an envelope (only `contract_version` is exempt as a schema
+constant). Fields that do not apply are present and explicitly empty:
+`limits.max_minutes: null`, and `not_applicable` as an object mapping each field
+to the reason it does not apply (`pages`, `images`, `tables`, `spreadsheets`,
+`documents`).
+
+Envelopes expire 90 days after measurement or on an engine version change,
+whichever comes first; the capability answer marks each cost entry `expired` and
+carries `refresh_after` (24 h) for the catalogue. Each cost entry carries a
+`tolerance` envelope (half the measured spread) so the app knows when a run has
+drifted far enough to re-measure.
+
+Verified means read back. `outputs[].verified` is set only after the written file
+has been decoded or parsed again (`verify.readback`): audio decoded and its length
+compared with the report, subtitles parsed and their timeline checked, the report
+parsed as JSON. `outputs[].readback` carries the sentence from that check. The
+nine-language matrix now records `verified` per language and `files_verified` per
+file (wav, mp3, srt, words.vtt, report.json, report.md) and its `ok` requires all
+of them.
+
+Before this change the matrix did not work that way: `verify_ok` came from
+`verify_dir`, which reads back the wav, the srt and report.json, but the mp3,
+words.vtt and report.md were listed as outputs without ever being opened, and
+`outputs[].verified` was one flag copied from the directory-level check to every
+file. That is fixed; the matrix was re-run on 26 December 2026 and all nine
+languages report `verified: true` with six read-back details each.
+
+Backfilled envelopes are marked expired, not stamped fresh. A cost envelope
+stored before envelopes carried a version keeps its own `measured_at`, gets
+`measured_version: null` and a `version_note` saying the version that ran is not
+known, and `envelope_expired()` returns true for it, so the next dispatch
+re-measures instead of trusting it. A failed run never writes a cost envelope: its
+wall time covers work that produced nothing usable.
+
+A synthetic probe is not a re-measure path for this engine, and the numbers say
+why. Measured on 26 December 2026, same provider, same format: 107.1 ms per audio
+second from a 4-cue, 12.65 s job; 131.2 from a 4-cue job; 164.3 from a 3-cue, 9.15 s
+job; and 467.0 from an 8-cue, 31.85 s probe whose 14.9 s of wall time was almost
+all per-request latency, with one earlier probe attempt taking 52.6 s and failing
+a cue outright. Per-request latency, not audio length, drives a short job, so a
+probe overstates the per-second cost by up to 4x and would misroute. The envelope
+is therefore refreshed by real ok runs only, and the honest state for the
+dispatcher between measurements is "cost unknown".
+
+Cost envelopes carry a range, and tolerance comes from the range. Measured on
+26 December 2026, three ok runs of the same provider and format: 117.9, 131.5 and
+172.8 ms per audio second (12.65 s, 12.65 s and 9.15 s of audio). The envelope
+reports value 131.5 (the median), range {low 117.9, high 172.8}, samples 3, and
+tolerance 27.4, which is half the 54.9 spread; `cost_state` is `current`. Fewer
+than three ok runs leaves `cost_state` at `unknown`, because one measurement is a
+point, not a range. An expired envelope reports `cost_state: unknown`,
+`usable: false` and a sentence saying it is not used as a number; the dispatcher
+routes on capability and says so, and the next ok run measures it again.
+
+An unproven language runs and warns. The catalogue covers 76 languages and the
+matrix proves nine; a job in any other covered language returns a warning naming
+it ("it is not one of the proven languages (ar, en, fr, de, tr, ko, ja, es,
+zh-Hans); it ran on catalogue support only, so placement and voice quality there
+are unmeasured"), and the capability answer marks each language `proven`. A live
+Italian run on samples/en_demo.srt: status ok, 2/2 cues, placement 0.0 / 0 ms, all
+six files verified, warning present.
+
+A fabricated provenance is worse than a wrong number, because it defeats the one
+thing the envelope is for. The `max_parallel` sample string named a probe that
+never ran, so measured envelopes now carry `sample_ref` and it has to resolve:
+`state/<key>` for rows in the state store, or `file:measurements.json#<artefact>`
+for build-time measurements, which ship with the engine in `measurements.json`
+along with `recorded_at`, `evidence`, `how_to_reproduce` and `values`. A test
+walks every measured envelope in the manifest and the capability answer and fails
+on any ref that does not resolve, and another fails on a fabricated ref. The
+capability answer's own `max_parallel` had the same fabricated sample and was
+fixed too.
+
+Three claims in this engine failed the same test the review applied to another
+engine, a label that looks green without being checked:
+
+- `limits.max_parallel` was published as `measured` with the sample "concurrency
+  probe, peak 4 of 4". There was no probe: 4 is the default in the code. It is now
+  `policy`, with the rule named.
+- `resources.cpu_cores` was `derived` from a sentence about the code, which is a
+  rule, not a computation over measurements. Now `policy`.
+- `cancellation.worst_case_ms`, `refresh_after`, `cost_rule.min_samples` and the
+  cost `tolerance` were all `derived` from sentences. All now `policy`, with the
+  rule named in `derived_from`. `basis` therefore has three values: measured,
+  derived, policy.
+
+Two more defects turned up while checking the reasons by running the engine:
+
+- `python -m tts_engine.cli` did nothing and exited 0: the module had no
+  `if __name__ == "__main__"` block. Every CLI instruction in README was dead.
+  Fixed, and a test now runs the module and asserts it prints usage.
+- An input the engine could not read raised `ValueError` out of `run()` instead of
+  returning a failed job. Fixed: `run()` returns `status: failed` with the message.
+
+The `not_applicable` reasons were checked by running, not by reasoning: a docx, an
+xlsx, a png and a plain-text file each fail with "no cues parsed", so
+`documents`, `spreadsheets`, `images` and the text-only claim hold; a vtt input
+runs and produces two cues, so `accepts[].formats: ["srt", "vtt"]` holds. Tests
+cover both directions.
+
+`resources.ram_mb` and `disk_mb_per_minute` were re-measured on 26 December 2026
+instead of inherited: a 300-cue, 20-minute track through the CLI peaked at 70.7 MB
+RSS (dub and verify in one process) and left 144.7 MB on disk, which is 7.2 MB per
+minute of track. Both are `measured` with that sample. When a machine has no stored
+measurement the manifest reports a `policy` ceiling instead of a default labelled
+measured.
+
+The default state path was `~/.instinct/engine-state.json`: a directory named
+after the build environment, invented on a user's machine, surviving an uninstall.
+That is gone. The path is now resolved in a neutral order: an explicit
+argument, then `ENGINE_STATE_DIR`, then `INSTINCT_ENGINE_STATE`, which is kept
+only because this build environment sets it and is documented as nothing a user
+would set. The CLI takes `--state-dir`. With none of them the engine refuses with
+a named error, names the neutral variable and creates nothing: "no state path
+supplied: set ENGINE_STATE_DIR (or pass a state path; the CLI takes --state-dir).
+The engine does not choose a location on the user's machine." A test runs the
+engine and the CLI with nothing supplied, asserts the refusal, and asserts no
+hidden directory appeared in the user's home.
+
+`audio.py` no longer carries a `/opt/instinct/media/bin/ffmpeg` fallback: a path
+that exists only on the machine that built the engine either masks a missing
+binary or fails with a confusing error instead of the named refusal. ffmpeg comes
+from PATH or from `TTS_FFMPEG`, and the refusal names both. The state store now
+checks its own path: with `INSTINCT_ENGINE_STATE` unset it uses
+`~/.instinct/engine-state.json`, and when the variable points somewhere unusable
+the failure names the variable and the reason instead of raising a bare OSError.
+
+The run also refuses to start when a declared external binary (ffmpeg,
+ffprobe) is missing, and refuses `options.text_language` when no voice covers that
+language, naming the language and saying the engine does not translate. Twelve
+tests in `tests/test_contract.py`.
+
+## 11. Contract v1.0
+
+The shared gate ran against the engine and found seven divergences, all fixed:
+`licence` became `{id, path, ...}`, `state` became `{store, key, files}` with the
+settings moved to `settings_state`, `contract_version` became the string `"1.0"`,
+every null got a `not_applicable` entry (`limits.max_minutes`, `languages[].voices`),
+`costs[]` became `{operation, format, intent, encodings, cost, secondary_costs, ...}`
+with `cost` one envelope carrying `range`, `expires_at` and `sample_ref`, the run
+result gained `contract_version`, `not_applicable` and `routing`, and a damaged
+produced file now comes back as `status: failed` with the reason in `errors`
+instead of raising ffmpeg's `RuntimeError` out of the contract.
+
+The shipped manifest is now generated from the shipped measurement record rather
+than from whatever the build machine happened to have measured. That is the answer
+to the divergence the gate found: `measurements.json` is the source of truth for
+the numbers a manifest can publish, `build_manifest()` reads it, and
+`refresh_manifest()` rewrites both together after a real measurement. A cold state
+therefore regenerates the shipped file exactly, which is the state a new install
+is in, and a test asserts it and asserts that generating the manifest writes no
+state.
+
+The gate (1.0.1) then found two more: `tolerance` was half the spread after
+rounding the spread first, which disagreed with the gate's arithmetic by 0.1
+(it is now exactly half the range), and the run result carried bare numbers in
+`metrics`, string errors, and a `routing.note` where the contract wants a readable
+`reason`. All three fixed: metrics are envelopes, errors are `{code, detail}`,
+routing carries `reason`. The gate now reports 13 pass, 0 fail, 0 skip, 1 absent (gate 1.0.6).
+
+Two follow-ups from the gate's own notes, both applied on instruction:
+`not_applicable` now names only fields that are actually null in the document, and
+what the engine does not handle at all moved to `scope_excluded`, a list of
+`{field, reason}` (1.0.3 rejects the map form the first split used); and `samples.values` publishes the raw cost samples, so the median and the
+range can be recomputed rather than bounded.
+
+Gate 1.0.6's clarification of `accepts[]` is applied: `encodings` stays the list of
+character encodings a text input may arrive in, and a new `codecs` object declares
+the stream kinds the engine accepts. This engine reads no codec streams, so all
+three are null with an explanation each in `not_applicable` rather than omitted.
+
+Open item, not a pass: fleet routing between the engines is still unproven. No two
+engines declared the same operation, input kind and format in the gate run, so the
+dispatcher was exercised on the gate's own pair and not on ours.
+
+## 12. Third review: the six findings, and what changed
+
+The independent reviewer drove the engine the way an app drives it, with a fake
+paid provider that has a 2 requests/second quota, 50 ms latency and a
+per-request character cap. Four of the six findings were paths that returned
+success with the wrong audio, which is the one class of defect that must never
+ship. Nothing here touches the timing engine: `sync.py` and `place` were not
+modified, and the timing tests pass unchanged.
+
+| # | finding | what changed | the test that fails before and passes after |
+| --- | --- | --- | --- |
+| 1 | a cue that produced nothing usable was placed as if it had spoken | `cue_audio_problem` fails a cue below 120 ms of audible speech, above 24 characters per second, below 4 characters per second for 20 characters or more, or (with word boundaries) below 75% spoken coverage. The rate bound was 40 before this round, which let the reviewer's truncated line through at 32.5 | `test_a_cue_that_produced_silence_is_failed_not_skipped`, `test_a_truncated_line_is_failed_by_the_characters_per_second_bound`, `test_a_truncated_line_is_caught_even_when_its_pace_looks_plausible`, `test_the_bounds_themselves` |
+| 1b | found while fixing 1: a silent clip of exactly the right length passed every check, because trimming cannot trim a clip with no peak | `audio.audible_ms` measures the part of the clip above -55 dBFS; a clip with under 120 ms of it is "produced no usable audio" | `test_a_silent_clip_is_not_mistaken_for_speech_of_the_right_length` |
+| 2 | two runs in one state directory corrupted each other's clips silently | each run gets its own namespace under `clips/`, a hash of the subtitle path, voice, file prefix and the cues' starts and texts | `test_two_runs_in_one_directory_keep_their_clips_apart`, `test_two_runs_in_one_directory_with_dropped_clips_do_not_collide` |
+| 3 | cancellation existed only during synthesis, and every ffmpeg/ffprobe call was unbounded | `_check_cancel` at trimming, placement, rendering, mixing, encoding and reporting; every `_run` carries a timeout (probe 60 s, decode 300 s, encode 1800 s, 600 s default, `TTS_TOOL_TIMEOUT_S` override); the streaming decoder got a watchdog that kills its child; a cancelled run raises `RunCancelled`, the API returns `DubResult(ok=False, cancelled=True, reason=...)`, and the CLI exits 3 with `cancelled: <stage>` and no report | `test_a_cancelled_run_comes_back_cancelled_and_never_verified` (1.2 s and 2.0 s), `test_the_api_reports_cancellation_as_a_failed_outcome`, `test_the_cli_reports_cancellation_with_its_own_exit_code`, `test_a_hung_subprocess_is_killed_at_its_bound`, `test_every_subprocess_call_carries_a_timeout`, `test_the_streaming_child_has_a_watchdog` |
+| 4 | about 0.8 GB per two-hour film, with what is kept undocumented | README now states what is kept and what is dropped, with measured sizes: 8.4 MiB per minute of film with clips, 3.9 without, so about 1.0 GiB and 0.46 GiB for two hours. Not optimised, as instructed | the numbers are measured, not asserted; no test |
+| 5 | `_region_a.py` and `_region_c.py` were indented fragments nothing imported, and the archive carried runtime junk | both deleted, the runtime voice cache excluded from the archive, `LICENSES/` added; a test asserts every `.py` compiles and imports and that the tree holds only source, tests, documentation, licence text or a declared data file | `test_the_tree_holds_only_source_tests_docs_licence_and_data`, `test_every_python_file_compiles_and_imports`, `test_the_built_archive_holds_only_those_kinds_of_file` |
+| 6 | no rate-limit behaviour: `_synthesize_all` caught everything per cue, only Edge retried, nothing paced | the adapter owns retry and pacing (`retry_attempts`, `retry_delays`, `requests_per_second`/`min_interval_s`, `rate_limit_backoff_s`, `is_rate_limit`, `retryable`), and the engine enforces the declared interval on every request including retries, trips one shared cooldown on a refusal and lowers its own concurrency. `max_parallel` stays the caller's concurrency ceiling and is documented as not a rate | `test_the_engine_paces_requests_to_the_rate_the_adapter_declares`, `test_without_pacing_the_same_provider_refuses_the_burst`, `test_a_refusal_slows_the_run_instead_of_losing_the_cues`, `test_a_provider_that_keeps_refusing_fails_loudly`, `test_the_retry_and_pacing_contract_has_a_single_attempt_default` |
+
+### Each test was run against the tree before the fix
+
+A copy of the tree with the mechanisms reverted - the 40 characters-per-second
+bound, no audible-content measure, no coverage check, no pacing or retries, the
+cancel checks after synthesis removed, `_run` unbounded - fails 9 of the 25 new
+tests: the silent cue, the truncated line by rate, the truncated line by
+coverage, the bounds themselves, the cancel that lands after synthesis, the
+stage-check guard, the API cancellation outcome, the hung subprocess, and the
+pacing. The shipped tree passes all 25. The old archive, which still held
+`_region_a.py`, failed the archive test until it was rebuilt.
+
+### Why 24 characters per second, and not 40
+
+The bound has to be loose enough for real speech and tight enough to catch a
+truncated line. The engine's own reports hold 52 live cues across nine
+languages; the fastest real delivery in them is 18.0 characters per second
+(English, 27 characters in 1500 ms). 24 is a third above that. The reviewer's
+132-character line, answered with 4060 ms of audio for the first 60 characters,
+lands at 32.5 and is caught; so does 81 characters in 300 ms, at 270.
+
+The coverage check exists because the rate bound alone would miss a truncation
+that is also slow: 60 of 125 characters spoken at 6 characters per second gives
+a plausible 12.5 characters per second over the full line. Word boundaries
+expose it, and the engine only uses them when the provider reports them.
+
+The first version of this check counted every non-space character on both sides,
+and that was wrong in a way no test caught, because every test cue until then
+was punctuation-light. Word boundaries never cover commas or ellipses, so a line
+written the way dialogue is written lost coverage for punctuation nobody speaks.
+The reviewer measured it on ar-EG-SalmaNeural with one sentence and growing
+punctuation: no punctuation, 100% coverage and a pass; 19%, 81% and a pass; 31%,
+69% and a failure; 41%, 59% and a failure. The two that failed were
+"لا، لا، لا، لا..." and "أنا... مش... عارف... بصراحة... كده", both spoken correctly
+from end to end. On a realistic ten-line Arabic dialogue file, one line in ten
+failed for this reason alone and the run exited non-zero.
+
+Coverage now counts letters and digits only, on both sides: the characters a
+person actually says. The same two lines score 100%, and the 48 recorded live cues
+score 100% of their letters when recomputed under the fixed measure. Two fresh
+dubs confirm it end to end: the reviewer's two lines through Edge pass with no
+warning, and a ten-line Arabic dialogue file of the same shape
+(`samples/dialogue_ar.srt`, shipped) speaks all ten cues, fails none, verifies
+ok and exits 0. The character-cap
+detection is untouched: a line spoken only as far as 60 of 125 characters still
+covers about 48% of its letters and still fails.
+
+### The pacing test proves itself
+
+A pacing test can pass for the wrong reason: if the fake provider never refuses,
+"no refusals" means nothing. So `test_without_pacing_the_same_provider_refuses_the_burst`
+runs the same provider with `pace()` disabled and asserts it does refuse, and
+that the cues fail. With pacing on, the same quota produces no refusal, the
+requests are at least 0.45 s apart for a 2 per second quota, and every cue is
+spoken.
+
+### What was not verified
+
+- The pacing is proven against a fake provider with a declared quota, not
+  against a real paid API. No paid provider is in this build; the Edge service
+  publishes no quota, so the Edge adapter declares none.
+- The reviewer's 8.9 s recovery run with six retries at 0.5 s was not
+  reproduced here. The engine now has the mechanism; the wall-clock cost of a
+  given provider's backoff is that provider's to measure.
+- The reviewer's own harness was not run against this tree. Everything above is
+  this build's own tests plus the gate.
+
+### One condition on the 24, for any build with a speed control
+
+The reviewer's own measurement of the fastest real delivery is 17.4 characters
+per second, against this build's 18.0, so the 24 bound leaves about a third of
+headroom in both records, and the character cap it has to catch sat at 26.1.
+
+That holds only while the engine speaks at the provider's natural pace. If the
+app ever exposes a speaking rate, the ceiling has to scale with it: a 17.4
+characters per second delivery at +50% is 26, which the fixed bound would call
+implausible when it is exactly what was asked for. The floor needs no such
+scaling. Nothing in this build exposes a rate; this is written down so the next
+person does not have to rediscover it.
+
+## 13. Behaviour changes accepted as deliberate
+
+These were reported to the product owner and accepted. Read them as decisions,
+not as regressions; each one is here so the next person does not have to guess.
+
+1. The characters-per-second bound tightened from 40 to 24, on the measured
+   basis in section 12. A run that used to pass with fast, implausible audio now
+   fails a cue. That is the point of the change.
+2. New failure conditions can fail a cue that used to be `ok`: silent audio, a
+   truncated line, or speech faster than 24 characters per second. Exit codes
+   follow `totals.failed`, as they did before.
+3. `DubResult` gained `cancelled` and `reason` (defaults `False` and `""`), and
+   `dub()`/`dub_async()` take `cancel=`. Additive: nothing existing changed shape.
+4. The CLI exits 3 for a cancelled run. Before, a cancel surfaced as a generic
+   error with exit 2.
+5. `TTSProvider.retryable()` now returns `is_rate_limit(exc)` instead of `False`,
+   so an adapter that declares refusals gets retries for them by default. The
+   Edge adapter keeps its own rule (retry anything but a bad request).
+6. A provider object that does not inherit `TTSProvider` gets one attempt, no
+   retry and no pacing, and the run says so in its warnings.
+7. Nothing in `sync.py` or the placement code changed. The timing engine is as
+   the independent reviewer left it, and its tests pass unchanged.
+
+## 14. Contract v1.1 rulings that touch this engine
+
+Applied in full. The rulings are the app layer's, from driving all three real
+packages.
+
+| item | ruling | what this engine does now |
+| --- | --- | --- |
+| 1 | `inputs` is one list of `{kind, path}` | reads that list, and only that list, for the kinds `subtitles`, `subtitle`, `srt`, `vtt`. The pre-1.1 mapping is refused by name (`inputs_malformed`, with the detail naming the v1.1 shape), not tolerated, and a test holds that line so tolerance cannot creep back |
+| 2 | a malformed `inputs` is a failed job with a named code, never an exception | `inputs_malformed` for anything that is not a list of `{kind, path}` objects, `input_missing` when no subtitle input is in the list, `options_malformed` for options that cannot be read, `job_malformed` for a job that is not an object. Every one returns `status: failed` with `outputs: []`, and the whole run body is wrapped so an unexpected shape cannot escape as an exception |
+| 3 | `live` means probed now, not read from stored state | unchanged in behaviour, now stated in CONTRACT.md and pinned by a test that counts provider calls: `live=False` asks the provider nothing, `live=True` asks once and records the answer |
+| 4 | `state.files` is a mapping from name to path | `{"engine-state.json": "/abs/path"}`, or `{}` when no store is named. It names the store before the file exists, because the engine owns that path from the moment it is given it |
+| 5 | `manifest.json` is required and shipped | shipped, generated from `measurements.json`, and a test asserts it is present, reads back, and carries the contract version and the proprietary licence |
+
+`contract_version` is now the string `"1.1"`, here and in the shipped manifest,
+because the shape of `inputs`, the meaning of `live` and the type of
+`state.files` all changed. R2 compares the version as two integers, so 1.1 sorts
+after 1.0.
+
+Consequence, stated rather than hidden: gate 1.0.12 now fails against this
+engine. It builds subtitle jobs with the mapping shape (so the run comes back
+`inputs_malformed`) and it compares the version to the literal `"1.0"`. Both are
+the instructed change, and the rebuilt 1.1 gate is what this engine is meant to
+pass. The 1.0.12 output is kept verbatim in the report rather than quietly
+dropped.
+
+### The nine-language matrix, re-measured on the shipped tree
+
+The 24 characters-per-second bound was derived from 52 cues measured before this
+round. That is exactly the kind of anchoring this project has spent the day
+removing, so the matrix was run again on the shipped tree (contract 1.1, the
+tree this archive is built from): same nine languages,
+same nine voices, same cue texts, plus the four shipped samples, which carry the
+long lines and the tight slots where speech is fastest. 48 cues in all, every one
+dubbed live through Edge and verified.
+
+| language | voice | fastest cue | placement (mean abs) | verify |
+| --- | --- | --- | --- | --- |
+| ar | ar-EG-SalmaNeural | 11.85 characters/s | 0 ms | ok |
+| de | de-DE-TanjaNeural | 14.13 | 0 ms | ok |
+| en | en-US-AriaNeural | 15.07 | 0 ms | ok |
+| es | es-ES-ElviraNeural | 13.78 | 0 ms | ok |
+| fr | fr-FR-YvetteNeural | 18.00 | 0 ms | ok |
+| ja | ja-JP-NanamiNeural | 6.75 | 0 ms | ok |
+| ko | ko-KR-SunHiNeural | 6.67 | 0 ms | ok |
+| tr | tr-TR-EmelNeural | 14.56 | 0 ms | ok |
+| zh-Hans | zh-CN-XiaoxiaoNeural | 5.70 | 10 ms | ok |
+
+Fastest real delivery over all 48 cues: 18.0 characters per second (French, 27
+characters in 1500 ms), which is the same figure the older 52-cue record gave.
+The bound of 24 therefore stands at a third above the fastest speech this engine
+has produced. Slowest: 5.7 (a 9-character Chinese line, under the 20 characters
+the slow bound applies to). Lowest spoken coverage: 100% of the letters in every
+cue, once coverage stopped counting punctuation.
+
+Cues the new bounds would fail on this matrix: none. Cues that actually failed in
+these runs: none. Every language verified ok; the four samples did too, except
+`tight_ar`, whose three cues cannot fit their slots even at 1.6x and which has
+always reported the overlap (the run before this round reported the same single
+overlap, 1838 ms then, 2575 ms now because Edge spoke cue 1 a little longer). No
+cue was lost in any run.
+
+The record is `out/languages_2026-12-26/matrix.json`, with every cue's character
+count, speech length, characters per second, coverage and verdict. It is produced
+by `matrix_run.py` and `matrix_samples.py` in the project root, so it can be
+re-measured rather than trusted.
+
+## 15. A green gate is a narrow answer
+
+For most of a day this engine passed the conformance gate at 13 of 13 while it
+returned success with the wrong audio on two paths and lost cues to a burst it
+caused itself. The gate was not wrong. It asks whether the declared calls exist,
+whether every number carries a basis, whether state stays where it is told,
+whether a damaged file is reported as damaged. All of that was true. It does not
+listen: it cannot hear that a clip is silent, that a provider stopped at 60
+characters of a 125-character line, or that twenty requests left in a quarter of
+a second and eighteen were refused. A gate proves the shape of a contract, not
+the truth of a result. What catches the rest is a test that fails on the defect
+before it is fixed, a reviewer who drives the engine the way an app drives it,
+and the rule that a unit which produced nothing usable comes back failed. Read a
+green gate as the beginning of the evidence, not the end of it.
+
+## 16. The cache that wrote beside the code
+
+Found by running the gate against a fresh extraction of the archive rather than
+against the working tree, which is the only way it shows.
+
+The first live voice-catalogue fetch created `tts_engine/.cache/edge_voices.json`
+inside the package. Gate 1.1.0's c08 asks what a run ADDED to the package
+directory, so on a machine where the file already existed, every run passed; the
+working tree had had it since the first build. On a cold extraction the first run
+adds it and c08 fails by name:
+
+    tts field=package: expected no file beside the engine's own code is added by
+    a run; found added: tts_engine/.cache/edge_voices.json
+
+The read-only case is what makes it a defect rather than untidiness. With the
+package directory read-only, which is what a wheel in site-packages, a container
+with the code mounted read-only, or an install under Program Files looks like,
+`list_voices()` raised:
+
+    PermissionError [Errno 13] Permission denied: .../tts_engine/.cache
+
+The service answered and the engine failed anyway, because it could not write a
+cache next to itself. That would have shipped.
+
+What changed:
+- `EdgeProvider` takes no cache directory by default, so a provider that has not
+  been given a place to keep state keeps none.
+- The engine gives it the app's state directory: `<state>/cache/edge_voices.json`.
+  `cache_dir_beside_state()` is the only thing that decides the location, and it
+  cannot return a path inside the package.
+- A cache write that fails costs a re-fetch, never a run: the write is best
+  effort, and a failed read falls back to the live service.
+- With no state directory and no network, the CLI's `voices` command now fails
+  instead of answering from a stale cache. With a state directory,
+  `capabilities(live=False)` answers from the snapshot recorded there.
+
+Six tests in `tests/test_review5.py`, two of them the ones that would have caught
+it without being told where to look: listing voices with the package directory
+read-only, and the whole CLI dub path (subtitles in, encoded audio out, verified)
+against a read-only install. Both drive a read-only copy of the tree in a
+subprocess, because a directory whose mode bits the filesystem ignores cannot
+prove anything. The rest: nothing is written beside the code when voices are
+listed, the cache lands in the state directory when there is one, a cache that
+cannot be written still returns the voice list, a cache is read when the service
+is down, and with no cache directory a failed fetch fails rather than inventing a
+file.
+
+The lesson generalises past this file: a verification that depends on the state
+of the machine it runs on is not a verification. Every gate run today that
+passed this build did so on a warm machine. The cold one found it in a minute.
+
+## 4. The nine defects of build 588cc007
+
+An external reader found these by reading the code against the documents, and
+each one was reproduced in this tree before it was fixed. The reproduction
+numbers are from that run, not from the fix.
+
+| id | defect | reproduced as | fix | test |
+| --- | --- | --- | --- | --- |
+| F1 | two concurrent runs overwrite each other, and the docstring says they do not | two runs into one directory left one set of files and one report describing the other's audio | staging directory per run, `output_lock` on the output directory, `output_busy` refusal, atomic publish | `test_two_identical_runs_produce_two_complete_identical_sets`, `test_a_second_run_on_a_locked_directory_fails_fast_with_a_name` |
+| F2 | Edge synthesis had no effective timeout | a stream that stops sending held a cue past 40 s; `timeout_s` reached `list_voices` only | `asyncio.wait_for` around the stream, partial file removed, timeout is a retryable `ProviderError` | `test_edge_synthesis_is_bounded_by_its_timeout_and_leaves_no_partial` |
+| F3 | cancellation returned while workers still ran | caller told `cancelled` at 0.16 s, a clip landed at 3.02 s | the pool cancels and awaits every worker before returning; `cancel_check` reaches the pacer | `test_cancellation_returns_only_after_every_worker_has_stopped` |
+| F4 | preflight used `shutil.which`, ignored `TTS_FFMPEG`/`TTS_FFPROBE` and never checked the version | `ffmpeg` printing `version 1.0-fake` passed preflight | resolve the binary the audio layer runs, read its version, compare with the declared minimum | `test_preflight_honours_the_env_override_and_refuses_an_old_binary` |
+| F5 | provider failures escaped as exceptions | a provider that raised on `list_voices` crashed the call | every provider boundary returns a named code | `test_a_provider_that_fails_is_a_result_not_an_exception` |
+| F6 | the progress and cancellation contract was not implemented | no progress events were emitted at all | one `_emit` shape, `PROGRESS_STAGES`, terminal `done` from the owning entry point | `test_progress_events_follow_the_documented_shape`, `test_cancelling_through_the_contract_returns_partial_outputs_and_a_code` |
+| F7 | outputs written straight to their final paths | a killed run left `dub.wav` at 10,190,848 bytes beside an old mp3, srt and report | staging, `_check_produced`, then one publish step; nothing published on failure or cancel | `test_a_failed_run_leaves_the_previous_set_intact` |
+| F8 | video advertised, unreachable | `options.video` was ignored and the CLI `--lang` path never muxed | video input through the contract, per language, with `readback(..., "video")`; CLI `--lang` muxes | `test_video_input_is_muxed_and_read_back` |
+| F9 | the rest | 301 tasks for 300 cues at `max_parallel` 2; reversed and out-of-range timestamps silently repaired; a cp1256/cp1252 guess with no way to override; unpinned requirements; `refresh_manifest` writing beside the package; state with no lock, and corruption read as empty | bounded worker pool; `bad_timestamp` and `bad_encoding` refusals with an `encoding` option; pinned `requirements.txt` plus `requirements-dev.txt`; `refresh_manifest(target_dir)`; state lock and quarantine | `test_a_big_cue_count_runs_in_a_bounded_pool`, `test_a_reversed_or_out_of_range_timestamp_is_refused_by_name`, `test_the_encoding_can_be_forced_and_a_wrong_choice_is_named`, `test_a_corrupt_state_file_is_quarantined_and_reported`, `test_two_processes_cannot_lose_one_anothers_state_update`, `test_a_state_lock_held_by_another_process_is_a_named_failure`, `test_refresh_manifest_never_writes_beside_the_package` |
+
+One behaviour changed with F7 and F9 and is worth naming: a run in which every
+cue failed used to publish a silent track plus a report saying so. It now raises
+`NoUsableAudio` and publishes nothing, because the silent track replaced the last
+good dub in that directory. The two tests that asserted the old behaviour
+(`test_every_cue_failing_is_a_failure_not_a_silent_success`,
+`test_a_provider_that_keeps_refusing_fails_loudly`) were rewritten to assert the
+new one; both still fail loudly, and now they also leave the directory alone.

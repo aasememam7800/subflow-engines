@@ -1,0 +1,143 @@
+{
+  "engine": "tts",
+  "version": "0.4.0",
+  "generated_at": "2026-12-26",
+  "catalogue": {
+    "provider": "edge",
+    "fetched_at": "2026-12-26",
+    "voices": 309,
+    "by_language": {
+      "af": 2,
+      "sq": 2,
+      "am": 2,
+      "ar": 32,
+      "az": 2,
+      "bn": 4,
+      "bs": 2,
+      "bg": 2,
+      "my": 2,
+      "ca": 2,
+      "zh-Hant": 6,
+      "zh-Hans": 8,
+      "hr": 2,
+      "cs": 2,
+      "da": 2,
+      "nl": 5,
+      "en": 44,
+      "et": 2,
+      "fil": 2,
+      "fi": 2,
+      "fr": 10,
+      "gl": 2,
+      "ka": 2,
+      "de": 6,
+      "el": 2,
+      "gu": 2,
+      "he": 2,
+      "hi": 2,
+      "hu": 2,
+      "is": 2,
+      "id": 2,
+      "iu": 4,
+      "ga": 2,
+      "it": 2,
+      "ja": 2,
+      "jv": 2,
+      "kn": 2,
+      "kk": 2,
+      "km": 2,
+      "ko": 3,
+      "lo": 2,
+      "lv": 2,
+      "lt": 2,
+      "mk": 2,
+      "ms": 2,
+      "ml": 2,
+      "mt": 2,
+      "mr": 2,
+      "mn": 2,
+      "ne": 2,
+      "nb": 2,
+      "ps": 2,
+      "fa": 2,
+      "pl": 2,
+      "pt": 4,
+      "ro": 2,
+      "ru": 2,
+      "sr": 2,
+      "si": 2,
+      "sk": 2,
+      "sl": 2,
+      "so": 2,
+      "es": 45,
+      "su": 2,
+      "sw": 4,
+      "sv": 2,
+      "ta": 8,
+      "te": 2,
+      "th": 2,
+      "tr": 2,
+      "uk": 2,
+      "ur": 4,
+      "uz": 2,
+      "vi": 2,
+      "cy": 2,
+      "zu": 2
+    },
+    "by_gender": {
+      "Female": 155,
+      "Male": 154
+    }
+  },
+  "artefacts": {
+    "catalogue-edge-2026-12-26": {
+      "kind": "provider_catalogue",
+      "recorded_at": "2026-12-26",
+      "evidence": "voice catalogue: 309 voices, 76 languages",
+      "how_to_reproduce": "python -m tts_engine.cli voices --provider edge --json",
+      "values": {
+        "voices": 309,
+        "languages": 76
+      }
+    },
+    "resources-ram_mb-2026-12-26": {
+      "kind": "resource_measurement",
+      "recorded_at": "2026-12-26",
+      "evidence": "resources.ram_mb at build: 70.7",
+      "how_to_reproduce": "python -m tts_engine.cli dub --srt long.srt --fmt wav --verify on a 300-cue, 20-minute track; peak RSS via resource.getrusage",
+      "values": {
+        "ram_mb": 70.7
+      }
+    },
+    "resources-disk_mb_per_minute-2026-12-26": {
+      "kind": "resource_measurement",
+      "recorded_at": "2026-12-26",
+      "evidence": "resources.disk_mb_per_minute at build: 7.2",
+      "how_to_reproduce": "same run: 144.7 MB in the output directory for 20 minutes of track",
+      "values": {
+        "disk_mb_per_minute": 7.2
+      }
+    },
+    "cost-samples-dub-mp3-2026-12-26": {
+      "kind": "cost_samples",
+      "recorded_at": "2026-12-26",
+      "version": "0.4.0",
+      "evidence": "3 ok runs in state.engines.tts.cost_samples",
+      "how_to_reproduce": "any ok dub run measures it: python -m tts_engine.cli dub --srt in.srt --out OUT",
+      "values": {
+        "operation": "dub",
+        "format": "mp3",
+        "wall": [
+          117.9,
+          172.8,
+          131.5
+        ],
+        "size": [
+          19.7,
+          19.7,
+          19.7
+        ]
+      }
+    }
+  }
+}

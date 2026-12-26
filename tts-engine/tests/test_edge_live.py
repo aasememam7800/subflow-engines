@@ -51,3 +51,14 @@ def test_live_dub_is_synchronized(tmp_path):
     result = verify_dir(str(tmp_path / "out"))
     assert result["ok"], result
     assert result["onset_offset_ms"]["max_abs"] <= 60
+
+
+def test_all_nine_languages_dub_and_verify(tmp_path):
+    from tts_engine.language_check import check_all
+    matrix = asyncio.run(check_all("edge", str(tmp_path / "languages")))
+    assert matrix["ok"], [r for r in matrix["languages"] if not r["verify_ok"]]
+    assert len(matrix["languages"]) == 9
+    for row in matrix["languages"]:
+        assert row["voice"], row
+        assert row["spoken"] == 2 and row["failed"] == 0
+        assert row["placement_max_ms"] is not None and row["placement_max_ms"] <= 60

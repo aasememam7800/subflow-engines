@@ -3,27 +3,84 @@ from __future__ import annotations
 
 import os
 import shutil
+import re
 import subprocess
+import threading
 import wave
 from typing import Optional
 
 import numpy as np
 
 SR = 24000
-_FALLBACK_FFMPEG = "/opt/instinct/media/bin/ffmpeg"
-_FALLBACK_FFPROBE = "/opt/instinct/media/bin/ffprobe"
+# No subprocess runs without a bound: a hung decoder on a corrupt file must not
+# block a worker for ever. Override with TTS_TOOL_TIMEOUT_S if a machine is slow.
+DEFAULT_TIMEOUT_S = 600.0
+DECODE_TIMEOUT_S = 300.0
+ENCODE_TIMEOUT_S = 1800.0
+PROBE_TIMEOUT_S = 60.0
+
+
+def tool_timeout(default: float = DEFAULT_TIMEOUT_S) -> float:
+    raw = os.environ.get("TTS_TOOL_TIMEOUT_S")
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def _tool(env_var: str, name: str) -> str:
+    """PATH first, then the named override. No bundled-path fallback: a path that
+    exists only on the machine that built the engine masks a missing binary."""
+    env = os.environ.get(env_var)
+    if env:
+        if not os.path.exists(env):
+            raise RuntimeError(f"{env_var} points at {env}, which does not exist")
+        return env
+    found = shutil.which(name)
+    if found:
+        return found
+    raise RuntimeError(f"{name} not found on PATH: install it, or set {env_var}")
+
+
+def resolve_tool(name: str) -> str:
+    """Where this binary will be found, without raising: '' when it is missing."""
+    env_var = "TTS_FFMPEG" if name == "ffmpeg" else "TTS_FFPROBE"
+    try:
+        return _tool(env_var, name)
+    except RuntimeError:
+        return ""
+
+
+def tool_version(path: str) -> Optional[str]:
+    """The version a binary reports, or None when it cannot be read."""
+    try:
+        out = _run([path, "-version"], timeout=PROBE_TIMEOUT_S).decode("utf-8", "replace")
+    except (RuntimeError, OSError):
+        return None
+    match = re.search(r"version\s+(\d+\.\d+)", out)
+    return match.group(1) if match else None
 
 
 def ffmpeg_bin() -> str:
-    return os.environ.get("TTS_FFMPEG") or shutil.which("ffmpeg") or _FALLBACK_FFMPEG
+    return _tool("TTS_FFMPEG", "ffmpeg")
 
 
 def ffprobe_bin() -> str:
-    return os.environ.get("TTS_FFPROBE") or shutil.which("ffprobe") or _FALLBACK_FFPROBE
+    return _tool("TTS_FFPROBE", "ffprobe")
 
 
-def _run(args: list, stdin: Optional[bytes] = None) -> bytes:
-    proc = subprocess.run(args, input=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def _run(args: list, stdin: Optional[bytes] = None,
+         timeout: Optional[float] = None) -> bytes:
+    limit = timeout or tool_timeout()
+    try:
+        proc = subprocess.run(args, input=stdin, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=limit)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{os.path.basename(str(args[0]))} exceeded its "
+                           f"{limit:g} s time limit and was killed")
     if proc.returncode != 0:
         raise RuntimeError(f"{args[0]} failed ({proc.returncode}): {proc.stderr.decode('utf-8', 'replace')[-800:]}")
     return proc.stdout
@@ -31,7 +88,8 @@ def _run(args: list, stdin: Optional[bytes] = None) -> bytes:
 
 def probe_duration_ms(path: str) -> int:
     out = _run([ffprobe_bin(), "-v", "error", "-show_entries", "format=duration",
-                "-of", "default=noprint_wrappers=1:nokey=1", path])
+                "-of", "default=noprint_wrappers=1:nokey=1", path],
+               timeout=tool_timeout(PROBE_TIMEOUT_S))
     try:
         return int(round(float(out.decode().strip()) * 1000))
     except ValueError:
@@ -40,14 +98,16 @@ def probe_duration_ms(path: str) -> int:
 
 def has_audio_stream(path: str) -> bool:
     out = _run([ffprobe_bin(), "-v", "error", "-select_streams", "a",
-                "-show_entries", "stream=index", "-of", "csv=p=0", path])
+                "-show_entries", "stream=index", "-of", "csv=p=0", path],
+               timeout=tool_timeout(PROBE_TIMEOUT_S))
     return bool(out.strip())
 
 
 def decode_pcm(path: str, sr: int = SR) -> np.ndarray:
     """Decode any audio file to mono int16 PCM at sr."""
     raw = _run([ffmpeg_bin(), "-v", "error", "-i", path, "-vn", "-f", "s16le",
-                "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(sr), "-"])
+                "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(sr), "-"],
+               timeout=tool_timeout(DECODE_TIMEOUT_S))
     return np.frombuffer(raw, dtype="<i2").astype(np.int16, copy=True)
 
 
@@ -55,10 +115,13 @@ def render_clip(path: str, rate: float = 1.0, sr: int = SR) -> np.ndarray:
     """Decode a clip, time-compressing it with atempo when rate != 1 (pitch kept)."""
     if abs(rate - 1.0) < 1e-6:
         return decode_pcm(path, sr)
-    rate = min(4.0, max(0.25, float(rate)))
+    rate = float(rate)
+    if not 0.5 <= rate <= 4.0:
+        raise ValueError(f"tempo {rate} outside the 0.5-4.0 range the engine supports")
     raw = _run([ffmpeg_bin(), "-v", "error", "-i", path, "-vn",
                 "-filter:a", f"atempo={rate:.6f}", "-f", "s16le",
-                "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(sr), "-"])
+                "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(sr), "-"],
+               timeout=tool_timeout(DECODE_TIMEOUT_S))
     return np.frombuffer(raw, dtype="<i2").astype(np.int16, copy=True)
 
 
@@ -73,7 +136,8 @@ def write_wav(path: str, pcm: np.ndarray, sr: int = SR) -> None:
 
 def encode_mp3(wav_path: str, mp3_path: str, bitrate: str = "192k") -> None:
     _run([ffmpeg_bin(), "-v", "error", "-y", "-i", wav_path, "-vn",
-          "-codec:a", "libmp3lame", "-b:a", bitrate, mp3_path])
+          "-codec:a", "libmp3lame", "-b:a", bitrate, mp3_path],
+         timeout=tool_timeout(ENCODE_TIMEOUT_S))
 
 
 def to_dbfs(value: float) -> float:
@@ -123,15 +187,97 @@ def clip_fraction(pcm: np.ndarray) -> float:
 
 
 def rms_envelope(pcm: np.ndarray, sr: int = SR, frame_ms: int = 10) -> np.ndarray:
-    """Frame-wise RMS in dBFS, used by the verifier to find where speech starts."""
+    """Frame-wise RMS in dBFS, computed in blocks so a long track never becomes
+    a full-length float64 copy plus a full-length squared copy."""
     frame = max(1, int(sr * frame_ms / 1000))
     n = len(pcm) // frame
-    if n == 0:
-        return np.array([])
-    x = pcm[: n * frame].astype(np.float64) / 32768.0
-    blocks = x.reshape(n, frame)
-    rms = np.sqrt(np.mean(blocks * blocks, axis=1))
-    return 20.0 * np.log10(np.maximum(rms, 1e-9))
+    out = np.empty(n, dtype=np.float32)
+    step = 240_000  # 10 s of frames per block
+    for start in range(0, n, step):
+        end = min(n, start + step)
+        block = pcm[start * frame:end * frame].astype(np.float32) / 32768.0
+        rms = np.sqrt((block.reshape(-1, frame) ** 2).mean(axis=1))
+        out[start:end] = 20.0 * np.log10(np.maximum(rms, 1e-9))
+    return out
+
+
+SILENCE_FLOOR_DBFS = -55.0
+
+
+def audible_ms(pcm: np.ndarray, sr: int = SR, frame_ms: int = 10,
+               floor_dbfs: float = SILENCE_FLOOR_DBFS) -> int:
+    """Milliseconds of the clip that rise above the silence floor.
+
+    Trimming cannot answer this: a clip that is silent from end to end has no
+    peak to trim against, so it comes back untrimmed at full length and looks
+    like speech of exactly the right duration. A provider that writes an empty
+    or silent file for a line would otherwise pass every duration check.
+    """
+    if pcm.size == 0:
+        return 0
+    env = rms_envelope(pcm, sr, frame_ms)
+    if env.size == 0:
+        return 0
+    return int(np.count_nonzero(env > floor_dbfs)) * frame_ms
+
+
+def stream_pcm_blocks(path: str, sr: int = SR, block_samples: int = 1_000_000):
+    """Decode to mono int16 and yield it in blocks, never holding the whole file."""
+    proc = subprocess.Popen([ffmpeg_bin(), "-v", "error", "-i", path, "-vn", "-f", "s16le",
+                             "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(sr), "-"],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    limit = tool_timeout()
+    state = {"timed_out": False}
+
+    def _kill() -> None:
+        state["timed_out"] = True
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+    watchdog = threading.Timer(limit, _kill)
+    watchdog.daemon = True
+    watchdog.start()
+    try:
+        while True:
+            raw = proc.stdout.read(block_samples * 2)
+            if not raw:
+                break
+            yield np.frombuffer(raw, dtype="<i2")
+    finally:
+        watchdog.cancel()
+        stderr = proc.stderr.read()
+        proc.stdout.close()
+        proc.stderr.close()
+        code = proc.wait()
+        if state["timed_out"]:
+            raise RuntimeError(f"ffmpeg exceeded its {limit:g} s time limit and was killed")
+        if code != 0:
+            raise RuntimeError(f"ffmpeg failed ({code}): {stderr.decode('utf-8', 'replace')[-800:]}")
+
+
+def analyze_stream(path: str, sr: int = SR, frame_ms: int = 10):
+    """Envelope, sample count and clipped-sample count without loading the track."""
+    frame = max(1, int(sr * frame_ms / 1000))
+    envs = []
+    carry = np.zeros(0, dtype=np.int16)
+    total = 0
+    clipped = 0
+    for block in stream_pcm_blocks(path, sr):
+        total += block.size
+        clipped += int(np.count_nonzero(np.abs(block.astype(np.int32)) >= 32767))
+        data = np.concatenate((carry, block)) if carry.size else block
+        n = data.size // frame
+        if n:
+            x = data[:n * frame].astype(np.float32) / 32768.0
+            rms = np.sqrt((x.reshape(n, frame) ** 2).mean(axis=1))
+            envs.append((20.0 * np.log10(np.maximum(rms, 1e-9))).astype(np.float32))
+            carry = data[n * frame:].copy()
+        else:
+            carry = data.copy()
+    env = np.concatenate(envs) if envs else np.zeros(0, dtype=np.float32)
+    return env, total, clipped
 
 
 def trim_silence(pcm: np.ndarray, sr: int = SR, rel_db: float = -40.0,

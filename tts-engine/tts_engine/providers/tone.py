@@ -32,6 +32,9 @@ class ToneProvider(TTSProvider):
             Voice("tone-en", "en-US", "Male", "Tone (English test voice)", self.name),
         ]
 
+    def locale_of(self, voice: str) -> str:
+        return {"tone-ar": "ar-EG", "tone-en": "en-US"}.get(voice, "")
+
     def duration_ms(self, text: str) -> int:
         return self.lead_ms + int(round(len(text.strip()) * 1000.0 / self.cps))
 

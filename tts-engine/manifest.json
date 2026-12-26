@@ -1,0 +1,1435 @@
+{
+  "contract_version": "1.1",
+  "id": "tts",
+  "name": "Voices and subtitle synchronisation",
+  "version": "0.4.0",
+  "kind": "tts",
+  "operations": [
+    {
+      "id": "dub",
+      "accepts": [
+        "subtitles"
+      ],
+      "produces": [
+        "audio",
+        "subtitles",
+        "video",
+        "report"
+      ]
+    }
+  ],
+  "accepts": [
+    {
+      "kind": "subtitles",
+      "formats": [
+        "srt",
+        "vtt"
+      ],
+      "encodings": [
+        "utf-8",
+        "utf-16",
+        "cp1256",
+        "cp1252"
+      ],
+      "codecs": {
+        "video": null,
+        "audio": null,
+        "subtitle": null
+      },
+      "text_languages": [
+        "af",
+        "am",
+        "ar",
+        "az",
+        "bg",
+        "bn",
+        "bs",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fa",
+        "fi",
+        "fil",
+        "fr",
+        "ga",
+        "gl",
+        "gu",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "is",
+        "it",
+        "iu",
+        "ja",
+        "jv",
+        "ka",
+        "kk",
+        "km",
+        "kn",
+        "ko",
+        "lo",
+        "lt",
+        "lv",
+        "mk",
+        "ml",
+        "mn",
+        "mr",
+        "ms",
+        "mt",
+        "my",
+        "nb",
+        "ne",
+        "nl",
+        "pl",
+        "ps",
+        "pt",
+        "ro",
+        "ru",
+        "si",
+        "sk",
+        "sl",
+        "so",
+        "sq",
+        "sr",
+        "su",
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "th",
+        "tr",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "zh-Hans",
+        "zh-Hant",
+        "zu"
+      ]
+    }
+  ],
+  "translates": false,
+  "streaming": false,
+  "produces": [
+    {
+      "kind": "audio",
+      "formats": [
+        "wav",
+        "mp3"
+      ]
+    },
+    {
+      "kind": "subtitles",
+      "formats": [
+        "srt",
+        "vtt"
+      ]
+    },
+    {
+      "kind": "video",
+      "formats": [
+        "mp4"
+      ]
+    },
+    {
+      "kind": "report",
+      "formats": [
+        "json",
+        "md"
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "tag": "ar",
+      "name": "Arabic",
+      "proven": true,
+      "voices": {
+        "value": 32,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "en",
+      "name": "English",
+      "proven": true,
+      "voices": {
+        "value": 44,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "fr",
+      "name": "French",
+      "proven": true,
+      "voices": {
+        "value": 10,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "de",
+      "name": "German",
+      "proven": true,
+      "voices": {
+        "value": 6,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "tr",
+      "name": "Turkish",
+      "proven": true,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "ko",
+      "name": "Korean",
+      "proven": true,
+      "voices": {
+        "value": 3,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "ja",
+      "name": "Japanese",
+      "proven": true,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "es",
+      "name": "Spanish",
+      "proven": true,
+      "voices": {
+        "value": 45,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "zh-Hans",
+      "name": "Chinese (Simplified)",
+      "proven": true,
+      "voices": {
+        "value": 8,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    }
+  ],
+  "voices": {
+    "total": {
+      "value": 309,
+      "unit": "voices",
+      "basis": "measured",
+      "measured_at": "2026-12-26",
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": "edge catalogue",
+      "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+      "source": "edge",
+      "derived_from": null
+    },
+    "by_language": {
+      "af": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "am": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ar": {
+        "value": 32,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "az": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "bg": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "bn": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "bs": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ca": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "cs": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "cy": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "da": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "de": {
+        "value": 6,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "el": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "en": {
+        "value": 44,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "es": {
+        "value": 45,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "et": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "fa": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "fi": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "fil": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "fr": {
+        "value": 10,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ga": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "gl": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "gu": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "he": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "hi": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "hr": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "hu": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "id": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "is": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "it": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "iu": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ja": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "jv": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ka": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "kk": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "km": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "kn": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ko": {
+        "value": 3,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "lo": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "lt": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "lv": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "mk": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ml": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "mn": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "mr": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ms": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "mt": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "my": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "nb": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ne": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "nl": {
+        "value": 5,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "pl": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ps": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "pt": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ro": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ru": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "si": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "sk": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "sl": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "so": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "sq": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "sr": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "su": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "sv": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "sw": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ta": {
+        "value": 8,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "te": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "th": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "tr": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "uk": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "ur": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "uz": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "vi": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "zh-Hans": {
+        "value": 8,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "zh-Hant": {
+        "value": 6,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "zu": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      }
+    },
+    "by_gender": {
+      "Female": {
+        "value": 155,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "Male": {
+        "value": 154,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "catalogue",
+        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      }
+    }
+  },
+  "resources": {
+    "external_binaries": [
+      {
+        "name": "ffmpeg",
+        "min_version": "6.0",
+        "install": "apt install ffmpeg (Debian/Ubuntu) or brew install ffmpeg (macOS)"
+      },
+      {
+        "name": "ffprobe",
+        "min_version": "6.0",
+        "install": "ships with ffmpeg: apt install ffmpeg (Debian/Ubuntu) or brew install ffmpeg (macOS)"
+      }
+    ],
+    "cpu_cores": {
+      "value": 1,
+      "unit": "cores",
+      "basis": "policy",
+      "measured_at": "2026-12-26",
+      "expires_at": null,
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "synthesis and rendering run sequentially in one process"
+      ]
+    },
+    "ram_mb": {
+      "value": 70.7,
+      "unit": "MB",
+      "basis": "measured",
+      "measured_at": "2026-12-26",
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": "20-minute track (300 cues), peak RSS with verify",
+      "sample_ref": "file:measurements.json#resources-ram_mb-2026-12-26",
+      "source": "linux-ci",
+      "derived_from": null
+    },
+    "disk_mb_per_minute": {
+      "value": 7.2,
+      "unit": "MB/min",
+      "basis": "measured",
+      "measured_at": "2026-12-26",
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": "20-minute track: clips + WAV, 144.7 MB in total",
+      "sample_ref": "file:measurements.json#resources-disk_mb_per_minute-2026-12-26",
+      "source": "linux-ci",
+      "derived_from": null
+    },
+    "network": "required",
+    "gpu": false
+  },
+  "licence": {
+    "id": "proprietary",
+    "path": "LICENSE",
+    "copyright": "Copyright (c) 2026 Aasem Emam. All rights reserved.",
+    "dependencies_file": "THIRD_PARTY.md",
+    "note": "proprietary, all rights reserved; third-party components keep their own licences, listed in THIRD_PARTY.md",
+    "voices": [
+      {
+        "provider": "edge",
+        "licence": "Microsoft service terms",
+        "commercial": false,
+        "note": "development use; swap the provider before shipping"
+      }
+    ]
+  },
+  "providers": [
+    {
+      "id": "edge",
+      "needs_key": false,
+      "note": "network service"
+    }
+  ],
+  "limits": {
+    "max_parallel": {
+      "value": 4,
+      "unit": "concurrent requests",
+      "basis": "policy",
+      "measured_at": "2026-12-26",
+      "expires_at": null,
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "the engine sends at most max_parallel requests at once, default 4"
+      ]
+    },
+    "max_minutes": null
+  },
+  "cancellation": {
+    "granularity": "between_units",
+    "worst_case_ms": {
+      "value": 45000,
+      "unit": "ms",
+      "basis": "policy",
+      "measured_at": "2026-12-26",
+      "expires_at": null,
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "a cancel is noticed between requests; the request in flight is bounded by the provider timeout (40 s) plus the time to unwind it. An in-flight ffmpeg step is bounded by its own tool timeout and is not interruptible mid-step"
+      ]
+    }
+  },
+  "expiry_rule": "90 days or an engine version change, whichever comes first",
+  "cost_rule": "one cost envelope per operation and format: the value is the median of the last five ok runs, its range is the min and max of that same sample set, and the tolerance is half the range. A run whose measured cost falls outside the range widened by the tolerance triggers a refresh. An expired envelope is never used as a number: cost_state is unknown and the dispatcher routes on capability until an ok run measures it again.",
+  "min_samples": {
+    "value": 3,
+    "unit": "ok runs",
+    "basis": "policy",
+    "measured_at": "2026-12-26",
+    "expires_at": null,
+    "measured_version": "0.4.0",
+    "sample": null,
+    "sample_ref": null,
+    "source": null,
+    "derived_from": [
+      "shared contract rule: a range needs at least 3 ok runs"
+    ]
+  },
+  "not_applicable": {
+    "limits.max_minutes": "no maximum track length is enforced: a job runs until it finishes or is cancelled",
+    "accepts[].codecs.video": "the dub operation takes subtitle files; carrying a dub onto a video is a CLI step outside the contract's run options",
+    "accepts[].codecs.audio": "no audio input: this engine produces audio and never reads it",
+    "accepts[].codecs.subtitle": "subtitle input arrives as a text file in one of accepts[].encodings, not as a codec stream"
+  },
+  "scope_excluded": [
+    {
+      "field": "pages",
+      "reason": "TTS reads subtitle files (srt, vtt); it has no concept of a page"
+    },
+    {
+      "field": "images",
+      "reason": "TTS reads text; given an image it fails with 'no cues parsed'"
+    },
+    {
+      "field": "tables",
+      "reason": "TTS reads subtitle cues; it does not extract tables from anything"
+    },
+    {
+      "field": "spreadsheets",
+      "reason": "TTS reads subtitle files only; a spreadsheet fails with 'no cues parsed'"
+    },
+    {
+      "field": "documents",
+      "reason": "TTS reads subtitle files only, not document formats: a docx fails with 'no cues parsed'"
+    }
+  ],
+  "entry": {
+    "module": "tts_engine.contract",
+    "factory": "engine"
+  }
+}
