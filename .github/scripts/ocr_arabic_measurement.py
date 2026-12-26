@@ -24,6 +24,9 @@ import sys
 import tempfile
 
 PACKAGE = os.getcwd()
+# the script runs from the package directory, so the package itself must be
+# importable: without this the engine's own discovery cannot be asked at all
+sys.path.insert(0, PACKAGE)
 PROBE_ROOT = os.path.dirname(os.path.abspath(__file__))
 IMAGE = os.path.join(PROBE_ROOT, "ocr-probe-fixtures", "ar.png")
 ARABIC_DIR_NAME = "tessdata-عربي"
@@ -68,7 +71,13 @@ def main() -> int:
     except Exception as exc:                      # noqa: BLE001 - evidence
         print(f"the engine's discovery raised {type(exc).__name__}: {exc}")
         binary = shutil.which("tesseract") or ""
-        print(f"falling back to PATH: {binary!r}")
+        if not binary:
+            # a normal Windows install puts it here and does not add it to PATH
+            candidate = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"),
+                                     "Tesseract-OCR", "tesseract.exe")
+            if os.path.isfile(candidate):
+                binary = candidate
+        print(f"falling back to {binary!r}")
     if not binary:
         print("no tesseract to measure with")
         return 1
