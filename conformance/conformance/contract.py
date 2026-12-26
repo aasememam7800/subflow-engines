@@ -237,7 +237,7 @@ def older_than_the_gate(resolved: dict) -> str:
         return ""
     newest = max(known)
     versions = resolved.get("versions") or []
-    if versions and max(versions) < newest:
+    if versions and max(versions) < min(known):
         return (f"the set this run was told is older than the contract this gate "
                 f"judges ({spec.SUPPORTED_CONTRACT_VERSIONS[-1]}): an engine on "
                 f"{resolved.get('declared')} passes here, and this gate's own checks "
@@ -268,18 +268,24 @@ def behind_the_gate(resolved: dict) -> str:
     newest = max(known)
     implemented = resolved.get("implemented")
     ahead = [v for v in (resolved.get("versions") or []) if v and v > newest]
+    unknown = [v for v in (resolved.get("versions") or [])
+               if v and v not in known and v < newest]
+    if unknown:
+        return (f"the runtime reads {resolved.get('declared')}, and this gate has no "
+                f"checks for "
+                + ", ".join(f"{v[0]}.{v[1]}" for v in unknown)
+                + f": it judges {spec.SUPPORTED_CONTRACT_VERSIONS[0]} to "
+                  f"{spec.SUPPORTED_CONTRACT_VERSIONS[-1]}, so it refuses rather than "
+                  f"judge a contract it does not describe")
     if ahead or (implemented and implemented > newest):
         return (f"the runtime is ahead of the gate: it reads "
                 f"{resolved.get('declared')} and implements "
                 f"{implemented[0]}.{implemented[1]}, and this gate implements "
                 f"{spec.SUPPORTED_CONTRACT_VERSIONS[-1]}; nothing it passes is what "
                 f"the app will run")
-    if implemented and implemented < newest:
-        return (f"the runtime is behind the gate: it implements "
-                f"{implemented[0]}.{implemented[1]} and this gate judges "
-                f"{spec.SUPPORTED_CONTRACT_VERSIONS[-1]}; its checks describe a contract "
-                f"the runtime does not serve, so neither a pass nor a fail here is "
-                f"about the app")
+    # a runtime behind the gate is no longer a gate error: this gate carries the
+    # checks for every version it names, so it can judge an older package. The
+    # below-implemented finding still applies per engine, from c02.
     return ""
 
 

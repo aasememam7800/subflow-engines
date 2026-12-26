@@ -144,12 +144,23 @@ def gather(path: str, engine_id: str, allow_network: bool,
     evidence["adaptations"].extend(engine.adaptations)
     capabilities = _safe(evidence["calls"], "capabilities_live_false",
                          engine.capabilities, False)
+    # a second call under the same conditions: contract 1.4 requires the answer to be
+    # stable outside a timestamp, so a difference here is non-determinism, not live
+    _safe(evidence["calls"], "capabilities_live_false_again",
+          engine.capabilities, False)
     if capabilities is None:
         capabilities = _safe(evidence["calls"], "capabilities_no_network",
                              lambda: _call_without_network(engine))
     else:
         _safe(evidence["calls"], "capabilities_no_network",
               lambda: _call_without_network(engine))
+    # live=True with the network blocked: contract 1.4 says it must fail with a
+    # named code or answer live=false, never return the snapshot claiming live.
+    def _live_without_network():
+        with loader.no_network():
+            return engine.capabilities(True)
+
+    _safe(evidence["calls"], "capabilities_live_true_blocked", _live_without_network)
     if allow_network:
         _safe(evidence["calls"], "capabilities_live_true",
               engine.capabilities, True)

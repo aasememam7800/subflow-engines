@@ -22,6 +22,10 @@ The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 | R15 | one primary per `(kind, language)` slot; a second file there is an alternate format of the primary | c16 |
 | R16 | a file output's kind is one of the contract's file kinds; a document is not a file output | c17 |
 | R17 | a verified output carries a digest and byte count the gate recomputes, and its checks enumerated; the manifest says what `verified` does and does not establish | c09, c02 |
+| R20 | `name` is an identifier: grammar, length, case, reserved words, unique in the fleet | c18 |
+| R21 | `live_volatile` declares what live may change; both directions; no timestamps in the declaration or the answer; two live=False answers identical with no field exempt; `$.live` excluded by name and said out loud; the comparison is both answers, never the manifest | c19 |
+| R22 | only the fields in `free_text.json` may carry free text | c20 |
+| R23 | `build` is `<version>+<12 hex>` over exactly the declared `shipped_paths`; every line of the manifest text ends in `\n` including the last; a declared path that is absent and a shipped file that is uncovered are both findings; the contract's test vector is reproduced | c21 |
 | R18 | `min_samples` has a floor of 3, and every declared operation is priced or explained | c15, c06 |
 
 Field names and shapes are the settled contract. Where the three engines'
@@ -554,21 +558,3 @@ the layer was not consulted, because a flag run has not confirmed that the layer
 agrees.
 A gate that compared against its own constant would disagree with the layer the day
 the layer reads a second version, and the layer is what runs on a user's machine.
-
-## Two ways to get a false red that reads like a package defect
-
-Both have cost an agent a cycle, so they are written down here rather than in a
-message.
-
-**`--engine` must be the package root** - the directory that holds `manifest.json`,
-not the directory above it and not the engine module inside it. One level too deep
-and c21 reports `build <version>+e3b0c44298fc` with `recomputed over 0 file(s)`:
-e3b0c44298fc is the SHA-256 of the empty string, so that number means "the declared
-set was empty", not "the package's build is wrong". If the version prefix is right
-and the digest is e3b0c44298fc, the path is wrong.
-
-**A tree that has been run in place carries `__pycache__`, and the declared-set
-check requires a clean tree.** Bytecode and `.git` are excluded from the hash, but
-their presence in the tree is a finding in its own right, so a package tested in
-place will report one that a fresh extraction does not. Extract, then run; do not
-run, then judge.

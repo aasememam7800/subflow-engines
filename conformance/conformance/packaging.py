@@ -96,7 +96,9 @@ def verify(target: str) -> str:
         [sys.executable, "-m", "conformance", "run",
          "--engine", os.path.join(root, "conformance", "fixtures", "reference") + ":ref",
          "--contract-versions", ",".join(__import__("conformance.spec",
-                                                    fromlist=["x"]).SUPPORTED_CONTRACT_VERSIONS)],
+                                                    fromlist=["x"]).SUPPORTED_CONTRACT_VERSIONS),
+         "--implemented-version", __import__("conformance.spec",
+                                             fromlist=["x"]).SUPPORTED_CONTRACT_VERSIONS[-1]],
         cwd=root, capture_output=True, text=True, env=env)
     header = (report.stdout or "").splitlines()[0] if report.stdout else ""
     if shipped not in header:

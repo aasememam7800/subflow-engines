@@ -25,13 +25,15 @@ is a cost nobody can act on.
 # engine: the set is resolved from the layer or from --contract-versions, and this
 # tuple is only what the gate itself implements, so a runtime ahead of it is a gate
 # error (conformance/contract.py).
-SUPPORTED_CONTRACT_VERSIONS = ("1.3",)
+SUPPORTED_CONTRACT_VERSIONS = ("1.3", "1.4")
 CONTRACT_VERSION = SUPPORTED_CONTRACT_VERSIONS[-1]
-GATE_VERSION = "1.3.6"
+GATE_VERSION = "1.4.6"
 
 # --- manifest --------------------------------------------------------------
 MANIFEST_REQUIRED = (
-    "contract_version", "id", "name", "version", "kind", "operations",
+    "contract_version", "id", "name", "version", "build", "shipped_paths",
+    "live_volatile",
+    "kind", "operations",
     "accepts", "produces", "languages", "resources", "licence", "providers",
     "limits", "not_applicable", "entry", "expiry_rule", "cost_rule",
     "min_samples", "verification_rule", "does_not_establish",
@@ -140,3 +142,19 @@ REGISTERED_SCHEMAS = {
 # or number is not a figure the contract measures, so the envelope walk skips it
 # (check 2 still requires it present and identical across the engines)
 IDENTIFIER_KEYS = ("contract_version",)
+
+
+# --- contract 1.4 ----------------------------------------------------------
+# `name` is an identifier the app keys its own words on. Grammar, length, case and
+# reserved words are the whole specification; see CONTRACT-1.4.md section 1.
+NAME_PATTERN = r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+NAME_MIN, NAME_MAX = 2, 40
+NAME_RESERVED = ("engine", "unknown", "none", "null", "true", "false", "default",
+                 "conformance", "fixture")
+# `build` is <version>+<12 hex> over the packed tree; see CONTRACT-1.4.md section 4.
+BUILD_PATTERN = r"^(?P<version>.+)\+(?P<digest>[0-9a-f]{12})$"
+BUILD_EXCLUDED_DIRS = ("__pycache__", ".git", ".cache")
+BUILD_EXCLUDED_FILES = ("manifest.json",)
+# the closed free-text list; see CONTRACT-1.4.md section 3.
+FREE_TEXT_FILE = "free_text.json"
+FREE_TEXT_MIN_WORDS = 3

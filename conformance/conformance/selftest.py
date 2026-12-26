@@ -7,7 +7,7 @@ import os
 import shutil
 import tempfile
 
-from . import report as render, runner, spec
+from . import checks, report as render, runner, spec
 from .fixtures import build as fixtures
 from .model import FAIL
 
@@ -28,13 +28,15 @@ def _nested_shape(destination: str, name: str, mutation: dict) -> None:
 
 def _run(engine, router_mode, allow_basis=None, input_shape="list",
          contract_versions=None, implemented_version=""):
+    versions = contract_versions or list(spec.SUPPORTED_CONTRACT_VERSIONS)
+    if isinstance(versions, str):
+        versions = [part for part in versions.replace(",", " ").split() if part]
     return runner.run_gate([{"id": engine["id"], "path": engine["path"]}],
                            absent=[], allow_network=False,
                            router_mode=router_mode, probe_timeout=300,
                            allowed_basis=allow_basis, input_shape=input_shape,
-                           contract_versions=contract_versions
-                           or list(spec.SUPPORTED_CONTRACT_VERSIONS),
-                           implemented_version=implemented_version)
+                           contract_versions=versions,
+                           implemented_version=implemented_version or versions[-1])
 
 
 def _from_dict(data):
@@ -150,7 +152,7 @@ def _set_cases(destination, ok_all):
     with open(os.path.join(package, "__init__.py"), "w", encoding="utf-8") as handle:
         handle.write("from . import link  # noqa: F401\n")
     with open(os.path.join(package, "versions.py"), "w", encoding="utf-8") as handle:
-        handle.write("SUPPORTED = ('1.3',)\nIMPLEMENTED = '1.3'\n")
+        handle.write("SUPPORTED = ('1.3', '1.4')\nIMPLEMENTED = '1.4'\n")
     with open(os.path.join(package, "link.py"), "w", encoding="utf-8") as handle:
         handle.write("from .versions import IMPLEMENTED, SUPPORTED\n\n"
                      "supported_contract_versions = list(SUPPORTED)\n"
@@ -206,11 +208,11 @@ def _set_cases(destination, ok_all):
                   f"verdict {verdict_of(report)}, gate_error "
                   f"{(report.gate_error or '')[:110]!r}"))
 
-    old = os.path.join(destination, "c02b-old-contract-version")
+    old = os.path.join(destination, "c02d-previous-contract-version-1-3")
     report = runner.run_gate([{"id": "old", "path": old}], absent=[],
                              allow_network=False, probe_timeout=300,
-                             contract_versions=["1.0", "1.3"],
-                             implemented_version="1.3")
+                             contract_versions=["1.3", "1.4"],
+                             implemented_version="1.4")
     named = [f.field for check in report.engines[0].checks
              for f in check.findings if check.id == "c02_required_fields"]
     below = [f.expected for check in report.engines[0].checks
@@ -233,11 +235,11 @@ def _set_cases(destination, ok_all):
     # the last element is 1.2, so a gate that read the order would call the runtime
     # behind itself and refuse; the stated 1.3 is what must be used
     report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
-                             contract_versions="1.3,1.2", implemented_version="1.3")
+                             contract_versions="1.3,1.4", implemented_version="1.4")
     contract = report.to_dict().get("contract") or {}
     cases.append(("a-stated-implemented-version-is-used",
                   verdict_of(report) == "pass"
-                  and tuple(contract.get("implemented") or ()) == (1, 3),
+                  and tuple(contract.get("implemented") or ()) == (1, 4),
                   f"verdict {verdict_of(report)}, implemented "
                   f"{contract.get('implemented')!r}"))
 
@@ -253,18 +255,20 @@ def _set_cases(destination, ok_all):
     behind = os.path.join(destination, "behind-layer")
     os.makedirs(behind, exist_ok=True)
     with open(os.path.join(behind, "link.py"), "w", encoding="utf-8") as handle:
-        handle.write("supported_contract_versions = ['1.2', '1.3']\n"
-                     "implemented_contract_version = '1.2'\n")
+        handle.write("supported_contract_versions = ['1.3', '1.4']\n"
+                     "implemented_contract_version = '1.3'\n")
     sys.path.insert(0, behind)
     try:
-        report = runner.run_gate(ref, absent=[], allow_network=False,
+        report = runner.run_gate([{"id": "old",
+                                   "path": os.path.join(destination,
+                                                        "c02d-previous-contract-version-1-3")}],
+                                 absent=[], allow_network=False,
                                  probe_timeout=300, layer="link")
     finally:
         sys.path.remove(behind)
         sys.modules.pop("link", None)
-    cases.append(("a-runtime-behind-the-gate-is-a-gate-error",
-                  verdict_of(report) != "pass" and bool(report.gate_error)
-                  and "behind the gate" in (report.gate_error or ""),
+    cases.append(("a-runtime-behind-the-gate-is-judged-not-refused",
+                  not report.gate_error,
                   f"verdict {verdict_of(report)}, gate_error "
                   f"{(report.gate_error or '')[:110]!r}"))
 
@@ -272,9 +276,9 @@ def _set_cases(destination, ok_all):
     report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
                              contract_versions="1.0")
     text_out = render.text(report)
-    cases.append(("an-older-set-is-a-gate-error-that-says-so",
+    cases.append(("a-version-this-gate-does-not-judge-is-refused-by-name",
                   verdict_of(report) != "pass"
-                  and "behind the gate" in (report.gate_error or "")
+                  and "no checks for 1.0" in (report.gate_error or "")
                   and "contract set:" in text_out,
                   f"verdict {verdict_of(report)}, gate_error "
                   f"{(report.gate_error or '')[:100]!r}"))
@@ -292,12 +296,14 @@ def _set_cases(destination, ok_all):
                   f"verdict {verdict_of(report)}, c02 named {named}"))
 
     # the four review fixes of 1.3.6
-    os.environ["CONFORMANCE_CONTRACT_VERSIONS"] = "1.3"
+    os.environ["CONFORMANCE_CONTRACT_VERSIONS"] = "1.3,1.4"
+    os.environ["CONFORMANCE_IMPLEMENTED_VERSION"] = "1.4"
     try:
         report = runner.run_gate(ref, absent=[], allow_network=False,
                                  probe_timeout=300)
     finally:
         os.environ.pop("CONFORMANCE_CONTRACT_VERSIONS", None)
+        os.environ.pop("CONFORMANCE_IMPLEMENTED_VERSION", None)
     source = (report.to_dict().get("contract") or {}).get("source", "")
     cases.append(("an-environment-set-names-the-environment",
                   verdict_of(report) == "pass"
@@ -328,6 +334,159 @@ def _set_cases(destination, ok_all):
     cases.append(("the-layer-line-names-its-file",
                   "link.py" in source,
                   f"source {source[:120]!r}"))
+
+    print("")
+    print("contract 1.4: one variant per check, each must fail its own")
+    fourteen = [
+        ("c18-name-is-a-label", "c18_name_identifier",
+         {"doc": "manifest", "path": "/name", "value": "Reference fixture engine"}),
+        ("c19-no-live-volatile", "c19_live_volatile",
+         {"doc": "manifest", "path": "/live_volatile", "op": "delete"}),
+        ("c20-prose-purpose", "c20_free_text",
+         {"doc": "manifest", "path": "/operations/0/purpose",
+          "value": "Detect text regions in a scanned page so the app can highlight them"}),
+        ("c19b-nondeterministic-answer", "c19_live_volatile",
+         {"behaviour": "nondeterministic_answer"}),
+        ("c21-build-not-the-tree", "c21_build_identity",
+         {"doc": "manifest", "path": "/build", "value": "1.0.0+000000000000"}),
+        ("c19c-timestamp-in-answer", "c19_live_volatile",
+         {"behaviour": "answer_timestamp_constant"}),
+        ("c19d-timestamp-drifts-between-calls", "c19_live_volatile",
+         {"behaviour": "answer_timestamp_drift"}),
+    ]
+    for name, check_id, mutation in fourteen:
+        _nested_shape(destination, name,
+                      dict(mutation, name=name, check=check_id))
+        path = os.path.join(destination, name)
+        report = runner.run_gate([{"id": name, "path": path}], absent=[],
+                                 allow_network=False, probe_timeout=300,
+                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                                 implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+        statuses = _statuses(report)
+        ok = statuses.get(check_id) == "fail"
+        cases.append((name + " -> " + check_id, ok,
+                      f"{check_id} {statuses.get(check_id)}"))
+    # c19 asserts two properties and each is shown red on its own: a timestamp whose
+    # value never changes is reachable only by the name, a changing one by the two-call
+    # comparison. A red check that fired the other finding proves neither
+    for name, expected in (
+            ("c19c-timestamp-in-answer",
+             "no timestamp in the capability answer"),
+            ("c19d-timestamp-drifts-between-calls",
+             "the same answer on two live=False calls")):
+        path = os.path.join(destination, name)
+        report = runner.run_gate([{"id": name, "path": path}], absent=[],
+                                 allow_network=False, probe_timeout=300,
+                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                                 implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+        found = [f for check in report.engines[0].checks
+                 if check.id == "c19_live_volatile" for f in check.findings]
+        hit = any(expected in (f.expected or "") for f in found)
+        cases.append((name + " -> the finding that fired", hit,
+                      f"{len(found)} findings, the named one "
+                      f"{'present' if hit else 'absent'}"))
+    # the live flag itself: the contract forbids declaring it and requires it to differ,
+    # so the comparison excludes it by name and says so out loud
+    report = runner.run_gate(ref, absent=[],
+                             allow_network=True, probe_timeout=300,
+                             contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                             implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    notes = " ".join(n for c in report.engines[0].checks
+                     if c.id == "c19_live_volatile" for n in c.notes)
+    cases.append(("the-live-flag-differs-and-is-not-counted",
+                  verdict_of(report) == "pass" and "$.live differs" in notes,
+                  f"verdict {verdict_of(report)}, the note "
+                  f"{'present' if '$.live differs' in notes else 'absent'}"))
+
+    # an empty declaration is compared against both answers in full, never a manifest:
+    # a difference the declaration does not list must be found
+    _nested_shape(destination, "c19e-live-difference-unlisted",
+                  {"name": "c19e-live-difference-unlisted",
+                   "check": "c19_live_volatile",
+                   "behaviour": "live_difference_unlisted"})
+    report = runner.run_gate([{"id": "c19e",
+                               "path": os.path.join(destination,
+                                                    "c19e-live-difference-unlisted")}],
+                             absent=[], allow_network=True, probe_timeout=300,
+                             contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                             implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    st = _statuses(report)
+    found = [f for c in report.engines[0].checks if c.id == "c19_live_volatile"
+             for f in c.findings]
+    hit = any("a difference only inside live_volatile" in (f.expected or "")
+              for f in found)
+    cases.append(("c19e-live-difference-unlisted",
+                  st.get("c19_live_volatile") == "fail" and hit,
+                  f"c19 {st.get('c19_live_volatile')}, the unlisted difference "
+                  f"{'named' if hit else 'not named'}"))
+
+    # the contract's own test vector, run through the gate's implementation: two files,
+    # every line ending in \n including the last, 3637ddbd6c31
+    vector = os.path.join(destination, "build-vector")
+    os.makedirs(os.path.join(vector, "b"), exist_ok=True)
+    with open(os.path.join(vector, "a.txt"), "wb") as handle:
+        handle.write(b"a\n")
+    with open(os.path.join(vector, "b", "c.txt"), "wb") as handle:
+        handle.write(b"b\n")
+    got = checks.tree_build("1.0.0", vector, ["a.txt", "b/c.txt"])
+    cases.append(("the-contract-test-vector",
+                  got == "1.0.0+3637ddbd6c31", f"the gate computes {got}"))
+
+    # the shipped set is the declaration when there is one: a file in the directory that
+    # the declaration does not name is not hashed, and it is named in the notes
+    with open(os.path.join(vector, "extra.txt"), "wb") as handle:
+        handle.write(b"c\n")
+    covered, missing = checks.expand_shipped(["a.txt", "b/c.txt"], vector)
+    declared_build = checks.tree_build("1.0.0", vector, sorted(covered))
+    walked_build = checks.tree_build("1.0.0", vector, checks.package_files(vector))
+    uncovered = sorted(set(checks.package_files(vector)) - covered)
+    cases.append(("a-declared-shipped-set-is-what-is-hashed",
+                  declared_build == "1.0.0+3637ddbd6c31"
+                  and walked_build != declared_build
+                  and uncovered == ["extra.txt"],
+                  f"declared {declared_build}, walk {walked_build}, "
+                  f"uncovered {uncovered}"))
+    covered_dir, _ = checks.expand_shipped(["b"], vector)
+    cases.append(("a-directory-entry-names-its-subtree",
+                  covered_dir == {"b/c.txt"}, f"expanded to {sorted(covered_dir)}"))
+
+    # the three shipped_paths defects, each named on its own field
+    for name, wanted in (
+            ("c21c-shipped-bogus-entry", "a declared path that exists in the package"),
+            ("c21d-shipped-missing-entry", "a declared path covering every shipped file"),
+            ("c21e-shipped-unsorted", "sorted ascending")):
+        behaviour = {"c21c-shipped-bogus-entry": "shipped_bogus_entry",
+                     "c21d-shipped-missing-entry": "shipped_missing_entry",
+                     "c21e-shipped-unsorted": "shipped_unsorted"}[name]
+        _nested_shape(destination, name, {"name": name, "check": "c21_build_identity",
+                                          "behaviour": behaviour})
+        report = runner.run_gate([{"id": name, "path": os.path.join(destination, name)}],
+                                 absent=[], allow_network=False, probe_timeout=300,
+                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                                 implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+        found = [f for c in report.engines[0].checks if c.id == "c21_build_identity"
+                 for f in c.findings]
+        hit = any(wanted in (f.expected or "") for f in found)
+        cases.append((name, _statuses(report).get("c21_build_identity") == "fail" and hit,
+                      f"c21 {_statuses(report).get('c21_build_identity')}, "
+                      f"{'named' if hit else 'NOT named'}"))
+
+    # a cost entry that declares itself unmeasured is exempt from cost, tolerance and
+    # samples; the same entry without its note is not
+    for name, wanted in (("c06f-cost-not-measured", "pass"),
+                         ("c06g-cost-not-measured-without-note", "fail")):
+        behaviour = {"c06f-cost-not-measured": "cost_not_measured",
+                     "c06g-cost-not-measured-without-note":
+                         "cost_not_measured_without_note"}[name]
+        _nested_shape(destination, name, {"name": name, "check": "c06_cost_arithmetic",
+                                          "behaviour": behaviour})
+        report = runner.run_gate([{"id": name, "path": os.path.join(destination, name)}],
+                                 absent=[], allow_network=False, probe_timeout=300,
+                                 contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                                 implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+        st = _statuses(report)
+        cases.append((name, st.get("c06_cost_arithmetic") == wanted,
+                      f"c06 {st.get('c06_cost_arithmetic')}, wanted {wanted}"))
 
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")

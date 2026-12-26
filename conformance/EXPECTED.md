@@ -6,7 +6,7 @@ gate on it, and requires the named check to be the only failure.
 
 | case | expected failing check | what was broken |
 | --- | --- | --- |
-| reference | none | the conformant engine: seventeen checks, 16 checks against the engine and 1 against the gate's own router |
+| reference | none | the conformant engine: twenty-one checks, 20 against the engine and 1 against the gate's own router |
 | c01-run-without-progress | c01_calls_exist | `run()` has no `progress` parameter |
 | c02-missing-licence | c02_required_fields | no `licence` block in the manifest |
 | c02b-old-contract-version | c02_required_fields | `contract_version` is still `"1.0"` |
@@ -28,6 +28,16 @@ gate on it, and requires the named check to be the only failure.
 | c14-job-inputs-mapping | c14_job_inputs | the engine takes the 1.0 mapping shape and never refuses it |
 | c14b-harness-sends-mapping | c14_job_inputs | the gate itself sends the 1.0 mapping shape |
 | c15-single-sample-cost | c15_cost_sample_count | `basis: measured` with one sample against `min_samples` 3 |
+| c19c-timestamp-in-answer | c19_live_volatile | the capability answer carries a timestamp that never changes: only the name can refuse it |
+| c19d-timestamp-drifts-between-calls | c19_live_volatile | the capability answer carries a timestamp that changes on every call: the two-call comparison catches it |
+| c19e-live-difference-unlisted | c19_live_volatile | the declaration is empty and the live=True answer differs: the comparison finds it in the answers |
+| the-live-flag-differs-and-is-not-counted | none | the reference with --allow-network: `$.live` differs, the check says so, and the run still passes |
+| c21c-shipped-bogus-entry | c21_build_identity | a declared path that is not in the package |
+| c21d-shipped-missing-entry | c21_build_identity | a declared set that leaves a shipped file uncovered |
+| c21e-shipped-unsorted | c21_build_identity | the declared list is not sorted ascending |
+| the-contract-test-vector | none | the gate reproduces the document's vector: two files, 3637ddbd6c31 |
+| a-declared-shipped-set-is-what-is-hashed | none | the declared set is hashed, not the directory, and the uncovered file is named |
+| a-directory-entry-names-its-subtree | none | a directory entry expands to the files under it |
 | reference-unmeasured-cost | none | a cost the engine has not measured, and says so: c15 must pass it |
 | c16-two-primaries | c16_output_slots | two files in one slot, both `primary: true` |
 | c16-slot-without-primary | c16_output_slots | two files in one slot, neither primary |

@@ -410,6 +410,13 @@ MUTATIONS = [
         "note": "a real file, the right size, written outside the job's outputs_dir",
     },
     {
+        "name": "c02d-previous-contract-version-1-3",
+        "check": "c02_required_fields",
+        "doc": "manifest", "path": "/contract_version", "value": "1.3",
+        "note": "the engine declares 1.3, which this gate still judges and which the "
+                "runtime has moved past: the below finding names both numbers",
+    },
+    {
         "name": "c02c-run-result-version",
         "check": "c02_required_fields",
         "behaviour": "run_contract_version",
@@ -496,6 +503,7 @@ EXPECTED_FIELDS = {
     "c14-job-inputs-mapping": "inputs",
     "c15-single-sample-cost": "costs[0].samples",
     "c02c-previous-contract-version": "contract_version",
+    "c02d-previous-contract-version-1-3": "contract_version",
     "c06e-no-costs": "costs",
     "c15b-low-min-samples": "min_samples",
     "c10c-root-schema": "schema",

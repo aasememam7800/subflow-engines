@@ -1,5 +1,149 @@
 # Changes an engine has to make
 
+## 1.4.6 — a run that could not establish a fact must not read as a fact
+
+- **c06 and c15: a declared absence is exempt.** An entry with `cost_state`
+  `not_measured_here`, `usable` false and a note is not judged for cost, tolerance or
+  samples, because those three judge a measurement and a declared absence is not one.
+  Everything that identifies the entry is still judged.
+- **The contradiction is a finding.** A row that declares itself unmeasured and carries a
+  cost, a tolerance or a sample set is contradicting itself, and the finding names which.
+  Absent is free; null needs a reason; a value needs a measurement.
+- **A package that cannot be imported is not judged, not failed.** When the load fails with
+  a missing module, the finding names the module and the verdict reads UNJUDGED: "this
+  package could not be imported: No module named 'edge_tts'" instead of eight red checks
+  and a traceback. A missing dependency is a fact about the machine, not about the bytes.
+- **The verdict line says what it means.** The second number is not-applicable checks, not
+  router checks; the router check is always one, and on the reference the two coincided so
+  nobody noticed.
+- **The c19d fixture no longer reads the clock.** The drifting timestamp is a counter:
+  nt ticks at 15.6 ms and two calls could return the same stamp, so the case could pass for
+  a reason that is not the defect.
+
+## 1.4.5 — what the shipped set may not contain, said as findings
+
+- **A declared `manifest.json` is a finding**, with the reason and what to do instead:
+  the file the value is written into is excluded from the hash, so it is neither declared
+  nor required to be covered. The convention is the other way: TTS declares 81 paths
+  against 82 files in the archive and the declaration reproduces its build.
+- **Bytecode and a VCS directory in a package are findings**: `__pycache__`, `*.pyc` and
+  `.git` are never written by running a package, so their presence is a shipping defect
+  nothing else catches. `.cache` stays exempt and the check says so, because tooling
+  writes it during a run and c08 already fails a package that writes beside its code.
+- **The probe no longer writes bytecode into the package it reads** (it sets
+  PYTHONDONTWRITEBYTECODE for the import), so bytecode found there is the package's own
+  and not the gate's footprint.
+
+## 1.4.4 — a declared path may be in one answer only, and the gate's own record is path-free
+
+- **c19: a declared path must exist in at least one of the two answers.** It need not
+  exist in both. A subtree that only exists when there is no catalogue is present in the
+  live=False answer and absent in the live=True one, and that absence is the difference
+  the declaration claims, not a missing field. The check says so in a note when it finds
+  one, so a reader sees why a path that is not in both was not called missing.
+- **The gate's own record names no directory.** Every rendering replaces the package root
+  with `<package>`, and the absolute paths are printed to the console instead of written
+  into the record, so a package can re-run its own gate from another directory and get
+  the same bytes. A record an instrument writes into a package is subject to the rule the
+  package is held to: it may name only what is true wherever it will be read.
+
+## 1.4.3 — `shipped_paths`: the set `build` is computed over, declared
+
+The rule said "over the files the package ships" and never said which files those are,
+so every consumer walked a directory and every walk was a different set. That is how
+two implementations of the same rule came to disagree about a shipped engine.
+
+- **`shipped_paths` is a required manifest field**: a list of paths relative to the
+  package root, POSIX separators, sorted ascending, no duplicates, no leading `./`,
+  no trailing `/`. A directory entry names the whole subtree under it; a file entry
+  names that file.
+- **`build` is computed over exactly that set and nothing else.** c21 checks the form,
+  fails on a declared path that does not exist, and fails on a file in the package that
+  no declared path covers. An uncovered file is a finding, not a note: a stray file
+  that is visible and tolerated is the state where something is wrong and the run is
+  green.
+- **A 1.3 package is unaffected.** The field is required of a 1.4 package and dropped
+  from the required list for a 1.3 one, and c21 does not run at all for 1.3.
+- **The contract's test vector is a self-test case.** The gate's own implementation is
+  checked against the document's vector on every run, because the gate and its own
+  reference fixture had agreed with each other while both were wrong about the line
+  terminator. Agreement between two implementations is evidence only when something
+  outside both of them says which is right.
+
+## 1.4.2 — the build line terminator, a test vector, and the set the build is over
+
+Section 4 of the contract said "one line per file, sorted by POSIX path" and did not
+say how a line ends. Two implementations of it were measured on the same shipped tree
+and produced different values: one sorted the rendered lines, which sorts by digest,
+and joined with a newline and stopped; the other ended every line with one. A field a
+consumer is told to trust named two things depending on who computed it.
+
+- **Every line ends with a single `\n`, including the last**, and the sha256 is over
+  the UTF-8 bytes of that text. The sort key is the POSIX path, never the rendered
+  line. Both the gate and the reference fixture now implement it that way.
+- **A test vector in the contract.** Two files, `a.txt` holding `61 0a` and `b/c.txt`
+  holding `62 0a`, give `build` = `<version>+3637ddbd6c31`. The gate's own
+  implementation is checked against it in the self-test, so the document's example and
+  the gate's arithmetic cannot drift apart.
+- **c21 states the set it hashes.** A package may carry a `shipped` list; when it
+  does, that list is what is hashed, and any file in the directory the list does not
+  name is printed in the notes rather than silently counted. Without a declaration the
+  check walks the package root and prints the basis and the exclusions it applied, so a
+  reader can see what was counted instead of assuming it. A declared path that is not
+  in the directory is a finding.
+
+## 1.4.1 — the timestamp has no exemption
+
+A defect in 1.4.0: the stability comparison skipped `generated_at`, and the answer
+was never checked for the name, so an engine that put a call-time timestamp in its
+capability answer passed both halves. That is the shape OCR had. The exemption is
+gone: two capabilities(live=False) answers must be identical in full. The name is
+refused in the answer as well as in the declaration, because a timestamp at second
+resolution can be identical across two calls. `generated_at` stops being a required
+capability field for a 1.4 package; a 1.3 package is judged exactly as 1.3.6 judged
+it, where the field is still required. Two self-test cases, one for each property.
+
+Two more rules the check now states instead of leaving to the engine:
+
+- **`$.live` is excluded from the difference by name, out loud.** The contract
+  forbids listing `live` in `live_volatile` and requires the flag to report whether
+  live was permitted, so the one difference every honest engine has is the one
+  difference the comparison cannot count. It is not a silent skip: when the path
+  differs, c19 records the path and the reason in its notes.
+- **An empty declaration is compared against both answers, flattened in full.**
+  Never against the manifest. A manifest can be stable while the answer changes,
+  which is how an empty declaration can be wrong twice without anyone noticing.
+
+## 1.4.0 — contract 1.4: the four changes, and a gate that judges two versions
+
+Contract 1.4 is CONTRACT-1.4.md. This cut carries it and judges 1.3 and 1.4 in one
+build, so a package on either can be signed by the same gate.
+
+- **c18 `name` is an identifier.** Grammar `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, 2 to 40
+  characters, lowercase, not one of the reserved words, unique in the fleet. The app
+  owns the words a person reads.
+- **c19 `live_volatile`.** Required, may be empty. Stability first: two
+  capabilities(live=False) calls must agree, with no field exempt, so a difference
+  between them is named as non-determinism rather than as a live defect. Then the
+  both-direction comparison under --allow-network, and the network-blocked leg: with
+  the network blocked, live=True must fail with a named code or answer live=false.
+  A timestamp is a finding in two places: in the declaration, because it varies with
+  the clock and not with live, and in the answer, because two calls a second apart
+  agree at second resolution and the comparison cannot see it. The time the catalogue
+  was probed belongs in the engine's measurements, not in the capability answer, and
+  `generated_at` is no longer a required capability field for a 1.4 package.
+- **c20 free text.** Only the fields in `free_text.json` may carry free text; a
+  string of three or more words outside them, whose tokens are not units or codes, is
+  a finding. The list is closed and grows only with a contract change.
+- **c21 `build`.** `<version>+<12 hex>` over the packed tree, recomputed by the gate.
+  `version` stays the release label and is not identity.
+- **Two versions in one cut.** SUPPORTED_CONTRACT_VERSIONS is ("1.3", "1.4"). A
+  package declaring 1.3 is judged by the 1.3 checks and the four 1.4 checks are
+  recorded not applicable; a package declaring 1.4 is judged by all of them.
+- **The runtime may be behind the gate.** A layer implementing 1.3 is judged, not
+  refused, because this gate carries the checks for it. A layer reading a version the
+  gate has no checks for is still a gate error, and the message names the version.
+
 ## 1.3.6 — the gate says what it was told, who told it, and what it refused
 
 1.3.5 could not consult the layer in the repository where it runs, and three of its

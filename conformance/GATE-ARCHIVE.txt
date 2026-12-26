@@ -1,10 +1,10 @@
 The tree in this directory came from one archive, and this is which one.
 
-  archive  conformance-gate-1.3.6.tar-3850c5bd-ef9763fd.gz
-  sha256   3850c5bddc463342ed8f7d1139d978e6fa936ee2d37a4139d7b465a26d96e504
-  version  1.3.6  (conformance/conformance/spec.py, GATE_VERSION)
+  archive  conformance-gate-1.4.6.tar-c8ddfd04-318f39f9.gz
+  sha256   c8ddfd04d78380ed0ca77385ebfaef96d4ec4076703478c6c70c071e7008e4f4
+  version  1.4.6  (conformance/conformance/spec.py, GATE_VERSION)
 
-Two archives are called 1.3.6 and only this one is signed; the other is
+Two archives are called 1.3.6 and only one of them is signed; the other is
 5ecee56f. A version number therefore does not identify the gate, and a reader
 who needs to know which one ran should use the hash above. The gate itself
 reports its version in its report; this file reports which archive the tree in
@@ -21,3 +21,36 @@ It does not prove AUTHENTICITY. A commit that replaced both the archive and this
 file's hash would pass the check. Authenticity is established by the signature
 that cites 3850c5bd, which is a different control, and the two are kept separate
 so that a green here is not read as provenance.
+
+What this file does NOT cover, and where those notes live.
+
+The conformance job skips this file, the archives in gate-archive/, and the versioned
+records (GATE-1.*.txt and gate-1.*/), because none of them can be inside the archive
+it names. Notes that are about running the gate rather than about the gate itself go
+here, so the check cannot revert them.
+
+R5, R18 and R19 of RULES.md predate the declared-absence exemption and do not
+describe the gate's current behaviour; the exemption lives in the code and in one
+check's comment. RULES.md is byte-identical in the 1.4.5 archive, the 1.4.6 archive
+and the gate reviewer's tree, so this is a documentation gap in 1.4.6 and not drift.
+1.4.7 closes it.
+
+Two ways to get a red that reads like a package defect, both of which have cost a
+cycle:
+
+  --engine must be the package root - the directory that holds manifest.json, not the
+  directory above it and not the engine module inside it. One level too deep and c21
+  reports build <version>+e3b0c44298fc with "recomputed over 0 file(s)": e3b0c44298fc
+  is the SHA-256 of the empty string, so that number means the declared set was empty,
+  not that the package's build is wrong. If the version prefix is right and the digest
+  is e3b0c44298fc, the path is wrong.
+
+  A tree that has been run in place carries __pycache__, and the declared-set check
+  requires a clean tree. Bytecode and .git are excluded from the hash, but their
+  presence in the tree is a finding in its own right, so a package tested in place
+  reports one that a fresh extraction does not. Extract, then run; do not run, then
+  judge.
+
+Both were written into RULES.md earlier today, which is a tracked file inside the
+archive's tree; the check reported it as drift, correctly, and the notes moved here
+rather than the check being widened to accept them.

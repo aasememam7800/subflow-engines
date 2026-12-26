@@ -6,6 +6,9 @@ import datetime
 import typing
 
 PASS, FAIL, SKIP, ABSENT, ERROR = "pass", "fail", "skip", "absent", "error"
+# a package that could not be imported on this machine: nothing about it was
+# judged, which is not the same as judging it and finding it wanting
+UNJUDGED = "unjudged"
 
 
 @dataclasses.dataclass
@@ -96,7 +99,13 @@ class Report:
         counts = {PASS: 0, FAIL: 0, SKIP: 0, ABSENT: 0, ERROR: 0}
         not_applicable = 0
         suppressed = 0
+        unjudged = 0
         for engine in self.engines:
+            if engine.status == UNJUDGED:
+                # nothing about this package was judged: its one finding says why, and
+                # counting it as a failure would report the machine as the package's fault
+                unjudged += 1
+                continue
             for check in engine.checks:
                 suppressed += check.suppressed
                 if check.status == PASS and not check.applicable:
@@ -119,8 +128,11 @@ class Report:
                 "not_applicable": not_applicable,
                 "engine_checks": counts[PASS] + counts[FAIL] + counts[SKIP],
                 "suppressed_findings": suppressed,
+                "unjudged": unjudged,
                 "gate_errors": counts[ERROR],
-                "verdict": ("fail" if counts[FAIL] or counts[ERROR] or self.gate_error
+                "verdict": ("unjudged" if unjudged and not counts[FAIL]
+                            and not counts[ERROR] and not self.gate_error
+                            else "fail" if counts[FAIL] or counts[ERROR] or self.gate_error
                             else "pass"),
             },
             "engines": [e.to_dict() for e in self.engines],

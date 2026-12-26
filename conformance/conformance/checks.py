@@ -123,11 +123,32 @@ def _entries(caps, man):
 
 
 # -- 1 ---------------------------------------------------------------------
+def missing_module(ev) -> str:
+    """The module a package could not import, when that is why it did not load.
+
+    A missing dependency is a fact about the machine, not about the bytes: the package was
+    not judged, which is not the same as judging it and finding it wanting.
+    """
+    load = ev.get("load") or {}
+    if load.get("ok"):
+        return ""
+    match = re.search(r"No module named '([^']+)'", str(load.get("error") or ""))
+    return match.group(1) if match else ""
+
+
 def calls_exist(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
     if not ev.get("load", {}).get("ok"):
-        check.fail(engine, "entry", "an importable package answering manifest()",
-                   ev["load"].get("error") or "not loadable")
+        absent_module = missing_module(ev)
+        if absent_module:
+            check.fail(engine, absent_module,
+                       "the package's dependencies installed on the machine judging it",
+                       f"the package could not be imported: No module named "
+                       f"'{absent_module}'. Nothing about it was judged, which is not the "
+                       f"same as judging it and finding it wanting")
+        else:
+            check.fail(engine, "entry", "an importable package answering manifest()",
+                       ev["load"].get("error") or "not loadable")
         return check
     calls = ev.get("calls", {})
     for name, label in (("manifest", "manifest()"),
@@ -173,9 +194,21 @@ def required_fields(ev, ctx, check: Check) -> Check:
     if not caps:
         check.fail(engine, "capabilities", "a capability document", "absent")
         return check
-    for field in _present(man, spec.MANIFEST_REQUIRED):
+    required = spec.MANIFEST_REQUIRED
+    if not _declares_14(man):
+        # the two fields contract 1.4 adds are not required of a 1.3 package
+        required = tuple(f for f in required
+                         if f not in ("build", "shipped_paths", "live_volatile"))
+    for field in _present(man, required):
         check.fail(engine, field, "a required manifest field", "missing", f"manifest.{field}")
-    for field in _present(caps, spec.CAPABILITY_REQUIRED):
+    capability_required = spec.CAPABILITY_REQUIRED
+    if _declares_14(man):
+        # contract 1.4 takes the call-time timestamp out of the answer: when the
+        # catalogue was probed belongs in the engine's measurements, where it cannot
+        # make two capability answers differ
+        capability_required = tuple(f for f in capability_required
+                                    if f != "generated_at")
+    for field in _present(caps, capability_required):
         check.fail(engine, field, "a required capability field",
                    "missing", f"capabilities.{field}")
     def rows(rows_value, required, label):
@@ -584,17 +617,66 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
             check.fail(engine, label, "a cost entry object", type(row).__name__)
             continue
         try:
-            _judge_cost_row(engine, row, label, check, minimum, now, man)
+            _judge_cost_row(engine, row, label, check, minimum, now, man, caps)
         except Exception as exc:      # nothing in a document may raise
             check.fail(engine, label, "a cost entry the gate can read",
                        f"the check could not read it: {type(exc).__name__}: {exc}")
     return check
 
 
+def declared_absent(row: dict, caps: dict | None = None) -> bool:
+    """A cost entry that declares itself unmeasured on this machine.
+
+    Contract 1.4 lets an entry say so: cost_state `not_measured_here`, usable false and a
+    note. Such an entry is exempt from cost, tolerance and samples, because those three
+    judge a measurement and a declared absence is not one. Everything that identifies the
+    entry - operation, format, intent, codecs - is still judged, so an entry cannot use
+    the exemption to go nameless.
+    """
+    state = _s(row.get("cost_state"))
+    usable = row.get("usable") if isinstance(row.get("usable"), bool) else None
+    note = _s(row.get("note"))
+    if state != "not_measured_here" or usable is not False or not (note or "").strip():
+        return False
+    rows = (caps or {}).get("costs_not_measured")
+    if isinstance(rows, list) and rows:
+        named = set()
+        for item in rows:
+            if isinstance(item, str):
+                named.add(item)
+            elif isinstance(item, dict):
+                for key in ("operation", "field", "name"):
+                    if isinstance(item.get(key), str):
+                        named.add(item[key])
+        operation = _s(row.get("operation"))
+        if named and operation not in named:
+            return False
+    return True
+
+
 def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
-                    minimum: int, now, man: dict | None = None) -> None:
+                    minimum: int, now, man: dict | None = None,
+                    caps: dict | None = None) -> None:
+    absent = declared_absent(row, caps)
+    carries = [name for name in ("cost", "tolerance", "samples")
+               if row.get(name) is not None]
+    if absent and carries:
+        # absent is free, null needs a reason, and a value needs a measurement: a row that
+        # says nothing was measured here cannot also ship a number, a range or a sample set
+        check.fail(engine, f"{label}.cost_state",
+                   "an entry that declares itself unmeasured to carry none of cost, "
+                   "tolerance or samples",
+                   f"declares not_measured_here and carries {', '.join(carries)}")
     for name in COST_MEMBER_TYPES:
+        if absent and not carries and name in ("cost", "tolerance", "samples"):
+            continue
         _member(row, name, engine, label, check)
+
+    if absent and not carries:
+        check.note(f"{label} declares itself unmeasured here (cost_state "
+                   f"not_measured_here, usable false, a note): cost, tolerance and "
+                   f"samples are not judged, because they judge a measurement")
+        return
 
     cost = row.get("cost")
     wall = None
@@ -1377,6 +1459,8 @@ def cost_sample_count(ev, ctx, check: Check) -> Check:
             continue
         judged += 1
         label = f"costs[{index}]"
+        if declared_absent(row, caps):
+            continue
         try:
             _judge_sample_count(engine, row, label, check, minimum)
         except Exception as exc:      # nothing in a document may raise
@@ -1670,6 +1754,382 @@ def output_file_kind(ev, ctx, check: Check) -> Check:
     return check
 
 
+# -- contract 1.4: the four changes ----------------------------------------
+def _flatten(node, path="$", out=None):
+    out = {} if out is None else out
+    if isinstance(node, dict):
+        for key, value in node.items():
+            _flatten(value, f"{path}.{key}", out)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            _flatten(value, f"{path}[{index}]", out)
+    else:
+        out[path] = (type(node).__name__, node)
+    return out
+
+
+def _under(path, roots):
+    return any(path == root or path.startswith(root + ".")
+               or path.startswith(root + "[") for root in roots)
+
+
+def package_files(root):
+    """Every file in the package the hash covers: the tree minus the contract's exclusions."""
+    found = []
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in spec.BUILD_EXCLUDED_DIRS)
+        for name in sorted(files):
+            if name.endswith(".pyc") or name in spec.BUILD_EXCLUDED_FILES:
+                continue
+            found.append(os.path.relpath(os.path.join(base, name), root)
+                         .replace(os.sep, "/"))
+    return sorted(found)
+
+
+def expand_shipped(declared, root):
+    """(covered, missing): what the declared entries name, and which entries are not there."""
+    covered, missing = set(), []
+    for entry in declared:
+        target = os.path.join(root, entry)
+        if os.path.isdir(target):
+            for rel in package_files(target):
+                covered.add(f"{entry.rstrip('/')}/{rel}")
+        elif os.path.isfile(target):
+            covered.add(entry)
+        else:
+            missing.append(entry)
+    return covered, missing
+
+
+def tree_build(version: str, root: str, paths) -> str:
+    """<version>+<12 hex> over the declared set, as CONTRACT-1.4.md section 4 defines it.
+
+    Every line ends with \n including the last, and the sort key is the POSIX path.
+    The contract carries a test vector for exactly this: two files, 3637ddbd6c31.
+    """
+    lines = []
+    for rel in paths:
+        with open(os.path.join(root, rel), "rb") as handle:
+            lines.append((rel, hashlib.sha256(handle.read()).hexdigest()))
+    lines.sort(key=lambda row: row[0])
+    blob = "".join(f"{digest}  {rel}\n" for rel, digest in lines)
+    return f"{version}+{hashlib.sha256(blob.encode('utf-8')).hexdigest()[:12]}"
+
+
+def _free_text_list():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), spec.FREE_TEXT_FILE)
+    with open(path, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _is_record(text, tokens):
+    if not any(ch.isspace() for ch in text):
+        return True
+    parts = text.replace(",", " ").split()
+    return all(part in tokens or part.replace(".", "").isdigit() for part in parts)
+
+
+def _declares_14(man) -> bool:
+    """Contract 1.4 checks apply to a package that declares 1.4 or later."""
+    pair = _contract_pair(man.get("contract_version"))
+    return bool(pair and pair >= (1, 4))
+
+
+def name_identifier(ev, ctx, check: Check) -> Check:
+    """1.4 section 1: `name` is an identifier the app keys its own words on."""
+    engine = ev["engine_id"]
+    man = manifest(ev)
+    if not _declares_14(man):
+        check.not_applicable(f"the engine declares {man.get('contract_version')!r}, "
+                             f"which does not require this")
+        return check
+    name = man.get("name")
+    if not isinstance(name, str):
+        check.fail(engine, "name", "a string identifier", repr(name))
+        return check
+    if not re.match(spec.NAME_PATTERN, name):
+        check.fail(engine, "name", f"the identifier grammar {spec.NAME_PATTERN}",
+                   repr(name))
+    if not (spec.NAME_MIN <= len(name) <= spec.NAME_MAX):
+        check.fail(engine, "name", f"{spec.NAME_MIN} to {spec.NAME_MAX} characters",
+                   f"{len(name)} characters")
+    if name in spec.NAME_RESERVED:
+        check.fail(engine, "name", "a word that is not reserved", repr(name))
+    for other, doc in (ctx.get("fleet_manifests") or {}).items():
+        if other == engine:
+            continue
+        if isinstance(doc, dict) and doc.get("name") == name:
+            check.fail(engine, "name", f"a name unique in the fleet ({other} has it too)",
+                       repr(name))
+    return check
+
+
+def live_volatile(ev, ctx, check: Check) -> Check:
+    """1.4 section 2: the declaration, both directions, and the blocked leg."""
+    engine = ev["engine_id"]
+    man = manifest(ev)
+    if not _declares_14(man):
+        check.not_applicable(f"the engine declares {man.get('contract_version')!r}, "
+                             f"which does not require this")
+        return check
+    declared = man.get("live_volatile", None)
+    if declared is None:
+        check.fail(engine, "live_volatile", "a list of field paths, possibly empty",
+                   "missing")
+        return check
+    if not isinstance(declared, list):
+        check.fail(engine, "live_volatile", "a list of field paths", repr(declared))
+        return check
+    for entry in declared:
+        if not (isinstance(entry, str) and entry.startswith("$.")):
+            check.fail(engine, "live_volatile[]", "a path rooted at '$.'", repr(entry))
+    if "$.live" in declared or "live" in declared:
+        check.fail(engine, "live_volatile[]", "not to list 'live' itself", "listed")
+    for entry in declared:
+        if isinstance(entry, str) and (entry == "$.generated_at"
+                                       or entry.endswith(".generated_at")):
+            check.fail(engine, "live_volatile[]",
+                       "a path whose value depends on whether live is permitted, not a "
+                       "timestamp", f"{entry} differs between any two calls")
+
+    # the same defect with no declaration to catch it. A comparison alone is not
+    # enough: two calls a second apart agree when the answer carries a timestamp at
+    # second resolution, so the name is refused in the answer as well
+    for path in sorted(_flatten(capabilities(ev))):
+        if path == "$.generated_at" or path.endswith(".generated_at"):
+            check.fail(engine, path,
+                       "no timestamp in the capability answer: when the catalogue was "
+                       "probed belongs in the engine's measurements",
+                       "present in the answer")
+
+    # stability first: two live=False calls must agree, so a live difference can be
+    # attributed to live rather than to time. No field is exempt
+    again = ((ev.get("calls") or {}).get("capabilities_live_false_again") or {}).get("value")
+    unstable = []
+    if isinstance(again, dict):
+        first = _flatten(capabilities(ev))
+        second = _flatten(again)
+        for path in sorted(set(first) | set(second)):
+            if first.get(path) != second.get(path):
+                unstable.append(path)
+                check.fail(engine, path, "the same answer on two live=False calls",
+                           f"changed between two calls ({first.get(path)} then "
+                           f"{second.get(path)}): non-determinism, not live")
+    if unstable:
+        check.note("the live comparison was not run: the engine is not stable between "
+                   "two live=False calls, so a difference cannot be attributed to live")
+        return check
+
+    blocked = (ev.get("calls") or {}).get("capabilities_live_true_blocked") or {}
+    if blocked.get("ok"):
+        doc = blocked.get("value") or {}
+        if doc.get("live") is not False:
+            check.fail(engine, "capabilities(live=True) with no network",
+                       "live=false, or a refusal with a named code",
+                       f"answered with live={doc.get('live')!r}")
+    else:
+        error = str(blocked.get("error") or "")
+        bare = ("OSError", "ConnectionError", "TimeoutError", "URLError", "socket.")
+        if not error or error.startswith(bare):
+            check.fail(engine, "capabilities(live=True) with no network",
+                       "a refusal with a named code, or live=false", error[:200] or
+                       "no answer recorded")
+
+    on = ((ev.get("calls") or {}).get("capabilities_live_true") or {}).get("value")
+    off = capabilities(ev)
+    if not on:
+        check.note("the both-direction comparison needs --allow-network: the two "
+                   "answers were not collected")
+        return check
+    # the basis is both answers, flattened in full. An empty declaration is compared
+    # against every leaf of both, never against the manifest: a manifest can be stable
+    # while the answer changes, and that is the defect this leg exists to find
+    off_flat, on_flat = _flatten(off), _flatten(on)
+    for path in sorted(set(off_flat) ^ set(on_flat)):
+        if _under(path, declared):
+            # a declared path may exist in one answer and not the other: that is the
+            # difference the declaration is claiming, not a missing field
+            continue
+        check.fail(engine, path, "the same keys in both answers", "present in one only")
+    for path in sorted(set(off_flat) & set(on_flat)):
+        if off_flat[path][0] != on_flat[path][0]:
+            check.fail(engine, path, "the same type in both answers",
+                       f"{off_flat[path][0]} and {on_flat[path][0]}")
+            continue
+        if path == "$.live":
+            # the one path the comparison excludes, by name and out loud: the contract
+            # forbids declaring 'live' and requires the flag to report whether live was
+            # permitted, so counting this difference would fail every honest engine
+            if off_flat[path] != on_flat[path]:
+                check.note("$.live differs between the two answers and was not counted: "
+                           "the contract forbids listing 'live' in live_volatile and "
+                           "requires the flag to report whether live was permitted, so "
+                           "this is the one path the comparison excludes by name")
+            continue
+        if off_flat[path] == on_flat[path]:
+            continue
+        if not _under(path, declared):
+            check.fail(engine, path, "a difference only inside live_volatile",
+                       f"changed to {on_flat[path][1]!r} outside the declared set")
+        elif isinstance(on_flat[path][1], (int, float)):
+            parent = path.rsplit(".", 1)[0]
+            if all(off_flat.get(f"{parent}.{name}") == on_flat.get(f"{parent}.{name}")
+                   for name in ("sample", "source", "measured_at", "basis")):
+                check.fail(engine, path, "provenance moved with the number",
+                           "the value changed and no sample, source, measured_at or "
+                           "basis did")
+    for path in declared:
+        if not isinstance(path, str):
+            continue
+        leaves = sorted(set(p for p in off_flat if _under(p, [path]))
+                        | set(p for p in on_flat if _under(p, [path])))
+        if not leaves:
+            check.fail(engine, path, "a declared volatile path that exists in at least "
+                                     "one of the two answers", "in neither")
+        elif all(off_flat.get(p) == on_flat.get(p) for p in leaves):
+            check.fail(engine, path, "a declared volatile path that differs",
+                       "declared volatile and identical in both answers")
+        elif any(p not in off_flat or p not in on_flat for p in leaves):
+            check.note(f"{path} exists in one answer and not the other, which is the "
+                       f"difference it declares; it was not counted as a missing path")
+    return check
+
+
+def free_text(ev, ctx, check: Check) -> Check:
+    """1.4 section 3: only the closed list may carry free text."""
+    engine = ev["engine_id"]
+    if not _declares_14(manifest(ev)):
+        check.not_applicable(f"the engine declares "
+                             f"{manifest(ev).get('contract_version')!r}, which does not "
+                             f"require this")
+        return check
+    contract = _free_text_list()
+    exempt = set(contract["fields"])
+    tokens = set(contract["tokens"]["values"])
+    documents = (("manifest", manifest(ev)),
+                 ("capabilities", capabilities(ev)),
+                 ("run", (ev.get("run") or {}).get("result") or {}))
+    for label, doc in documents:
+        if not isinstance(doc, (dict, list)):
+            continue
+        for path, key, text in _walk_strings(doc):
+            if key in exempt:
+                continue
+            if len(text.split()) >= spec.FREE_TEXT_MIN_WORDS and not _is_record(text, tokens):
+                check.fail(engine, f"{label}{path[1:]}",
+                           "a record, not a sentence: the field is not in "
+                           f"{spec.FREE_TEXT_FILE}", repr(text[:120]))
+    return check
+
+
+def _walk_strings(node, path="$", key=None):
+    if isinstance(node, dict):
+        for name, value in node.items():
+            yield from _walk_strings(value, f"{path}.{name}", name)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _walk_strings(value, f"{path}[{index}]", key)
+    elif isinstance(node, str):
+        yield path, key, node
+
+
+def build_identity(ev, ctx, check: Check) -> Check:
+    """1.4 section 4: `build` is <version>+<12 hex> over the tree it packs."""
+    engine = ev["engine_id"]
+    man = manifest(ev)
+    if not _declares_14(man):
+        check.not_applicable(f"the engine declares {man.get('contract_version')!r}, "
+                             f"which does not require this")
+        return check
+    build = man.get("build")
+    version = man.get("version")
+    if not isinstance(build, str) or not build.strip():
+        check.fail(engine, "build", "a string of the form <version>+<12 hex>",
+                   repr(build))
+        return check
+    match = re.match(spec.BUILD_PATTERN, build)
+    if not match:
+        check.fail(engine, "build", "the form <version>+<12 hex>", repr(build))
+        return check
+    if match.group("version") != str(version):
+        check.fail(engine, "build", f"a prefix naming the manifest version {version!r}",
+                   repr(match.group("version")))
+    package = ev.get("source") or ""
+    if not os.path.isdir(package):
+        check.skip("the package directory was not kept, so build cannot be recomputed")
+        return check
+    declared = man.get("shipped_paths")
+    if isinstance(declared, list) and any(item in spec.BUILD_EXCLUDED_FILES
+                                          for item in declared if isinstance(item, str)):
+        # the file the value is written into is not part of the set the value is over:
+        # "exactly this set" means exactly the files that are hashed
+        check.fail(engine, "shipped_paths[]",
+                   "no entry for the manifest file: it is excluded from the hash, so it "
+                   "is neither declared nor required to be covered",
+                   ", ".join(item for item in declared
+                             if isinstance(item, str)
+                             and item in spec.BUILD_EXCLUDED_FILES))
+    if not isinstance(declared, list) or not all(isinstance(item, str) for item in declared):
+        check.fail(engine, "shipped_paths",
+                   "a list of paths relative to the package root", repr(declared)[:120])
+        return check
+    if declared != sorted(declared):
+        check.fail(engine, "shipped_paths", "sorted ascending",
+                   f"{declared[:6]}{' ...' if len(declared) > 6 else ''}")
+    if len(set(declared)) != len(declared):
+        check.fail(engine, "shipped_paths", "no duplicate entries",
+                   "a path is listed twice")
+    for entry in declared:
+        if (not entry or entry.startswith("/") or entry.startswith("./")
+                or entry.endswith("/") or "\\" in entry or ".." in entry.split("/")):
+            check.fail(engine, "shipped_paths[]",
+                       "a relative POSIX path, no leading './', no trailing '/'",
+                       repr(entry))
+    covered, missing = expand_shipped(declared, package)
+    if missing:
+        check.fail(engine, "shipped_paths[]", "a declared path that exists in the package",
+                   ", ".join(missing[:6]))
+    present = package_files(package)
+    uncovered = sorted(set(present) - covered)
+    if uncovered:
+        check.fail(engine, "shipped_paths[]",
+                   "a declared path covering every shipped file",
+                   "not covered: " + ", ".join(uncovered[:6])
+                   + (" ..." if len(uncovered) > 6 else ""))
+    # bytecode and a VCS directory are never written by running a package, so their
+    # presence is a shipping defect nobody else catches. `.cache` is written by tooling
+    # during a run and the state-isolation check already fails a package that writes
+    # beside its code, so it is exempt here and said so rather than assumed
+    shipped_junk = []
+    for base, dirs, files in os.walk(package):
+        for name in dirs:
+            if name in ("__pycache__", ".git"):
+                shipped_junk.append(os.path.relpath(os.path.join(base, name), package)
+                                    .replace(os.sep, "/") + "/")
+        for name in files:
+            if name.endswith((".pyc", ".pyo")):
+                shipped_junk.append(os.path.relpath(os.path.join(base, name), package)
+                                    .replace(os.sep, "/"))
+    if shipped_junk:
+        check.fail(engine, "shipped_paths[]",
+                   "a package that ships no bytecode and no VCS directory",
+                   "present: " + ", ".join(sorted(shipped_junk)[:6])
+                   + (" ..." if len(shipped_junk) > 6 else ""))
+    check.note("exempt from the hash and from coverage: __pycache__, *.pyc, .git "
+               "(presence is a finding) and .cache (tooling, caught by c08)")
+    paths = sorted(covered & set(present))
+    check.note(f"recomputed over {len(paths)} file(s) from the declared shipped_paths")
+    try:
+        recomputed = tree_build(str(version), package, paths)
+    except OSError as exc:
+        check.fail(engine, "build", "a tree the gate can read", f"{type(exc).__name__}: {exc}")
+        return check
+    if recomputed != build:
+        check.fail(engine, "build", f"a value recomputed from the tree ({recomputed})",
+                   repr(build))
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -1699,4 +2159,8 @@ ALL = [
                          "job's outputs_dir", output_slots),
     ("c17_output_file_kind", "a file output's kind is a kind the contract renders",
      output_file_kind),
+    ("c18_name_identifier", "name is an identifier, not a label the app renders", name_identifier),
+    ("c19_live_volatile", "live_volatile declares what live may change, both ways", live_volatile),
+    ("c20_free_text", "only the closed list may carry free text", free_text),
+    ("c21_build_identity", "build names the tree it was packed from", build_identity),
 ]

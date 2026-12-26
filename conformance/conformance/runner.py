@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from . import checks, contract as contract_mod, spec
-from .model import ABSENT, ERROR, FAIL, EngineReport, Report
+from .model import SKIP, ABSENT, ERROR, FAIL, EngineReport, Report
 from .report import text
 
 
@@ -17,7 +17,10 @@ def probe(path: str, engine_id: str, job_json: str | None, allow_network: bool,
     out = os.path.join(tempfile.mkdtemp(prefix="gate-evidence-"), "evidence.json")
     package_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     env = dict(os.environ, PYTHONPATH=package_root + os.pathsep + os.environ.get(
-        "PYTHONPATH", ""))
+        "PYTHONPATH", ""),
+        # the package is read, never written to: no bytecode appears inside it because
+        # the gate imported it, so bytecode found there is the package's own
+        PYTHONDONTWRITEBYTECODE="1")
     command = [sys.executable, "-m", "conformance.probe", "--path", path,
                "--id", engine_id, "--out", out]
     if job_json:
@@ -166,6 +169,7 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                     for name, ev in evidence.items()
                     if isinstance((ev.get("run") or {}).get("result"), dict)}
     context = {"contract": context_contract, "fleet_versions": fleet_versions,
+               "fleet_manifests": manifests,
                "run_versions": {k: v for k, v in run_versions.items() if v},
                "allowed_basis": allowed_basis_set(allowed_basis),
                "router_mode": router_mode,
@@ -190,7 +194,20 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                            f"(at {frame.filename.split('/')[-1]}:{frame.lineno} in "
                            f"{frame.name})")
             entry.checks.append(check)
-        if any(c.status == FAIL for c in entry.checks):
+        absent_module = checks.missing_module(ev)
+        if absent_module:
+            # the package never loaded: every other check would be judging a document
+            # that does not exist, and a missing dependency is not a defect in the bytes
+            entry.status = "unjudged"
+            for check in entry.checks:
+                if check.id == "c01_calls_exist":
+                    continue
+                check.status = SKIP
+                check.findings = []
+                check.suppressed = 0
+                check.note(f"not judged: the package could not be imported (No module "
+                           f"named '{absent_module}')")
+        elif any(c.status == FAIL for c in entry.checks):
             entry.status = FAIL
         elif any(c.status == ERROR for c in entry.checks):
             entry.status = ERROR
@@ -226,9 +243,14 @@ def main_run(args) -> int:
                       layer=getattr(args, "layer", ""),
                       layer_root=getattr(args, "layer_root", ""))
     print(text(report), end="")
+    from .report import package_roots, record
+    roots = package_roots(report.to_dict())
+    if roots:
+        print("package roots, printed here and not written into the record: "
+              + ", ".join(roots))
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:
-            json.dump(report.to_dict(), handle, indent=1, ensure_ascii=False)
+            json.dump(record(report), handle, indent=1, ensure_ascii=False)
     if args.md_out:
         from .report import markdown
         with open(args.md_out, "w", encoding="utf-8") as handle:

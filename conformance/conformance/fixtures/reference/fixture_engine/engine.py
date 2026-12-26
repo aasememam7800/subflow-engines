@@ -55,6 +55,10 @@ class StateLocationMissing(RuntimeError):
     """Raised when nobody says where state goes: never guessed."""
 
 
+class LiveUnavailable(RuntimeError):
+    """A live probe that could not reach its catalogue: a named refusal, not a claim."""
+
+
 class InvalidJob(ValueError):
     """A job whose inputs are not the shape contract v1.3 declares."""
 
@@ -105,12 +109,26 @@ class _Engine:
 
     # -- documents ------------------------------------------------------
     def manifest(self) -> dict:
-        return _apply(docs.manifest(), self.mutation, "manifest")
+        doc = _apply(docs.manifest(), self.mutation, "manifest")
+        behaviour = self.mutation.get("behaviour")
+        if behaviour == "shipped_missing_entry" and doc.get("shipped_paths"):
+            # a declared set that leaves a shipped file uncovered
+            doc["shipped_paths"] = list(doc["shipped_paths"])[:-1]
+        if behaviour == "shipped_bogus_entry":
+            # a declared path that is not in the package
+            doc["shipped_paths"] = sorted(list(doc.get("shipped_paths") or [])
+                                          + ["zzz/not-here.py"])
+        if behaviour == "shipped_unsorted":
+            doc["shipped_paths"] = list(reversed(doc.get("shipped_paths") or []))
+        return doc
 
     def build_manifest(self) -> dict:
-        return _apply(docs.manifest(), self.mutation, "manifest")
+        # the same document, built from code: the two must not disagree
+        return self.manifest()
 
     def capabilities(self, live: bool = False) -> dict:
+        if self.mutation.get("behaviour") == "nondeterministic_answer":
+            self._drift = getattr(self, "_drift", 0) + 1
         if self.mutation.get("behaviour") == "cache_beside_code":
             path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache",
                                 "catalog.json")
@@ -118,7 +136,46 @@ class _Engine:
             with open(path, "w", encoding="utf-8") as handle:
                 json.dump({"catalog": "written beside the code"}, handle)
         doc = docs.capabilities(self._read_state(), self.store)
-        return _apply(doc, self.mutation, "capabilities")
+        doc = _apply(doc, self.mutation, "capabilities")
+        if self.mutation.get("behaviour") == "nondeterministic_answer":
+            doc["limits"]["max_parallel"]["value"] = 1 + getattr(self, "_drift", 0)
+        if self.mutation.get("behaviour") in ("cost_not_measured",
+                                              "cost_not_measured_without_note"):
+            # a table on a machine that has measured nothing: the entry says so
+            row = dict((doc.get("costs") or [{}])[0])
+            row.update({"cost": None, "tolerance": None, "samples": None,
+                        "cost_state": "not_measured_here", "usable": False,
+                        "note": "nothing has been measured on this machine"})
+            if self.mutation["behaviour"] == "cost_not_measured_without_note":
+                row.pop("note")
+            doc["costs"] = [row] + list((doc.get("costs") or [])[1:])
+            doc["costs_not_measured"] = [{"operation": row.get("operation"),
+                                          "reason": "no run has been timed here"}]
+        if self.mutation.get("behaviour") == "answer_timestamp_constant":
+            # a timestamp in the answer that never changes: no comparison can see it
+            doc["generated_at"] = "2026-01-01T00:00:00+00:00"
+        if live:
+            # the live probe resolves its catalogue before it answers. Blocked, that
+            # resolution fails, and the engine refuses by name instead of claiming live
+            import socket
+            try:
+                socket.getaddrinfo("localhost", 80)
+            except OSError as exc:
+                raise LiveUnavailable(
+                    "network_unavailable: the live probe could not reach the catalogue "
+                    f"({exc})")
+        doc["live"] = bool(live)
+        if self.mutation.get("behaviour") == "live_difference_unlisted" and live:
+            # a difference the declaration does not list: the comparison must find it
+            doc["languages"][0]["proven"] = not doc["languages"][0].get("proven")
+        if self.mutation.get("behaviour") == "answer_timestamp_drift":
+            # a timestamp in the answer that changes on every call, by construction: a
+            # clock cannot promise that on a platform whose resolution is 15.6 ms, and a
+            # fixture that depends on the clock fails on nt for a reason that is not the
+            # defect it demonstrates
+            self._stamp = getattr(self, "_stamp", 0) + 1
+            doc["generated_at"] = f"2026-01-01T00:00:0{self._stamp}+00:00"
+        return doc
 
     # -- state ----------------------------------------------------------
     def _seed_state(self) -> None:
@@ -161,7 +218,7 @@ class _Engine:
         operation = job.get("operation")
         outputs_dir = job.get("outputs_dir") or "."
         result = {
-            "contract_version": "1.3",
+            "contract_version": "1.4",
             "job_id": job_id,
             "engine": const.ID,
             "operation": operation,
@@ -366,7 +423,7 @@ def _engine_class():
 
             def run(self, job, progress=None, cancel=None) -> dict:
                 if job.get("operation") == "inspect":
-                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.4", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": "inspect",
                             "status": "ok", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [], "report": None,
@@ -405,7 +462,7 @@ def _engine_class():
                 import os as _os
                 inputs = job.get("inputs")
                 if not isinstance(inputs, list) or not inputs:
-                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.4", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
@@ -415,7 +472,7 @@ def _engine_class():
                 kind = inputs[0].get("kind")
                 source = inputs[0].get("path")
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.3", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.4", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,
@@ -516,14 +573,14 @@ def _engine_class():
                 try:
                     source = _first_input(job)
                 except InvalidJob as exc:
-                    return {"contract_version": "1.3", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.4", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
                                                        "detail": str(exc)}],
                             "report": None, "not_applicable": [], "routing": None}
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.3", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.4", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import hashlib
 import os
 
 from . import const, spec
@@ -35,9 +36,44 @@ def _sample_values(state: dict) -> list:
     return list(row.get("values") or [])
 
 
+def _root() -> str:
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _shipped_paths() -> list:
+    """The files this package ships, as CONTRACT-1.4.md section 4 defines the set."""
+    root = _root()
+    found = []
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs
+                         if d not in ("__pycache__", ".git", ".cache"))
+        for name in sorted(files):
+            if name.endswith(".pyc") or name == "manifest.json":
+                continue
+            found.append(os.path.relpath(os.path.join(base, name), root)
+                         .replace(os.sep, "/"))
+    return sorted(found)
+
+
+def _tree_build(version: str) -> str:
+    """<version>+<12 hex> over this engine's tree, as CONTRACT-1.4.md section 4 says."""
+    root = _root()
+    lines = []
+    for rel in _shipped_paths():
+        with open(os.path.join(root, rel), "rb") as handle:
+            lines.append((rel, hashlib.sha256(handle.read()).hexdigest()))
+    lines.sort(key=lambda row: row[0])
+    # every line ends with \n including the last, and the sha256 is over those bytes
+    blob = "".join(f"{digest}  {rel}\n" for rel, digest in lines)
+    return f"{version}+{hashlib.sha256(blob.encode('utf-8')).hexdigest()[:12]}"
+
+
 def manifest() -> dict:
     doc = {
-        "contract_version": "1.3",
+        "contract_version": "1.4",
+        "live_volatile": [],
+        "build": _tree_build(spec.version()),
+        "shipped_paths": _shipped_paths(),
         "id": const.ID,
         "name": const.NAME,
         "version": spec.version(),
@@ -94,11 +130,9 @@ def manifest() -> dict:
 def capabilities(state: dict | None = None, store: str | None = None) -> dict:
     state = state or {}
     return {
-        "contract_version": "1.3",
+        "contract_version": "1.4",
         "engine": const.ID,
         "version": spec.version(),
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).replace(
-            microsecond=0).isoformat(),
         "live": False,
         "operations": [{"id": "transform", "available": True, "languages": ["en"]}],
         "languages": [{"tag": "en", "name": "English", "proven": True}],

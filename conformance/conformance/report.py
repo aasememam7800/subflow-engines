@@ -1,13 +1,53 @@
-"""Rendering the report: one for a person, one for a machine."""
+"""Rendering the report: one for a person, one for a machine.
+
+A record a package ships may name only what is true wherever it is read, which excludes
+the directory the run happened in. So the package root is written as `<package>` in every
+rendering, and the absolute path is printed to the console where a reader can see it: the
+rule the packages apply to their own records, applied to the instrument that writes one.
+"""
 from __future__ import annotations
 
+import os
+
 from .model import ABSENT, ERROR, FAIL, PASS, SKIP
+
+PACKAGE = "<package>"
+
+
+def package_roots(data) -> list:
+    """The absolute package roots this report mentions, longest first."""
+    roots = []
+    for engine in data.get("engines") or []:
+        source = engine.get("source")
+        if isinstance(source, str) and os.path.isabs(source):
+            roots.append(os.path.abspath(source))
+    return sorted(set(roots), key=len, reverse=True)
+
+
+def redact(node, roots):
+    """Replace every package root with the constant, everywhere in the record."""
+    if isinstance(node, str):
+        for root in roots:
+            if root and root in node:
+                node = node.replace(root, PACKAGE)
+        return node
+    if isinstance(node, dict):
+        return {key: redact(value, roots) for key, value in node.items()}
+    if isinstance(node, list):
+        return [redact(value, roots) for value in node]
+    return node
+
+
+def record(report) -> dict:
+    """The report as it may be shipped: package roots replaced by a constant."""
+    data = report.to_dict()
+    return redact(data, package_roots(data))
 
 MARKS = {PASS: "PASS", FAIL: "FAIL", SKIP: "SKIP", ABSENT: "ABSENT", ERROR: "ERROR"}
 
 
 def text(report) -> str:
-    data = report.to_dict()
+    data = record(report)
     lines = [f"conformance gate {data['gate_version']}   {data['generated_at']}"]
     contract = data.get("contract") or {}
     implemented = contract.get("implemented")
@@ -32,11 +72,18 @@ def text(report) -> str:
                  f"pass {summary['pass']}  fail {summary['fail']}  "
                  f"skip {summary['skip']}  absent {summary['absent']}  "
                  f"not applicable {summary.get('not_applicable', 0)}   "
-                 f"({summary.get('engine_checks', summary['pass'])} checks against the "
-                 f"engine, {summary.get('not_applicable', 0)} against the gate's own "
-                 f"router)")
+                 + (f"unjudged {summary['unjudged']}   " if summary.get("unjudged") else "")
+                 + f"({summary.get('engine_checks', summary['pass'])} checks against the "
+                 f"engine, {summary.get('not_applicable', 0)} not applicable)")
     lines.append("")
     for engine in data["engines"]:
+        if engine.get("status") == "unjudged":
+            reasons = [note for check in engine.get("checks") or []
+                       for note in check.get("notes") or []
+                       if note.startswith("not judged:")]
+            lines.append(f"{engine['id']}  COULD NOT JUDGE: "
+                         + (reasons[0] if reasons else "the package could not be imported"))
+            continue
         lines.append(f"{engine['id']}  {engine['version']}  "
                      f"[{engine['status'].upper()}]  {engine['source']}")
         for check in engine["checks"]:
@@ -61,7 +108,7 @@ def text(report) -> str:
 
 
 def markdown(report) -> str:
-    data = report.to_dict()
+    data = record(report)
     summary = data["summary"]
     out = [f"# Conformance report", "",
            f"Gate {data['gate_version']} run at {data['generated_at']}.",
@@ -70,7 +117,7 @@ def markdown(report) -> str:
            f"{summary['skip']} skip, {summary['absent']} absent, "
            f"{summary.get('not_applicable', 0)} not applicable: "
            f"{summary.get('engine_checks', summary['pass'])} checks against the engine, "
-           f"{summary.get('not_applicable', 0)} against the gate's own router)."]
+           f"{summary.get('not_applicable', 0)} not applicable)."]
     contract = data.get("contract") or {}
     implemented = contract.get("implemented")
     implemented_text = (f"{implemented[0]}.{implemented[1]}"
