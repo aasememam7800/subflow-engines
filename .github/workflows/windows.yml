@@ -130,13 +130,20 @@ jobs:
           # so a failure that may be a timeout can be timed across attempts: a
           # timeout lands at a similar elapsed time each time, a console event
           # does not.
+          #
+          # The suite runs through ../.github/scripts/formats_suite.py rather
+          # than through `python -m unittest` directly, so that a SIGINT prints
+          # every thread's stack instead of dying as a bare KeyboardInterrupt.
+          # A bare one tells you the process was interrupted inside
+          # subprocess.run and nothing about which thread was where, which is
+          # exactly the question this job could not answer from its logs.
           if ($env:FORMATS_TEST) {
             Write-Output "dispatch asked for one test only: $env:FORMATS_TEST"
             $repeat = 1
             if ($env:FORMATS_REPEAT) { $repeat = [int]$env:FORMATS_REPEAT }
             for ($i = 1; $i -le $repeat; $i++) {
               $started = Get-Date
-              python -m unittest $env:FORMATS_TEST -v
+              python ../.github/scripts/formats_suite.py $env:FORMATS_TEST
               $code = $LASTEXITCODE
               $elapsed = (Get-Date) - $started
               Write-Output "attempt $i of $repeat exit: $code after $([int]$elapsed.TotalSeconds)s"
@@ -144,7 +151,7 @@ jobs:
             }
             exit 0
           }
-          python -m unittest discover -s tests -v
+          python ../.github/scripts/formats_suite.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
 
       - name: When the suite fails, measure the containers it names
