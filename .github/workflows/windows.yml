@@ -91,6 +91,25 @@ jobs:
           python -m unittest discover -s tests -v
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
 
+      - name: When the suite fails, measure the containers it names
+        if: failure()
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          # A suite failure says "False is not true". The engine knows why, but
+          # only if it is asked: these are the six containers the video-row
+          # audio test names, measured on this build, printed whether they
+          # verify or not. The run page keeps the output.
+          $ErrorActionPreference = 'Continue'
+          python -m formats_engine.cli catalog
+          foreach ($m in @('matroska','nut','ogg','ogv','3gp','3g2')) {
+            python -m formats_engine.cli audit --only $m --intents video --out "data/diag-$m.json"
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### $m video row on this build" -Encoding utf8
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
+            python ../.github/scripts/audit_summary.py "data/diag-$m.json" --show matroska,nut,ogg,ogv,3gp,3g2 | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
+          }
+
       - name: Measure this runner's FFmpeg, prove every container by round trip, write the report
         working-directory: formats-engine
         shell: pwsh
