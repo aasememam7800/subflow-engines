@@ -89,17 +89,16 @@ What this does **not** establish:
 - It is **one run on one build**. The runner's FFmpeg is `9.1-essentials_build` from
   gyan.dev, which is not the build the shipped tables were measured on, so the cost rows
   the engines publish here are another machine's numbers.
-- The gate's self-test case **`c19d-timestamp-drifts-between-calls` is UNRELIABLE, not
-  passing and not failing.** It reads a wall clock, and CPython 3.11 on Windows ticks
-  about every 15.6 ms, so the two probes it compares are sometimes identical and
-  sometimes not: it was red on run 51984630469 and green twice on run 51993016239 with
-  nothing in the gate changed. Read neither verdict as information about the gate. A
-  case whose whole point is that a timestamp drifts between two calls should advance a
-  fake clock between those calls rather than wait for the real one, which would make it
-  fail when the behaviour is wrong and pass when it is right on every platform - that
-  fix belongs to the gate's author, and until it lands this row is a coin flip and the
-  self-test's "every check was seen to fail" claim rests on 30-odd cases and not on
-  this one.
+- **`c19d-timestamp-drifts-between-calls` is unreliable on the frozen 1.4.5 cut and fixed
+  on 1.4.6.** The 1.4.5 selftest has now been seen red, green and red across three runs on
+  this platform with nothing changed - it reads a wall clock, CPython 3.11 on Windows
+  ticks about every 15.6 ms, so its two probes are sometimes identical and sometimes not.
+  The 1.4.6 selftest has been green in every run where it got that far, because its
+  fixture drifts on purpose. So the flakiness belongs to the cut that is frozen, not to
+  the platform: read neither of the 1.4.5 case's verdicts as information. That job's run
+  step now executes with `if: always()`, so a coin flip in the selftest can no longer
+  decide whether the gate is ever given an engine - the job still goes red on the
+  selftest, which is the required/optional split working.
 - The **`conformance-gate-1.4.5` job** was still pointing the gate at the folders in
   this repository rather than at `packages/`, so its `c21_build_identity` finding on OCR
   was `corpus/arabic_0_*.png` - the development tree again, in the one place the fix had

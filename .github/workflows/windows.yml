@@ -1013,6 +1013,12 @@ jobs:
           } finally { Pop-Location }
 
       - name: Give gate 1.4.5 the shipped artefacts, not the trees
+        # always(): the selftest above is a flaky check on the frozen 1.4.5 cut - its
+        # c19d case reads a wall clock - and while it gates this step, a coin flip
+        # decides whether the gate ever sees an engine. The measurement runs either
+        # way; the job still goes red on the selftest, which is the required/optional
+        # split doing its job.
+        if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -1083,6 +1089,7 @@ jobs:
           }
 
       - name: Run gate 1.4.5 against the engines in this repository
+        if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
