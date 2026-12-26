@@ -139,7 +139,8 @@ Nothing here is inferred from a green elsewhere.
 | the run summary | names every required job and every failure | - | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239) |
 | gate 1.4.6 self-test | green in every run that reached it | 1.4.6 | 51993016239, 51998776815 |
 | gate 1.4.5 self-test | **unreliable**: red, green, red, green, red across runs - its `c19d` case reads a wall clock. Now labelled: the step prints `selftest verdict: FLAKED` and a `##[warning]` naming the case, and the gate still runs | 1.4.5, frozen | 51984630469, 51993016239, 51998776815, 52002089274, 52004055706, [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782) |
-| the self-test labeller's own tests | **ran on the runner for the first time**: "Ran 7 tests in 0.000s / OK", and the FLAKED branch printed a real verdict | labeller at 90bc382 | [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782) |
+| the self-test labeller's own tests | **ran on the runner**: "Ran 7 tests in 0.000s / OK" on two runs | labeller at 90bc382 | [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782), [52009274426](https://github.com/aasememam7800/subflow-engines/actions/runs/52009274426) |
+| the labeller's four labels, on the runner | **PASSED seen once, FLAKED seen twice, FAILED never, UNREADABLE never.** Three labels, three different amounts of evidence - the two that cannot be forced are the two that have not been seen | labeller at 911842b | 52004055706 (PASSED), 52007384782 and 52009274426 (FLAKED) |
 
 Not this repository's to fix, and named so nobody waits for them here: the TTS engine's
 `c19_live_volatile` finding, the `c19d` case in the frozen 1.4.5 cut, and the missing
