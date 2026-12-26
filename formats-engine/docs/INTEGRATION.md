@@ -11,7 +11,7 @@ documents from each. This engine publishes them through
 `formats_engine.contract`, and `docs/CONTRACT.md` is the field list:
 
 ```python
-engine = Engine.load(state_dir="/var/lib/instinct/engines")
+engine = Engine.load(state_dir="/path/to/state")
 engine.manifest()        # what this engine is, what it takes, what it makes
 engine.capabilities()    # what it can do, and each answer's measured cost
 engine.run(job)          # job in, result out, progress and cancellation

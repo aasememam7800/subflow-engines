@@ -25,9 +25,13 @@ class Binaries:
         return self.version.split("-")[0]
 
     def as_dict(self) -> dict:
+        # Names, not paths. A shipped table records which program measured it,
+        # and the program's name travels; the directory it happened to sit in on
+        # the machine that measured is that machine's, and shipping it makes the
+        # package carry a path nobody else has.
         return {
-            "ffmpeg": self.ffmpeg,
-            "ffprobe": self.ffprobe,
+            "ffmpeg": os.path.basename(self.ffmpeg or ""),
+            "ffprobe": os.path.basename(self.ffprobe or ""),
             "version": self.version,
             "configuration": self.configuration,
         }

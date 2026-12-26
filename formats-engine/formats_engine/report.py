@@ -21,7 +21,7 @@ def _table(headers: list[str], rows: list[list[object]]) -> str:
 def build_report(capability: dict, audit: dict | None) -> str:
     counts = capability["counts"]
     build = capability["build"]
-    generated = capability.get("generated_at", "")
+    generated = capability.get("recorded_at", "")
     out: list[str] = []
     out.append("# Formats engine: measured capability report")
     out.append("")
@@ -36,7 +36,10 @@ def build_report(capability: dict, audit: dict | None) -> str:
     out.append(_table(
         ["item", "value"],
         [
-            ["ffmpeg", f"`{build['ffmpeg']}`"],
+            # The shipped report names the program, not the packer's path: a
+            # record that says where it ran is true only on the machine that
+            # ran it. The real path is printed to the console instead.
+            ["ffmpeg", "`<ffmpeg>`"],
             ["version", build["version"]],
             ["generated", generated],
         ],
@@ -338,7 +341,7 @@ def merge_runs(paths: list[str]) -> dict:
         with open(path, "r", encoding="utf-8") as handle:
             payload = json.load(handle)
         build = payload.get("build", build) or build
-        stamps.append(payload.get("generated_at") or "")
+        stamps.append(payload.get("recorded_at") or "")
         passes.append({(item["muxer"], item["intent"]): item
                        for item in payload.get("results", [])})
 
@@ -379,7 +382,7 @@ def merge_runs(paths: list[str]) -> dict:
             measured_on=base.get("measured_on", ""),
         ))
     return {"schema": "formats-engine/audit/2",
-            "generated_at": max(stamps) if stamps else "",
+            "recorded_at": max(stamps) if stamps else "",
             "build": build, "summary": summarise(results),
             "results": [item.as_dict() for item in results]}
 
@@ -397,9 +400,12 @@ def merge_audits(paths: list[str]) -> dict:
 
     results: list[dict] = []
     build = {}
+    stamps: list[str] = []
     for path in paths:
         with open(path, "r", encoding="utf-8") as handle:
             payload = json.load(handle)
+        if payload.get("recorded_at"):
+            stamps.append(payload["recorded_at"])
         part_build = payload.get("build") or {}
         for key in ("identity", "measurement_code"):
             seen = build.get(key)
@@ -437,7 +443,10 @@ def merge_audits(paths: list[str]) -> dict:
     ]
     return {
         "schema": "formats-engine/audit/2",
-        "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
+        # When the latest number in this table was measured, which is what the
+        # field means everywhere else. A merge measures nothing, so it has no
+        # clock of its own to write here; `stamps` holds each part's stamp.
+        "recorded_at": max([stamp for stamp in stamps if stamp] or [""]),
         "build": build,
         "summary": summarise(objects),
         "results": [item.as_dict() for item in objects],

@@ -1,6 +1,6 @@
 """The r17 blocker, as one command, for the next archive.
 
-    python3 subtitle-blocker.py /tmp/fe18/formats-engine [/opt/instinct/media/bin/ffmpeg]
+    python3 subtitle-blocker.py /path/to/formats-engine [/path/to/ffmpeg]
 
 Three checks, in the order the review asked for them:
  1. every subtitle target the engine advertises, converted from one .srt;

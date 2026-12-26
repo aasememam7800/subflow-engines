@@ -831,7 +831,11 @@ def atomic_write(path: str, payload: dict) -> None:
 def write_results(path: str, catalog: Catalog, results: list[AuditResult]) -> dict:
     payload = {
         "schema": "formats-engine/audit/2",
-        "generated_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
+        # When the numbers in this file were measured, not when the file was
+        # written. A re-run elsewhere gives a different value because the
+        # measurement is different; it is provenance for every row below, and
+        # every cost envelope's measured_at comes from it.
+        "recorded_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
         "build": {**catalog.binaries.as_dict(),
                   "identity": build_identity(catalog.binaries),
                   "measurement_code": measurement_code_identity()},

@@ -24,7 +24,7 @@ from typing import Any
 
 from . import contract
 from .audit import run_audit
-from .catalog import Catalog, catalog_from_dict
+from .catalog import Catalog, build_catalog, catalog_from_dict
 from .ffmpeg import Binaries, build_identity, locate
 from .plan import audit_index, choose_muxer, plan_transcode
 from .probe import probe_file
@@ -244,7 +244,7 @@ class Engine:
                 # this build because there is no stored identity to match.
                 audit_payload = {}
             audit = audit_index(audit_payload.get("results", []))
-            generated = audit_payload.get("generated_at", "")
+            generated = audit_payload.get("recorded_at", "")
         engine = cls(catalog, audit, generated, audit_payload)
         # A table is live only if it was measured against this build. A version
         # string is not an identity: two builds of one version with different
@@ -372,12 +372,18 @@ class Engine:
                           "for that format yet; the first conversion measures "
                           "it"}
 
-    def capabilities(self, store: str | None = None) -> dict:
+    def capabilities(self, store: str | None = None,
+                     live: bool | None = None) -> dict:
         """What this engine can do, and what each answer costs when measured.
 
         Only rows measured on this build are published. A row measured on
         another machine stays in the table as evidence about that machine and
         is not handed out as a cost for this one.
+
+        `live` is accepted and changes nothing: this engine asks no outside
+        world anything, so the manifest declares `live_volatile` empty. The
+        keyword is part of the shared call shape and a caller that passes it is
+        asking a question this engine answers the same way both times.
         """
 
         payload = dict(self.audit_payload)
@@ -898,7 +904,11 @@ class Engine:
         self.foreign_rows = foreign
         if not foreign:
             payload["build"] = {"identity": self.build_identity}
-        payload["generated_at"] = contract._now()
+        # The table's `recorded_at` is the audit pass's, and a job does not
+        # move it: the row this job measured carries its own stamp, and the
+        # rows it did not touch keep theirs. Writing the clock here made a
+        # foreign table's 348 rows look measured three minutes ago.
+        row["measured_at"] = contract._now()
         self.live = any(row.get("status") == "verified"
                         for row in self.local_rows)
         if self.paths.get("audit"):
@@ -1266,7 +1276,20 @@ def _dropped_streams(source_info, written) -> list[str]:
 
 
 def _rows_for_this_build(rows, stored, local):
-    """Split a table's rows into those measured on this build and the rest."""
+    """Split a table's rows into those measured on this build and the rest.
+
+    A row that records where it was measured is believed over the table it sits
+    in. A row that records nothing is attributed to the build the header names,
+    which is what `build` means, so an old table whose rows carry no stamp is
+    this build's table when its header says so.
+
+    That fallback is harmless only because every writer in this package stamps
+    `measured_on`: measured on this tree, stripping the stamp from all 348 rows
+    under a header naming this build makes every row local and publishes 129
+    costs, while forging the 255 stamped rows to another build leaves exactly
+    the 93 unstamped excluded rows local, which publish nothing. A writer that
+    stopped stamping would make the header the whole mechanism.
+    """
 
     keep, drop = [], []
     for row in rows:

@@ -12,6 +12,7 @@ import ast
 import importlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -599,6 +600,23 @@ class ArtifactTests(unittest.TestCase):
             audit=audit_index(merged["results"]),
         )
         self.assertTrue(plan.ok, plan.detail)
+
+    def test_a_merged_table_takes_the_latest_stamp_it_was_given(self):
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "w3"),
+                         intents=("audio",), only="flac")
+        shard_a = os.path.join(self.tmp, "e.json")
+        shard_b = os.path.join(self.tmp, "f.json")
+        write_results(shard_a, self.catalog, rows)
+        write_results(shard_b, self.catalog, rows)
+        for path, stamp in ((shard_a, "2026-01-01T00:00:00+00:00"),
+                            (shard_b, "2026-03-01T00:00:00+00:00")):
+            with open(path, "r", encoding="utf-8") as handle:
+                payload = json.load(handle)
+            payload["recorded_at"] = stamp
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
+        merged = merge_audits([shard_a, shard_b])
+        self.assertEqual(merged["recorded_at"], "2026-03-01T00:00:00+00:00")
 
     def test_a_merged_audit_refuses_parts_from_different_builds(self):
         rows = run_audit(self.catalog, os.path.join(self.tmp, "w2"),
@@ -1879,8 +1897,10 @@ class LaunderingTests(unittest.TestCase):
                      for row in before["results"]}
         engine = Engine.load(state_dir=state)
         self.assertFalse(engine.live)
-        self.assertEqual(len(engine.capabilities()["costs"]), 0,
+        published_before = engine.capabilities()["costs"]
+        self.assertEqual(len(published_before), 1,
                          "a foreign table published costs before any job")
+        self.assertIsNone(published_before[0]["cost"])
 
         tmp = tempfile.mkdtemp(prefix="formats-engine-launder-out-")
         source = os.path.join(tmp, "in.wav")
@@ -1978,7 +1998,10 @@ class OperationAvailabilityTests(unittest.TestCase):
         with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
             json.dump(audit, handle)
         fresh = Engine.load(state_dir=state)
-        self.assertFalse(fresh.capabilities()["costs"])
+        published = fresh.capabilities()["costs"]
+        self.assertEqual(len(published), 1,
+                         "an unmeasured build published a cost")
+        self.assertIsNone(published[0]["cost"])
         operations = {entry["id"]: entry for entry in
                       fresh.capabilities()["operations"]}
         self.assertTrue(operations["convert"]["available"],
@@ -2053,7 +2076,10 @@ class TableRecoveryTests(unittest.TestCase):
             handle.write(whole[: len(whole) // 2])
         recovered = Engine.load(state_dir=state)
         self.assertFalse(recovered.live, "a truncated table was reported live")
-        self.assertFalse(recovered.capabilities()["costs"])
+        recovered_costs = recovered.capabilities()["costs"]
+        self.assertEqual(len(recovered_costs), 1,
+                         "a recovered build published a cost")
+        self.assertIsNone(recovered_costs[0]["cost"])
         # The engine is usable: the first conversion measures its own row and
         # the table on disk is rewritten through the atomic path.
         tmp = tempfile.mkdtemp(prefix="formats-engine-recover-out-")
@@ -2234,8 +2260,13 @@ class BuildIdentityTests(unittest.TestCase):
         other = Engine.load(state_dir=state)
         self.assertFalse(other.live, "a foreign table reported itself live")
         self.assertFalse(other.capabilities()["live"])
-        self.assertFalse(other.capabilities()["costs"],
-                         "a foreign table published its costs for this build")
+        published = other.capabilities()["costs"]
+        self.assertEqual(len(published), 1,
+                         "a foreign table published more than one entry")
+        self.assertEqual(published[0]["cost_state"], "not_measured_here")
+        self.assertIsNone(published[0]["cost"],
+                          "a foreign table published a cost for this build")
+        self.assertTrue(published[0]["note"].strip())
 
     def test_a_foreign_table_loads_without_measuring(self):
         state = tempfile.mkdtemp(prefix="formats-engine-identity-")
@@ -2307,6 +2338,352 @@ class BuildIdentityTests(unittest.TestCase):
                         "the job routed on a row this build did not measure")
         self.assertTrue(engine.live,
                         "the engine measured a row and still reported not live")
+
+
+def shipped_path_walker(pattern, offenders):
+    """Collect machine paths in a shipped document, one leaf exempt by path."""
+
+    def walk(node, path, document):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                # One leaf is exempt, by path and not by name: the FFmpeg
+                # configuration string is the binary's own text and part of its
+                # identity, and a prefix in it names how that binary was
+                # compiled. A future field called `configuration` anywhere else
+                # does not inherit the exemption.
+                if (key == "configuration" and path.endswith(".build")
+                        and isinstance(value, str)):
+                    continue
+                walk(value, f"{path}.{key}", document)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, f"{path}[{index}]", document)
+        elif isinstance(node, str):
+            for match in pattern.finditer(node):
+                offenders.append(f"{document} {path}: {match.group(0).strip()}")
+
+    return walk
+
+
+def declared_set_gaps(tree, declared):
+    """Files present but not covered, and paths covered but absent."""
+
+    def skipped(relative):
+        return any(part in ("__pycache__", ".git")
+                   for part in relative.split("/")[:-1])
+
+    covered = set()
+    for entry in declared:
+        target = os.path.join(tree, entry)
+        if os.path.isdir(target):
+            for base, directories, files in os.walk(target):
+                directories[:] = [name for name in directories
+                                  if name not in ("__pycache__", ".git")]
+                for name in files:
+                    relative = os.path.relpath(os.path.join(base, name),
+                                               tree).replace(os.sep, "/")
+                    if skipped(relative):
+                        continue
+                    covered.add(relative)
+        else:
+            covered.add(entry)
+    present = set()
+    for base, directories, files in os.walk(tree):
+        directories[:] = [name for name in directories
+                          if name not in ("__pycache__", ".git")]
+        for name in files:
+            relative = os.path.relpath(os.path.join(base, name),
+                                       tree).replace(os.sep, "/")
+            if skipped(relative) or relative == "manifest.json":
+                continue
+            present.add(relative)
+    return sorted(present - covered), sorted(covered - present)
+
+
+class Contract14Tests(unittest.TestCase):
+    """The four contract changes, each as a test rather than a sentence."""
+
+    def test_the_name_is_an_identifier_and_a_bad_one_is_refused(self):
+        name = contract.engine_name()
+        self.assertEqual(name, "formats")
+        self.assertRegex(name, contract.NAME_PATTERN)
+        self.assertGreaterEqual(len(name), contract.NAME_MIN)
+        self.assertLessEqual(len(name), contract.NAME_MAX)
+        self.assertNotIn(name, contract.RESERVED_NAMES)
+        for bad in ("TTS", "engine", "x", "a-b-", "a_b", "-ab", "a..b",
+                    "formats-engine-", "two words", "a" * 41):
+            with self.assertRaises(ValueError, msg=f"{bad!r} was accepted"):
+                contract.engine_name(bad)
+
+    def test_the_manifest_carries_the_identifier_and_the_volatility_claim(self):
+        manifest = load_engine().manifest()
+        self.assertEqual(manifest["name"], contract.engine_name())
+        self.assertIn("live_volatile", manifest)
+        self.assertIsInstance(manifest["live_volatile"], list)
+        self.assertEqual(manifest["live_volatile"], [])
+
+    def test_live_changes_nothing_because_the_manifest_says_so(self):
+        engine = load_engine()
+        quiet = engine.capabilities(live=False)
+        loud = engine.capabilities(live=True)
+        self.assertEqual(json.dumps(quiet, sort_keys=True),
+                         json.dumps(loud, sort_keys=True),
+                         "live changed the answer while live_volatile is empty")
+        self.assertEqual(engine.capabilities(), quiet)
+
+    def test_the_build_matches_the_shared_vector(self):
+        """The layer recomputes `build` before it trusts a package."""
+
+        root = tempfile.mkdtemp(prefix="formats-engine-vector-")
+        os.makedirs(os.path.join(root, "b"))
+        with open(os.path.join(root, "a.txt"), "wb") as handle:
+            handle.write(b"a\n")
+        with open(os.path.join(root, "b", "c.txt"), "wb") as handle:
+            handle.write(b"b\n")
+        built = contract.tree_build(root, paths=("a.txt", "b/c.txt"))
+        self.assertTrue(built.endswith("+3637ddbd6c31"), built)
+
+    def test_the_shipped_set_is_declared_and_covers_the_tree(self):
+        """The declaration is checkable in both directions."""
+
+        manifest = load_engine().manifest()
+        declared = manifest["shipped_paths"]
+        self.assertTrue(declared, "no shipped set is declared")
+        self.assertEqual(declared, sorted(declared), "not sorted")
+        self.assertEqual(len(declared), len(set(declared)), "duplicates")
+        tree = os.path.dirname(PACKAGE_DIR)
+        for entry in declared:
+            self.assertFalse(entry.startswith("./"), entry)
+            self.assertFalse(entry.endswith("/"), entry)
+            self.assertNotIn("\\", entry, entry)
+            self.assertTrue(os.path.exists(os.path.join(tree, entry)),
+                            f"declared path {entry} does not exist")
+        undeclared, missing = declared_set_gaps(tree, declared)
+        self.assertEqual(undeclared, [], "files ship without being declared")
+        self.assertEqual(missing, [], "declared files do not ship")
+
+    def test_a_stray_pyc_is_seen_by_the_declared_set_check(self):
+        """The check and the build use one rule about build output."""
+
+        tree = tempfile.mkdtemp(prefix="formats-engine-declared-")
+        os.makedirs(os.path.join(tree, "pkg"))
+        with open(os.path.join(tree, "pkg", "a.txt"), "wb") as handle:
+            handle.write(b"a\n")
+        undeclared, missing = declared_set_gaps(tree, ("pkg",))
+        self.assertEqual((undeclared, missing), ([], []))
+        with open(os.path.join(tree, "stray.pyc"), "wb") as handle:
+            handle.write(b"bytecode")
+        undeclared, _ = declared_set_gaps(tree, ("pkg",))
+        self.assertEqual(undeclared, ["stray.pyc"],
+                         "a shipped .pyc was invisible to the coverage check")
+        os.makedirs(os.path.join(tree, "pkg", "__pycache__"))
+        with open(os.path.join(tree, "pkg", "__pycache__", "x.pyc"), "wb") as h:
+            h.write(b"cache")
+        undeclared, _ = declared_set_gaps(tree, ("pkg",))
+        self.assertEqual(undeclared, ["stray.pyc"],
+                         "__pycache__ contents were reported as shipped")
+
+    def test_build_output_is_skipped_by_path_and_nothing_else(self):
+        """A .pyc outside __pycache__ is a file the package ships.
+
+        Skipping by suffix would let a package that accidentally ships bytecode
+        keep it out of the build, so the build would cover less than the
+        archive holds and nobody would see it.
+        """
+
+        root = tempfile.mkdtemp(prefix="formats-engine-pyc-")
+        os.makedirs(os.path.join(root, "pkg"))
+        with open(os.path.join(root, "pkg", "a.txt"), "wb") as handle:
+            handle.write(b"a\n")
+        clean = contract.tree_build(root, paths=("pkg",))
+        with open(os.path.join(root, "pkg", "stray.pyc"), "wb") as handle:
+            handle.write(b"bytecode")
+        self.assertNotEqual(contract.tree_build(root, paths=("pkg",)), clean,
+                            "a shipped .pyc outside __pycache__ was skipped")
+        os.makedirs(os.path.join(root, "pkg", "__pycache__"))
+        with open(os.path.join(root, "pkg", "__pycache__", "a.pyc"), "wb") as fh:
+            fh.write(b"cache")
+        with_pycache = contract.tree_build(root, paths=("pkg",))
+        with open(os.path.join(root, "pkg", "__pycache__", "b.pyc"), "wb") as fh:
+            fh.write(b"cache")
+        self.assertEqual(contract.tree_build(root, paths=("pkg",)), with_pycache,
+                         "__pycache__ contents moved the build")
+
+    def test_an_undeclared_file_does_not_move_the_build(self):
+        """The build covers the declared set, not whatever is in the tree."""
+
+        root = tempfile.mkdtemp(prefix="formats-engine-undeclared-")
+        os.makedirs(os.path.join(root, "pkg"))
+        with open(os.path.join(root, "pkg", "a.txt"), "wb") as handle:
+            handle.write(b"a\n")
+        before = contract.tree_build(root, paths=("pkg",))
+        with open(os.path.join(root, "undeclared.txt"), "wb") as handle:
+            handle.write(b"not shipped")
+        self.assertEqual(contract.tree_build(root, paths=("pkg",)), before,
+                         "an undeclared file moved the build")
+
+    def test_the_build_is_recomputable_and_moves_with_the_tree(self):
+        manifest = load_engine().manifest()
+        build = manifest["build"]
+        self.assertRegex(build, r"^%s\+[0-9a-f]{12}$"
+                         % re.escape(manifest["version"]))
+        self.assertEqual(build, contract.tree_build(),
+                         "the manifest's build is not the tree's")
+        tree = os.path.dirname(PACKAGE_DIR)
+        copy = tempfile.mkdtemp(prefix="formats-engine-build-")
+        root = os.path.join(copy, "formats-engine")
+        shutil.copytree(tree, root,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        self.assertEqual(contract.tree_build(root), build,
+                         "the same tree packed twice gave two builds")
+        with open(os.path.join(root, "README.md"), "a", encoding="utf-8") as fh:
+            fh.write("\none more line\n")
+        self.assertNotEqual(contract.tree_build(root), build,
+                            "a changed tree kept the same build")
+        # Moved inside a declared directory: the path is part of the hash, so
+        # the same bytes at another path are another build. A file moved out of
+        # the declared set is a different failure - the set no longer covers it.
+        os.rename(os.path.join(root, "docs", "API.md"),
+                  os.path.join(root, "docs", "API2.md"))
+        self.assertNotEqual(contract.tree_build(root), build,
+                            "a moved file kept the same build")
+
+    def test_no_shipped_file_names_the_machine_that_made_it(self):
+        """A shipped file that carries this machine's paths breaks elsewhere."""
+
+        tree = os.path.dirname(PACKAGE_DIR)
+        offenders = []
+        pattern = re.compile(r"(?:^|[\s\"'(\[])(/opt/|/home/|/Users/|/var/|"
+                             r"/workspace/|[A-Za-z]:\\)")
+        walk = shipped_path_walker(pattern, offenders)
+        for base, directories, files in os.walk(tree):
+            directories[:] = [name for name in directories
+                              if name not in ("__pycache__", ".git")]
+            for name in files:
+                if name.endswith(".pyc") or name.endswith(".py"):
+                    continue
+                path = os.path.join(base, name)
+                relative = os.path.relpath(path, tree)
+                if relative.split(os.sep)[0] in ("tools", "tests", "docs"):
+                    continue
+                with open(path, encoding="utf-8", errors="replace") as handle:
+                    text = handle.read()
+                if name.endswith(".json"):
+                    walk(json.loads(text), "$", relative)
+                else:
+                    for match in pattern.finditer(text):
+                        offenders.append(f"{relative}: {match.group(0).strip()}")
+        self.assertEqual(offenders, [],
+                         "a shipped file names a path of the machine that made "
+                         "it: " + "; ".join(offenders[:5]))
+
+    def test_a_corrupt_capability_table_does_not_stop_the_engine(self):
+        """A table that cannot be parsed is treated as absent, not fatal.
+
+        The docstring has said so since the branch was written; the branch
+        called a function the module never imported, so a corrupt table meant
+        the app never started again - the outcome the branch exists to prevent.
+        """
+
+        state = tempfile.mkdtemp(prefix="formats-engine-corrupt-")
+        engine = Engine.load(state_dir=state)
+        with open(engine.paths["capability"], "w", encoding="utf-8") as handle:
+            handle.write("{not json")
+        recovered = Engine.load(state_dir=state)
+        self.assertTrue(recovered.manifest()["operations"])
+        self.assertIn("convert", [item["id"] for item in
+                                  recovered.capabilities()["operations"]])
+
+    def test_a_job_does_not_move_the_table_s_own_stamp(self):
+        """The table's recorded_at is the audit pass's, not the job's."""
+
+        state = tempfile.mkdtemp(prefix="formats-engine-stamp-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])
+                            if (row.get("muxer"), row.get("intent")) != ("flac", "audio")]
+        audit["recorded_at"] = "2026-01-01T00:00:00+00:00"
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        fresh = Engine.load(state_dir=state)
+        tmp = tempfile.mkdtemp(prefix="formats-engine-stamp-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = fresh.run({"job_id": "stamp-1", "operation": "convert",
+                            "inputs": [{"kind": "media", "path": source}],
+                            "options": {"intent": "audio",
+                                        "target_format": "flac"},
+                            "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok")
+        with open(fresh.paths["audit"], "r", encoding="utf-8") as handle:
+            on_disk = json.load(handle)
+        self.assertEqual(on_disk["recorded_at"], "2026-01-01T00:00:00+00:00",
+                         "a job moved the table's stamp")
+        written = [row for row in on_disk["results"]
+                   if row["muxer"] == "flac" and row["intent"] == "audio"]
+        self.assertTrue(written, "the measured row was not written")
+        self.assertTrue(written[0].get("measured_at"),
+                        "the row this job measured carries no stamp of its own")
+
+    def test_the_configuration_exemption_is_one_path_wide(self):
+        """The exemption is by path, not by key name."""
+
+        pattern = re.compile(r"(?:^|[\s\"'(\[])(/opt/|/home/|/Users/|/var/|"
+                             r"/workspace/|[A-Za-z]:\\)")
+        offenders = []
+        walk = shipped_path_walker(pattern, offenders)
+        walk({"build": {"configuration": "--prefix=/opt/machine"}}, "$", "doc")
+        self.assertEqual(offenders, [], "the build configuration is exempt")
+        walk({"note": {"configuration": "/opt/machine"}}, "$", "doc")
+        self.assertEqual(len(offenders), 1,
+                         "a field merely called configuration inherited the "
+                         "exemption")
+        walk({"configuration": "/opt/machine"}, "$", "doc")
+        self.assertEqual(len(offenders), 2, "a root configuration is exempt")
+
+    def test_the_capability_answer_carries_no_clock(self):
+        """A leaf named generated_at is refused by name, so it must not exist.
+
+        The stability check compares two calls milliseconds apart and cannot
+        tell a constant record from a slow clock, so the rule is by name. The
+        measurement's time lives in the audit table and in each envelope's
+        measured_at, which dates the number it sits on.
+        """
+
+        answer = load_engine().capabilities()
+
+        def leaves(node, path="$"):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    yield path + "." + key
+                    yield from leaves(value, path + "." + key)
+            elif isinstance(node, list):
+                for index, value in enumerate(node):
+                    yield from leaves(value, path + "[%d]" % index)
+
+        named = [path for path in leaves(answer)
+                 if path.rsplit(".", 1)[-1] in ("generated_at", "probed_at")]
+        self.assertEqual(named, [], "the capability answer carries a clock")
+        self.assertNotIn("generated_at", answer)
+        self.assertIn("measured_at", answer["costs"][0]["cost"],
+                      "the envelope lost the date of the number it carries")
+
+    def test_every_document_declares_contract_14(self):
+        engine = load_engine()
+        self.assertEqual(contract.CONTRACT_VERSION, "1.4")
+        self.assertEqual(engine.manifest()["contract_version"], "1.4")
+        self.assertEqual(engine.capabilities()["contract_version"], "1.4")
+        tmp = tempfile.mkdtemp(prefix="formats-engine-14-")
+        result = engine.run({"job_id": "c14-1", "operation": "probe",
+                             "inputs": [{"kind": "media",
+                                         "path": os.path.join(tmp, "no.wav")}]})
+        self.assertEqual(result["contract_version"], "1.4")
 
 
 class VerificationStatementTests(unittest.TestCase):
@@ -3043,20 +3420,64 @@ class SharedContractTests(unittest.TestCase):
                 self.check_envelope(envelope, f"{name}:{path}")
             self.assertEqual(problems, [], name)
 
-    def test_every_null_field_is_listed_as_not_applicable(self):
+    def test_every_null_field_is_explained(self):
+        """A null is explained by the field list, or by the entry it sits in."""
+
         for name, document in self.documents():
             problems = []
             listed = {_plain(item["field"]) for item in document["not_applicable"]}
-            for path, value in walk(document, problems=problems):
-                if value is None:
-                    plain = _plain(path)
+
+            def pairs(node, path="", holders=()):
+                if isinstance(node, dict):
+                    for key, value in node.items():
+                        here = f"{path}.{key}".lstrip(".")
+                        yield holders + (node,), here, value
+                        yield from pairs(value, here, holders + (node,))
+                elif isinstance(node, list):
+                    for index, value in enumerate(node):
+                        here = f"{path}[{index}]"
+                        yield holders + (node,), here, value
+                        yield from pairs(value, here, holders + (node,))
+
+            for holders, path, value in pairs(document):
+                if value is not None:
+                    continue
+                if path.split(".")[0] == "report":
+                    continue
+                plain = _plain(path)
+                explained = any(plain == field or plain.startswith(field + ".")
+                                for field in listed)
+                if not explained:
                     explained = any(
-                        plain == field or plain.startswith(field + ".")
-                        for field in listed
-                    )
-                    self.assertTrue(explained,
-                                    f"{name}:{path} is null but not explained")
+                        isinstance(holder.get(key), str) and holder[key].strip()
+                        for holder in holders if isinstance(holder, dict)
+                        for key in ("note", "reason"))
+                if not explained and holders and isinstance(holders[-1], dict):
+                    envelope = holders[-1]
+                    leaf = plain.rsplit(".", 1)[-1].split("[")[-1]
+                    if leaf in ("sample_ref", "derived_from", "range"):
+                        # Optional members: a number with no range, a number
+                        # derived from a rule rather than from other numbers.
+                        explained = "basis" in envelope
+                    elif leaf in ("measured_at", "expires_at"):
+                        # A policy number was never measured.
+                        explained = envelope.get("basis") == "policy"
+                self.assertTrue(explained,
+                                f"{name}:{path} is null but not explained")
             self.assertEqual(problems, [], name)
+
+    def test_not_applicable_is_true_on_every_machine(self):
+        """A document-level declaration must not depend on which machine reads it."""
+
+        for name, document in self.documents():
+            fields = {item["field"] for item in document["not_applicable"]}
+            for field in fields:
+                self.assertFalse(
+                    field.startswith("costs[].codecs"),
+                    f"{name}: {field} is not true on every machine")
+                self.assertNotEqual(
+                    field, "costs_not_measured[].intent",
+                    f"{name}: {field} is not true on every machine")
 
     def test_not_applicable_entries_carry_a_reason(self):
         for name, document in self.documents():
@@ -3192,7 +3613,7 @@ class SharedContractTests(unittest.TestCase):
     def test_an_expired_cost_is_never_reported_as_a_number(self):
         # The table says it was measured two months ago, past refresh_after.
         stale_audit = json.loads(json.dumps(self.engine.audit_payload))
-        stale_audit["generated_at"] = "2026-01-01T00:00:00+00:00"
+        stale_audit["recorded_at"] = "2026-01-01T00:00:00+00:00"
         payload = contract.capabilities(self.engine.catalog, stale_audit)
         envelope = payload["costs"][0]["cost"]
         envelope = payload["costs"][0]["cost"]

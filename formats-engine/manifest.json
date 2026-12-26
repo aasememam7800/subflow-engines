@@ -1,8 +1,29 @@
 {
- "contract_version": "1.3",
+ "contract_version": "1.4",
  "id": "formats-engine",
- "name": "Formats compatibility engine",
+ "name": "formats",
  "version": "1.3.2",
+ "build": "1.3.2+547d1cd40f13",
+ "shipped_paths": [
+  ".gitignore",
+  "CHANGELOG.md",
+  "CONTRACT.md",
+  "LICENSE",
+  "NOTICE.md",
+  "README.md",
+  "STATUS.md",
+  "data",
+  "docs",
+  "formats_engine",
+  "live-rule.md",
+  "measurements.json",
+  "pack.sh",
+  "reports",
+  "run_all.sh",
+  "tests",
+  "tools"
+ ],
+ "live_volatile": [],
  "kind": "formats",
  "operations": [
   {
@@ -572,9 +593,9 @@
   "unit": "runs",
   "basis": "policy",
   "measured_at": null,
-  "sample": "contract policy",
+  "sample": "contract",
   "sample_ref": null,
-  "source": "contract policy",
+  "source": "contract",
   "derived_from": "policy: one reading is not a measurement of a variable cost, so three ok runs are required before a cost is called current",
   "expires_at": null,
   "range": {

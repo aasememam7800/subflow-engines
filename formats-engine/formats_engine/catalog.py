@@ -256,7 +256,10 @@ class Catalog:
     def to_dict(self) -> dict:
         return {
             "schema": "formats-engine/capability/1",
-            "generated_at": self.generated_at,
+            # When this catalogue was read off the binary, which is when the
+            # numbers in it were taken: provenance, not the moment the file was
+            # written.
+            "recorded_at": self.generated_at,
             "build": self.binaries.as_dict(),
             "counts": self.counts(),
             "formats": [
@@ -383,5 +386,5 @@ def catalog_from_dict(payload: dict, binaries: Binaries) -> Catalog:
     return Catalog(
         binaries=binaries,
         inventory=inventory,
-        generated_at=payload.get("generated_at", ""),
+        generated_at=payload.get("recorded_at", ""),
     )

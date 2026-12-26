@@ -19,6 +19,7 @@ Two things it does deliberately:
 """
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,6 +33,14 @@ MUTATIONS = [
      '''        engine.live = any(row.get("status") == "verified" for row in local)''',
      "        engine.live = bool(stored) and stored == engine.build_identity",
      "tests.test_engine.LiveMeaningTests"),
+    ("split_keeps_every_row",
+     "formats_engine/api.py",
+     '''        if measured_on == local:
+            keep.append(row)''',
+     '''        if True:
+            keep.append(row)''',
+     "tests.test_engine.LaunderingTests tests.test_engine.BuildIdentityTests "
+     "tests.test_engine.OperationAvailabilityTests"),
     ("dropped_streams_silent",
      "formats_engine/api.py",
      '''        for line in _dropped_streams(source_info, written):
@@ -111,9 +120,11 @@ def main():
         after_size = os.path.getsize(path)
         clear_caches(TREE)
         completed = subprocess.run(
-            [sys.executable, "-m", "unittest", target],
+            [sys.executable, "-m", "unittest", *target.split()],
             cwd=TREE, capture_output=True, text=True)
         red = completed.returncode != 0
+        broke = len(re.findall(r"^(?:FAIL|ERROR): ", completed.stderr,
+                               flags=re.MULTILINE))
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(original)
         restored = digest(path) == before_digest
@@ -122,7 +133,7 @@ def main():
             failures += 1
         rows.append((name, before_size, after_size,
                      "same size" if before_size == after_size else "size moved",
-                     "red" if red else "STILL GREEN",
+                     ("red (%d tests)" % broke) if red else "STILL GREEN",
                      "restored" if restored else "NOT RESTORED"))
 
     print("%-28s %10s %10s %12s %-12s %s" % ("mutation", "bytes", "bytes", "size",

@@ -29,7 +29,7 @@ import tempfile
 
 TREE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 sys.path.insert(0, TREE)
-VOLATILE = ("generated_at",)
+VOLATILE = ("recorded_at",)
 
 
 def load(path):

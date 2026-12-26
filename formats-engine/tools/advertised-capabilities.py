@@ -1,6 +1,6 @@
 """The advertised-capability harness: does the engine do what its table says?
 
-    python3 advertised-capabilities.py /tmp/fe18/formats-engine [ffmpeg]
+    python3 advertised-capabilities.py /path/to/formats-engine [ffmpeg]
 
 Expectations come from the published table, not from a list of formats somebody
 believes should work. For every target this asks:

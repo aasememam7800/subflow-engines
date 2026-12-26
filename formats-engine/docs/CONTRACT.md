@@ -16,7 +16,7 @@ a reader written for one engine reads the others.
    {"value": 0.041, "unit": "s", "basis": "measured",
     "measured_at": "2026-12-26T04:12:59+00:00",
     "sample": "audit row matroska/video, 0.4 s synthetic source",
-    "source": "audit rows", "derived_from": null,
+    "source": "audit", "derived_from": null,
     "expires_at": "2027-01-25T04:12:59+00:00"}
    ```
 
@@ -83,10 +83,13 @@ a substitute for one measured here.
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | the contract this document follows, `"1.3"` |
+| `contract_version` | the contract this document follows, `"1.4"` |
 | `id` | engine id, `"formats-engine"` |
-| `name` | display name |
-| `version` | engine version |
+| `name` | the identifier `formats` - not a label: the app owns the words a person reads and never renders this |
+| `version` | engine version, the release label |
+| `build` | `<version>+<12 hex>` over the shipped tree, the identity a consumer reads to know which bytes it has |
+| `shipped_paths` | the set `build` was computed over: paths relative to the package root, POSIX separators, sorted; a directory entry names its subtree |
+| `live_volatile` | `$.`-rooted paths that may differ between `capabilities(live=False)` and `capabilities(live=True)`; empty here, which is the claim that live changes nothing |
 | `kind` | `"formats"` / `"ocr"` / `"tts"` |
 | `operations` | `[{id, accepts, produces}]` - operation ids, the input kinds each takes and the output kinds it makes |
 | `accepts` | `[{kind, formats, encodings, text_languages}]` |
@@ -102,16 +105,23 @@ a substitute for one measured here.
 | `entry` | `{module, factory}` - the importable entry point |
 
 The manifest is generated from the code and the measured table, so it cannot
-drift from behaviour.
+drift from behaviour. The rules themselves - the four changes that took the
+contract to 1.4 - are in `CONTRACT.md` at the package root, shipped verbatim; this document
+describes this engine's documents and must not contradict it.
+
+The capability answer carries no clock. The measurement's time is in the audit
+table, in each envelope's `measured_at` and in the table's `recorded_at`, which
+dates the numbers it sits on. The rule about which timestamps a shipped record
+may carry is stated once, in `CONTRACT.md` section 5, and this document does not
+restate it.
 
 ## capabilities
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | `"1.3"` |
+| `contract_version` | `"1.4"` |
 | `engine` | engine id |
 | `version` | engine version |
-| `generated_at` | when the measurement behind these numbers was taken |
 | `live` | whether the measurement matches the build being used |
 | `operations` | `[{id, available, reason}]` - `available` says whether this build can do the operation at all, not whether a number has been measured for it; `reason` is always present and is null only when `available` is true |
 | `languages` | text languages, or `null` with a reason |
@@ -146,7 +156,7 @@ Result:
 
 | field | meaning |
 | --- | --- |
-| `contract_version` | `"1.3"` |
+| `contract_version` | `"1.4"` |
 | `job_id` | echoed |
 | `engine` | engine id |
 | `operation` | echoed |

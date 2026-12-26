@@ -28,10 +28,132 @@ import os
 from . import __version__
 from .catalog import Catalog
 
-CONTRACT_VERSION = "1.3"
+CONTRACT_VERSION = "1.4"
 ENGINE_ID = "formats-engine"
-ENGINE_NAME = "Formats compatibility engine"
+# `name` is an identifier, not a label: the app owns the words a person reads
+# and never renders this one. It is checked against the shared pattern, the
+# shared reserved words and the shared length limits rather than trusted as
+# typed.
+ENGINE_NAME = "formats"
 ENGINE_KIND = "formats"
+NAME_PATTERN = r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+NAME_MIN, NAME_MAX = 2, 40
+RESERVED_NAMES = frozenset({"engine", "unknown", "none", "null", "true",
+                            "false", "default", "conformance", "fixture"})
+# Field paths of the live capability answer that may differ between
+# capabilities(live=False) and capabilities(live=True). Empty is the claim that
+# live changes nothing: this engine asks no outside world anything.
+LIVE_VOLATILE: list = []
+# The tree the manifest's `build` is taken over: the package as it ships.
+PACKAGE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# The shipped set, declared positively. A consumer cannot recompute `build`
+# over "the files the package ships" unless the package says which files those
+# are: an exclusion list cannot be checked in both directions, because a new
+# directory is silently excluded by not being listed. A directory entry names
+# the whole subtree under it. Sorted, POSIX separators, relative to the package
+# root. `manifest.json` is not declared and cannot be: it carries the value it
+# would have to be part of, and `work` is the audit's scratch directory, which
+# is build output and is removed before the archive is made.
+SHIPPED_PATHS = (
+    ".gitignore",
+    "CHANGELOG.md",
+    "CONTRACT.md",
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "STATUS.md",
+    "data",
+    "docs",
+    "formats_engine",
+    "live-rule.md",
+    "measurements.json",
+    "pack.sh",
+    "reports",
+    "run_all.sh",
+    "tests",
+    "tools",
+)
+# The exclusion set is one contract constant for every engine: a path with a
+# component named __pycache__ or .git is not shipped, and the manifest file at
+# the package root is not shipped because it carries the value. Nothing else is
+# excluded, and nothing is excluded by suffix: a compiled file anywhere else is
+# a shipped file and a package carrying one is a finding. `work` was a packer
+# convention of this package, and an identity that depends on what a packer
+# happens to delete means something different per package.
+TREE_SKIP_DIRS = frozenset({"__pycache__", ".git"})
+
+
+def engine_name(name: str | None = None) -> str:
+    """The identifier, checked: a bad one is refused here, not at the app."""
+
+    import re
+
+    value = ENGINE_NAME if name is None else name
+    if not isinstance(value, str) or not (NAME_MIN <= len(value) <= NAME_MAX):
+        raise ValueError(f"engine name {value!r} is not {NAME_MIN}-{NAME_MAX} "
+                         "characters")
+    if not re.match(NAME_PATTERN, value):
+        raise ValueError(f"engine name {value!r} does not match {NAME_PATTERN}")
+    if value in RESERVED_NAMES:
+        raise ValueError(f"engine name {value!r} is a reserved word")
+    return value
+
+
+def _file_digest(path: str) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def tree_build(root: str | None = None, paths=None) -> str:
+    """`<version>+<12 hex>` over the packed tree.
+
+    One line per shipped file, sorted by POSIX path, each `<sha256>  <path>`,
+    with `__pycache__`, `*.pyc`, `.git` and the manifest itself excluded so the
+    value can be computed before the manifest is written. No timestamps, no
+    absolute paths, no counters: the same tree packs to the same build, and a
+    file moved to another path is a different build.
+    """
+
+    import hashlib
+
+    root = os.path.abspath(root or PACKAGE_ROOT)
+    entries = []
+    for declared in (SHIPPED_PATHS if paths is None else paths):
+        target = os.path.join(root, *declared.split("/"))
+        if os.path.isdir(target):
+            for base, directories, files in os.walk(target):
+                directories[:] = sorted(d for d in directories
+                                        if d not in TREE_SKIP_DIRS)
+                for name in sorted(files):
+                    path = os.path.join(base, name)
+                    relative = os.path.relpath(path, root).replace(os.sep, "/")
+                    # Build output is skipped by PATH COMPONENT, never by
+                    # suffix: a .pyc anywhere else is a file the package
+                    # ships, and covering less than the package holds is how a
+                    # build value stops describing its archive.
+                    if any(part in TREE_SKIP_DIRS
+                           for part in relative.split("/")[:-1]):
+                        continue
+                    entries.append((relative, _file_digest(path)))
+        elif os.path.isfile(target):
+            entries.append((declared, _file_digest(target)))
+        else:
+            raise ValueError(f"declared shipped path {declared!r} does not "
+                             "exist in the package")
+    # Sorted by POSIX PATH, not by the rendered line: sorting the lines would
+    # sort by digest, which is a different order and a different build. Every
+    # line ends with one newline, including the last, and the digest is over
+    # the UTF-8 bytes of that text - the layer recomputes this value before it
+    # trusts the package, so the two must agree byte for byte.
+    entries.sort(key=lambda item: item[0])
+    text = "".join(f"{digest}  {path}\n" for path, digest in entries)
+    total = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return f"{__version__}+{total[:12]}"
 
 # Measurements go stale: a table describes one build at one time. The app is
 # told when to re-measure rather than left to guess.
@@ -126,7 +248,8 @@ COST_RULE = (
 # range instead: a run outside the range widened by half of it asks for a
 # re-measurement.
 TOLERANCE_FRACTION = 0.5
-MANIFEST_KEYS = ("contract_version", "id", "name", "version", "kind",
+MANIFEST_KEYS = ("contract_version", "id", "name", "version", "build",
+                 "shipped_paths", "live_volatile", "kind",
                  "operations", "accepts", "produces", "languages", "resources",
                  "licence", "providers", "limits", "cost_rule", "expiry_rule",
                  "verification_rule", "tolerance_rule", "does_not_establish",
@@ -139,19 +262,22 @@ RESOURCE_KEYS = ("cpu_cores", "ram_mb", "disk_mb_per_minute", "network",
                  "gpu", "external_binaries")
 LICENCE_KEYS = ("id", "path")
 ENTRY_KEYS = ("module", "factory")
-CAPABILITY_KEYS = ("contract_version", "engine", "version", "generated_at",
+CAPABILITY_KEYS = ("contract_version", "engine", "version",
                    "live", "operations", "languages", "costs", "costs_not_measured",
                    "limits", "state",
                    "streaming", "translates", "cancellation", "remeasure",
                    "cost_rule", "expiry_rule", "verification_rule",
                    "tolerance_rule", "does_not_establish", "min_samples",
                    "refresh_after", "scope_excluded", "not_applicable")
-REMEASURE_KEYS = ("supported", "method", "price_ms")
+REMEASURE_KEYS = ("supported", "method", "note", "price_ms")
 CAPABILITY_OPERATION_KEYS = ("id", "available", "reason")
 # R5: `cost` is one envelope whose unit names what it measures, because the
 # router compares one number across engines. Everything else a conversion
 # costs is secondary, and tolerance and samples sit beside the envelope so a
 # reader finds them in the same place on every engine.
+CODEC_NULL_REASON = (
+    "a null codec means that stream is not part of that conversion, not that "
+    "the engine cannot carry it")
 COST_ROW_KEYS = ("operation", "format", "intent", "codecs", "cost",
                  "secondary_costs", "expired", "usable", "cost_state", "note",
                  "tolerance", "samples")
@@ -226,7 +352,7 @@ def measurements_doc(audit: dict | None) -> dict:
     """
 
     audit = audit or {}
-    generated = audit.get("generated_at")
+    generated = audit.get("recorded_at")
     records = {}
     for row in _audit_rows(audit):
         if row.get("status") != "verified":
@@ -241,8 +367,10 @@ def measurements_doc(audit: dict | None) -> dict:
             "wall_clock_seconds": row.get("elapsed_s"),
             "output_bytes": row.get("output_bytes"),
         }
-    return {"schema": "formats-engine/measurements/1", "generated_at": generated,
-            "records": records}
+    # No top-level timestamp: that field was the record's own production time,
+    # which is a run time. Each record keeps its own recorded_at, which is when
+    # its numbers were measured.
+    return {"schema": "formats-engine/measurements/1", "records": records}
 
 
 # A number the reader can check against the artefact itself needs no
@@ -482,7 +610,7 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
     """What this engine is, generated from the code and the measured table."""
 
     audit = audit or {}
-    generated_at = audit.get("generated_at")
+    generated_at = audit.get("recorded_at")
     rows = _audit_rows(audit)
     largest = max((row.get("output_bytes") or 0 for row in rows), default=0)
     # The audit writes its samples in 0.4 s of media; the disk a real file
@@ -492,8 +620,17 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
     return {
         "contract_version": CONTRACT_VERSION,
         "id": ENGINE_ID,
-        "name": ENGINE_NAME,
+        "name": engine_name(),
         "version": __version__,
+        # What this package is, not what it can do: the digest of the tree the
+        # app reads to know which bytes it has. The audit's `build.identity`
+        # answers a different question - which FFmpeg build the numbers
+        # describe - and the two are not meant to agree.
+        "build": tree_build(),
+        # The set `build` was computed over, so a consumer can recompute it
+        # rather than walking a directory and getting a different set.
+        "shipped_paths": list(SHIPPED_PATHS),
+        "live_volatile": list(LIVE_VOLATILE),
         "kind": ENGINE_KIND,
         "operations": [
             {"id": "probe", "accepts": ["media"], "produces": ["decision"]},
@@ -566,7 +703,7 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
             MIN_SAMPLES, "runs",
             "policy: one reading is not a measurement of a variable cost, so "
             "three ok runs are required before a cost is called current",
-            None, "contract policy", "contract policy", basis="policy",
+            None, "contract", "contract", basis="policy",
         ),
         "not_applicable": [item for item in [
             not_applicable("accepts[0].encodings",
@@ -707,20 +844,20 @@ def _cost(row: dict, generated_at: str | None, runs: list | None = None) -> dict
     count = min(len(seconds), len(sizes))
     median_seconds, median_size = _median(seconds), _median(sizes)
     secondary = [
-        cost_envelope(sizes, "bytes", generated_at, sample, "audit rows", ref),
+        cost_envelope(sizes, "bytes", generated_at, sample, "audit", ref),
     ]
     if median_seconds and median_size:
         secondary.append(derived(
             round(median_seconds / (median_size / 1_000_000), 6), "s/MB",
             "median cost / (median output size / 1000000) of the same sample set",
-            generated_at, sample, "audit rows", ref=ref))
+            generated_at, sample, "audit", ref=ref))
     return {
-        "cost": cost_envelope(seconds, "s", generated_at, sample, "audit rows", ref),
+        "cost": cost_envelope(seconds, "s", generated_at, sample, "audit", ref),
         "secondary_costs": secondary,
-        "tolerance": _tolerance(seconds, "s", generated_at, sample, "audit rows"),
+        "tolerance": _tolerance(seconds, "s", generated_at, sample, "audit"),
         # The gate recomputes the median and the range from these values, so
         # the sample set itself is carried, not just its size.
-        "samples": {**measured(count, "runs", generated_at, sample, "audit rows",
+        "samples": {**measured(count, "runs", generated_at, sample, "audit",
                                ref=ref), "values": seconds},
     }
 
@@ -737,7 +874,7 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
     """What this engine can do, and what each answer costs when measured."""
 
     audit = audit or {}
-    generated_at = audit.get("generated_at")
+    generated_at = audit.get("recorded_at")
     rows = _audit_rows(audit)
     build = audit.get("build") or {}
     if live is None:
@@ -772,6 +909,16 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         }
         entry.update(_cost(row, generated_at))
         entry.update(_cost_state(entry))
+        codecs = entry.get("codecs") or {}
+        if any(codecs.get(kind) is None for kind in ("video", "audio",
+                                                     "subtitle")):
+            # A null codec is a statement about this conversion, not about the
+            # engine: that stream is not part of it. It belongs on the entry
+            # the reader is looking at, not in a document-level list of fields
+            # that do not apply - such a list has to be true on every machine,
+            # and on a machine that measured nothing there are no entries to
+            # say it about.
+            entry["note"] = (entry.get("note") or CODEC_NULL_REASON).strip()
         if not catalog.muxers_for(entry["format"] or ""):
             # A cost is a promise that the entry point can reach this target.
             # A row whose extension no muxer in this build answers to is a
@@ -815,7 +962,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
         "contract_version": CONTRACT_VERSION,
         "engine": ENGINE_ID,
         "version": __version__,
-        "generated_at": generated_at,
+        # No timestamp at the top of this document. The measurement's time is
+        # in the audit table and in every envelope's measured_at, where it
+        # belongs to the number it dates; a clock at the root of the answer
+        # cannot be told from a slow clock by a stability check, so it is
+        # refused by name rather than judged case by case.
         "live": live,
         # available is about whether this build can do the operation at all,
         # not about whether a number has been measured for it yet: an engine
@@ -828,7 +979,28 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
              "reason": convert_reason},
         ],
         "languages": None,
-        "costs": costs,
+        "costs": costs or [{
+            # Nothing measured here is not nothing to report. A consumer has to
+            # tell a measured number from a declared absence without guessing,
+            # and an empty list is indistinguishable from a package that forgot
+            # to measure.
+            "operation": "convert",
+            "format": None,
+            "intent": None,
+            "codecs": None,
+            "cost": None,
+            "secondary_costs": [],
+            "expired": False,
+            "usable": False,
+            "cost_state": "not_measured_here",
+            "note": "not_measured_here: this build has published no cost. The "
+                    "table it was given was measured on another build, so its "
+                    "numbers describe that build and are not published as costs "
+                    "for this one; the first conversion of a format measures "
+                    "that row here",
+            "tolerance": None,
+            "samples": None,
+        }],
         # A list of measured rows has to name what is missing from it, or the
         # reader has to notice a gap by counting.
         "costs_not_measured": _costs_not_measured(rows) + unmeasured,
@@ -871,22 +1043,26 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
                 "is TerminateProcess, which a child cannot ignore, so the "
                 "graceful phase does not exist there and the process is killed "
                 "outright",
-                generated_at or _now(), "one cancelled job", "run loop",
+                generated_at or _now(), "one cancelled job", "run",
             ),
         },
         "remeasure": {
             "supported": True,
-            "method": "write one 0.4 s sample file of that format and kind with "
-                      "the audited command and read it back, repeated "
-                      "min_samples times because one reading is not a "
-                      "measurement of a variable cost; Engine.measure_cost() "
-                      "returns the median, range and sample count, and how long "
-                      "the measurement took",
+            # A code, not a sentence: contract 1.4 closes the list of fields
+            # that may carry prose, and this one is not on it. The explanation
+            # a person reads lives in the field that is on the list.
+            "method": "audit",
+            "note": "write one 0.4 s sample file of that format and kind with "
+                    "the audited command and read it back, repeated "
+                    "min_samples times because one reading is not a "
+                    "measurement of a variable cost; Engine.measure_cost() "
+                    "returns the median, range and sample count, and how long "
+                    "the measurement took",
             "price_ms": derived(
                 round(slowest * 1000 * MIN_SAMPLES, 3), "ms",
                 f"{MIN_SAMPLES} times the slowest audit row: a re-measurement "
                 "repeats one row's attempt min_samples times",
-                generated_at, "one row", "audit rows",
+                generated_at, "one row", "audit",
             ),
         },
         "cost_rule": COST_RULE,
@@ -900,13 +1076,13 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             MIN_SAMPLES, "runs",
             "policy: one reading is not a measurement of a variable cost, so "
             "three ok runs are required before a cost is called current",
-            None, "contract policy", "contract policy", basis="policy",
+            None, "contract", "contract", basis="policy",
         ),
         "refresh_after": derived(
             REFRESH_AFTER_DAYS, "days",
             "policy: a measured table describes one build at one time, so it is "
             "re-measured on each build and at most this old",
-            None, "this build", "contract policy", basis="policy",
+            None, "this build", "contract", basis="policy",
         ),
         "scope_excluded": [
             {"field": "costs.probe",
@@ -921,23 +1097,12 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None,
             not_applicable("costs_not_measured[].format",
                            "a probe has no output format, so there is no format "
                            "to name"),
-            not_applicable("costs_not_measured[].intent",
-                           "a probe writes no output, so it has no intent"),
             *([not_applicable(
                 "costs[].cost",
                 f"{withheld} expired cost envelopes are reported as null, not as "
                 "numbers; call Engine.measure_cost() to re-measure one row, "
                 "which writes one sample file")]
               if withheld else []),
-            not_applicable("costs[].codecs.video",
-                           "a null codec means that stream is not part of that "
-                           "conversion, not that the engine cannot carry it"),
-            not_applicable("costs[].codecs.audio",
-                           "a null codec means that stream is not part of that "
-                           "conversion, not that the engine cannot carry it"),
-            not_applicable("costs[].codecs.subtitle",
-                           "a null codec means that stream is not part of that "
-                           "conversion, not that the engine cannot carry it"),
             not_applicable("limits.max_concurrent_jobs",
                            "the engine enforces no concurrency limit"),
             not_applicable("limits.max_input_bytes",
@@ -963,7 +1128,7 @@ def routing_for(decision: dict, audit: dict | None, row: dict | None,
                 live: bool = True) -> dict:
     """The routing block for one decision, built from the row that backs it."""
 
-    generated_at = (audit or {}).get("generated_at")
+    generated_at = (audit or {}).get("recorded_at")
     if not decision.get("ok"):
         return routing(ENGINE_ID, False, f"refused: {decision.get('refusal')}",
                        _cost({}, None))

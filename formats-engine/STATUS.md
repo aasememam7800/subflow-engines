@@ -135,6 +135,38 @@ convert.
   does not list. Nothing was published from any of them.
 - Publication set unchanged: audio 66, video 47, subtitle 13.
 
+### Empty costs on a consumer's machine is the normal case, not a bug
+
+The shipped table was measured against FFmpeg 8.1.3-instinct (build identity
+424aaf08a1a1fbff). A consumer runs whatever FFmpeg it has: the Windows runner
+carries 9.1-essentials_build, identity 2810eef12fb3ae51. So on that machine the
+shipped table is foreign, `live` is false, `capabilities.costs` is empty and
+`costs_not_measured` names the four gaps - and that is the fix working, because
+a cost measured against another build describes another program. The first
+conversion of a format measures that row on the consumer's build and publishes
+it; the costs fill in as the machine does the work. A reader who expects the
+shipped numbers to be usable on a different FFmpeg will read the empty list as a
+defect. It is the deliberate state, and it is nearly every consumer's first
+state.
+
+### What the header is allowed to stand in for
+
+A row that records which build measured it is believed over the table it sits
+in. A row that records nothing is attributed to the build the table's header
+names, which is what `build` means, so the table becomes this build's when every
+row in it was measured here, or carries no stamp under a header that already
+names this build.
+
+That fallback carries real weight, and it is only safe because every writer in
+this package stamps `measured_on`. Measured on this tree: with the 255 stamped
+rows forged to another build under a header naming this one, 93 rows stay local
+and 255 go foreign, live is false and no cost is published, and the 93 left
+local are exactly the excluded rows, which publish nothing. With `measured_on`
+stripped from every row under a header naming this build, all 348 rows count
+local, live is true and 129 costs are published, none of them carrying a stamp.
+A writer that stopped stamping would therefore turn the fallback from a
+refinement into the whole mechanism.
+
 ### The row carries its own provenance through the merge
 
 The shipped table is built in shards and merged. Until r28 the merge rebuilt

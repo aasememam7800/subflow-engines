@@ -214,6 +214,22 @@ python3 -m formats_engine.cli audit --shard 0/8   # 0/8 .. 7/8
 python3 -m formats_engine.cli merge-audit data/audit-part-*.json
 ```
 
+The manifest carries three version-shaped fields and they answer three
+questions. `version` is the release label a person reads. `contract_version` is
+what the package is compatible with (`1.4` here). `build` is
+`<version>+<12 hex>` over the packed tree: one line per shipped file, sorted by
+POSIX path, `<sha256>  <path>`, with `__pycache__`, `*.pyc`, `.git` and the
+manifest itself excluded, so the same tree packs to the same value and a moved
+file is a different build. The audit's `build.identity` is not this: it
+fingerprints the FFmpeg binaries the numbers describe, and the two are not meant
+to agree.
+
+`name` is an identifier, not a label: `formats`, matching
+`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, 2 to 40 characters, not a reserved word. The
+app owns the words a person reads. `live_volatile` is present and empty: this
+engine asks no outside world anything, so `capabilities(live=True)` and
+`capabilities(live=False)` return the same document.
+
 Regenerate both on the machine that will run the program. A table measured on
 another FFmpeg build describes another program. If the capability file is
 missing, `Engine.load` raises `EngineUnavailable`. If the audit table is

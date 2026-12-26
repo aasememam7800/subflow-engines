@@ -5,7 +5,7 @@ one silent video into every advertised video container. That leaves the 71
 advertised audio rows untouched, and it tests video with the easiest input.
 This does the rest:
 
-    python3 coverage-gap.py /tmp/fe21/formats-engine [/opt/instinct/media/bin/ffmpeg]
+    python3 coverage-gap.py /path/to/formats-engine [/path/to/ffmpeg]
 
  1. every advertised audio format, from an audio file;
  2. every advertised video format, from a video that also has audio;
