@@ -9,8 +9,11 @@ code.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import datetime as _dt
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -102,6 +105,79 @@ def _version_modules(engine) -> list:
     return modules
 
 
+DATE_SHAPED = re.compile(r"^\d{4}-\d{2}-\d{2}([T ].*)?$")
+
+
+def _pairs(node, path=""):
+    """Every leaf, with its dotted path."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield from _pairs(value, f"{path}.{key}" if path else str(key))
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _pairs(value, f"{path}[{index}]")
+    else:
+        yield path, node
+
+
+def measurement_days(doc) -> list:
+    """The days a document says its measurements were taken on.
+
+    Only `measured_at` leaves: an `expires_at` is a future day and a
+    `generated_at` is the build day, and neither is a day a measurement was
+    taken on.
+    """
+    days = set()
+    for path, value in _pairs(doc or {}):
+        if not path.split(".")[-1].endswith("measured_at"):
+            continue
+        if not isinstance(value, str) or not DATE_SHAPED.match(value):
+            continue
+        try:
+            days.add(_dt.date.fromisoformat(value[:10]))
+        except ValueError:
+            continue
+    return sorted(days)
+
+
+@contextlib.contextmanager
+def clock_at(day):
+    """Run the engine's own date reads at `day`, then put the clock back.
+
+    An engine that stamps its document with date.today() writes a different
+    document every day. A check that regenerates it on the runner's clock is
+    then comparing two different days, and the same archive gets opposite
+    verdicts either side of midnight. The comparison is made at the day the
+    package's own evidence records, so the verdict is about the package.
+    """
+    if day is None:
+        yield
+        return
+    real_date, real_datetime = _dt.date, _dt.datetime
+
+    class FrozenDate(real_date):
+        @classmethod
+        def today(cls):
+            return day
+
+    class FrozenDateTime(real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            current = real_datetime.now(tz)
+            return current.replace(year=day.year, month=day.month, day=day.day)
+
+        @classmethod
+        def utcnow(cls):
+            current = real_datetime.utcnow()
+            return current.replace(year=day.year, month=day.month, day=day.day)
+
+    _dt.date, _dt.datetime = FrozenDate, FrozenDateTime
+    try:
+        yield
+    finally:
+        _dt.date, _dt.datetime = real_date, real_datetime
+
+
 def _regenerate(engine):
     """Ask the engine for its manifest built from code, not read from a file."""
     build = getattr(engine.object, "build_manifest", None)
@@ -173,9 +249,19 @@ def gather(path: str, engine_id: str, allow_network: bool,
 
     # --- is the manifest generated from code? ---------------------------
     before = manifest
+    days = measurement_days(before) if isinstance(before, dict) else []
+    at = days[-1] if days else None
+    evidence["perturbation"]["measured_days"] = [day.isoformat() for day in days]
+    evidence["perturbation"]["clock_at"] = (
+        f"the engine's own date reads ran at {at.isoformat()}, the last day its "
+        f"own evidence records, not the runner's date"
+        if at else
+        "the document carries no measured_at date, so the runner's date cannot "
+        "move anything in it")
     label, regenerated = None, None
     try:
-        label, regenerated = _regenerate(engine)
+        with clock_at(at):
+            label, regenerated = _regenerate(engine)
         evidence["perturbation"]["regenerated_by"] = label
         evidence["perturbation"]["regenerated"] = {"ok": True, "value": regenerated}
     except Exception as exc:
@@ -202,7 +288,8 @@ def gather(path: str, engine_id: str, allow_network: bool,
         sentinel = value + ".gate"
         setattr(module, name, sentinel)
         try:
-            _, changed = _regenerate(engine)
+            with clock_at(at):
+                _, changed = _regenerate(engine)
         except Exception as exc:
             changed = {"__error__": f"{type(exc).__name__}: {exc}"}
         finally:
@@ -306,8 +393,23 @@ def _leaf_differences(left, right, path="") -> list:
             b = right[index] if index < len(right) else None
             out.extend(_leaf_differences(a, b, f"{path}[{index}]"))
     elif left != right:
-        out.append({"path": path, "served": left, "generated": right})
+        out.append({"path": path, "served": left, "generated": right,
+                    "both_days": _both_days(left, right)})
     return out
+
+
+def _both_days(left, right) -> bool:
+    """True when the two values differ only as two days differ.
+
+    A date leaf cannot be reproduced by a regeneration on another day, and the
+    day a document was built is not something the code can re-derive: a package
+    stamped on its build day says one date, a regeneration today says another,
+    and neither is a statement about the code. Those leaves are counted and
+    named by c05, and their truth is c22's and c06's question. Anything that is
+    not a date on both sides is still a failure.
+    """
+    return (isinstance(left, str) and isinstance(right, str)
+            and bool(DATE_SHAPED.match(left)) and bool(DATE_SHAPED.match(right)))
 
 
 def _call_without_network(engine):

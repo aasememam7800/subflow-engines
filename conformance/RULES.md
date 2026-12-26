@@ -8,7 +8,7 @@ The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 | R2 | `contract_version` is one of the versions the layer reads, compared as two integers, and never below the one it implements | c02 |
 | R3 | `licence` is `{id, path, ...}`; both required; `path` names the LICENSE file | c02 |
 | R4 | `capabilities.state` is `{store, key, files}`; settings live in `settings_state` | c02, c08 |
-| R5 | one `cost` envelope per row, `secondary_costs` optional, `range` on every cost envelope | c02, c06 |
+| R5 | one `cost` envelope per row, `secondary_costs` optional, `range` on every cost envelope. A row that declares the cost absent (`cost_state: not_measured_here`, `usable: false`, a note) carries no envelope, and is not judged for one: absent is free, null needs a reason, a value needs a measurement | c02, c06 |
 | R6 | `outputs[].size_bytes` is a plain integer, `readback` a sentence; an unverifiable number needs an envelope | c09 |
 | R7 | the run result carries `contract_version`, `not_applicable`, `routing` | c09 |
 | R8 | a damaged output returns `failed` or `verified: false` with the reason in `errors`; no exception escapes | c09 |
@@ -18,7 +18,7 @@ The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 | R12 | every measured envelope carries a resolving `sample_ref` | c12 |
 | R13 | a job's `inputs` is a list of `{kind, path}`; a mapping is refused by name | c14 |
 | R14 | a cost envelope that says `basis: "measured"` carries at least `min_samples`, and the floor is the contract's 3 | c15 |
-| R19 | `tolerance` is at least half the spread, more than zero on a zero-spread row, at most ten times the larger of the spread and half the median, and above half the spread only with a stated `tolerance_rule` | c06 |
+| R19 | `tolerance` is at least half the spread, more than zero on a zero-spread row, at most ten times the larger of the spread and half the median, and above half the spread only with a stated `tolerance_rule`. A row that declares itself absent has no spread to judge and carries no tolerance | c06 |
 | R15 | one primary per `(kind, language)` slot; a second file there is an alternate format of the primary | c16 |
 | R16 | a file output's kind is one of the contract's file kinds; a document is not a file output | c17 |
 | R17 | a verified output carries a digest and byte count the gate recomputes, and its checks enumerated; the manifest says what `verified` does and does not establish | c09, c02 |
@@ -26,7 +26,7 @@ The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 | R21 | `live_volatile` declares what live may change; both directions; no timestamps in the declaration or the answer; two live=False answers identical with no field exempt; `$.live` excluded by name and said out loud; the comparison is both answers, never the manifest | c19 |
 | R22 | only the fields in `free_text.json` may carry free text | c20 |
 | R23 | `build` is `<version>+<12 hex>` over exactly the declared `shipped_paths`; every line of the manifest text ends in `\n` including the last; a declared path that is absent and a shipped file that is uncovered are both findings; the contract's test vector is reproduced | c21 |
-| R18 | `min_samples` has a floor of 3, and every declared operation is priced or explained | c15, c06 |
+| R18 | `min_samples` has a floor of 3, and every declared operation is priced or explained. A row that declares itself absent is not asked for samples: it has no measurement for them to sit behind | c15, c06 |
 
 Field names and shapes are the settled contract. Where the three engines'
 own documents disagree with it, the gate reports the disagreement; it does not

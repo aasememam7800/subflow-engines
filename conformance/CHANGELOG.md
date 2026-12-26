@@ -1,5 +1,27 @@
 # Changes an engine has to make
 
+## 1.4.7 — a document's dates are judged against its evidence, not against the runner's clock
+
+- **c22_measurement_dates, new.** Every envelope with `basis: measured` must carry a
+  `measured_at` equal to the `recorded_at` of the artefact its `sample_ref` names. The
+  check reads the served document against the package's own evidence; it does not
+  compare two documents the engine produced. An unresolvable ref, an artefact with no
+  date, and a date that is not the artefact's are three findings, and the finding names
+  the envelope. It is judged on the manifest and on the capability answer, because the
+  app reads the answer.
+- **c05 no longer reads the runner's clock.** The regeneration runs with the engine's own
+  date reads frozen at the last day its own evidence records, so the same archive no
+  longer gets opposite verdicts either side of midnight. Leaves that differ only as two
+  days differ are counted and named rather than failed: the day a document was built on
+  cannot be re-derived from its code, and c22 and c06 judge whether the dates it claims
+  are true. Any other difference still fails.
+- **The reference fixture no longer reads the wall clock.** Its measured envelopes take
+  the date their own record carries, and its policy and derived envelopes take a fixed
+  build day, so the fixture the gate is proved on is the same document every day.
+- **R5, R18 and R19 now document the declared-absence exemption** that 1.4.6 added to
+  the code and left out of the rules: a row that declares its cost absent is not judged
+  for a cost, a tolerance or samples.
+
 ## 1.4.6 — a run that could not establish a fact must not read as a fact
 
 - **c06 and c15: a declared absence is exempt.** An entry with `cost_state`

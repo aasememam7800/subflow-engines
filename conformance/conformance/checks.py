@@ -479,13 +479,28 @@ def manifest_from_code(ev, ctx, check: Check) -> Check:
                    regenerated.get("error") or "regeneration was not possible")
     elif perturbation.get("equal_to_served") is False:
         leaves = perturbation.get("difference_leaves") or []
-        detail = "; ".join(f"{leaf['path']}: served {leaf['served']!r}, generated "
-                           f"{leaf['generated']!r}" for leaf in leaves[:4])
-        check.fail(engine, "manifest",
-                   "the document generated from code",
-                   f"the served manifest differs in "
-                   f"{perturbation.get('differences')}: {detail}"
-                   + (f" (and {len(leaves) - 4} more leaves)" if len(leaves) > 4 else ""))
+        dated = [leaf for leaf in leaves if leaf.get("both_days")]
+        real = [leaf for leaf in leaves if not leaf.get("both_days")]
+        if dated:
+            check.note(f"{len(dated)} leaf/leaves differ only as two days differ "
+                       f"({', '.join(leaf['path'] for leaf in dated[:4])}"
+                       + (f", and {len(dated) - 4} more" if len(dated) > 4 else "")
+                       + "); a date a document was built on cannot be re-derived "
+                       "from the code, and c22_measurement_dates and c06 judge "
+                       "whether the dates it claims are true")
+        if real:
+            detail = "; ".join(f"{leaf['path']}: served {leaf['served']!r}, generated "
+                               f"{leaf['generated']!r}" for leaf in real[:4])
+            check.fail(engine, "manifest",
+                       "the document generated from code, apart from dates",
+                       f"the served manifest differs in "
+                       f"{sorted({leaf['path'].split('.')[0] for leaf in real})}: "
+                       f"{detail}"
+                       + (f" (and {len(real) - 4} more leaves)" if len(real) > 4 else ""))
+    clock = perturbation.get("clock_at")
+    if clock:
+        check.note(clock + "; whether the dates the document claims are true is "
+                   "c22_measurement_dates' question, not this one")
     experiment = perturbation.get("experiment") or {}
     if not experiment.get("changed"):
         tried = [a.get("attribute") for a in experiment.get("attempts") or []]
@@ -2130,6 +2145,88 @@ def build_identity(ev, ctx, check: Check) -> Check:
     return check
 
 
+# -- 22 --------------------------------------------------------------------
+def _day(value) -> str:
+    text = str(value or "").strip()
+    return text[:10] if len(text) >= 10 else text
+
+
+def measurement_dates(ev, ctx, check: Check) -> Check:
+    """A measured envelope is dated the day the artefact it cites was measured.
+
+    c05 proves the manifest is generated from code by comparing two documents
+    the engine produced under the same clock, so a date that is wrong in the
+    same direction in both is invisible to it. This check reads the served
+    document against its own evidence instead: the artefact a measured envelope
+    names carries a recorded_at, and the envelope's measured_at must be that
+    day. A rebuild does not move it; a re-measurement does.
+    """
+    engine = ev["engine_id"]
+    load = ev.get("load") or {}
+    roots = [load.get("root") or "", os.path.join(load.get("root") or "",
+                                                  load.get("package") or "")]
+    roots = [root for root in roots if root and os.path.isdir(root)]
+    state_dir = (ev.get("state") or {}).get("dir")
+    declared = capabilities(ev).get("state")
+    measured = []
+    for label, doc in (("manifest", manifest(ev)), ("capabilities", capabilities(ev))):
+        if not doc:
+            continue
+        for path in envelope.find_paths(doc, lambda node: _is_envelope(node)
+                                        and node.get("basis") == "measured"):
+            measured.append((label, path, envelope.get_path(doc, path)))
+    if not measured:
+        check.skip("the engine reports no measured envelope, so no measurement "
+                   "date could be checked")
+        return check
+    mismatched, unresolved, undated = [], [], []
+    for label, path, node in measured:
+        ref = node.get("sample_ref")
+        if not ref:
+            unresolved.append((label, path, "no sample_ref to resolve"))
+            continue
+        outcome = provenance.resolve(ref, roots, state_dir, declared)
+        if not outcome.get("ok"):
+            unresolved.append((label, path, f"{ref!r}: {outcome.get('why')}"))
+            continue
+        record = outcome.get("record") or {}
+        recorded = _day(record.get("recorded_at"))
+        if not recorded:
+            for field in provenance.DATE_FIELDS:
+                recorded = _day(record.get(field))
+                if recorded:
+                    break
+        claimed = _day(node.get("measured_at"))
+        if not recorded:
+            undated.append((label, path, ref))
+        elif claimed != recorded:
+            mismatched.append((label, path, claimed, recorded, ref))
+    if unresolved:
+        for label, path, why in unresolved[:6]:
+            check.fail(engine, "sample_ref", "a sample_ref this check can resolve, so "
+                       "the measurement's own date can be read",
+                       f"{label}{path[1:]}: {why}")
+        if len(unresolved) > 6:
+            check.note(f"{len(unresolved) - 6} further unresolved sample_ref values "
+                       f"were not printed")
+    if mismatched:
+        for label, path, claimed, recorded, ref in mismatched[:6]:
+            check.fail(engine, "measured_at",
+                       f"the day {ref!r} records ({recorded})",
+                       f"{label}{path[1:]}: measured_at {claimed or '(none)'!r}")
+        if len(mismatched) > 6:
+            check.note(f"{len(mismatched) - 6} further envelopes carry a measured_at "
+                       f"their artefact does not record")
+    if undated:
+        listed = ", ".join(f"{label}{path[1:]}" for label, path, _ in undated[:4])
+        check.fail(engine, "recorded_at", "an artefact that says when it was measured",
+                   f"{len(undated)} envelope(s) cite one that carries no date: {listed}")
+    if not (unresolved or mismatched or undated):
+        check.note(f"all {len(measured)} measured envelopes carry the day their own "
+                   f"artefact records")
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -2163,4 +2260,6 @@ ALL = [
     ("c19_live_volatile", "live_volatile declares what live may change, both ways", live_volatile),
     ("c20_free_text", "only the closed list may carry free text", free_text),
     ("c21_build_identity", "build names the tree it was packed from", build_identity),
+    ("c22_measurement_dates", "a measured envelope is dated the day its artefact "
+                              "records", measurement_dates),
 ]

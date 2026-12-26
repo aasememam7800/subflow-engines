@@ -91,7 +91,7 @@ def resolve_file(ref_path: str, record: str | None, roots: list) -> dict:
                     "why": f"record {record!r} in {candidate} is missing "
                            f"{', '.join(missing)}", "where": candidate}
         return {"ok": True, "why": f"{candidate} record {record!r} at {path}",
-                "where": candidate}
+                "where": candidate, "record": node, "path": path}
     return {"ok": False, "why": f"no measurements file {ref_path!r} beside the manifest "
                                 f"(looked in {', '.join(roots)})", "where": ""}
 
@@ -126,7 +126,8 @@ def resolve_state(row: str, state_dir: str | None, declared: dict | None) -> dic
             return {"ok": False,
                     "why": f"{row!r} in {path} carries no date "
                            f"({', '.join(DATE_FIELDS)})", "where": path}
-        return {"ok": True, "why": f"{path} row {row!r} at {found}", "where": path}
+        return {"ok": True, "why": f"{path} row {row!r} at {found}", "where": path,
+                "record": node, "path": found}
     return {"ok": False,
             "why": f"no row named {row!r} in the state store "
                    f"({', '.join(os.path.basename(p) for p in candidates)})",

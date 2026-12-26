@@ -264,6 +264,7 @@ MUTATIONS = [
         "value": "file:measurements.json",
         "note": "a file reference that names no record, which used to pass on the file "
                 "existing alone",
+        "expect_failing": ["c22_measurement_dates"],
     },
     {
         "name": "c12c-state-ref-by-leaf-name",
@@ -272,6 +273,7 @@ MUTATIONS = [
         "value": "state:txt",
         "note": "a state reference that matches a leaf name anywhere in the store "
                 "instead of a row of its own",
+        "expect_failing": ["c22_measurement_dates"],
     },
     {
         "name": "c02g-licence-path-is-a-directory",
@@ -448,6 +450,7 @@ MUTATIONS = [
         "doc": "capabilities", "path": "/costs/0/cost/sample_ref",
         "value": "file:measurements.json#made-up-artefact",
         "note": "a measured number points at a record that does not exist",
+        "expect_failing": ["c22_measurement_dates"],
     },
     {
         "name": "c12b-state-ref-with-no-row",
@@ -455,6 +458,7 @@ MUTATIONS = [
         "doc": "capabilities", "path": "/costs/0/samples/sample_ref",
         "value": "state:costs.transform.missing",
         "note": "a measured number points at a state row that was never written",
+        "expect_failing": ["c22_measurement_dates"],
     },
     {
         "name": "c13-default-state-in-home",

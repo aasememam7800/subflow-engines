@@ -353,6 +353,13 @@ def _set_cases(destination, ok_all):
          {"behaviour": "answer_timestamp_constant"}),
         ("c19d-timestamp-drifts-between-calls", "c19_live_volatile",
          {"behaviour": "answer_timestamp_drift"}),
+        # a measured envelope dated a day its own evidence does not record. This
+        # variant also makes the document unreproducible at the day it then
+        # claims, so c05 fails with it: the two checks read the same defect from
+        # opposite sides, and c22 is the one that names the envelope.
+        ("c22-measured-at-not-the-artefact", "c22_measurement_dates",
+         {"doc": "manifest", "path": "/resources/ram_mb/measured_at",
+          "value": "2020-01-01"}),
     ]
     for name, check_id, mutation in fourteen:
         _nested_shape(destination, name,
