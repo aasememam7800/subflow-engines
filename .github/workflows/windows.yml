@@ -305,6 +305,74 @@ jobs:
           RUN_LIVE_TTS: '1'
         run: python -m pytest tests/test_edge_live.py -q -rs
 
+  conformance:
+    name: conformance (required, offline)
+    # The contract, not the engines. It takes the engine packages in this
+    # repository as input, asserts the settled contract against each one, and
+    # prints a report a person can read. It is its own job so that an engine's
+    # own suite can never be the thing that decides whether that engine
+    # conforms, and it is required: a contract failure turns this workflow red.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install what the engines under test declare
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # These are not the gate's dependencies. The gate imports nothing but
+          # the standard library, which is the point of it. This is the tts
+          # engine's own declared requirements, the same file its own job
+          # installs, because the gate loads that engine as a package and the
+          # package imports numpy.
+          python -m pip install --upgrade pip
+          python -m pip install -r tts-engine/requirements.txt
+
+      - name: Put a pinned FFmpeg on PATH
+        # The gate runs one real job on the formats engine, which needs FFmpeg.
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Run the conformance gate against the engines in this repository
+        working-directory: conformance
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Nothing is installed here on purpose. A judge that depends on
+          # something that can drift is a judge that can go green for a reason
+          # unrelated to what it is judging.
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          python -m conformance run `
+            --engine ../formats-engine:formats-engine `
+            --engine ../tts-engine:tts `
+            --absent "ocr=design only: no code exists yet" `
+            --json-out out/report.json --md-out out/report.md
+          $gate = $LASTEXITCODE
+          # The report goes into the log and onto the run's own page, so a
+          # reader who is not signed in to the log viewer still sees it.
+          Get-Content out/report.md | ForEach-Object { $_ }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content out/report.md -Raw) -Encoding utf8
+          if ($gate -eq 2) { Write-Error 'the conformance gate itself errored'; exit 2 }
+          if ($gate -ne 0) { Write-Error "the conformance gate failed (exit $gate)"; exit 1 }
+
+      - name: Upload the conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-report
+          path: |
+            conformance/out/report.json
+            conformance/out/report.md
+          if-no-files-found: warn
+
   report:
     name: report (required, offline)
     needs: [formats_engine, tts_engine, tts_live]

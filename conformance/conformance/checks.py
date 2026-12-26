@@ -1,0 +1,1245 @@
+"""The checks.
+
+Each one reads the evidence the probe gathered for one engine, plus the fleet
+it ran in, and reports what it expected against what it found: engine, field,
+path. A check that cannot be exercised says so; it never passes by default.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import os
+
+from . import envelope, provenance, router, spec
+from .model import FAIL, PASS, SKIP, Check
+
+
+# -- helpers ---------------------------------------------------------------
+def manifest(ev):
+    return (ev.get("calls", {}).get("manifest") or {}).get("value") or {}
+
+
+def capabilities(ev):
+    return (ev.get("calls", {}).get("capabilities_live_false") or {}).get("value") or {}
+
+
+def capabilities_for_costs(ev):
+    """The answer after one real run, when the probe has it: that is the answer
+    whose cost entries the run just measured."""
+    after = (ev.get("calls", {}).get("capabilities_after_run") or {}).get("value")
+    return after or capabilities(ev)
+
+
+def _contract_pair(value):
+    """R2: a contract version is two integers, compared as numbers."""
+    if not isinstance(value, str):
+        return None
+    parts = value.strip().split(".")
+    if len(parts) != 2 or not all(part.isdigit() for part in parts):
+        return None
+    return int(parts[0]), int(parts[1])
+
+
+def _present(node, keys):
+    return [key for key in keys if key not in (node or {})]
+
+
+def _is_envelope(node):
+    return isinstance(node, dict) and "value" in node and "basis" in node
+
+
+def _null_paths(doc, path="$"):
+    out = []
+    if _is_envelope(doc) or isinstance(doc, dict) and "schema" in doc:
+        return out
+    if isinstance(doc, dict):
+        for key, value in doc.items():
+            child = f"{path}.{key}"
+            if value is None:
+                out.append(child)
+            else:
+                out.extend(_null_paths(value, child))
+    elif isinstance(doc, list):
+        for index, value in enumerate(doc):
+            child = f"{path}[{index}]"
+            if value is None:
+                out.append(child)
+            else:
+                out.extend(_null_paths(value, child))
+    return out
+
+
+def _norm(path) -> str:
+    """One form for comparing paths, whatever separator the engine wrote."""
+    return str(path).replace("\\", "/").strip()
+
+
+def _tail_match(declared: str, written: list) -> str:
+    """The written file this declared path names, compared by its components.
+
+    A Windows path cannot be resolved on Linux, and a Linux path cannot be
+    resolved on Windows, but both name a file by its trailing components. That
+    is what is compared, so a correct engine is not failed for its platform.
+    """
+    parts = [part for part in _norm(declared).split("/") if part and part != "."]
+    for entry in written:
+        tail = [part for part in _norm(entry).split("/") if part]
+        if parts and tail and parts[-len(tail):] == tail and len(tail) <= len(parts):
+            return entry
+    return ""
+
+
+def _path_exists(doc, shape: str) -> bool:
+    """Does a path of this shape exist in the document, null or not?"""
+    for path in envelope.find_paths(doc, lambda node: True):
+        flat = envelope.normalise(path).lstrip("$.")
+        if flat == shape or flat.startswith(shape + "."):
+            return True
+    return False
+
+
+def _entries(caps, man):
+    found = []
+    for doc, where in ((man, "manifest"), (caps, "capabilities")):
+        value = doc.get("not_applicable")
+        if isinstance(value, dict):
+            found.extend((where, field, reason) for field, reason in value.items())
+        elif isinstance(value, list):
+            for row in value:
+                if isinstance(row, dict):
+                    found.append((where, row.get("field"), row.get("reason")))
+    return found
+
+
+# -- 1 ---------------------------------------------------------------------
+def calls_exist(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    if not ev.get("load", {}).get("ok"):
+        check.fail(engine, "entry", "an importable package answering manifest()",
+                   ev["load"].get("error") or "not loadable")
+        return check
+    calls = ev.get("calls", {})
+    for name, label in (("manifest", "manifest()"),
+                        ("capabilities_live_false", "capabilities(live=False)")):
+        outcome = calls.get(name) or {}
+        if not outcome.get("ok"):
+            check.fail(engine, label, "answers with a document",
+                       outcome.get("error") or "did not answer")
+    no_net = calls.get("capabilities_no_network") or {}
+    if not no_net.get("ok"):
+        check.fail(engine, "capabilities(live=False) with no network",
+                   "answers from the stored snapshot without a network",
+                   no_net.get("error") or "did not answer")
+    run = ev.get("run", {})
+    if not run.get("ok"):
+        check.fail(engine, "run(job, progress, cancel)",
+                   "returns a result document", run.get("error") or "did not answer")
+    for adaptation in ev.get("adaptations") or []:
+        if "does not accept live=False" in adaptation:
+            check.fail(engine, "capabilities(live)", "the keyword live=False",
+                       adaptation)
+        elif "progress" in adaptation:
+            check.fail(engine, "run(job, progress=...)", "the keyword progress",
+                       adaptation)
+    declared = ev.get("load", {}).get("declared_entry") or {}
+    if declared and not ev["load"].get("entry_matches_declared"):
+        check.fail(engine, "manifest.entry",
+                   f"the factory that answered ({ev['load'].get('factory')})",
+                   f"declares {declared.get('module')}:{declared.get('factory')}")
+    return check
+
+
+# -- 2 ---------------------------------------------------------------------
+def required_fields(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    man, caps = manifest(ev), capabilities(ev)
+    if not man:
+        check.fail(engine, "manifest", "a manifest document", "absent")
+        return check
+    if not caps:
+        check.fail(engine, "capabilities", "a capability document", "absent")
+        return check
+    for field in _present(man, spec.MANIFEST_REQUIRED):
+        check.fail(engine, field, "a required manifest field", "missing", f"manifest.{field}")
+    for field in _present(caps, spec.CAPABILITY_REQUIRED):
+        check.fail(engine, field, "a required capability field",
+                   "missing", f"capabilities.{field}")
+    def rows(rows_value, required, label):
+        """One finding per missing field shape, with how many rows repeat it."""
+        counts, total = {}, 0
+        for row in rows_value or []:
+            total += 1
+            for field in _present(row, required):
+                counts[field] = counts.get(field, 0) + 1
+        for field, count in sorted(counts.items()):
+            check.fail(engine, f"{label}[].{field}", "present",
+                       f"missing in {count} of {total} rows")
+
+    rows(man.get("operations"), spec.OPERATION_REQUIRED, "operations")
+    rows(man.get("accepts"), spec.ACCEPT_REQUIRED, "accepts")
+    rows(man.get("produces"), spec.PRODUCE_REQUIRED, "produces")
+    # the contract types these two fields and they are not interchangeable:
+    # encodings is the character encodings a text input arrives in (a list of
+    # strings); codecs is the stream kinds accepted (an object of video, audio,
+    # subtitle to a codec name or null). Neither is inferred from the other.
+    for index, row in enumerate(man.get("accepts") or []):
+        if not isinstance(row, dict):
+            continue
+        encodings = row.get("encodings")
+        if encodings is not None:
+            if not isinstance(encodings, list) or not all(
+                    isinstance(item, str) for item in encodings):
+                check.fail(engine, f"accepts[{index}].encodings",
+                           "a list of character-encoding names",
+                           repr(encodings)[:160])
+        codecs = row.get("codecs")
+        if codecs is not None:
+            if not isinstance(codecs, dict):
+                check.fail(engine, f"accepts[{index}].codecs",
+                           "an object of {video, audio, subtitle}", repr(codecs)[:160])
+            else:
+                unknown = [key for key in codecs
+                           if key not in ("video", "audio", "subtitle")]
+                if unknown:
+                    check.fail(engine, f"accepts[{index}].codecs",
+                               "only video, audio and subtitle",
+                               f"also {', '.join(map(str, unknown))}")
+                for key, value in codecs.items():
+                    if value is not None and not isinstance(value, str):
+                        check.fail(engine, f"accepts[{index}].codecs.{key}",
+                                   "a codec name or null", repr(value)[:120])
+    resources = man.get("resources")
+    resources = resources if isinstance(resources, dict) else {}
+    for field in _present(resources, spec.RESOURCE_REQUIRED):
+        check.fail(engine, f"resources.{field}", "present", "missing")
+    licence_block = man.get("licence")
+    licence_block = licence_block if isinstance(licence_block, dict) else {}
+    for field in _present(licence_block, spec.LICENCE_REQUIRED):
+        check.fail(engine, f"licence.{field}", "present", "missing")
+    entry_block = man.get("entry")
+    entry_block = entry_block if isinstance(entry_block, dict) else {}
+    for field in _present(entry_block, spec.ENTRY_REQUIRED):
+        check.fail(engine, f"entry.{field}", "present", "missing")
+    state_block = caps.get("state")
+    state_block = state_block if isinstance(state_block, dict) else {}
+    for field in _present(state_block, spec.STATE_REQUIRED):
+        check.fail(engine, f"state.{field}", "present", "missing")
+    cancel_block = caps.get("cancellation")
+    cancel_block = cancel_block if isinstance(cancel_block, dict) else {}
+    for field in _present(cancel_block, spec.CANCELLATION_REQUIRED):
+        check.fail(engine, f"cancellation.{field}", "present", "missing")
+    for index, row in enumerate(caps.get("costs") or []):
+        if isinstance(row, dict) and "codecs" in row and row.get("codecs") is not None:
+            codecs = row.get("codecs")
+            if not isinstance(codecs, dict):
+                check.fail(engine, f"costs[{index}].codecs",
+                           "an object of {video, audio, subtitle}", repr(codecs)[:160])
+            else:
+                unknown = [key for key in codecs
+                           if key not in ("video", "audio", "subtitle")]
+                if unknown:
+                    check.fail(engine, f"costs[{index}].codecs",
+                               "only video, audio and subtitle",
+                               f"also {', '.join(map(str, unknown))}")
+                for key, value in codecs.items():
+                    if value is not None and not isinstance(value, str):
+                        check.fail(engine, f"costs[{index}].codecs.{key}",
+                                   "a codec name or null", repr(value)[:120])
+        if isinstance(row, dict) and "encodings" in row:
+            check.fail(engine, f"costs[{index}].encodings",
+                       "codecs: the field was renamed, because encodings means "
+                       "character encodings on accepts[] and a codec object here",
+                       "still named encodings")
+    cost_counts, cost_total, envelope_counts = {}, 0, {}
+    for row in caps.get("costs") or []:
+        cost_total += 1
+        for field in _present(row, spec.COST_ROW_REQUIRED):
+            cost_counts[field] = cost_counts.get(field, 0) + 1
+        cost = row.get("cost") if isinstance(row, dict) else None
+        if isinstance(cost, dict):
+            for field in _present(cost, spec.COST_ENVELOPE_REQUIRED):
+                envelope_counts[field] = envelope_counts.get(field, 0) + 1
+    for field, count in sorted(cost_counts.items()):
+        check.fail(engine, f"costs[].{field}", "a required cost field",
+                   f"missing in {count} of {cost_total} rows")
+    for field, count in sorted(envelope_counts.items()):
+        check.fail(engine, f"costs[].cost.{field}", "a cost envelope field",
+                   f"missing in {count} of {cost_total} rows")
+    # R2: the contract's version, the string "1.1", compared as two integers
+    mine = man.get("contract_version")
+    mine_pair = _contract_pair(mine)
+    if not isinstance(mine, str):
+        check.fail(engine, "contract_version", 'the string "1.1"', repr(mine))
+    elif mine_pair is None:
+        check.fail(engine, "contract_version", 'the string "1.1"', repr(mine))
+    elif mine_pair != _contract_pair(spec.CONTRACT_VERSION):
+        check.fail(engine, "contract_version",
+                   f"the contract this gate enforces ({spec.CONTRACT_VERSION})",
+                   repr(mine))
+    for other, value in (ctx.get("fleet_versions") or {}).items():
+        if other == engine:
+            continue
+        other_pair = _contract_pair(value)
+        if other_pair is None or mine_pair is None or other_pair != mine_pair:
+            check.fail(engine, "contract_version",
+                       f"the same version as {other} ({value!r}), compared as two "
+                       f"integers", repr(mine))
+
+    # R3: licence.id and licence.path are required, and path names the file
+    licence = man.get("licence") if isinstance(man.get("licence"), dict) else {}
+    path = licence.get("path")
+    if path is None:
+        check.fail(engine, "licence.path", "a path naming the LICENSE file",
+                   "null (required by contract v1.1)")
+    elif isinstance(path, str):
+        root = (ev.get("load") or {}).get("root") or ""
+        candidate = (path if os.path.isabs(path)
+                     else os.path.join(root, *[p for p in _norm(path).split("/") if p]))
+        if not os.path.exists(candidate):
+            check.fail(engine, "licence.path", "a file that exists in the package",
+                       f"{path!r} does not exist")
+    return check
+
+
+# -- 3 ---------------------------------------------------------------------
+def numbers_enveloped(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    allowed = ctx.get("allowed_basis") or spec.BASIS_ALLOWED
+    for label, doc in (("manifest", manifest(ev)), ("capabilities", capabilities(ev))):
+        if not doc:
+            continue
+        for note in envelope.validate_document(doc, engine, check, label,
+                                               allowed_basis=allowed):
+            check.note(note)
+    for problem in envelope.validate_registry():
+        check.fail("gate", "registry", "a registry entry the gate can validate",
+                   problem)
+    return check
+
+
+# -- 4 ---------------------------------------------------------------------
+def not_applicable(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    man, caps = manifest(ev), capabilities(ev)
+    entries = _entries(caps, man)
+    normalised = [(where, envelope.normalise(field or ""), reason, field)
+                  for where, field, reason in entries]
+    for where, field, reason, raw in normalised:
+        if not (reason and str(reason).strip()):
+            check.fail(engine, f"{where}.not_applicable[{raw}]",
+                       "a non-empty reason", repr(reason))
+    nulls = ([("manifest", p) for p in _null_paths(man, "$")] +
+             [("capabilities", p) for p in _null_paths(caps, "$")])
+    for label, path in nulls:
+        shape = envelope.normalise(path)
+        if shape.startswith("$."):
+            shape = shape[2:]
+        matched = any(where == label and (shape == entry_shape
+                                          or shape.startswith(entry_shape + "."))
+                      for where, entry_shape, reason, raw in normalised)
+        if not matched:
+            check.fail(engine, path.rsplit(".", 1)[-1],
+                       "an entry in not_applicable {field, reason} in the same document",
+                       "null with no entry", f"{label}{path[1:]}")
+    for where, entry_shape, reason, raw in normalised:
+        document = man if where == "manifest" else caps
+        own = _null_paths(document, "$")
+        if any(envelope.normalise(p).lstrip("$.") == entry_shape
+               or envelope.normalise(p).lstrip("$.").startswith(entry_shape + ".")
+               for p in own):
+            continue
+        if _path_exists(document, entry_shape):
+            check.fail(engine, f"{where}.not_applicable[{raw}]",
+                       "an entry only for a field that is null",
+                       f"{raw!r} is present and applies")
+        else:
+            check.fail(engine, f"{where}.not_applicable[{raw}]",
+                       "a scope declaration in scope_excluded, not not_applicable",
+                       f"{raw!r} is not a field of this document, so it declares "
+                       f"scope rather than a field that does not apply")
+    for where, document in (("manifest", man), ("capabilities", caps)):
+        excluded = document.get("scope_excluded")
+        if excluded is None:
+            continue
+        if isinstance(excluded, dict):
+            rows = [{"field": field, "reason": reason}
+                    for field, reason in excluded.items()]
+        elif isinstance(excluded, list):
+            rows = excluded
+        else:
+            check.fail(engine, f"{where}.scope_excluded",
+                       "a list of {field, reason}, or a mapping of field to reason",
+                       repr(type(excluded).__name__))
+            continue
+        for position, row in enumerate(rows):
+            if not isinstance(row, dict) or not row.get("field"):
+                check.fail(engine, f"{where}.scope_excluded[{position}]",
+                           "a {field, reason} object", repr(row))
+                continue
+            if not (row.get("reason") and str(row["reason"]).strip()):
+                check.fail(engine, f"{where}.scope_excluded[{row.get('field')}]",
+                           "a non-empty reason", repr(row.get("reason")))
+    return check
+
+
+# -- 5 ---------------------------------------------------------------------
+def manifest_from_code(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    man = manifest(ev)
+    perturbation = ev.get("perturbation") or {}
+    regenerated = (perturbation.get("regenerated") or {})
+    if not regenerated.get("ok"):
+        check.fail(engine, "manifest",
+                   "a manifest the code can regenerate",
+                   regenerated.get("error") or "regeneration was not possible")
+    elif perturbation.get("equal_to_served") is False:
+        leaves = perturbation.get("difference_leaves") or []
+        detail = "; ".join(f"{leaf['path']}: served {leaf['served']!r}, generated "
+                           f"{leaf['generated']!r}" for leaf in leaves[:4])
+        check.fail(engine, "manifest",
+                   "the document generated from code",
+                   f"the served manifest differs in "
+                   f"{perturbation.get('differences')}: {detail}"
+                   + (f" (and {len(leaves) - 4} more leaves)" if len(leaves) > 4 else ""))
+    experiment = perturbation.get("experiment") or {}
+    if not experiment.get("changed"):
+        tried = [a.get("attribute") for a in experiment.get("attempts") or []]
+        check.fail(engine, "manifest.version",
+                   "a manifest that changes when a code-owned value changes",
+                   f"no code-owned value drove it (tried {tried or 'none'})")
+    facts = ev.get("code_facts") or {}
+    if facts.get("module_version") and man.get("version") != facts["module_version"]:
+        check.fail(engine, "version", f"the module's version {facts['module_version']!r}",
+                   repr(man.get("version")))
+    code_id = facts.get("module_id") or facts.get("class_id")
+    if code_id and man.get("id") != code_id:
+        check.fail(engine, "id", f"the id the code declares {code_id!r}",
+                   repr(man.get("id")))
+    declared_ops = facts.get("declared_operations")
+    if declared_ops:
+        doc_ops = [row.get("id") for row in man.get("operations") or []]
+        if list(declared_ops) != doc_ops:
+            check.fail(engine, "operations", f"the operations the code declares "
+                       f"{list(declared_ops)}", f"{doc_ops}")
+    else:
+        check.note("the module declares no operation list, so operation ids were "
+                   "proved only through the regeneration experiment")
+    return check
+
+
+# -- 6 ---------------------------------------------------------------------
+COST_MEMBER_TYPES = {
+    # the contract names encodings but not its type: TTS writes a list of
+    # encodings, formats a dict per stream, and both are legitimate
+    "operation": (str,), "format": (str,), "intent": (str,),
+    "codecs": (dict, type(None)),
+    "cost": (dict,), "expired": (bool,), "usable": (bool,), "cost_state": (str,),
+    "note": (str,), "tolerance": (dict,), "samples": (dict, int),
+    "secondary_costs": (list,),
+}
+
+
+def _d(node) -> dict:
+    """A dict, or an empty one: never a .get() on a string."""
+    return node if isinstance(node, dict) else {}
+
+
+def _n(node):
+    return node if isinstance(node, (int, float)) and not isinstance(node, bool) else None
+
+
+def _s(node):
+    return node if isinstance(node, str) else None
+
+
+def _member(row: dict, name: str, engine: str, label: str, check: Check):
+    """One member of a cost entry, or None with the wrong type reported.
+
+    No member of a cost entry is ever read without this: a check that can crash
+    on a document is worse than the defect it was written to find.
+    """
+    if name not in row:
+        return None
+    value = row[name]
+    kinds = COST_MEMBER_TYPES.get(name)
+    if kinds and not isinstance(value, kinds):
+        expected = " or ".join(kind.__name__ for kind in kinds)
+        check.fail(engine, f"{label}.{name}", f"a {expected}",
+                   f"{type(value).__name__} ({value!r})"[:200])
+        return None
+    return value
+
+
+def _envelope_or_report(node, engine: str, where: str, check: Check):
+    if not isinstance(node, dict):
+        check.fail(engine, where, "an envelope {value, unit, basis, ...}",
+                   type(node).__name__)
+        return None
+    return node
+
+
+def cost_arithmetic(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    man, caps = manifest(ev), capabilities_for_costs(ev)
+    costs = caps.get("costs") or []
+    # cost_rule is a sentence, not an object: nothing is read inside it.
+    # min_samples is a sibling envelope at the top level of the document.
+    sibling = man.get("min_samples")
+    minimum = (sibling.get("value") if isinstance(sibling, dict) else None)
+    if not isinstance(minimum, int):
+        check.fail(engine, "min_samples",
+                   "an envelope at the top level of the manifest, with the number "
+                   "of ok runs a range needs",
+                   "missing" if sibling is None else repr(sibling)[:120])
+        minimum = spec.DEFAULT_MIN_SAMPLES
+    if not isinstance(costs, list):
+        check.fail(engine, "costs", "a list of cost entries",
+                   type(costs).__name__)
+        return check
+    if not costs:
+        check.skip("the engine reports no cost entries, so no arithmetic could be "
+                   "checked; the gate cannot pass a cost rule it never saw")
+        return check
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for index, row in enumerate(costs):
+        label = f"costs[{index}]"
+        if not isinstance(row, dict):
+            check.fail(engine, label, "a cost entry object", type(row).__name__)
+            continue
+        try:
+            _judge_cost_row(engine, row, label, check, minimum, now)
+        except Exception as exc:      # nothing in a document may raise
+            check.fail(engine, label, "a cost entry the gate can read",
+                       f"the check could not read it: {type(exc).__name__}: {exc}")
+        if index >= 3:
+            check.note(f"costs beyond the first four are not printed: {len(costs)} "
+                       f"entries in this document, the same rules applied to each")
+            break
+    return check
+
+
+def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
+                    minimum: int, now) -> None:
+    for name in COST_MEMBER_TYPES:
+        _member(row, name, engine, label, check)
+
+    cost = row.get("cost")
+    wall = None
+    if isinstance(cost, dict):
+        inner = cost.get("wall_clock_seconds")
+        wall = _envelope_or_report(inner if isinstance(inner, dict) else cost,
+                                   engine, f"{label}.cost", check)
+    wall = _d(wall)
+    value = _n(wall.get("value"))
+    expired = row.get("expired") if isinstance(row.get("expired"), bool) else None
+    state = _s(row.get("cost_state"))
+    usable = row.get("usable") if isinstance(row.get("usable"), bool) else None
+    samples = row.get("samples")
+    sample_count = (_n(_d(samples).get("value")) if isinstance(samples, dict)
+                    else (samples if isinstance(samples, int) else None))
+    span = wall.get("range")
+    if not isinstance(span, dict):
+        if "range" in wall:
+            check.fail(engine, f"{label}.cost.range",
+                       "range {low, high} over the same sample set", repr(span))
+        span = {}
+    low, high = _n(span.get("low")), _n(span.get("high"))
+
+    if expired is True and (state != "unknown" or usable is not False):
+        check.fail(engine, f"{label}.cost_state",
+                   "cost_state 'unknown' and usable false on an expired envelope",
+                   f"cost_state={state!r} usable={usable!r}")
+    if usable is True and (state != "current" or expired is not False):
+        check.fail(engine, f"{label}.usable",
+                   "usable true only with cost_state 'current' and expired false",
+                   f"cost_state={state!r} expired={expired!r}")
+    expires = _s(wall.get("expires_at")) or None
+    if expired is False and expires:
+        try:
+            moment = datetime.datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=datetime.timezone.utc)
+            if moment < now:
+                check.fail(engine, f"{label}.expired",
+                           f"expired true, because expires_at {expires} has passed",
+                           "expired false")
+        except (ValueError, TypeError):
+            check.fail(engine, f"{label}.cost.expires_at", "an ISO date", repr(expires))
+
+    if not isinstance(low, (int, float)) or not isinstance(high, (int, float)):
+        if span:
+            check.fail(engine, f"{label}.cost.range", "two numbers {low, high}",
+                       repr(span))
+    else:
+        if not isinstance(value, (int, float)):
+            check.fail(engine, f"{label}.cost.value", "a number", repr(value))
+        elif not (low <= value <= high):
+            check.fail(engine, f"{label}.cost.value",
+                       f"the median of the sample set, so between {low} and {high}",
+                       repr(value))
+        tolerance = row.get("tolerance")
+        tol_value = _n(_d(tolerance).get("value"))
+        expected_tolerance = round((high - low) * spec.TOLERANCE_FRACTION, 1)
+        if tol_value is None:
+            check.fail(engine, f"{label}.tolerance", "half the spread", "missing")
+        elif not isinstance(tol_value, (int, float)):
+            check.fail(engine, f"{label}.tolerance.value", "a number", repr(tol_value))
+        elif abs(float(tol_value) - expected_tolerance) > spec.TOLERANCE_ABS_TOLERANCE:
+            check.fail(engine, f"{label}.tolerance.value",
+                       f"half the spread, {expected_tolerance}", repr(tol_value))
+
+    if sample_count is None:
+        check.fail(engine, f"{label}.samples", "the size of the sample set", "missing")
+    else:
+        if sample_count < minimum and state == "current":
+            check.fail(engine, f"{label}.cost_state",
+                       f"'unknown' until {minimum} ok runs measured it",
+                       f"current after {sample_count} sample(s)")
+        values = _d(samples).get("values") if isinstance(samples, dict) else None
+        if not isinstance(values, list) or not values:
+            check.fail(engine, f"{label}.samples.values",
+                       "the sample values themselves, so the median can be "
+                       "recomputed rather than bounded",
+                       f"only a count ({sample_count}) and a range")
+        else:
+            numbers = [float(v) for v in values if isinstance(v, (int, float))]
+            if len(numbers) != len(values):
+                check.fail(engine, f"{label}.samples.values", "a list of numbers",
+                           repr(values)[:160])
+            elif numbers:
+                ordered = sorted(numbers)
+                middle = len(ordered) // 2
+                median = (ordered[middle] if len(ordered) % 2 else
+                          (ordered[middle - 1] + ordered[middle]) / 2)
+                if isinstance(value, (int, float)) and abs(median - float(value)) > 0.051:
+                    check.fail(engine, f"{label}.cost.value",
+                               f"the median of its own samples, {median}", repr(value))
+                if isinstance(low, (int, float)) and (low, high) != (ordered[0], ordered[-1]):
+                    check.fail(engine, f"{label}.cost.range",
+                               f"min and max of its own samples, "
+                               f"{{{ordered[0]}, {ordered[-1]}}}", repr(span))
+
+    secondary = row.get("secondary_costs")
+    for position, extra in enumerate(secondary if isinstance(secondary, list) else []):
+        where = f"{label}.secondary_costs[{position}]"
+        if not _is_envelope(extra):
+            check.fail(engine, where, "an envelope {value, unit, basis, ...}",
+                       type(extra).__name__)
+            continue
+        extra_span = extra.get("range")
+        if not isinstance(extra_span, dict):
+            check.fail(engine, f"{where}.range", "range {low, high}", repr(extra_span))
+        else:
+            s_low, s_high = _n(extra_span.get("low")), _n(extra_span.get("high"))
+            if not isinstance(s_low, (int, float)) or not isinstance(s_high, (int, float)):
+                check.fail(engine, f"{where}.range", "two numbers {low, high}",
+                           repr(extra_span))
+            elif not (s_low <= s_high):
+                check.fail(engine, f"{where}.range", "low <= high", repr(extra_span))
+            elif _n(extra.get("value")) is not None and \
+                    not (s_low <= extra["value"] <= s_high):
+                check.fail(engine, f"{where}.value",
+                           f"between {s_low} and {s_high}", repr(extra.get("value")))
+        if not extra.get("expires_at"):
+            check.fail(engine, f"{where}.expires_at", "when the number stops being true",
+                       repr(extra.get("expires_at")))
+        if extra.get("basis") == "measured" and not extra.get("sample_ref"):
+            check.fail(engine, f"{where}.sample_ref", "an artefact that resolves",
+                       "missing")
+
+    gate_runs = 1 if (row.get("_gate_run") or False) else 0
+
+
+# -- 7 ---------------------------------------------------------------------
+def declared_flags(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    caps = capabilities(ev)
+    for field in ("streaming", "translates"):
+        if field not in caps:
+            check.fail(engine, field, "a declared boolean", "missing")
+        elif not isinstance(caps.get(field), bool):
+            check.fail(engine, field, "a boolean", repr(caps.get(field)))
+    cancellation = caps.get("cancellation") or {}
+    granularity = cancellation.get("granularity")
+    if not (isinstance(granularity, str) and granularity.strip()):
+        check.fail(engine, "cancellation.granularity", "a non-empty granularity",
+                   repr(granularity))
+    worst = cancellation.get("worst_case_ms")
+    if not isinstance(worst, dict) or "value" not in worst:
+        check.fail(engine, "cancellation.worst_case_ms", "an envelope with a value",
+                   repr(worst))
+    elif not isinstance(worst.get("value"), (int, float)):
+        check.fail(engine, "cancellation.worst_case_ms.value", "a number",
+                   repr(worst.get("value")))
+    return check
+
+
+# -- 8 ---------------------------------------------------------------------
+def state_isolation(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    caps = capabilities(ev)
+    state = caps.get("state")
+    state = state if isinstance(state, dict) else {}
+    for field in spec.STATE_REQUIRED:
+        if field not in state:
+            check.fail(engine, f"state.{field}", "the engine names it", "missing")
+    if isinstance(state.get("files"), (list, dict)) and not state.get("files"):
+        check.fail(engine, "state.files", "the files it keeps", "empty")
+    for field in ("defaults", "configured", "settings"):
+        if field in state:
+            check.fail(engine, f"state.{field}",
+                       "engine settings in a separate field named settings_state",
+                       f"state carries {field!r} (contract v1.1 R4)")
+    if not str(state.get("key") or "").strip():
+        check.fail(engine, "state.key", "the key it writes under", repr(state.get("key")))
+    diff = (ev.get("state") or {}).get("package_diff") or {}
+    for kind in ("added", "changed", "removed"):
+        for name in diff.get(kind) or []:
+            check.fail(engine, "package", "no file beside the engine's own code is "
+                       f"{kind} by a run", f"{kind}: {name}")
+    failed_state_dir = [a for a in (ev.get("load", {}).get("attempts") or [])
+                        if "state_dir" in (a.get("kwargs") or []) and not a.get("ok")]
+    if failed_state_dir:
+        check.fail(engine, "state directory",
+                   "an engine that starts from the state directory the app gives it",
+                   failed_state_dir[-1].get("error", ""))
+    state_dir = (ev.get("state") or {}).get("dir") or ""
+    written = (ev.get("state") or {}).get("after") or []
+    declared_files = state.get("files")
+    if not written:
+        if declared_files:
+            check.fail(engine, "state.files",
+                       "the declared files, written into the state directory the app "
+                       "gave it", f"nothing was written into {state_dir}")
+        else:
+            check.note(f"the run wrote nothing into the state directory it was given "
+                       f"({state_dir}), and declares no state files, so where its "
+                       f"state lives could not be confirmed")
+    if isinstance(declared_files, dict):
+        for name, path in declared_files.items():
+            if not isinstance(path, str):
+                continue
+            foreign = _norm(path).startswith("/") or ":" in _norm(path)[:3]
+            if not os.path.isabs(path) and not foreign:
+                check.fail(engine, f"state.files.{name}",
+                           "an absolute path inside the state directory the app gave it",
+                           f"{path!r} is relative, so it resolves beside the code, not "
+                           f"in the state directory")
+                continue
+            matched = _tail_match(path, written)
+            if matched:
+                if foreign and not _norm(path).startswith(_norm(state_dir).rstrip("/") + "/"):
+                    check.note(f"state.files.{name} is written in another platform's "
+                               f"style ({path!r}); it names {matched!r} inside the "
+                               f"state directory, so it is accepted")
+                continue
+            check.fail(engine, f"state.files.{name}",
+                       "a path inside the state directory the app gave it",
+                       f"{path!r} names no file the engine wrote there "
+                       f"(it wrote {', '.join(written) or 'nothing'})")
+    return check
+
+
+# -- 9 ---------------------------------------------------------------------
+def _declared_produces(manifest_doc: dict, operation) -> tuple:
+    """(does it declare produces, the kinds, the kinds that are files).
+
+    outputs[] are files (R6). A produces naming only a non-file kind, such as a
+    decision, is satisfied by the document inside the run result, and the
+    contract never asked that operation for a file.
+    """
+    for row in manifest_doc.get("operations") or []:
+        if isinstance(row, dict) and row.get("id") == operation:
+            kinds = [kind for kind in (row.get("produces") or [])
+                     if isinstance(kind, str)]
+            files = [kind for kind in kinds if kind in spec.FILE_KINDS]
+            return bool(kinds), kinds, files
+    return True, [], list(spec.FILE_KINDS)
+
+
+def _judge_result(engine: str, result: dict, check: Check, label: str = "",
+                  expects_outputs: bool = True, declared_kinds: tuple = ()) -> None:
+    """The run-result shape and its verification, for one run."""
+    def field(name):
+        return f"{label}.{name}" if label else name
+
+    for name in _present(result, spec.RUN_REQUIRED):
+        check.fail(engine, field(name), "a required run-result field", "missing", field(name))
+    if result.get("status") not in spec.STATUSES:
+        check.fail(engine, field("status"), "one of " + ", ".join(spec.STATUSES),
+                   repr(result.get("status")))
+    outputs = result.get("outputs") or []
+    if result.get("status") == "ok" and not outputs and expects_outputs:
+        check.fail(engine, field("outputs"),
+                   "at least one output on a successful run of an operation that "
+                   "declares produces", "none")
+    if result.get("status") == "ok" and not outputs and not expects_outputs:
+        kinds = ", ".join(declared_kinds) or "none"
+        check.note(f"{field('outputs') or 'outputs'}: the operation's produces "
+                   f"({kinds}) names no file kind "
+                   f"({', '.join(spec.FILE_KINDS)}), so the document in the result "
+                   f"is the delivery and no file output is required")
+    for index, output in enumerate(outputs):
+        if not isinstance(output, dict):
+            check.fail(engine, field(f"outputs[{index}]"), "an output object",
+                       repr(type(output)))
+            continue
+        for name in _present(output, spec.OUTPUT_REQUIRED):
+            check.fail(engine, field(f"outputs[{index}].{name}"), "present", "missing")
+        if "verified" in output and not isinstance(output.get("verified"), bool):
+            check.fail(engine, field(f"outputs[{index}].verified"), "a boolean",
+                       repr(output.get("verified")))
+        if output.get("verified") is True:
+            readback = output.get("readback")
+            if not (isinstance(readback, str) and readback.strip()):
+                check.fail(engine, field(f"outputs[{index}].readback"),
+                           "the sentence from the readback that verified the file",
+                           repr(readback))
+        size = output.get("size_bytes")
+        if "size_bytes" in output and (not isinstance(size, int)
+                                       or isinstance(size, bool)):
+            check.fail(engine, field(f"outputs[{index}].size_bytes"),
+                       "a plain integer (contract v1.1 R6)", repr(size))
+        elif isinstance(size, int) and isinstance(output.get("path"), str) \
+                and os.path.exists(output["path"]):
+            actual = os.path.getsize(output["path"])
+            if actual != size:
+                check.fail(engine, field(f"outputs[{index}].size_bytes"),
+                           f"the size of the file on disk, {actual}", str(size))
+        if "bytes" in output and output.get("bytes") != output.get("size_bytes"):
+            check.fail(engine, field(f"outputs[{index}].bytes"),
+                       "the same number as size_bytes, or absent",
+                       repr(output.get("bytes")))
+    for index, error in enumerate(result.get("errors") or []):
+        if not isinstance(error, dict):
+            check.fail(engine, field(f"errors[{index}]"), "an object {code, detail}",
+                       repr(error))
+            continue
+        for name in _present(error, spec.ERROR_REQUIRED):
+            check.fail(engine, field(f"errors[{index}].{name}"), "present", "missing")
+    metrics = result.get("metrics")
+    if isinstance(metrics, dict):
+        for path, value in envelope.walk_numbers(metrics, "metrics"):
+            check.fail(engine, field(path.rsplit(".", 1)[-1]),
+                       "an envelope: the gate cannot check this number against the "
+                       "artefact (contract v1.1 R6)", f"a bare number {value!r}",
+                       field(path))
+    routing = result.get("routing")
+    if "routing" in result and routing is not None:
+        if not isinstance(routing, dict):
+            check.fail(engine, field("routing"),
+                       "the reason a dispatcher may route here", repr(routing))
+        elif not any(isinstance(routing.get(k), str) and routing[k].strip()
+                     for k in ("basis", "reason", "reasons")):
+            check.fail(engine, field("routing"), "a readable reason",
+                       json.dumps(routing)[:200])
+
+
+def run_result(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    run = ev.get("run") or {}
+    result = run.get("result") or {}
+    if not run.get("ok") or not result:
+        missing = run.get("unsupplyable") or []
+        if missing:
+            kinds = ", ".join(str(kind) for job in missing
+                              for kind in (job.get("kinds") or []))
+            check.fail(engine, "inputs",
+                       "a declared input kind the harness can supply (text, "
+                       "subtitles, audio, image, pdf, video with ffmpeg)",
+                       f"no job could be built: it declares {kinds}, which the "
+                       f"harness cannot supply")
+        check.fail(engine, "run", "a result document", run.get("error") or "absent")
+        return check
+    if run.get("input_kind"):
+        check.note(f"the job used the declared input kind {run['input_kind']!r}")
+    man = manifest(ev)
+    declares, kinds, files = _declared_produces(man, result.get("operation"))
+    _judge_result(engine, result, check, expects_outputs=bool(files),
+                  declared_kinds=tuple(kinds))
+    variants = run.get("variants") or []
+    for variant in variants:
+        label = f"run({variant.get('kind')})"
+        check.note(f"{label} was exercised with the declared input kind "
+                   f"{variant.get('kind')!r}")
+        variant_result = variant.get("result")
+        if not isinstance(variant_result, dict):
+            check.fail(engine, label, "a result document", repr(type(variant_result)))
+            continue
+        declares, kinds, files = _declared_produces(
+            man, variant_result.get("operation"))
+        _judge_result(engine, variant_result, check, label,
+                      expects_outputs=bool(files), declared_kinds=tuple(kinds))
+    if run.get("progress_count"):
+        event = (run.get("progress_events") or [{}])[0]
+        for name in ("job_id", "stage", "done", "total", "fraction", "detail"):
+            if name not in event:
+                check.fail(engine, f"progress.{name}", "present", "missing")
+    else:
+        check.note("the run emitted no progress events, so the progress shape was "
+                   "not exercised")
+    corrupt = ev.get("run_corrupt") or {}
+    if corrupt.get("verified_true_after_corruption"):
+        for lie in corrupt["verified_true_after_corruption"]:
+            check.fail(engine, "outputs[].verified",
+                       "verified false for a file that was damaged after it was written",
+                       f"verified true with {lie.get('bytes_now')} bytes at "
+                       f"{lie.get('path')}")
+    elif corrupt.get("error"):
+        check.fail(engine, "run", "a result with verified false and the reason in "
+                   "errors when a produced file cannot be read back",
+                   f"run() raised instead: {corrupt['error'].splitlines()[0]}")
+    elif corrupt.get("detected"):
+        check.note(f"corruption test: the engine reported the damaged file as not "
+                   f"verified ({len(corrupt.get('corrupted') or [])} file(s) damaged)")
+    elif corrupt.get("attempted"):
+        check.note("corruption test not exercised: no delivered output could be "
+                   "damaged before the engine read it back")
+    return check
+
+
+# -- 10 --------------------------------------------------------------------
+def schema_exemption(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    docs = [("manifest", manifest(ev), True),
+            ("capabilities", capabilities(ev), True),
+            ("run result", (ev.get("run") or {}).get("result"), True)]
+    for label, doc, schema_only in docs:
+        if not doc:
+            continue
+        for note in envelope.validate_document(doc, engine, check, label,
+                                               schema_only=schema_only):
+            check.note(note)
+    return check
+
+
+# -- 11 --------------------------------------------------------------------
+def routing(ev, ctx, check: Check) -> Check:
+    engine = ev["engine_id"]
+    pairs = ctx.get("routing_pair") or {}
+    if not pairs:
+        check.skip("no routing pair was supplied")
+        return check
+    mode = ctx.get("router_mode", "correct")
+    request = pairs["request"]
+    checks = []
+    for name, engines in pairs["scenarios"].items():
+        decision = router.route(request, engines, mode=mode)
+        checks.append((name, decision))
+        for candidate in decision["candidates"]:
+            if candidate["cost_state"] != "usable" and candidate["estimated_cost"] is not None:
+                check.fail(engine, f"{name}.{candidate['engine']}.estimated_cost",
+                           "no number when the cost is not usable", repr(
+                               candidate["estimated_cost"]))
+    expected = pairs["expected"]
+    for name, decision in checks:
+        want = expected[name]
+        if decision["chosen"] != want["chosen"]:
+            check.fail(engine, f"{name}.chosen",
+                       f"{want['chosen']} ({want['why']})",
+                       f"{decision['chosen']} ({decision['basis']})")
+        if want.get("basis_contains") and want["basis_contains"] not in decision["basis"]:
+            check.fail(engine, f"{name}.basis", f"a reason containing "
+                       f"{want['basis_contains']!r}", repr(decision["basis"]))
+        seen = {c["engine"] for c in decision["candidates"]}
+        if seen != {e["id"] for e in pairs["scenarios"][name]}:
+            check.fail(engine, f"{name}.candidates",
+                       "every candidate recorded with its reason", repr(sorted(seen)))
+    again = router.route(request, pairs["scenarios"][list(pairs["scenarios"])[0]],
+                         mode=mode)
+    if again["chosen"] != checks[0][1]["chosen"]:
+        check.fail(engine, "determinism", "the same answer for the same request",
+                   f"{again['chosen']} then {checks[0][1]['chosen']}")
+    shared = ctx.get("fleet_shared_requests") or []
+    surfaces = ctx.get("fleet_surfaces") or []
+    if shared:
+        check.note("real fleet: applicable, and exercised on it: " + "; ".join(shared))
+    else:
+        check.note(
+            "real fleet: not applicable, because the surfaces of the engines in this "
+            "run are disjoint by design ("
+            + ("; ".join(surfaces) or "no engine was probed")
+            + "), so no request can reach two of them: no two of them declare the "
+              "same operation, input kind and format. The check stays in place for "
+              "the day an engine gains an overlapping operation, input kind and "
+              "format; until then it is exercised on the gate's own pair")
+    return check
+
+
+# -- 12 --------------------------------------------------------------------
+def sample_provenance(ev, ctx, check: Check) -> Check:
+    """Every measured number names an artefact the gate can open."""
+    engine = ev["engine_id"]
+    load = ev.get("load") or {}
+    roots = [load.get("root") or "", os.path.join(load.get("root") or "",
+                                                  load.get("package") or "")]
+    roots = [root for root in roots if root and os.path.isdir(root)]
+    state_dir = (ev.get("state") or {}).get("dir")
+    declared = capabilities(ev).get("state")
+    measured = []
+    for label, doc in (("manifest", manifest(ev)), ("capabilities", capabilities(ev))):
+        if not doc:
+            continue
+        for path in envelope.find_paths(doc, lambda node: _is_envelope(node)
+                                        and node.get("basis") == "measured"):
+            measured.append((label, path, envelope.get_path(doc, path)))
+    if not measured:
+        check.skip("the engine reports no measured envelope, so no provenance could "
+                   "be checked")
+        return check
+    missing = [(label, path) for label, path, node in measured
+               if not node.get("sample_ref")]
+    if missing:
+        listed = ", ".join(f"{label}{path[1:]}" for label, path in missing[:6])
+        check.fail(engine, "sample_ref",
+                   "a sample_ref on every measured envelope, naming an artefact that "
+                   "resolves",
+                   f"{len(missing)} of {len(measured)} measured envelopes carry no "
+                   f"sample_ref: {listed}"
+                   + (" ..." if len(missing) > 6 else ""))
+    unresolved = 0
+    for label, path, node in measured:
+        ref = node.get("sample_ref")
+        if not ref:
+            continue
+        outcome = provenance.resolve(ref, roots, state_dir, declared)
+        if not outcome["ok"]:
+            unresolved += 1
+            if unresolved <= 6:
+                check.fail(engine, "sample_ref", "a reference that resolves to a real "
+                           f"artefact (record with recorded_at, evidence, "
+                           f"how_to_reproduce; or a dated row in the state store)",
+                           f"{ref!r}: {outcome['why']}", f"{label}{path[1:]}")
+    if unresolved > 6:
+        check.note(f"{unresolved - 6} further unresolved sample_ref values were not "
+                   f"printed")
+    if not missing and not unresolved:
+        check.note(f"all {len(measured)} measured envelopes name an artefact that "
+                   f"resolves")
+    return check
+
+
+# -- 13 --------------------------------------------------------------------
+def state_location(ev, ctx, check: Check) -> Check:
+    """With no state location the engine refuses; it never invents one."""
+    engine = ev["engine_id"]
+    data = ev.get("no_state") or {}
+    if not data:
+        check.fail(engine, "no state location", "the gate could observe what happens",
+                   "the no-state probe produced no evidence")
+        return check
+    if data.get("error") and not data.get("constructed") and not data.get("refused"):
+        check.fail(engine, "no state location", "a refusal or a clean start",
+                   data["error"])
+        return check
+    if data.get("refused"):
+        message = str(data.get("error") or "")
+        if not any(word in message.lower() for word in ("state", "store", "location")):
+            check.fail(engine, "no state location",
+                       "a named error saying what is missing",
+                       f"{data.get('error_type')}: {message}")
+        else:
+            check.note(f"with no state location it refused: {message.splitlines()[0]}")
+    elif data.get("constructed"):
+        said = " ".join(str(part) for part in
+                        [data.get("error") or ""] + list(data.get("run_errors") or []))
+        named = any(word in said.lower() for word in ("state", "store", "location"))
+        if data.get("status") == "failed" and named:
+            check.note(f"with no state location the run refused: "
+                       f"{(data.get('run_errors') or [''])[0][:200]}")
+        else:
+            what = ("constructed and ran" if data.get("ran") else "constructed")
+            check.fail(engine, "no state location",
+                       "a named error when no state location is given",
+                       f"it {what} anyway"
+                       + (f" (run status {data.get('status')!r})"
+                          if data.get("ran") else ""))
+    for path in data.get("home_created") or []:
+        check.fail(engine, "HOME", "nothing created in the user's home",
+                   f"created {path} in a temporary HOME")
+    return check
+
+
+# -- 14 --------------------------------------------------------------------
+def job_inputs(ev, ctx, check: Check) -> Check:
+    """The harness sends the declared shape, and a mapping is refused by name.
+
+    Contract v1.1 declares one shape for a job's inputs: a list of {kind, path}.
+    Two things are asserted, and both of them can fail:
+
+    1. every job the harness built carries that shape (a harness that regressed
+       to the 1.0 mapping would pass an engine that never conformed, so the gate
+       has to see its own jobs, not only the engine's answer);
+    2. sent a mapping once, the engine refuses it by name, rather than guessing
+       which entry the caller meant.
+    """
+    engine = ev["engine_id"]
+    run = ev.get("run") or {}
+    built = [("run", run.get("job"))]
+    for variant in run.get("variants") or []:
+        built.append((f"run({variant.get('kind')})", variant.get("job")))
+    seen = 0
+    for label, job in built:
+        if not isinstance(job, dict):
+            continue
+        seen += 1
+        inputs = job.get("inputs")
+        if not isinstance(inputs, list):
+            check.fail(engine, f"{label}.inputs",
+                       f"the declared shape, {spec.INPUT_SHAPE}",
+                       f"a {type(inputs).__name__} ({repr(inputs)[:120]})",
+                       f"{label}.inputs")
+            continue
+        if not inputs:
+            check.fail(engine, f"{label}.inputs", "at least one {kind, path} entry",
+                       "an empty list", f"{label}.inputs")
+            continue
+        for position, entry in enumerate(inputs):
+            if not isinstance(entry, dict):
+                check.fail(engine, f"{label}.inputs[{position}]",
+                           "a {kind, path} object", repr(type(entry).__name__),
+                           f"{label}.inputs[{position}]")
+                continue
+            for name in spec.INPUT_REQUIRED:
+                value = entry.get(name)
+                if not (isinstance(value, str) and value.strip()):
+                    check.fail(engine, f"{label}.inputs[{position}].{name}",
+                               "a non-empty string", repr(value),
+                               f"{label}.inputs[{position}].{name}")
+    if not seen:
+        check.skip("no job was built, so the shape the harness sends could not be read")
+    probe = run.get("mapping_probe") or {}
+    if not probe.get("attempted"):
+        check.skip("no job could be built, so the mapping refusal was not exercised")
+        return check
+    if probe.get("refused_by_name"):
+        check.note("a mapping-shaped inputs was refused by name: "
+                   + str(probe.get("message") or "")[:200])
+    elif probe.get("raised"):
+        check.fail(engine, "inputs",
+                   "a named refusal of a mapping-shaped inputs, saying inputs must be "
+                   "a list of {kind, path}",
+                   f"it raised {probe.get('message')}", "run.inputs")
+    else:
+        check.fail(engine, "inputs",
+                   "a named refusal of a mapping-shaped inputs (contract v1.1 declares "
+                   "one shape: a list of {kind, path})",
+                   f"it answered with status {probe.get('status')!r} and "
+                   f"{'named' if probe.get('message') else 'said nothing about'} the "
+                   f"shape: {str(probe.get('message') or 'no error at all')[:160]}",
+                   "run.inputs")
+    return check
+
+
+# -- 15 --------------------------------------------------------------------
+def _sample_numbers(node) -> tuple:
+    """(the count a samples member declares, the number of values behind it)."""
+    if isinstance(node, int) and not isinstance(node, bool):
+        return node, None
+    if isinstance(node, dict):
+        declared = node.get("value")
+        declared = declared if isinstance(declared, int) and not isinstance(
+            declared, bool) else None
+        values = node.get("values")
+        present = len(values) if isinstance(values, list) else None
+        return declared, present
+    return None, None
+
+
+def _judge_sample_count(engine: str, row: dict, label: str, check: Check,
+                        minimum: int) -> None:
+    """Every envelope in a cost row that says 'measured' must have the samples."""
+    declared, present = _sample_numbers(row.get("samples"))
+    envelopes = []
+    cost = row.get("cost")
+    if isinstance(cost, dict):
+        inner = cost.get("wall_clock_seconds")
+        envelopes.append(("cost", inner if isinstance(inner, dict)
+                          and "basis" in inner else cost))
+    secondary = row.get("secondary_costs")
+    for position, extra in enumerate(secondary if isinstance(secondary, list) else []):
+        if isinstance(extra, dict):
+            envelopes.append((f"secondary_costs[{position}]", extra))
+    for where, node in envelopes:
+        if node.get("basis") != "measured":
+            # an envelope that does not claim to be measured is honest about
+            # having no data; lacking data is not the defect this looks for
+            continue
+        own_declared, own_present = _sample_numbers(node.get("samples"))
+        count = own_present if own_present is not None else own_declared
+        if count is None:
+            count = present if present is not None else declared
+        field = f"{label}.samples" if where == "cost" else f"{label}.{where}.samples"
+        if count is None:
+            check.fail(engine, field,
+                       f"at least {minimum} samples behind a cost envelope that says "
+                       f"basis 'measured' (the engine's own min_samples)",
+                       "no sample count at all", f"capabilities.{field}")
+        elif count < minimum:
+            check.fail(engine, field,
+                       f"at least {minimum} samples behind a cost envelope that says "
+                       f"basis 'measured' (the engine's own min_samples)",
+                       f"{count} sample{'' if count == 1 else 's'}",
+                       f"capabilities.{field}")
+
+
+def cost_sample_count(ev, ctx, check: Check) -> Check:
+    """A cost envelope claiming measurement carries the declared min_samples."""
+    engine = ev["engine_id"]
+    man, caps = manifest(ev), capabilities_for_costs(ev)
+    sibling = man.get("min_samples")
+    minimum = (sibling.get("value") if isinstance(sibling, dict) else None)
+    if not isinstance(minimum, int) or isinstance(minimum, bool):
+        check.skip("the engine declares no min_samples, so there is no floor to apply "
+                   "to a measured cost; c06 names the missing declaration")
+        return check
+    costs = caps.get("costs")
+    if not isinstance(costs, list) or not costs:
+        check.skip("the engine reports no cost entries, so no sample count could be "
+                   "judged")
+        return check
+    judged = 0
+    for index, row in enumerate(costs):
+        if not isinstance(row, dict):
+            continue
+        judged += 1
+        label = f"costs[{index}]"
+        try:
+            _judge_sample_count(engine, row, label, check, minimum)
+        except Exception as exc:      # nothing in a document may raise
+            check.fail(engine, label, "a cost entry the gate can read",
+                       f"the check could not read it: {type(exc).__name__}: {exc}")
+    if judged and check.status == PASS:
+        check.note(f"every measured cost envelope in {judged} cost entr"
+                   f"{'y' if judged == 1 else 'ies'} carries at least {minimum} "
+                   f"samples, the engine's own min_samples; an envelope that says it "
+                   f"is not measured is not asked for samples")
+    return check
+
+
+ALL = [
+    ("c01_calls_exist", "the three calls exist and answer", calls_exist),
+    ("c02_required_fields", "required field names are present", required_fields),
+    ("c03_numbers_enveloped", "every number is an envelope", numbers_enveloped),
+    ("c04_not_applicable", "a field that does not apply is null and explained",
+     not_applicable),
+    ("c05_manifest_from_code", "the manifest is generated from code",
+     manifest_from_code),
+    ("c06_cost_arithmetic", "cost envelopes obey the arithmetic", cost_arithmetic),
+    ("c07_declared_flags", "streaming, translates and cancellation are declared",
+     declared_flags),
+    ("c08_state_isolation", "state lives in the given store, not beside the code",
+     state_isolation),
+    ("c09_run_result", "the run result is well formed and its verification is real",
+     run_result),
+    ("c10_schema_exemption", "a nested schema is exempt only through the registry",
+     schema_exemption),
+    ("c11_routing", "the dispatcher routes on capability and usable cost", routing),
+    ("c12_sample_provenance", "every measured number names an artefact that resolves",
+     sample_provenance),
+    ("c13_state_location", "with no state location the engine refuses", state_location),
+    ("c14_job_inputs", "the harness sends the declared input list and a mapping is "
+                       "refused by name", job_inputs),
+    ("c15_cost_sample_count", "a measured cost carries the engine's declared "
+                              "min_samples", cost_sample_count),
+]

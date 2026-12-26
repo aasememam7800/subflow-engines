@@ -1,0 +1,83 @@
+{
+  "note": "Two synthetic capability documents per scenario. They are the gate's own fixtures for check 11, because the two real engines in this run declare different operations and never compete for one request.",
+  "request": {"operation": "convert", "format": "mp3", "language": "en"},
+  "scenarios": {
+    "expired_is_cheaper": [
+      {"id": "cheap-expired", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 10, "unit": "s per minute", "expires_at": "2020-01-01T00:00:00+00:00"},
+                   "expired": true, "usable": false, "cost_state": "unknown"}]}},
+      {"id": "dear-current", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 40, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": true, "cost_state": "current"}]}}
+    ],
+    "unknown_is_cheaper": [
+      {"id": "cheap-unknown", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 5, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": false, "cost_state": "unknown"}]}},
+      {"id": "dear-current", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 40, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": true, "cost_state": "current"}]}}
+    ],
+    "nothing_usable": [
+      {"id": "a-unknown", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 5, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": false, "cost_state": "unknown"}]}},
+      {"id": "b-expired", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 7, "unit": "s per minute", "expires_at": "2020-01-01T00:00:00+00:00"},
+                   "expired": true, "usable": false, "cost_state": "unknown"}]}}
+    ],
+    "flag_omitted_but_stale": [
+      {"id": "stale-no-flag", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 8, "unit": "s per minute", "expires_at": "2020-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": true, "cost_state": "current"}]}},
+      {"id": "dear-current", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 40, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": true, "cost_state": "current"}]}}
+    ],
+    "wrong_language": [
+      {"id": "cheap-wrong-language", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "ar"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 3, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": true, "cost_state": "current"}]}},
+      {"id": "dear-current", "capabilities": {
+        "operations": [{"id": "convert", "available": true}],
+        "languages": [{"tag": "en"}],
+        "costs": [{"operation": "convert", "format": "mp3",
+                   "cost": {"value": 40, "unit": "s per minute", "expires_at": "2099-01-01T00:00:00+00:00"},
+                   "expired": false, "usable": true, "cost_state": "current"}]}}
+    ]
+  },
+  "expected": {
+    "expired_is_cheaper": {"chosen": "dear-current", "why": "the cheaper engine's cost has expired, so no number is used", "basis_contains": "usable measured cost"},
+    "unknown_is_cheaper": {"chosen": "dear-current", "why": "too few runs measured the cheaper engine's cost", "basis_contains": "usable measured cost"},
+    "nothing_usable": {"chosen": "a-unknown", "why": "no candidate has a usable cost, so routing falls back to capability alone", "basis_contains": "no candidate has a usable measured cost"},
+    "flag_omitted_but_stale": {"chosen": "dear-current", "why": "expires_at is in the past even though the document says expired false", "basis_contains": "usable measured cost"},
+    "wrong_language": {"chosen": "dear-current", "why": "the cheaper engine does not cover the requested language", "basis_contains": "usable measured cost"}
+  }
+}

@@ -1,0 +1,159 @@
+{
+ "gate_version": "1.1.0",
+ "generated_at": "2026-12-26T05:37:12+00:00",
+ "summary": {
+  "engines": 1,
+  "pass": 15,
+  "fail": 0,
+  "skip": 0,
+  "absent": 0,
+  "gate_errors": 0,
+  "verdict": "pass"
+ },
+ "engines": [
+  {
+   "id": "reference-fixture",
+   "status": "pass",
+   "source": "conformance/fixtures/reference",
+   "version": "1.0.0",
+   "absent_reason": "",
+   "checks": [
+    {
+     "id": "c01_calls_exist",
+     "title": "the three calls exist and answer",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c02_required_fields",
+     "title": "required field names are present",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c03_numbers_enveloped",
+     "title": "every number is an envelope",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c04_not_applicable",
+     "title": "a field that does not apply is null and explained",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c05_manifest_from_code",
+     "title": "the manifest is generated from code",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c06_cost_arithmetic",
+     "title": "cost envelopes obey the arithmetic",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c07_declared_flags",
+     "title": "streaming, translates and cancellation are declared",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c08_state_isolation",
+     "title": "state lives in the given store, not beside the code",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": []
+    },
+    {
+     "id": "c09_run_result",
+     "title": "the run result is well formed and its verification is real",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+     ]
+    },
+    {
+     "id": "c10_schema_exemption",
+     "title": "a nested schema is exempt only through the registry",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+     ]
+    },
+    {
+     "id": "c11_routing",
+     "title": "the dispatcher routes on capability and usable cost",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "real fleet: not applicable, because the surfaces of the engines in this run are disjoint by design (reference-fixture takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. The check stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+     ]
+    },
+    {
+     "id": "c12_sample_provenance",
+     "title": "every measured number names an artefact that resolves",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "all 7 measured envelopes name an artefact that resolves"
+     ]
+    },
+    {
+     "id": "c13_state_location",
+     "title": "with no state location the engine refuses",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+     ]
+    },
+    {
+     "id": "c14_job_inputs",
+     "title": "the harness sends the declared input list and a mapping is refused by name",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.1 declares, so this engine refuses it rather than guess which entry the caller "
+     ]
+    },
+    {
+     "id": "c15_cost_sample_count",
+     "title": "a measured cost carries the engine's declared min_samples",
+     "status": "pass",
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+     ]
+    }
+   ]
+  }
+ ],
+ "absent": []
+}

@@ -1,0 +1,206 @@
+conformance gate 1.1.0 self-test
+fixtures: /tmp/gate-fixtures-7zfcben9
+
+case                              expects                     failing checks                          ok
+--------------------------------------------------------------------------------------------------------
+reference                         no failures                 none                                    yes
+c01-run-without-progress          c01_calls_exist             c01_calls_exist                         yes
+c02-missing-licence               c02_required_fields         c02_required_fields                     yes
+c02b-old-contract-version         c02_required_fields         c02_required_fields                     yes
+c03-bare-number                   c03_numbers_enveloped       c03_numbers_enveloped                   yes
+c03b-unknown-basis                c03_numbers_enveloped       c03_numbers_enveloped                   yes
+c04-null-without-entry            c04_not_applicable          c04_not_applicable                      yes
+c04b-scope-in-not-applicable      c04_not_applicable          c04_not_applicable                      yes
+c06c-no-sample-values             c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c05-static-manifest               c05_manifest_from_code      c05_manifest_from_code                  yes
+c06-wrong-median                  c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c07-streaming-not-boolean         c07_declared_flags          c07_declared_flags                      yes
+c08-writes-beside-code            c08_state_isolation         c08_state_isolation                     yes
+c09-lying-verify                  c09_run_result              c09_run_result                          yes
+c06b-secondary-range              c06_cost_arithmetic         c06_cost_arithmetic                     yes
+c09b-second-input-kind            c09_run_result              c09_run_result                          yes
+c02b-old-encodings-field          c02_required_fields         c02_required_fields                     yes
+c06d-no-min-samples               c06_cost_arithmetic         c02_required_fields, c06_cost_arithmeticyes
+c14-job-inputs-mapping            c14_job_inputs              c14_job_inputs                          yes
+c15-single-sample-cost            c15_cost_sample_count       c15_cost_sample_count                   yes
+c10-unregistered-schema           c10_schema_exemption        c10_schema_exemption                    yes
+c12-fabricated-file-ref           c12_sample_provenance       c12_sample_provenance                   yes
+c12b-state-ref-with-no-row        c12_sample_provenance       c12_sample_provenance                   yes
+c13-default-state-in-home         c13_state_location          c13_state_location                      yes
+c10b-registered-but-invalid       c10_schema_exemption        c10_schema_exemption                    yes
+c11-naive-router                  c11_routing                 c11_routing                             yes
+c14b-harness-sends-mapping        c14_job_inputs              c14_job_inputs                          yes
+reference-schema-inside-decision  no failures                 none                                    yes
+reference-image-only-engine       no failures                 none                                    yes
+reference-windows-state-path      no failures                 none                                    yes
+reference-probe-operation         no failures                 none                                    yes
+reference-decision-only           no failures                 none                                    yes
+reference-populated-codecs        no failures                 none                                    yes
+reference-envelope-scalars        no failures                 none                                    yes
+reference-unmeasured-cost         no failures                 none                                    yes
+reference-with-allow-basis        no failures                 none                                    yes
+
+
+what each broken variant made the gate say:
+
+  c01-run-without-progress  ->  c01_calls_exist
+    c01_calls_exist: c01-run-without-progress field=run(job, progress=...)
+      expected the keyword progress
+      found    run() does not accept a progress callback, so no progress event can reach the app
+
+  c02-missing-licence  ->  c02_required_fields
+    c02_required_fields: c02-missing-licence field=licence at=manifest.licence
+      expected a required manifest field
+      found    missing
+    c02_required_fields: c02-missing-licence field=licence.id
+      expected present
+      found    missing
+    c02_required_fields: c02-missing-licence field=licence.path
+      expected present
+      found    missing
+    c02_required_fields: c02-missing-licence field=licence.path
+      expected a path naming the LICENSE file
+      found    null (required by contract v1.1)
+
+  c02b-old-contract-version  ->  c02_required_fields
+    c02_required_fields: c02b-old-contract-version field=contract_version
+      expected the contract this gate enforces (1.1)
+      found    '1.0'
+
+  c03-bare-number  ->  c03_numbers_enveloped
+    c03_numbers_enveloped: c03-bare-number field=ram_mb at=manifest.resources.ram_mb
+      expected an envelope {value, unit, basis, ...}
+      found    a bare number 70
+
+  c03b-unknown-basis  ->  c03_numbers_enveloped
+    c03_numbers_enveloped: c03b-unknown-basis field=basis at=manifest.resources.ram_mb.basis
+      expected measured or derived or policy
+      found    'guess'
+
+  c04-null-without-entry  ->  c04_not_applicable
+    c04_not_applicable: c04-null-without-entry field=codecs at=capabilities.costs[0].codecs
+      expected an entry in not_applicable {field, reason} in the same document
+      found    null with no entry
+
+  c04b-scope-in-not-applicable  ->  c04_not_applicable
+    c04_not_applicable: c04b-scope-in-not-applicable field=providers at=manifest.providers
+      expected an entry in not_applicable {field, reason} in the same document
+      found    null with no entry
+    c04_not_applicable: c04b-scope-in-not-applicable field=manifest.not_applicable[images]
+      expected a scope declaration in scope_excluded, not not_applicable
+      found    'images' is not a field of this document, so it declares scope rather than a field that does not apply
+
+  c06c-no-sample-values  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06c-no-sample-values field=costs[0].samples.values
+      expected the sample values themselves, so the median can be recomputed rather than bounded
+      found    only a count (3) and a range
+
+  c05-static-manifest  ->  c05_manifest_from_code
+    c05_manifest_from_code: c05-static-manifest field=manifest.version
+      expected a manifest that changes when a code-owned value changes
+      found    no code-owned value drove it (tried ['fixture_engine.VERSION', 'fixture_engine.__version__', 'fixture_engine.const.VERSION'])
+
+  c06-wrong-median  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06-wrong-median field=costs[0].cost.value
+      expected the median of its own samples, 20.0
+      found    25.0
+
+  c07-streaming-not-boolean  ->  c07_declared_flags
+    c07_declared_flags: c07-streaming-not-boolean field=streaming
+      expected a boolean
+      found    'false'
+
+  c08-writes-beside-code  ->  c08_state_isolation
+    c08_state_isolation: c08-writes-beside-code field=package
+      expected no file beside the engine's own code is added by a run
+      found    added: fixture_engine/.cache/catalog.json
+
+  c09-lying-verify  ->  c09_run_result
+    c09_run_result: c09-lying-verify field=outputs[].verified
+      expected verified false for a file that was damaged after it was written
+      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-cuv8nu4o/out-corrupt/out.txt
+
+  c06b-secondary-range  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06b-secondary-range field=costs[0].secondary_costs[0].range
+      expected low <= high
+      found    {'low': 5.0, 'high': 1.0}
+
+  c09b-second-input-kind  ->  c09_run_result
+    c09_run_result: c09b-second-input-kind field=run(pdf).outputs[0].readback
+      expected the sentence from the readback that verified the file
+      found    None
+
+  c02b-old-encodings-field  ->  c02_required_fields
+    c02_required_fields: c02b-old-encodings-field field=costs[0].encodings
+      expected codecs: the field was renamed, because encodings means character encodings on accepts[] and a codec object here
+      found    still named encodings
+
+  c06d-no-min-samples  ->  c06_cost_arithmetic
+    c06_cost_arithmetic: c06d-no-min-samples field=min_samples
+      expected an envelope at the top level of the manifest, with the number of ok runs a range needs
+      found    missing
+
+  c14-job-inputs-mapping  ->  c14_job_inputs
+    c14_job_inputs: c14-job-inputs-mapping field=inputs at=run.inputs
+      expected a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})
+      found    it answered with status 'ok' and said nothing about the shape: no error at all
+
+  c15-single-sample-cost  ->  c15_cost_sample_count
+    c15_cost_sample_count: c15-single-sample-cost field=costs[0].samples at=capabilities.costs[0].samples
+      expected at least 3 samples behind a cost envelope that says basis 'measured' (the engine's own min_samples)
+      found    1 sample
+    c15_cost_sample_count: c15-single-sample-cost field=costs[0].secondary_costs[0].samples at=capabilities.costs[0].secondary_costs[0].samples
+      expected at least 3 samples behind a cost envelope that says basis 'measured' (the engine's own min_samples)
+      found    1 sample
+
+  c10-unregistered-schema  ->  c10_schema_exemption
+    c10_schema_exemption: c10-unregistered-schema field=schema at=run result.report.schema
+      expected a schema registered with the gate
+      found    'fixture-engine/whatever/7' is not registered, so the document gets no exemption and is walked
+
+  c12-fabricated-file-ref  ->  c12_sample_provenance
+    c12_sample_provenance: c12-fabricated-file-ref field=sample_ref at=capabilities.costs[0].cost
+      expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
+      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-7zfcben9/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
+
+  c12b-state-ref-with-no-row  ->  c12_sample_provenance
+    c12_sample_provenance: c12b-state-ref-with-no-row field=sample_ref at=capabilities.costs[0].samples
+      expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
+      found    'state:costs.transform.missing': no row named 'costs.transform.missing' in the state store (engine-state.json, engine-state.json)
+
+  c13-default-state-in-home  ->  c13_state_location
+    c13_state_location: c13-default-state-in-home field=no state location
+      expected a named error when no state location is given
+      found    it constructed and ran anyway (run status 'ok')
+    c13_state_location: c13-default-state-in-home field=HOME
+      expected nothing created in the user's home
+      found    created .fixture-engine-state.json in a temporary HOME
+
+  c10b-registered-but-invalid  ->  c10_schema_exemption
+    c10_schema_exemption: c10b-registered-but-invalid field=schema at=run result.report
+      expected a document satisfying 'conformance-fixture/decision/1' (required: schema, ok, detail)
+      found    missing ok, detail
+
+  c11-naive-router  ->  c11_routing
+    c11_routing: c11-naive-router field=expired_is_cheaper.chosen
+      expected dear-current (the cheaper engine's cost has expired, so no number is used)
+      found    cheap-expired (declared capability and a usable measured cost)
+    c11_routing: c11-naive-router field=unknown_is_cheaper.chosen
+      expected dear-current (too few runs measured the cheaper engine's cost)
+      found    cheap-unknown (declared capability and a usable measured cost)
+    c11_routing: c11-naive-router field=nothing_usable.basis
+      expected a reason containing 'no candidate has a usable measured cost'
+      found    'declared capability and a usable measured cost'
+    c11_routing: c11-naive-router field=flag_omitted_but_stale.chosen
+      expected dear-current (expires_at is in the past even though the document says expired false)
+      found    stale-no-flag (declared capability and a usable measured cost)
+
+  c14b-harness-sends-mapping  ->  c14_job_inputs
+    c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
+      expected the declared shape, list of {kind, path}
+      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-2kw_iror/input.txt'})
+    c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
+      expected a named refusal of a mapping-shaped inputs (contract v1.1 declares one shape: a list of {kind, path})
+      found    it answered with status 'ok' and said nothing about the shape: no error at all
+
+result: every check was seen to fail on its own variant

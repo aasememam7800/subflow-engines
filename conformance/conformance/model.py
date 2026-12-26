@@ -1,0 +1,107 @@
+"""Findings, checks and reports: the shapes everything else fills in."""
+from __future__ import annotations
+
+import dataclasses
+import datetime
+import typing
+
+PASS, FAIL, SKIP, ABSENT, ERROR = "pass", "fail", "skip", "absent", "error"
+
+
+@dataclasses.dataclass
+class Finding:
+    engine: str
+    field: str
+    expected: str
+    found: str
+    path: str = ""
+    check: str = ""
+
+    def line(self) -> str:
+        where = f"{self.engine or '-'} field={self.field or '-'}"
+        if self.path:
+            where += f" at={self.path}"
+        return f"{where}: expected {self.expected}; found {self.found}"
+
+
+@dataclasses.dataclass
+class Check:
+    id: str
+    title: str
+    status: str = PASS
+    findings: typing.List[Finding] = dataclasses.field(default_factory=list)
+    notes: typing.List[str] = dataclasses.field(default_factory=list)
+    suppressed: int = 0
+    limit: int = 12
+
+    def fail(self, engine: str, field: str, expected: str, found: str,
+             path: str = "") -> None:
+        self.status = FAIL
+        if len(self.findings) >= self.limit:
+            self.suppressed += 1
+            return
+        self.findings.append(Finding(engine, field, expected, found, path, self.id))
+
+    def note(self, text: str) -> None:
+        self.notes.append(text)
+
+    def skip(self, text: str) -> None:
+        if self.status != FAIL:
+            self.status = SKIP
+        self.notes.append("not exercised: " + text)
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id, "title": self.title, "status": self.status,
+            "findings": [dataclasses.asdict(f) for f in self.findings],
+            "suppressed_findings": self.suppressed,
+            "notes": self.notes,
+        }
+
+
+@dataclasses.dataclass
+class EngineReport:
+    id: str
+    status: str
+    source: str = ""
+    version: str = ""
+    checks: typing.List[Check] = dataclasses.field(default_factory=list)
+    absent_reason: str = ""
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "status": self.status, "source": self.source,
+                "version": self.version, "absent_reason": self.absent_reason,
+                "checks": [c.to_dict() for c in self.checks]}
+
+
+@dataclasses.dataclass
+class Report:
+    engines: typing.List[EngineReport] = dataclasses.field(default_factory=list)
+    absent: typing.List[dict] = dataclasses.field(default_factory=list)
+    generated_at: str = dataclasses.field(
+        default_factory=lambda: datetime.datetime.now(datetime.timezone.utc)
+        .replace(microsecond=0).isoformat())
+    gate_version: str = ""
+
+    def to_dict(self) -> dict:
+        counts = {PASS: 0, FAIL: 0, SKIP: 0, ABSENT: 0, ERROR: 0}
+        for engine in self.engines:
+            for check in engine.checks:
+                counts[check.status] = counts.get(check.status, 0) + 1
+            if engine.status == ABSENT:
+                counts[ABSENT] += 1
+        counts[ABSENT] += len(self.absent)
+        return {
+            "gate_version": self.gate_version,
+            "generated_at": self.generated_at,
+            "summary": {
+                "engines": len(self.engines) + len(self.absent),
+                "pass": counts[PASS], "fail": counts[FAIL],
+                "skip": counts[SKIP], "absent": counts[ABSENT],
+                "gate_errors": counts[ERROR],
+                "verdict": "pass" if counts[FAIL] == 0 and counts[ERROR] == 0
+                           else "fail",
+            },
+            "engines": [e.to_dict() for e in self.engines],
+            "absent": self.absent,
+        }

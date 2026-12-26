@@ -1,0 +1,195 @@
+"""Prove the gate works: the reference passes, every broken variant fails the
+check it was built to fail, and nothing else fails with it."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tempfile
+
+from . import runner, spec
+from .fixtures import build as fixtures
+from .model import FAIL
+
+
+def _nested_shape(destination: str, name: str, mutation: dict) -> None:
+    """A conformant copy carrying one named behaviour."""
+    import json
+    import shutil
+    target = os.path.join(destination, name)
+    if os.path.exists(target):
+        shutil.rmtree(target)
+    shutil.copytree(fixtures.REFERENCE, target,
+                    ignore=shutil.ignore_patterns("__pycache__", ".cache",
+                                                  "mutation.json"))
+    with open(os.path.join(target, "mutation.json"), "w", encoding="utf-8") as handle:
+        json.dump(mutation, handle, indent=1)
+
+
+def _run(engine, router_mode, allow_basis=None, input_shape="list"):
+    return runner.run_gate([{"id": engine["id"], "path": engine["path"]}],
+                           absent=[], allow_network=False,
+                           router_mode=router_mode, probe_timeout=300,
+                           allowed_basis=allow_basis, input_shape=input_shape)
+
+
+def _statuses(report):
+    return {check.id: check.status for check in report.engines[0].checks}
+
+
+def main(args) -> int:
+    destination = args.keep or tempfile.mkdtemp(prefix="gate-fixtures-")
+    cases = [fixtures.reference()] + fixtures.build(destination)
+    _nested_shape(destination, "schema-inside-decision",
+                  {"name": "schema-inside-decision", "check": None,
+                   "behaviour": "schema_inside_decision",
+                   "note": "the nested decision document carries its own schema"})
+    _nested_shape(destination, "decision-only",
+                  {"name": "decision-only", "check": None,
+                   "behaviour": "decision_only",
+                   "note": "produces a decision, not a file"})
+    _nested_shape(destination, "populated-codecs",
+                  {"name": "populated-codecs", "check": None,
+                   "behaviour": "populated_codecs",
+                   "note": "populated codecs and scalar envelope members"})
+    _nested_shape(destination, "scalar-envelope",
+                  {"name": "scalar-envelope", "check": None,
+                   "behaviour": "scalar_envelope",
+                   "note": "an envelope whose members are scalars"})
+    _nested_shape(destination, "probe-operation",
+                  {"name": "probe-operation", "check": None,
+                   "behaviour": "probe_and_convert",
+                   "note": "a probe operation that correctly writes nothing"})
+    _nested_shape(destination, "windows-state-path",
+                  {"name": "windows-state-path", "check": None,
+                   "behaviour": "windows_state_path",
+                   "note": "Windows-style state paths on a Linux run"})
+    _nested_shape(destination, "image-only",
+                  {"name": "image-only", "check": None,
+                   "behaviour": "image_engine",
+                   "note": "an engine that reads images and nothing else"})
+    cases.append(dict(fixtures.ROUTER_MUTATION, path=fixtures.REFERENCE,
+                      id=fixtures.ROUTER_MUTATION["name"]))
+    # the second half of check 14: the gate's own harness regresses to the 1.0
+    # mapping shape, and the check has to see that, not only a lenient engine
+    cases.append({"id": "c14b-harness-sends-mapping",
+                  "path": os.path.join(destination, "c14-job-inputs-mapping"),
+                  "check": "c14_job_inputs", "input_shape": "mapping",
+                  "note": "the harness builds a mapping instead of the declared list: "
+                          "the check must see the shape the gate itself sent"})
+    cases.append({"id": "reference-schema-inside-decision",
+                  "path": os.path.join(destination, "schema-inside-decision"),
+                  "check": None,
+                  "note": "the nested decision carries its own schema, with no "
+                          "wrapper: it must validate and pass"})
+    cases.append({"id": "reference-image-only-engine",
+                  "path": os.path.join(destination, "image-only"),
+                  "check": None,
+                  "note": "an engine that reads images and nothing else: the "
+                          "harness must supply a real PNG and the corruption test "
+                          "must be exercised"})
+    cases.append({"id": "reference-windows-state-path",
+                  "path": os.path.join(destination, "windows-state-path"),
+                  "check": None,
+                  "note": "declared state.files in Windows style, run on Linux: the "
+                          "path comparison must not fail a correct engine"})
+    cases.append({"id": "reference-probe-operation",
+                  "path": os.path.join(destination, "probe-operation"),
+                  "check": None,
+                  "note": "one operation that produces and one that declares no "
+                          "produces: the second must not be failed for writing "
+                          "nothing"})
+    cases.append({"id": "reference-decision-only",
+                  "path": os.path.join(destination, "decision-only"),
+                  "check": None,
+                  "note": "an operation whose produces is a decision, not a file: no "
+                          "file output is required and the document is the delivery"})
+    cases.append({"id": "reference-populated-codecs",
+                  "path": os.path.join(destination, "populated-codecs"),
+                  "check": None,
+                  "note": "a cost row whose codecs is populated (one codec name, two "
+                          "nulls) and whose envelope members are scalars"})
+    cases.append({"id": "reference-envelope-scalars",
+                  "path": os.path.join(destination, "scalar-envelope"),
+                  "check": None,
+                  "note": "a cost envelope whose members are string unit, string "
+                          "basis, sentence sample, null derived_from and a dict range"})
+    # the flag must add to the contract's set, never narrow it: a conformant
+    # engine run with an explicit flag must still pass everything
+    _nested_shape(destination, "unmeasured-cost",
+                  {"name": "unmeasured-cost", "check": None,
+                   "behaviour": "unmeasured_cost",
+                   "note": "a cost the engine has not measured, and says so"})
+    cases.append({"id": "reference-unmeasured-cost",
+                  "path": os.path.join(destination, "unmeasured-cost"),
+                  "check": None,
+                  "note": "a cost envelope that says it is not measured, with one "
+                          "sample behind it: c15 must pass it, because lacking data "
+                          "is not the defect"})
+    cases.append({"id": "reference-with-allow-basis", "path": fixtures.REFERENCE,
+                  "check": None, "allow_basis": ["policy"],
+                  "note": "the conformant engine run with --allow-basis policy"})
+    rows, ok_all = [], True
+    print(f"conformance gate {spec.GATE_VERSION} self-test")
+    print(f"fixtures: {destination}")
+    print("")
+    header = f"{'case':<34}{'expects':<28}{'failing checks':<40}ok"
+    print(header)
+    print("-" * len(header))
+    for case in cases:
+        report = _run(case, case.get("router_mode", "correct"),
+                      case.get("allow_basis"), case.get("input_shape", "list"))
+        statuses = _statuses(report)
+        failing = sorted(name for name, status in statuses.items() if status == FAIL)
+        expected = case["check"]
+        if expected is None:
+            ok = not failing
+        else:
+            wanted = sorted({expected} | set(case.get("expect_failing") or []))
+            ok = failing == wanted
+        ok_all = ok_all and ok
+        rows.append({"case": case["id"], "expected": expected or "none",
+                     "expect_failing": case.get("expect_failing") or [],
+                     "failing": failing, "ok": ok,
+                     "findings": [{"check": f.check, "engine": f.engine,
+                                   "field": f.field, "path": f.path,
+                                   "expected": f.expected, "found": f.found}
+                                  for check in report.engines[0].checks
+                                  for f in check.findings],
+                     "report": report.to_dict()})
+        print(f"{case['id']:<34}{(expected or 'no failures'):<28}"
+              f"{(', '.join(failing) or 'none'):<40}{'yes' if ok else 'NO'}")
+    print("")
+    for row in rows:
+        if row["ok"] or not row["expected"] or row["expected"] == "none":
+            continue
+        print(f"{row['case']}: expected {row['expected']} to be the only failure, "
+              f"saw {row['failing']}")
+    print("")
+    print("what each broken variant made the gate say:")
+    for row in rows:
+        if not row["expected"] or row["expected"] == "none":
+            continue
+        print(f"\n  {row['case']}  ->  {row['expected']}")
+        shown = False
+        for finding in row["findings"]:
+            if finding["check"] != row["expected"]:
+                continue
+            shown = True
+            where = f" at={finding['path']}" if finding["path"] else ""
+            print(f"    {finding['check']}: {finding['engine']} "
+                  f"field={finding['field']}{where}")
+            print(f"      expected {finding['expected']}")
+            print(f"      found    {finding['found']}")
+        if not shown:
+            print("    (no finding: the check failed without naming a field)")
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as handle:
+            json.dump({"cases": rows, "all_ok": ok_all}, handle, indent=1,
+                      ensure_ascii=False)
+    print("")
+    print("result:", "every check was seen to fail on its own variant"
+          if ok_all else "SOME CASES DID NOT BEHAVE AS EXPECTED")
+    if not args.keep:
+        shutil.rmtree(destination, ignore_errors=True)
+    return 0 if ok_all else 1
