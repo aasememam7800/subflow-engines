@@ -99,6 +99,42 @@ class Tesseract:
             self._version = (out.stdout or out.stderr).splitlines()[0].strip()
         return self._version
 
+    @property
+    def major_version(self) -> int:
+        """The major number of the binary in front of us, parsed from --version."""
+        first = self.version
+        for token in first.replace("tesseract", " ").split():
+            if token[:1].isdigit():
+                return int(token.split(".")[0])
+        return 0
+
+    def check_output_configs(self) -> None:
+        """Tesseract writes TSV and TXT through config files it finds in
+        <tessdata>/configs. Without them it writes nothing and says so only on
+        stderr, which the engine used to swallow: the read came back empty and ok."""
+        missing = [name for name in ("tsv", "txt")
+                   if not (Path(self.tessdata) / "configs" / name).is_file()]
+        if missing:
+            raise TesseractError(
+                f"the tessdata at {self.tessdata} has no configs/ entry for "
+                f"{', '.join(missing)}: tesseract writes nothing without them, so "
+                f"this read is refused instead of returning an empty page")
+
+    def check_model_major(self) -> None:
+        """Refuse a model set the binary cannot read, naming both.
+
+        A tesseract from another major reads nothing out of these files and
+        returned ok with an empty document, which is the worst shape a failure can
+        take: the app writes an empty file and calls it a success."""
+        from .const import MODEL_TESSERACT_MAJOR
+        major = self.major_version
+        if major and major != MODEL_TESSERACT_MAJOR:
+            raise TesseractError(
+                f"the models in {self.tessdata} are tesseract "
+                f"{MODEL_TESSERACT_MAJOR} format and the binary at {self.binary} is "
+                f"tesseract {major}: this pairing reads nothing, so the read is "
+                f"refused rather than returned empty")
+
     def available_langs(self) -> set[str]:
         if self._langs is None:
             self._langs = {p.stem for p in self.tessdata.glob("*.traineddata")}

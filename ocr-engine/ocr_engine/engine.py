@@ -231,8 +231,18 @@ class OcrEngine:
             if video is None:
                 return
             pages, cues, info, timestamps = video
-            total = len(pages)
-            expect = {"frames": len(pages), "cues": len(cues)}
+            # what was due, from the duration and the rate: a verification built
+            # from what was read cannot fail, and this one could not see 6 of 100
+            # frames go missing
+            total = int(info.get("frames_due") or len(pages))
+            expect = {"frames": total}
+            if len(pages) < total:
+                result["errors"].append({
+                    "code": "frames_missing",
+                    "detail": f"{total - len(pages)} of {total} frames were not read: "
+                              f"the clip is {info.get('duration_seconds')} s at "
+                              f"{info.get('fps')} frames a second and {len(pages)} "
+                              f"frames came back"})
         elif found == "pdf":
             try:
                 total = page_count(source)
@@ -279,9 +289,12 @@ class OcrEngine:
             emit("read", 0, total, f"reading {os.path.basename(source)} in {tag}")
             try:
                 reader = Reader(config)
+                reader.tesseract.check_model_major()
+                reader.tesseract.check_output_configs()
             except TesseractError as exc:
-                result["errors"] = [{"code": "tesseract_missing",
-                                     "detail": str(exc)}]
+                code = ("model_version_mismatch"
+                        if "format" in str(exc) else "tesseract_missing")
+                result["errors"] = [{"code": code, "detail": str(exc)}]
                 return
             try:
                 for index, image in pages_of:
@@ -316,6 +329,17 @@ class OcrEngine:
             else:
                 text = "\n\n".join(page.text for page in pages if page.text)
 
+        if pages and any(int(page.meta.get("dropped_lines") or 0) >= 0 for page in pages) \
+                and not text.strip() and found in (IMAGE_FORMATS + ("pdf",)):
+            ink = any(page.meta.get("skipped") != "no ink" for page in pages)
+            if ink:
+                result["errors"].append({
+                    "code": "no_text_read",
+                    "detail": "the page carried ink and the read produced no text: "
+                              "this is reported as a failure, not as an empty "
+                              "success, because an empty result from a wrong model "
+                              "and an empty result from a blank page must not look "
+                              "the same"})
         if failed_pages:
             result["warnings"].append({
                 "code": "pdf_pages_failed",
@@ -511,6 +535,20 @@ class OcrEngine:
         budget = int(options.get("max_frames") or const.MAX_FRAMES)
         workers = max(1, min(int(options.get("workers") or const.DEFAULT_PARALLEL),
                              const.MAX_PARALLEL))
+        window_asked = options.get("frame_window")
+        if window_asked is not None:
+            # an undocumented option that silently loses frames is worse than no
+            # option: a window has to hold every worker plus one, or frames are
+            # deleted while they are still being read
+            smallest = 2 * workers + 1
+            if not isinstance(window_asked, int) or window_asked < smallest:
+                result["errors"] = [{
+                    "code": "bad_option",
+                    "detail": f"frame_window {window_asked!r} is below the smallest "
+                              f"safe window for {workers} worker(s), which is "
+                              f"{smallest}: a smaller window deletes frames before "
+                              f"they are read"}]
+                return None
         try:
             reader = Reader(config)
         except TesseractError as exc:
@@ -540,13 +578,18 @@ class OcrEngine:
                 pending: list = []
 
                 def window_done():
-                    """Wait for every frame of the window that is about to go."""
-                    for future in pending:
-                        try:
-                            future.result()
-                        except Exception:
-                            pass
-                    pending.clear()
+                    """Wait for every frame of the window that is about to go.
+
+                    Wait, and only wait: the pending list is the consumer's queue of
+                    pages not yet appended, and clearing it here threw away the
+                    results it had just waited for. That is how a frame at a window
+                    boundary went missing while the job reported ok."""
+                    for future in list(pending):
+                        if hasattr(future, "result"):
+                            try:
+                                future.result()
+                            except Exception:
+                                pass
 
                 frame_stream = stream_frames(
                     source, fps=fps, out_dir=work, ffmpeg=options.get("ffmpeg"),
@@ -559,7 +602,7 @@ class OcrEngine:
                     on_window_done=window_done)
                 # the total is what the duration says it will be, since the frames
                 # are no longer all written before reading starts
-                total = int(round(min(float(duration), const.MAX_VIDEO_SECONDS) * fps))
+                total = int(-(-min(float(duration), const.MAX_VIDEO_SECONDS) * fps // 1))
                 emit("read", 0, total, f"reading {total} frame(s) of {name} at "
                                        f"{fps:g} fps in {tag}")
                 def read_one(item):
@@ -624,6 +667,11 @@ class OcrEngine:
                               min_duration=float(options.get("min_cue_duration")
                                                  or 0.25))
         return (pages, cues, {**info, "fps": fps, "frames": len(pages),
+                              # ceil, because the sampler emits a frame at t=0 and
+                              # the last partial interval still yields one: this is
+                              # the exact count a clip of this length produces
+                              "frames_due": int(-(-min(float(duration),
+                                                       const.MAX_VIDEO_SECONDS) * fps // 1)),
                               "frame_region": region, "workers": workers},
                 list(timestamps_seen))
 
@@ -817,6 +865,9 @@ def _video_document(job_id, source, fmt, tag, pages, cues, info, timestamps,
                      "model": pages[0].meta.get("lang_used", "") if pages else ""},
         "sampling": {"frames_per_second": info.get("fps"),
                      "frames": len(pages),
+                     # what the duration said would be read, beside what was read:
+                     # the pair an app needs to see a shortfall
+                     "frames_due": info.get("frames_due"),
                      "frame_region": info.get("frame_region"),
                      "workers": info.get("workers"),
                      "timestamps_from": "the sample index and the stated rate, never "
@@ -894,8 +945,8 @@ def _verify(path, fmt, body, text, expect):
                       f"sha256 {hashlib.sha256(raw).hexdigest()}; "
                       + (f"the text field carries the sentence {sentence!r}"
                          if sentence else
-                         "the text field is empty because the input carried no "
-                         "text")), ""
+                         "the text field is empty; whether the input carried text "
+                         "is not something this check can establish")), ""
 
     if decoded != body:
         return (False, "", f"{os.path.basename(path)} read back different text from "
@@ -905,7 +956,8 @@ def _verify(path, fmt, body, text, expect):
                   f"{hashlib.sha256(raw).hexdigest()}; "
                   + (f"the first line is the sentence this job wrote: {sentence!r}"
                      if sentence else
-                     "it carries no recognised text because the input had none")), ""
+                     "it carries no recognised text; whether the input carried text "
+                     "is not something this check can establish")), ""
 
 
 def _first_line(text: str) -> str:

@@ -67,6 +67,15 @@ LICENCE = {
     "dependencies_file": "ocr_engine/THIRD_PARTY_NOTICES.md",
 }
 
+# Every Python package this engine imports and does not bundle. An app that
+# installs the engine has to install these first; requirements.txt ships beside it.
+PYTHON_DEPENDENCIES = [
+    {"package": "numpy", "module": "numpy", "why": "image analysis: ink, contrast, "
+                                                    "skew, text height"},
+    {"package": "Pillow", "module": "PIL", "why": "decoding and preparing images"},
+    {"package": "pypdfium2", "module": "pypdfium2", "why": "rendering PDF pages"},
+]
+
 PROVIDERS = [
     {"id": "tesseract", "type": "local_binary", "version": "4.1.1",
      "licence": "Apache-2.0", "models": "tessdata_best"},
@@ -87,6 +96,10 @@ SHIPPED_MODELS = ("ara", "eng")
 # Every quality number in this package was measured against these files. A swap to
 # a smaller or faster variant is a re-measurement, not a rename.
 MODEL_VARIANT = "tessdata_best"
+# The shipped files carry "4.00.00alpha" in their own header, and that is the
+# tesseract major they are read by. A binary from another major reads nothing and
+# used to say ok while doing it.
+MODEL_TESSERACT_MAJOR = 4
 OPTIONAL_MODEL_SOURCE = ("the tessdata_best release of the same tesseract version, "
                          "downloaded by the app into the tessdata directory it "
                          "already resolves")

@@ -133,3 +133,49 @@ model in the first pass and the guess had nothing to guess from. The fix was to
 keep the broad pass at four and let the focused pass reach the other five. The
 lesson is in the order of the failure: the language list said nine, the guess
 still needed its four, and only driving a Korean page showed the difference.
+
+
+## 5. The package that read nothing and said ok
+
+The first shipped archive carried `tessdata/ara.traineddata` and
+`tessdata/eng.traineddata` but not `tessdata/configs/`. Tesseract writes its TSV
+and TXT output through config files it resolves from `<tessdata>/configs`, so with
+those two models present and no configs the binary ran, wrote nothing, and printed
+`read_params_file: Can't open tsv` on stderr. The engine ignored stderr, so every
+read came back with an empty document, `status: ok`, both outputs verified, and
+`no_text_found` as the only trace. A package that had just been declared green by
+seventeen gate checks could not read a clean image on a machine with nothing but
+the archive.
+
+What now happens: `check_output_configs` refuses a tessdata with no `configs/tsv`
+or `configs/txt`, naming what is missing; the two config files ship inside the
+archive; and a read that finds ink and produces no text returns `no_text_read`
+instead of ok. Verified the way it failed: a clean extract of the shipped archive
+with `OCR_TESSDATA` and `OCR_TESSERACT` unset reads `INVOICE 4711 total` from a
+rendered image.
+
+Two more defects from the same round, both in the frame stream:
+
+**A window was deleted while its frames were still being read.** The hook waited
+on the pending futures and then cleared the list, throwing away the pages it had
+just waited for, and the short last window was deleted without the hook at all.
+The result was 94 of 100 frames at two workers with status ok, and the last frame
+of each window at one worker. The hook now waits and keeps, the tail goes through
+the hook, and the frame count is asserted against the duration rather than against
+itself.
+
+**A verification built from its own output cannot fail.** `expect` was set from the
+pages that were read, so `input_units_present` equalled `input_units_read` by
+construction and a clip that lost six frames verified clean. The expected count
+now comes from the duration and the rate, and a shortfall is `frames_missing`
+naming how many frames were lost. The readback sentence also no longer claims the
+input carried no text, which is something that check cannot establish.
+
+**The gate cannot be this check.** Seventeen conformance checks passed on a package
+that could not read a picture. A gate asserts that an engine honours the contract;
+it does not assert that the engine does its job. So `tools/smoke_clean_extract.py`
+is now a standing part of packaging: it extracts the archive to a directory that
+did not exist, unsets OCR_TESSDATA, OCR_TESSERACT and OCR_FFMPEG, renders one
+sentence, reads it, and fails if the text does not come back. `tools/make_dist.py`
+runs it after building the archive and refuses to call the archive shippable if it
+fails, so the defect that produced section 5 cannot ship again without a red step.

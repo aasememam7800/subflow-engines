@@ -1,0 +1,12 @@
+# What this engine imports outside the Python standard library.
+#
+# The package imports numpy, Pillow and pypdfium2 and bundles none of them: an
+# app that installs this engine has to install these first, or the package cannot
+# even be imported. That was true and undeclared until a machine without numpy
+# failed at `import ocr_engine`.
+#
+# tesseract and ffmpeg are external programs, not pip packages; the manifest's
+# resources.external_binaries names them.
+numpy>=2.0,<3
+Pillow>=10,<13
+pypdfium2>=4.28,<6

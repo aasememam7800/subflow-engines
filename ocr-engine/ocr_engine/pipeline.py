@@ -172,11 +172,22 @@ class Reader:
         best.setdefault("psm", psm)
         return best
 
+    @staticmethod
+    def _model_for(lang: str) -> str:
+        """A declared tag ("en") is not a tesseract model ("eng"): a caller who
+        passes the tag the manifest publishes must not get "not installed"."""
+        from .const import LANGUAGES
+        for row in LANGUAGES:
+            if row["tag"] == lang:
+                return row["model"]
+        return lang
+
     def _resolve_lang(self, img: Image.Image, psm: int) -> tuple[dict, str]:
         """Run recognition, resolving `auto` by script: a broad pass, then a
         focused pass on the dominant script, keeping whichever scores higher."""
         if self.config.lang != "auto":
-            return self._run_lang(img, self.config.lang, psm), self.config.lang
+            model = self._model_for(self.config.lang)
+            return self._run_lang(img, model, psm), model
         available = self.tesseract.available_langs()
         # the broad pass exists to guess the script, not to read the page: joining
         # nine models costs minutes and reads nothing better, so it stays cheap

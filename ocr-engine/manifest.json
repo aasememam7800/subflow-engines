@@ -363,6 +363,28 @@
    "note": "PDF pages; recorded in THIRD_PARTY_NOTICES.md"
   }
  ],
+ "python_dependencies": {
+  "install": "pip install -r requirements.txt, which ships beside this manifest",
+  "file": "requirements.txt",
+  "packages": [
+   {
+    "package": "numpy",
+    "module": "numpy",
+    "why": "image analysis: ink, contrast, skew, text height"
+   },
+   {
+    "package": "Pillow",
+    "module": "PIL",
+    "why": "decoding and preparing images"
+   },
+   {
+    "package": "pypdfium2",
+    "module": "pypdfium2",
+    "why": "rendering PDF pages"
+   }
+  ],
+  "rule": "none of these is bundled: without them the package cannot be imported, so an app installs them before it reads this manifest"
+ },
  "does_not_establish": [
   "that any character in the reading is right",
   "that no line was dropped by the confidence floor",

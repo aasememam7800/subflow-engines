@@ -164,6 +164,14 @@ def manifest() -> dict:
         },
         "licence": dict(const.LICENCE),
         "providers": [dict(row) for row in const.PROVIDERS],
+        "python_dependencies": {
+            "install": "pip install -r requirements.txt, which ships beside this "
+                       "manifest",
+            "file": "requirements.txt",
+            "packages": [dict(row) for row in const.PYTHON_DEPENDENCIES],
+            "rule": "none of these is bundled: without them the package cannot be "
+                    "imported, so an app installs them before it reads this manifest",
+        },
         "does_not_establish": [
             "that any character in the reading is right",
             "that no line was dropped by the confidence floor",

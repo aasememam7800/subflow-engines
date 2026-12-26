@@ -180,7 +180,11 @@ def stream_frames(path: str | Path, *, fps: float, out_dir: str | Path,
         written += len(files)
         previous_window = window_dir
         if len(files) < count:
+            # the short last window is still being read when the stream ends, so it
+            # goes through the same hook as a full one
             if previous_window is not None:
+                if callable(on_window_done):
+                    on_window_done()
                 shutil.rmtree(previous_window, ignore_errors=True)
             return
 
