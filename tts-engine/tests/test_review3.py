@@ -890,3 +890,194 @@ def test_the_baseline_comparison_answers_the_same_for_both_separators():
     assert archive_policy.baseline_problems(ROOT, baseline, sha, posix) == []
     assert (archive_policy.baseline_problems(ROOT, baseline, sha, windows_spelling)
             == archive_policy.baseline_problems(ROOT, baseline, sha, posix))
+
+
+def test_a_file_prefix_that_cannot_be_a_file_name_is_refused(tmp_path):
+    """A prefix becomes a file name, and on Windows some names are not files.
+
+    CON, NUL and COM1 are devices, a colon or star is refused by the filesystem, and
+    a trailing dot is silently dropped, so two runs can land on one name. On POSIX
+    most of these are ordinary names, which is why the check belongs to the engine
+    rather than to the platform it happens to be running on.
+    """
+    import importlib
+
+    # The package re-exports the `dub` function under the module name, so the
+    # module is fetched by name rather than by attribute.
+    dub_module = importlib.import_module("tts_engine.dub")
+
+    for bad in ("CON", "nul.txt", "COM1", "LPT9", "a:b", "a*b", "a?b", "bad.", " x", ""):
+        with pytest.raises(ValueError):
+            dub_module.DubOptions(voice="v", out_dir=str(tmp_path), file_prefix=bad)
+    dub_module.DubOptions(voice="v", out_dir=str(tmp_path), file_prefix="dub_ar-EG")
+
+
+def test_the_manifest_write_retries_a_sharing_violation(tmp_path, monkeypatch):
+    """Windows refuses to replace a file another handle holds open for a moment.
+
+    An indexer or a scanner holding the manifest is ordinary, and the state writer
+    already retries exactly this. The manifest writer did not, so a transient hold
+    became a failed run.
+    """
+    from tts_engine import contract as contract_module
+
+    engine = contract_module.Engine(state_path=str(tmp_path / "state.json"))
+    real = os.replace
+    calls = {"n": 0}
+
+    def flaky(src, dst):
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise PermissionError(32, "The process cannot access the file")
+        return real(src, dst)
+
+    monkeypatch.setattr(contract_module.os, "replace", flaky)
+    out = engine.refresh_manifest(target_dir=str(tmp_path / "rec"))
+    assert calls["n"] >= 3
+    assert os.path.isfile(os.path.join(out["target_dir"], "manifest.json"))
+
+
+def test_no_text_mode_open_in_the_package_omits_its_encoding():
+    """A text read without an encoding reads the platform default, and that differs.
+
+    The failure that produced the scan: an Arabic report read with a bare open(),
+    which decoded on Linux and raised on an en-US Windows box. The rule is enforced
+    by a tool rather than by someone remembering to grep, because a grep for `open(`
+    found sixteen lines of which five were not calls at all.
+    """
+    import importlib
+
+    scanner = importlib.import_module("tools.encoding_scan")
+    assert scanner.scan(ROOT) == [], scanner.scan(ROOT)
+
+
+def test_the_shipped_records_make_no_claim_the_package_cannot_back(tmp_path):
+    """A record is a claim, and nothing used to read the ones in this package.
+
+    One of them asserted a gate verdict for eleven cuts that had been true of an
+    earlier build and was false of the archive it travelled in. The rule now: a
+    shipped record carries no path from the machine that wrote it, and a record of a
+    run names the build or the archive it came from. The second half of this test
+    proves the scan can still see a bad record, because a check that finds nothing
+    because it looks for nothing is the defect it was written to catch.
+    """
+    import importlib
+
+    scanner = importlib.import_module("tools.record_claims")
+    assert scanner.scan(ROOT) == [], scanner.scan(ROOT)
+
+    bad = tmp_path / "tree"
+    (bad / "records").mkdir(parents=True)
+    (bad / "records" / "leaky.txt").write_text(
+        # The fixture must not contain the word the identity rule looks for, or the
+        # second half of the check would pass for the wrong reason.
+        "a run in /tmp/somewhere/deep, with nothing named at all\n", encoding="utf-8")
+    findings = scanner.scan(str(bad))
+    assert any("absolute path" in f for f in findings), findings
+    assert any("no build line" in f or "no 'build' line" in f for f in findings), findings
+
+    # The third case, and the four that came out of the reviewer's experiments: a
+    # record whose claims are self-consistent and whose build matches nothing
+    # checkable. Each of these used to pass, and the fourth is the dangerous one,
+    # because pasting this tree's build into a record about another build made a
+    # stale record look current and the check rewarded it.
+    import hashlib as _hashlib
+    import json as _json
+
+    (bad / "manifest.json").write_text(
+        _json.dumps({"build": "0.4.0+aaaaaaaaaaaa", "contract_version": "1.4"}),
+        encoding="utf-8")
+    good_hash = _hashlib.sha256(b"an archive").hexdigest()
+    good_name = "tts_engine_r16_" + good_hash[:8] + "_2026-12-26.zip"
+
+    def record(build_line="build none", archive=good_hash, name=good_name, contract="1.3",
+               historical=True):
+        text = [f"run against {name}", f"archive sha256 {archive}", build_line,
+                f"contract {contract}", "exit code 0"]
+        if historical:
+            text.append("A historical record of that build.")
+        return "\n".join(text) + "\n"
+
+    good = record()
+    (bad / "records" / "leaky.txt").write_text(good, encoding="utf-8")
+    # A record that does claim this package's contract and build is allowed, once it
+    # says the archive it names is not the one carrying it.
+    claimed = record(build_line="build 0.4.0+aaaaaaaaaaaa", contract="1.4")
+    claimed += "The archive named above is not the archive that carries this file.\n"
+    (bad / "records" / "leaky.txt").write_text(claimed, encoding="utf-8")
+    assert scanner.scan(str(bad)) == [], scanner.scan(str(bad))
+    (bad / "records" / "leaky.txt").write_text(good, encoding="utf-8")
+    assert scanner.scan(str(bad)) == [], scanner.scan(str(bad))
+    for label, text, expected in (
+            ("a foreign build claiming this contract",
+             record(build_line="build 0.4.0+deadbeef0000", contract="1.4"),
+             "names a build this package is not"),
+            ("no build line at all", record(build_line="exit code 0"), "no 'build' line"),
+            ("an archive sha256 no file name carries",
+             record(archive="b" * 64, name="tts_engine_r16_cccccccc_2026-12-26.zip"),
+             "not the one its file name carries"),
+            ("a build named for another contract",
+             record(build_line="build 0.4.0+aaaaaaaaaaaa"), "while stating another contract"),
+            ("a build version that is not well formed",
+             record(build_line="build 0.5", contract="1.4"), "is not a build value"),
+            ("this package's contract and build, without saying whose archive it names",
+             record(build_line="build 0.4.0+aaaaaaaaaaaa", contract="1.4"),
+             "not the one carrying it"),
+            ("no archive sha256 line", record(archive="", name="tts_engine.zip"),
+             "no 'archive sha256' line")):
+        (bad / "records" / "leaky.txt").write_text(text, encoding="utf-8")
+        findings = scanner.scan(str(bad))
+        # The expected finding, not merely some finding: a case that goes red for a
+        # different reason than the one it is about is a case that proves nothing, and
+        # it lets the mutation for that reason pass.
+        assert any(expected in f for f in findings), (label, expected, findings)
+
+    # A gap recorded in the machine-readable list has to be named in the prose, so a
+    # hole cannot be dropped from AUDIT.md while its entry stays in the list.
+    (bad / "records" / "known-gaps.json").write_text(
+        '{"gaps": [{"id": "G9", "claim": "something unproven"}]}', encoding="utf-8")
+    (bad / "AUDIT.md").write_text("no gap named here\n", encoding="utf-8")
+    findings = scanner.scan(str(bad))
+    assert any("G9 is not named in AUDIT.md" in f for f in findings), findings
+
+
+def test_the_live_answer_keeps_the_shape_and_the_meaning_of_the_offline_one(tmp_path):
+    """live-rule.md licenses a live value to differ; it does not license a schema change.
+
+    The defect this holds shut: offline, `languages` was nine proven entries with a
+    human name and a null `voices`; live, it was the provider's whole catalogue, the
+    `note` key was gone, and `name` carried the tag instead of the language's name. A
+    consumer reading `name` got a human name in one mode and a tag in the other, with
+    nothing in the answer saying which.
+
+    Compared with a stub provider rather than the network, because the test that only
+    ran when RUN_LIVE_TTS=1 is why 301 green tests coexisted with this.
+    """
+    from tts_engine.models import Voice
+
+    class Catalogue:
+        name = "edge"
+
+        async def list_voices(self):
+            return [Voice("ar-EG-SalmaNeural", "ar-EG", "Female", "Salma", "edge"),
+                    Voice("it-IT-ElsaNeural", "it-IT", "Female", "Elsa", "edge"),
+                    Voice("en-US-AriaNeural", "en-US", "Female", "Aria", "edge")]
+
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    offline = engine.capabilities(live=False)
+    live = engine.capabilities(live=True, provider=Catalogue())
+
+    assert set(offline) == set(live), sorted(set(offline) ^ set(live))
+    assert [row["tag"] for row in live["languages"]] == \
+        [row["tag"] for row in offline["languages"]], "the proven set changed with the probe"
+    for off, on in zip(offline["languages"], live["languages"]):
+        assert set(off) == set(on), (off["tag"], sorted(set(off) ^ set(on)))
+        for key in off:
+            if key == "voices":
+                continue
+            assert type(off[key]) is type(on[key]), (off["tag"], key, off[key], on[key])
+        assert off["name"] == on["name"], "name means one thing or the answer says which"
+        assert off["proven"] == on["proven"]
+    assert offline["languages"][0]["voices"] is None
+    assert isinstance(live["languages"][0]["voices"], list)
+    assert offline["voice_catalogue"] is None and isinstance(live["voice_catalogue"], list)

@@ -109,7 +109,10 @@ def test_the_public_entry_point_returns_paths_per_language(tmp_path):
         out = result.outputs[language]
         assert os.path.isabs(out.audio) and os.path.exists(out.audio)
         assert os.path.exists(out.subtitles) and os.path.exists(out.words)
-        assert json.load(open(out.report))["language"] == language
+        # The report is written with ensure_ascii=False and utf-8; a bare open()
+        # reads it in the locale encoding, and an Arabic report is not cp1252.
+        with open(out.report, encoding="utf-8") as fh:
+            assert json.load(fh)["language"] == language
 
 
 def test_the_entry_point_propagates_a_language_refusal(tmp_path):

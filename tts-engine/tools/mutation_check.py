@@ -243,6 +243,78 @@ TABLE = [
      "expect": "red",
      "old": '    sources = python_sources(root) if sources is None else [posix(x) for x in sources]',
      "new": '    sources = python_sources(root) if sources is None else list(sources)'},
+    {"id": "M34", "claim": "a file prefix that cannot be a file name is refused",
+     "file": "tts_engine/dub.py",
+     "test": "tests/test_review3.py::test_a_file_prefix_that_cannot_be_a_file_name_is_refused",
+     "expect": "red",
+     "old": '        validate_file_prefix(self.file_prefix)',
+     "new": '        pass'},
+    {"id": "M35", "claim": "a Windows device name is not accepted as a file prefix",
+     "file": "tts_engine/dub.py",
+     "test": "tests/test_review3.py::test_a_file_prefix_that_cannot_be_a_file_name_is_refused",
+     "expect": "red",
+     "old": '    if stem in WINDOWS_DEVICES:',
+     "new": '    if False:'},
+    {"id": "M36", "claim": "the manifest write retries a sharing violation",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_manifest_write_retries_a_sharing_violation",
+     "expect": "red",
+     "old": '                    if attempt == 4:\n                        raise',
+     "new": '                    raise'},
+    {"id": "M37", "claim": "no text-mode open() in the package omits its encoding",
+     "file": "tests/test_languages.py",
+     "test": "tests/test_review3.py::test_no_text_mode_open_in_the_package_omits_its_encoding",
+     "expect": "red",
+     "old": '        with open(out.report, encoding="utf-8") as fh:',
+     "new": '        with open(out.report) as fh:'},
+    {"id": "M38", "claim": "a shipped record carries no path of the machine that wrote it",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '    for chunk in strings:',
+     "new": '    for chunk in []:'},
+    {"id": "M39", "claim": "a gap in the machine-readable list is named in the prose",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '            if gap.get("id", "") not in audit:',
+     "new": '            if False:'},
+    {"id": "M40", "claim": "the live answer keeps the shape and meaning of the offline one",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_live_answer_keeps_the_shape_and_the_meaning_of_the_offline_one",
+     "expect": "red",
+     "old": '        voice_catalogue = None if not grouped else [',
+     "new": "        languages += [{'tag': t, 'name': t, 'needs_key': False, 'proven': False, 'voices': [], 'note': None} for t in sorted(grouped) if t not in {x for x, _ in PROVEN_LANGUAGES}]\n        voice_catalogue = None if not grouped else ["},
+    {"id": "M41", "claim": "a record naming a foreign build while claiming this contract is refused",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '        elif stated != tree_build:',
+     "new": '        elif False:'},
+    {"id": "M42", "claim": "a record must carry a build line",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '    if not build:\n        findings.append(f"{RECORDS}/{name}: no \'build\' line")\n        return findings',
+     "new": '    if not build:\n        return findings'},
+    {"id": "M43", "claim": "the archive hash is anchored to its labelled line and to its file name",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '        if not against or digest[:8] not in against.group(1):',
+     "new": '        if False:'},
+    {"id": "M44", "claim": "this tree's build cannot be pasted into a record about another build",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '        elif not same_contract:',
+     "new": '        elif False:'},
+    {"id": "M45", "claim": "a record claiming this package says whose archive it names",
+     "file": "tools/record_claims.py",
+     "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+     "expect": "red",
+     "old": '        elif "not the archive that carries" not in text.lower():',
+     "new": '        elif False:'},
 # --- the control: a comment changes no behaviour and must stay green
     {"id": "C00", "claim": "inert control: a comment inside the same function changes nothing",
      "file": "tts_engine/dub.py", "test": LOCK_TEST, "expect": "green",
@@ -256,18 +328,26 @@ def _sha(path: str) -> str:
         return hashlib.sha256(fh.read()).hexdigest()
 
 
+# A record ships, so it may not carry a path from the machine that produced it. A
+# failing assertion can quote one (a pytest tmp_path, an interpreter path), so the
+# recorded text is scrubbed here rather than trusted to be tidy at every test.
+_PATHISH = re.compile(r"(/[A-Za-z0-9_.-]+)+/?")
+
+
+def _scrub(text: str) -> str:
+    return _PATHISH.sub("<path>", text)
+
+
 def _sources() -> list:
-    out = []
-    for sub in ("tts_engine", "tests", "tools"):
-        for base, dirs, files in os.walk(os.path.join(ROOT, sub)):
-            dirs[:] = [d for d in dirs if d != "__pycache__"]
-            for name in sorted(files):
-                if name.endswith(".py"):
-                    # One spelling, so a baseline written on Windows describes the
-                    # same sources as one written on Linux.
-                    out.append(os.path.relpath(os.path.join(base, name), ROOT)
-                               .replace("\\", "/"))
-    return sorted(out)
+    """Every shipped .py, from the policy, in the one spelling it uses.
+
+    This used to walk the same three directories itself. Two lists that agree today
+    are two lists that will disagree later, and the symptom would be a baseline that
+    fails every entry at once, which is the defect the separator fix was for.
+    """
+    import archive_policy
+
+    return archive_policy.python_sources(ROOT)
 
 
 def write_baseline() -> int:
@@ -411,7 +491,7 @@ def main() -> int:
             ok = False
         observed = entry.get("gap") if entry["expect"] == "gap" else (
             _observed(output) if code else "passed")
-        rows.append(dict(entry, verdict=verdict, observed=observed, size_before=before_size,
+        rows.append(dict(entry, verdict=verdict, observed=_scrub(observed), size_before=before_size,
                          size_after=after_size, size_equal=after_size == before_size))
 
     reds = sum(1 for r in rows if r["verdict"] == "red")

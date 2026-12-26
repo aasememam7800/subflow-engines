@@ -70,8 +70,14 @@ def test_capabilities_offline_reads_the_stored_catalogue(tmp_path):
                   "secondary_costs": [contract.measured(20.0, "KB per audio second",
                                                        "seed")]}]})
     caps = contract.Engine(state_path=state_path).capabilities(live=False)
-    tags = [row["tag"] for row in caps["languages"]]
-    assert tags == ["ar", "en", "zh-Hans", "zh-Hant"]
+    # `languages` is the proven set and does not change with the catalogue; the
+    # catalogue is its own field, which is what keeps the live and offline answers
+    # the same shape and the same meaning.
+    assert [row["tag"] for row in caps["languages"]] == \
+        [tag for tag, _ in contract.PROVEN_LANGUAGES]
+    assert [row["tag"] for row in caps["voice_catalogue"]] == \
+        ["ar", "en", "zh-Hans", "zh-Hant"]
+    assert caps["voice_catalogue"][0]["voices"][0]["id"] == "v1"
     assert caps["languages"][0]["voices"][0]["id"] == "v1"
     assert caps["costs"][0]["cost"]["value"] == 100.0
     assert list(walk_numbers(caps)) == []

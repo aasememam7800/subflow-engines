@@ -1159,3 +1159,68 @@ the thing. It is worth stating as a rule because it keeps recurring. When a test
 on source text, the mutation table that proves the test is itself source text, and any
 entry that quotes the asserted line will satisfy a substring search. Either assert on
 the parsed structure, or assert on the artefact the code produces.
+
+## 19. What the Windows row found, and what it was not
+
+The runner's first pass on this engine reported four failures, all in one test file,
+and none of them was in the engine's behaviour. A fifth failure, in a different file,
+came from the review rather than the runner and is recorded at the end of this
+section: it is the test that read an Arabic report in the locale encoding. So the row
+was five failures across two files, of which two causes were separators.
+
+**A finding printed the path of the machine it ran on.** The packer's policy reported
+the refusal with a native path, so the same finding read two ways depending on where it
+ran and could not be compared across runs. Every path the policy compares, records or
+prints now goes through `archive_policy.posix()`, and `check_paths` reports the
+normalised path.
+
+**The baseline was written in one spelling and compared in another.** `pack.sh` walked
+the tree with `os.path.relpath` and compared the result against a baseline recorded in
+POSIX form, so on Windows every provider and module mismatched in both directions at
+once and the packer refused a package it had just written. The comparison now lives in
+`archive_policy.baseline_problems()`, `python_sources()` lists the files in one
+spelling, and the baseline writer in `tools/mutation_check.py` calls it rather than
+walking the same directories a second time. Two lists that agree today are two lists
+that will disagree later, and the symptom would be a baseline that fails every entry
+at once.
+
+The tests for both were green on their first run, which was the same trap one layer
+down: built from `os.sep` they cannot tell normalised code from unnormalised on Linux,
+where `os.sep` is already a forward slash. They now use a literal backslash, and the
+mutations that restore each defect go red.
+
+**Two things the same row found that are not separators.** A file prefix reached file
+names unvalidated, and on Windows CON, NUL and COM1 are devices rather than files, a
+colon or star is refused by the filesystem, and a trailing dot is dropped so two runs
+can land on one name; `validate_file_prefix` now refuses all of them where the options
+are built, before anything is written. And the manifest writer replaced its file with a
+bare `os.replace` while the state writer already retried a sharing violation: the same
+fix, one call site over, now applied.
+
+**The fifth failure, from the review rather than the runner, and it was the test's.** `tests/test_languages.py` read
+an Arabic run report with `json.load(open(...))` and no encoding. The engine writes it
+with `ensure_ascii=False` and utf-8, which is right; the test read it in the locale
+encoding, which on an en-US Windows box is cp1252 and cannot decode that report. One
+argument on the open. Recorded here because a suite that fails for a reason outside the
+engine is still a red row, and the next reader should not go looking in the engine.
+
+**Known and unproven, recorded rather than fixed, and why it was not fixed.** The clip
+and output-set publishes in `dub.py` (`_publish`) have no retry either, so an indexer or
+a scanner holding one clip open is a plausible Windows-only failure there. The manifest
+writer is closed; the publish path is not. It was left open deliberately rather than for
+time: a retry changes what a failed publish does, and a change to how a failure behaves
+should arrive with a test that fails first on a real Windows hold, not with a guess
+written on Linux. Nothing here has been run on Windows to show it failing, and this
+paragraph is the record that says so.
+
+**Why this engine's CONTRACT.md carries no note about `generated_at`.** It should
+carry one: a reader of the shipped document who only knows 1.3 is told to expect
+`capabilities.generated_at`, and nothing there says it went away, which is a real gap
+in the document. But the document is shared, and a copy that differs per engine is
+worse than a document with a gap: three engines shipping three hashes means a consumer
+cannot tell which text it is reading, and the gap is findable while the difference is
+invisible. So the fact lives here, in this engine's record, and the document stays
+byte-identical across the three packages at sha256
+541e8c9d60f0c6d41d8189abdda9055c1a94393a1e1ba3d9725749d529d510b3. The note becomes
+part of the next contract revision, issued once and adopted by all three together,
+with a new hash all three carry.

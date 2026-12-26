@@ -1,0 +1,11 @@
+{
+  "note": "Claims this package knowingly cannot prove here, in the form the checks read. Each claim must also be named in AUDIT.md.",
+  "gaps": [
+    {
+      "id": "G1",
+      "claim": "the clip and output-set publishes retry a sharing violation",
+      "why": "there is no retry there. The manifest writer was given one; _publish was not, and a retry changes what a failed publish does, so it needs a test that fails first on a real Windows hold rather than a guess written on Linux",
+      "where": "AUDIT.md section 19, dub.py _publish"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "ran_in": "<package root>",
-  "summary": "34 entries: 32 red, 1 declared gap, 1 control green",
+  "summary": "46 entries: 44 red, 1 declared gap, 1 control green",
   "rows": [
     {
       "id": "M01",
@@ -12,8 +12,8 @@
       "new": "        return True",
       "verdict": "red",
       "observed": "AssertionError: assert True is False",
-      "size_before": 44514,
-      "size_after": 44498,
+      "size_before": 47363,
+      "size_after": 47347,
       "size_equal": false
     },
     {
@@ -26,8 +26,8 @@
       "new": "        return None",
       "verdict": "red",
       "observed": "AssertionError: assert None is False",
-      "size_before": 44514,
-      "size_after": 44456,
+      "size_before": 47363,
+      "size_after": 47305,
       "size_equal": false
     },
     {
@@ -40,8 +40,8 @@
       "new": "            if False:",
       "verdict": "red",
       "observed": "AssertionError: assert False is True",
-      "size_before": 44514,
-      "size_after": 44448,
+      "size_before": 47363,
+      "size_after": 47297,
       "size_equal": false
     },
     {
@@ -111,8 +111,8 @@
       "new": "    with open(srt_out, \"w\", encoding=\"utf-8\") as fh:",
       "verdict": "GAP",
       "observed": "cannot go red on Linux: text mode only translates a newline on Windows, so removing newline=\"\\n\" changes nothing here. The Windows run is the proof, and the byte assertion is the same test that proved it on r4b.",
-      "size_before": 44514,
-      "size_after": 44500,
+      "size_before": 47363,
+      "size_after": 47349,
       "size_equal": false
     },
     {
@@ -125,8 +125,8 @@
       "new": "    if False:",
       "verdict": "red",
       "observed": "Failed: DID NOT RAISE ValueError",
-      "size_before": 44514,
-      "size_after": 44491,
+      "size_before": 47363,
+      "size_after": 47340,
       "size_equal": false
     },
     {
@@ -138,9 +138,9 @@
       "old": "            measured(clip_per_second, \"KB/s\",",
       "new": "            measured(clip_per_second, \"KB\",",
       "verdict": "red",
-      "observed": "AssertionError: assert 'KB' == 'KB/s'",
-      "size_before": 98060,
-      "size_after": 98058,
+      "observed": "AssertionError: assert 'KB' == 'KB<path>'",
+      "size_before": 100612,
+      "size_after": 100610,
       "size_equal": false
     },
     {
@@ -153,8 +153,8 @@
       "new": "        \"with_clips_mb_per_min\": dict(",
       "verdict": "red",
       "observed": "KeyError: 'with_clips_mb_per_minute'",
-      "size_before": 98060,
-      "size_after": 98057,
+      "size_before": 100612,
+      "size_after": 100609,
       "size_equal": false
     },
     {
@@ -167,8 +167,8 @@
       "new": "    return policy(round(spread * fraction, 1), envelope[\"unit\"],",
       "verdict": "red",
       "observed": "AssertionError: {'value': 27.5, 'unit': 'ms per audio second', 'basis': 'policy', 'measured_at': '2026-12-26', ...}",
-      "size_before": 98060,
-      "size_after": 98060,
+      "size_before": 100612,
+      "size_after": 100612,
       "size_equal": true
     },
     {
@@ -223,8 +223,8 @@
       "new": "            f\"the run returning; \"",
       "verdict": "red",
       "observed": "AssertionError: slowest of 10 trials per case, measured from the cancel being visible to the run returning; (in_flight_request_ms and external_tool_step_ms), so when the external tool is the slower case this number and external_tool_step_ms",
-      "size_before": 98060,
-      "size_after": 98010,
+      "size_before": 100612,
+      "size_after": 100562,
       "size_equal": false
     },
     {
@@ -237,8 +237,8 @@
       "new": "        published_disk = disk[\"published_mb_per_minute\"]",
       "verdict": "red",
       "observed": "AssertionError: the figure is published twice",
-      "size_before": 98060,
-      "size_after": 98056,
+      "size_before": 100612,
+      "size_after": 100608,
       "size_equal": false
     },
     {
@@ -251,8 +251,8 @@
       "new": "        pass",
       "verdict": "red",
       "observed": "AssertionError: []",
-      "size_before": 98060,
-      "size_after": 97948,
+      "size_before": 100612,
+      "size_after": 100500,
       "size_equal": false
     },
     {
@@ -320,7 +320,7 @@
       "old": "        if reason:\n            found.append((posix(path), reason))",
       "new": "        if False:\n            found.append((posix(path), reason))",
       "verdict": "red",
-      "observed": "AssertionError: the packer accepted a tree holding .cache/evil.sh (exit 0); the policy did not refuse it:",
+      "observed": "AssertionError: the packer accepted a tree holding .cache<path> (exit 0); the policy did not refuse it:",
       "size_before": 7641,
       "size_after": 7640,
       "size_equal": false
@@ -349,8 +349,8 @@
       "new": "        json.dump({\"ran_in\": ROOT, \"summary\": summary, \"rows\": rows}, fh,\n                  indent=2)",
       "verdict": "red",
       "observed": "AssertionError: the writer puts this machine's path back the next time the table runs",
-      "size_before": 25434,
-      "size_after": 25422,
+      "size_before": 30113,
+      "size_after": 30101,
       "size_equal": false
     },
     {
@@ -362,9 +362,9 @@
       "old": "    for rel in sorted(paths if paths is not None else shipped_paths(root)):",
       "new": "    for rel in (paths if paths is not None else shipped_paths(root)):",
       "verdict": "red",
-      "observed": "AssertionError: assert '0263829989b6...25c7  a.txt\\n' == '87428fc52280...3f  b/c.txt\\n'",
-      "size_before": 98060,
-      "size_after": 98054,
+      "observed": "AssertionError: assert '0263829989b6...25c7  a.txt\\n' == '87428fc52280...3f  b<path>\\n'",
+      "size_before": 100612,
+      "size_after": 100606,
       "size_equal": false
     },
     {
@@ -377,8 +377,8 @@
       "new": "            \"shipped_paths\": shipped_paths()[:-1],",
       "verdict": "red",
       "observed": "AssertionError: the shipped manifest declares a different set from the code",
-      "size_before": 98060,
-      "size_after": 98065,
+      "size_before": 100612,
+      "size_after": 100617,
       "size_equal": false
     },
     {
@@ -405,8 +405,8 @@
       "new": "        return {\"engine\": ID, \"version\": VERSION, \"generated_at\": today,",
       "verdict": "red",
       "observed": "AssertionError: the code still stamps a run time into the record",
-      "size_before": 98060,
-      "size_after": 98083,
+      "size_before": 100612,
+      "size_after": 100635,
       "size_equal": false
     },
     {
@@ -419,8 +419,8 @@
       "new": "    import os as _os\n    root = root or \".\"\n    return sorted(list(SHIPPED_PATHS) + [n for n in _os.listdir(root)\n                    if _os.path.isfile(_os.path.join(root, n))\n                    and n not in SHIPPED_PATHS])",
       "verdict": "red",
       "observed": "AssertionError: a stray file moved the build: the identity is naming the directory rather than the declared set",
-      "size_before": 98060,
-      "size_after": 98255,
+      "size_before": 100612,
+      "size_after": 100807,
       "size_equal": false
     },
     {
@@ -432,7 +432,7 @@
       "old": "    env = os.environ.get(env_var)\n    if env:",
       "new": "    found_first = shutil.which(name)\n    if found_first:\n        return found_first\n    env = os.environ.get(env_var)\n    if env:",
       "verdict": "red",
-      "observed": "AssertionError: assert '/usr/bin/ffmpeg' == '/tmp/pytest-...e_bea0/ffmpeg'",
+      "observed": "AssertionError: assert '<path>' == '<path>'",
       "size_before": 12995,
       "size_after": 13079,
       "size_equal": false
@@ -466,6 +466,174 @@
       "size_equal": false
     },
     {
+      "id": "M34",
+      "claim": "a file prefix that cannot be a file name is refused",
+      "file": "tts_engine/dub.py",
+      "test": "tests/test_review3.py::test_a_file_prefix_that_cannot_be_a_file_name_is_refused",
+      "expect": "red",
+      "old": "        validate_file_prefix(self.file_prefix)",
+      "new": "        pass",
+      "verdict": "red",
+      "observed": "Failed: DID NOT RAISE ValueError",
+      "size_before": 47363,
+      "size_after": 47329,
+      "size_equal": false
+    },
+    {
+      "id": "M35",
+      "claim": "a Windows device name is not accepted as a file prefix",
+      "file": "tts_engine/dub.py",
+      "test": "tests/test_review3.py::test_a_file_prefix_that_cannot_be_a_file_name_is_refused",
+      "expect": "red",
+      "old": "    if stem in WINDOWS_DEVICES:",
+      "new": "    if False:",
+      "verdict": "red",
+      "observed": "Failed: DID NOT RAISE ValueError",
+      "size_before": 47363,
+      "size_after": 47345,
+      "size_equal": false
+    },
+    {
+      "id": "M36",
+      "claim": "the manifest write retries a sharing violation",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_manifest_write_retries_a_sharing_violation",
+      "expect": "red",
+      "old": "                    if attempt == 4:\n                        raise",
+      "new": "                    raise",
+      "verdict": "red",
+      "observed": "PermissionError: [Errno 32] The process cannot access the file",
+      "size_before": 100612,
+      "size_after": 100571,
+      "size_equal": false
+    },
+    {
+      "id": "M37",
+      "claim": "no text-mode open() in the package omits its encoding",
+      "file": "tests/test_languages.py",
+      "test": "tests/test_review3.py::test_no_text_mode_open_in_the_package_omits_its_encoding",
+      "expect": "red",
+      "old": "        with open(out.report, encoding=\"utf-8\") as fh:",
+      "new": "        with open(out.report) as fh:",
+      "verdict": "red",
+      "observed": "AssertionError: [('tests<path>', 114)]",
+      "size_before": 5930,
+      "size_after": 5912,
+      "size_equal": false
+    },
+    {
+      "id": "M38",
+      "claim": "a shipped record carries no path of the machine that wrote it",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "    for chunk in strings:",
+      "new": "    for chunk in []:",
+      "verdict": "red",
+      "observed": "AssertionError: [\"records<path>: no 'archive sha256' line\", \"records<path>: no 'build' line\"]",
+      "size_before": 7806,
+      "size_after": 7801,
+      "size_equal": false
+    },
+    {
+      "id": "M39",
+      "claim": "a gap in the machine-readable list is named in the prose",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "            if gap.get(\"id\", \"\") not in audit:",
+      "new": "            if False:",
+      "verdict": "red",
+      "observed": "AssertionError: [\"records<path>: no 'archive sha256' line\"]",
+      "size_before": 7806,
+      "size_after": 7781,
+      "size_equal": false
+    },
+    {
+      "id": "M40",
+      "claim": "the live answer keeps the shape and meaning of the offline one",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_live_answer_keeps_the_shape_and_the_meaning_of_the_offline_one",
+      "expect": "red",
+      "old": "        voice_catalogue = None if not grouped else [",
+      "new": "        languages += [{'tag': t, 'name': t, 'needs_key': False, 'proven': False, 'voices': [], 'note': None} for t in sorted(grouped) if t not in {x for x, _ in PROVEN_LANGUAGES}]\n        voice_catalogue = None if not grouped else [",
+      "verdict": "red",
+      "observed": "AssertionError: the proven set changed with the probe",
+      "size_before": 100612,
+      "size_after": 100792,
+      "size_equal": false
+    },
+    {
+      "id": "M41",
+      "claim": "a record naming a foreign build while claiming this contract is refused",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "        elif stated != tree_build:",
+      "new": "        elif False:",
+      "verdict": "red",
+      "observed": "AssertionError: ('a foreign build claiming this contract', 'names a build this package is not', [\"records<path>: claims this package's contract and build but does not say the archive it names is not the one carrying it\"])",
+      "size_before": 7806,
+      "size_after": 7791,
+      "size_equal": false
+    },
+    {
+      "id": "M42",
+      "claim": "a record must carry a build line",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "    if not build:\n        findings.append(f\"{RECORDS}/{name}: no 'build' line\")\n        return findings",
+      "new": "    if not build:\n        return findings",
+      "verdict": "red",
+      "observed": "AssertionError: ['records<path>: an absolute path in a shipped record (<path>)', \"records<path>: no 'archive sha256' line\"]",
+      "size_before": 7806,
+      "size_after": 7744,
+      "size_equal": false
+    },
+    {
+      "id": "M43",
+      "claim": "the archive hash is anchored to its labelled line and to its file name",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "        if not against or digest[:8] not in against.group(1):",
+      "new": "        if False:",
+      "verdict": "red",
+      "observed": "AssertionError: ('an archive sha256 no file name carries', 'not the one its file name carries', [])",
+      "size_before": 7806,
+      "size_after": 7762,
+      "size_equal": false
+    },
+    {
+      "id": "M44",
+      "claim": "this tree's build cannot be pasted into a record about another build",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "        elif not same_contract:",
+      "new": "        elif False:",
+      "verdict": "red",
+      "observed": "AssertionError: ('a build named for another contract', 'while stating another contract', [\"records<path>: claims this package's contract and build but does not say the archive it names is not the one carrying it\"])",
+      "size_before": 7806,
+      "size_after": 7794,
+      "size_equal": false
+    },
+    {
+      "id": "M45",
+      "claim": "a record claiming this package says whose archive it names",
+      "file": "tools/record_claims.py",
+      "test": "tests/test_review3.py::test_the_shipped_records_make_no_claim_the_package_cannot_back",
+      "expect": "red",
+      "old": "        elif \"not the archive that carries\" not in text.lower():",
+      "new": "        elif False:",
+      "verdict": "red",
+      "observed": "AssertionError: (\"this package's contract and build, without saying whose archive it names\", 'not the one carrying it', [])",
+      "size_before": 7806,
+      "size_after": 7761,
+      "size_equal": false
+    },
+    {
       "id": "C00",
       "claim": "inert control: a comment inside the same function changes nothing",
       "file": "tts_engine/dub.py",
@@ -475,8 +643,8 @@
       "new": "    # inert control: this comment changes no behaviour\n    handle = api.open_process(pid)",
       "verdict": "green",
       "observed": "passed",
-      "size_before": 44514,
-      "size_after": 44569,
+      "size_before": 47363,
+      "size_after": 47418,
       "size_equal": false
     }
   ]

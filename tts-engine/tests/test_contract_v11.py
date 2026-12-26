@@ -164,7 +164,11 @@ def test_live_means_probed_now_not_read_from_state(tmp_path):
     probed = eng.capabilities(live=True, provider=provider)
     assert probed["live"] is True
     assert provider.asked == 1, "live=True did not ask the provider"
-    assert [v["id"] for v in probed["languages"][0]["voices"]] == ["tone-en"]
+    # The probe fills `voices` for the proven languages and the catalogue field; it
+    # does not add rows to `languages`, which is the proven set in both modes.
+    assert [v["id"] for v in probed["voice_catalogue"][0]["voices"]] == ["tone-en"]
+    assert [row["tag"] for row in probed["languages"]] == \
+        [row["tag"] for row in stored["languages"]]
 
 
 def test_the_manifest_is_shipped_and_reads_from_the_package():

@@ -374,8 +374,13 @@ def test_every_null_in_the_documents_is_explained():
     for name, document in documents.items():
         explained = document["not_applicable"]
         for path in walk(document, ""):
+            # A null at the top level is a path with no dot in it, and the old
+            # expression indexed a one-element split and raised instead of asserting.
             tail = path.split(".", 1)[1] if path.startswith(f"{name}.") else path
-            assert tail in explained or path.split(".", 1)[1] in explained, (name, path)
+            # A null at the top level is a path with no dot in it: the second form
+            # used to index a one-element split and raise instead of asserting.
+            assert tail in explained or ("." in path and path.split(".", 1)[1] in explained), \
+                (name, path)
 
 
 def test_a_damaged_output_comes_back_as_a_result_not_an_exception(tmp_path, monkeypatch):

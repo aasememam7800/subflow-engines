@@ -164,6 +164,10 @@ SCOPE_EXCLUDED = [
 NOT_APPLICABLE = {
     "limits.max_minutes": "not-enforced",
     "languages[].voices": "no-catalogue-yet",
+    # The two fields that answer "what did the provider's catalogue say" are null
+    # until it has been probed, which is the same reason and the same code.
+    "languages_note": "no-catalogue-yet",
+    "voice_catalogue": "no-catalogue-yet",
 }
 
 
@@ -181,11 +185,13 @@ COST_CODEC_ENTRIES = {
 
 
 def not_applicable(null_language_voices: bool = False, codecs: bool = False,
-                   cost_codecs: bool = False) -> dict:
+                   cost_codecs: bool = False, catalogue_absent: bool = False) -> dict:
     """Only the fields that are actually null in the document being built."""
     entries = {"limits.max_minutes": NOT_APPLICABLE["limits.max_minutes"]}
     if null_language_voices:
         entries["languages[].voices"] = NOT_APPLICABLE["languages[].voices"]
+    if catalogue_absent:
+        entries["voice_catalogue"] = NOT_APPLICABLE["voice_catalogue"]
     if codecs:
         entries.update(CODEC_ENTRIES)
     if cost_codecs:
@@ -734,8 +740,11 @@ class Engine:
             # here - the catalogue probe moves the languages, the cost envelopes derived
             # from it, and the timestamp. `live` itself is not listed: it is the question,
             # not an answer.
-            "live_volatile": ["$.languages", "$.languages_note", "$.costs_not_measured",
-                              "$.operations", "$.not_applicable"],
+            # `operations` is not here: it is the shipped proven set, byte-identical
+            # in both answers, and live-rule.md lists it among the fields that must
+            # not differ. A declaration that names it is wrong in both directions.
+            "live_volatile": ["$.languages", "$.languages_note", "$.voice_catalogue",
+                              "$.costs_not_measured", "$.not_applicable"],
             "kind": "tts",
             "operations": [{"id": "dub", "accepts": ["subtitles"],
                             "produces": ["audio", "subtitles", "video", "structured", "text"]}],
@@ -894,7 +903,17 @@ class Engine:
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, ensure_ascii=False, indent=2)
                 fh.write("\n")
-            os.replace(tmp, path)
+            # Windows refuses to replace a file another handle holds open, and an
+            # indexer or a scanner holding one of these for a moment is ordinary.
+            # Retried the way the state writer retries it, then raised.
+            for attempt in range(5):
+                try:
+                    os.replace(tmp, path)
+                    break
+                except PermissionError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(0.05)
             written.append(path)
         return {"manifest": manifest, "written": written, "target_dir": target}
 
@@ -913,27 +932,41 @@ class Engine:
                             row["id"], row.get("provider", provider.name))
                       for row in stored.get("catalog", [])]
         grouped = group_voices(voices)
+        # `languages` answers one question - which languages this engine has proven -
+        # and it answers it the same way live and offline: the same nine entries, the
+        # same keys, the same meaning for each. Live fills `voices`; offline leaves it
+        # null with the code that says why. The provider's whole catalogue is a
+        # different question and lives in its own field, so probing it cannot change
+        # what a proven set means or how many rows it has.
         languages = []
-        languages_note = None
-        if not grouped:
-            languages_note = "no-catalogue-yet"
-            for tag, name in PROVEN_LANGUAGES:
-                languages.append({"tag": tag, "name": name, "needs_key": False,
-                                  "proven": True, "voices": None,
-                                  "note": "no-catalogue-yet"})
-        for tag in sorted(grouped):
-            rows = grouped[tag]
+        # A code in both modes rather than null when the catalogue is present: a
+        # null here needed a not_applicable entry, and an entry for a field the
+        # gate considers present is its own failure.
+        languages_note = "catalogue-probed" if grouped else "no-catalogue-yet"
+        for tag, name in PROVEN_LANGUAGES:
+            rows = grouped.get(tag) or []
             languages.append({
                 "tag": tag,
-                "name": tag,
+                "name": name,
                 "needs_key": provider.name != "edge",
-                "proven": any(tag == t for t, _ in PROVEN_LANGUAGES),
+                "proven": True,
                 "voices": [{"id": v.short_name, "locale": v.locale, "gender": v.gender,
                             "provider": v.provider or provider.name,
                             "needs_key": provider.name != "edge",
                             "licence": LICENCE,
-                            "note": v.display_name or ""} for v in rows],
+                            "note": v.display_name or ""} for v in rows] if rows else None,
+                # A code in both modes, because a key whose type changes with the
+                # probe is a schema change: str offline and None live was exactly the
+                # shape the gate's both-direction leg forbids.
+                "note": "catalogue-probed" if rows else "no-catalogue-yet",
             })
+        voice_catalogue = None if not grouped else [
+            {"tag": tag, "voices": [
+                {"id": v.short_name, "locale": v.locale, "gender": v.gender,
+                 "provider": v.provider or provider.name,
+                 "needs_key": provider.name != "edge", "licence": LICENCE,
+                 "note": v.display_name or ""} for v in grouped[tag]]}
+            for tag in sorted(grouped)]
         return {
             "contract_version": CONTRACT_VERSION,
             "engine": ID,
@@ -947,9 +980,10 @@ class Engine:
             "streaming": False,
             "operations": [{"id": "dub", "languages": [row["tag"] for row in languages]}],
             "languages": languages,
-            **({"languages_note": languages_note} if languages_note else {}),
+            "languages_note": languages_note,
+            "voice_catalogue": voice_catalogue,
             "costs": self._cost_entries(stored),
-            "costs_not_measured": self._costs_not_measured(stored, languages),
+            "costs_not_measured": self._costs_not_measured(stored, voice_catalogue or []),
             "cost_rule": COST_RULE,
             "min_samples": MIN_SAMPLES,
             "expiry_rule": EXPIRY_RULE,
@@ -965,7 +999,8 @@ class Engine:
                                     "the app refreshes a capability answer daily"),
             "not_applicable": not_applicable(
                 any(row.get("voices") is None for row in languages),
-                cost_codecs=True),
+                cost_codecs=True,
+                catalogue_absent=voice_catalogue is None),
             "scope_excluded": SCOPE_EXCLUDED,
         }
 
@@ -1588,8 +1623,11 @@ class Engine:
             missing.append({"kind": "provider", "operation": "dub", "provider": "tone",
                             "reason": "offline test provider used by the tests; it is not a "
                                       "shipping path, so no cost is measured for it"})
+        proven = {tag for tag, _ in PROVEN_LANGUAGES}
         for row in languages:
-            if not row.get("proven"):
+            # The rows are catalogue entries now: a language the provider covers that
+            # is not one of the proven nine has no measured cost, and is named here.
+            if row.get("tag") not in proven:
                 missing.append({"kind": "language", "operation": "dub", "language": row["tag"],
                                 "reason": "the catalogue covers this language, but no "
                                           "nine-language run has measured placement or voice "

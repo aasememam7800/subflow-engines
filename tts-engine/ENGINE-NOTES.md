@@ -23,6 +23,8 @@ that built the engine masks a missing binary. So the app must make `ffmpeg` and
 | --- | --- | --- |
 | `limits.max_minutes` | `not-enforced` | no maximum track length is enforced: a job runs until it finishes or is cancelled |
 | `languages[].voices` | `no-catalogue-yet` | null until a live query has fetched the catalogue |
+| `languages[].note` | `no-catalogue-yet` | this language's voices are null because no catalogue has been fetched |
+| `languages[].note` | `catalogue-probed` | a catalogue has been fetched; `voices` says what it held for this language |
 | `accepts[].codecs.video` | `cli-step` | the dub operation takes subtitle files; carrying a dub onto a video is a CLI step outside the run options |
 | `accepts[].codecs.audio` | `output-only` | no audio input: this engine produces audio and never reads it |
 | `accepts[].codecs.subtitle` | `text-file` | subtitle input arrives as a text file in one of `accepts[].encodings`, not as a codec stream |

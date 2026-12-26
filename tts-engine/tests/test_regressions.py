@@ -253,7 +253,10 @@ MEMORY_SCRIPT = textwrap.dedent("""
 
     d = tempfile.mkdtemp()
     src = os.path.join(d, "in.srt")
-    open(src, "w").write(srt(100))   # 10 minutes
+    # This script runs as a subprocess, and the SRT it writes is ASCII, so it would
+    # survive a cp1252 default today. Named anyway: "safe because the fixture is
+    # ASCII" is a property of the fixture, not of the call.
+    open(src, "w", encoding="utf-8").write(srt(100))   # 10 minutes
     opts = DubOptions(voice="tone-ar", out_dir=os.path.join(d, "out"), provider="tone",
                       fmt="wav", keep_clips=False, max_parallel=1, allow_script_mismatch=True)
     asyncio.run(dub_file(src, opts, ToneProvider()))

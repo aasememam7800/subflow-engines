@@ -1,35 +1,37 @@
-# Gate run: conformance gate 1.3.3
+# Gate run: conformance gate 1.3.3, against the r16 archive
 
-A record of a real run, shipped so layer 2 can be inspected rather than taken on
-trust. The gate itself is not part of this package.
+A historical record of one real run. Everything below is about that run and the tree
+it ran on, at the time it ran; nothing here is a claim about the archive that carries
+this file. That archive declares `contract_version` "1.4" and does not carry
+`capabilities.generated_at`, so the same command on it fails c02 twice, on those two
+points.
 
-  gate         conformance-gate-1.3.3.tar-0ab8bcb5-234ce1ed.gz
-  gate sha256  0ab8bcb569b1e8ddbcc2c787040af56bf70717e7878a0e4812548feeee99b78f
-  extraction   /tmp/pristine_r16/tts_engine (printed: did not pre-exist)
-  tree         the archive that carries this record, unpacked cold
+  run against     tts_engine_r16_15e04bac_2026-12-26.zip
+  archive sha256  15e04bac1166cdba00b9565ec870d66e06ef2375f49e07d39c2efdbb31cb67d2
+  build           none
 
-  command:
+That archive predates the build field, which arrived in r17; its identity is the
+sha256 above and the archive's own file name carries that hash's first eight
+characters.
+  contract        1.3, and the capability answer carried `generated_at`
+  gate            conformance-gate-1.3.3.tar-0ab8bcb5-234ce1ed.gz
+  gate sha256     0ab8bcb569b1e8ddbcc2c787040af56bf70717e7878a0e4812548feeee99b78f
+  extraction      <package root> (printed by that run; it did not pre-exist)
+
+  command, as it was run:
     PYTHONPATH=. python3 -m conformance run \
-      --engine <extraction>/tts_engine:tts \
+      --engine <package root>/tts_engine:tts \
       --absent "ocr=design only: no code exists yet"
 
-  exit code: 0
+  exit code       0
 
-This record was written into the tree after the run below. The logged tree and the
-tree inside the archive that carries this record are the same files except this one
-record, which did not exist when the gate ran. The archive's own hash cannot be
-written here - adding it would change the archive - so it is printed by
-tools/pack.sh at pack time and reported with the archive.
-
-The same bytes were also run against conformance gate 1.3.6
+The same r16 bytes were run against conformance gate 1.3.6
 (sha256 3850c5bddc463342ed8f7d1139d978e6fa936ee2d37a4139d7b465a26d96e504) with
---contract-versions 1.3, and passed 16 0 0 1 absent 1 not applicable. That run is
-reported with the archive rather than recorded here, because this file is the record
-of the gate this package carries.
+--contract-versions 1.3 at the same time, and passed 16 0 0 1 absent 1 not
+applicable. That is a statement about that run, not about this archive.
 
-Re-running the command on a fresh extraction of this archive reproduces the log
-below except for the timestamp and the extraction path, and that re-run was done:
-see the pack report for the comparison.
+The gate result for the archive that carries this file is not recorded here: this
+file is one run of an earlier build, kept so the sequence can be read.
 
 Log, verbatim:
 
@@ -37,7 +39,7 @@ conformance gate 1.3.3   2026-12-26T10:22:09+00:00
 engines: tts 0.4.0, ocr (absent)
 verdict: PASS   pass 16  fail 0  skip 0  absent 1  not applicable 1   (16 checks against the engine, 1 against the gate's own router)
 
-tts  0.4.0  [PASS]  /tmp/pristine_r16/tts_engine
+tts  0.4.0  [PASS]  <package root>
   c01_calls_exist          PASS   the three calls exist and answer
   c02_required_fields      PASS   required field names are present
   c03_numbers_enveloped    PASS   every number is an envelope

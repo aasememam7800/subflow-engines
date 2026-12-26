@@ -427,6 +427,11 @@ class DubOptions:
     pad_video: bool = False          # hold the last frame instead of refusing
     sync: SyncOptions = field(default_factory=SyncOptions)
 
+    def __post_init__(self):
+        # The prefix becomes a file name in several places, so it is refused here,
+        # once, rather than at each f-string that uses it.
+        validate_file_prefix(self.file_prefix)
+
 
 def _level_match(pcm: np.ndarray, opts: DubOptions) -> np.ndarray:
     if pcm.size == 0:
@@ -655,9 +660,58 @@ def _publish(staging: str, out_dir: str, namespace: str, report: dict,
             pass
 
 
+# A file prefix reaches file names directly, so it is validated where it enters
+# rather than trusted because the caller is ours. On Windows a name like CON, NUL
+# or COM1 is not a file, it is a device, and a colon, star or question mark in a
+# name is refused by the filesystem; a trailing dot or space is silently dropped by
+# Windows, so two runs can land on one name. On POSIX most of these are ordinary
+# names, which is why the defect only appears on one platform.
+WINDOWS_DEVICES = {
+    "CON", "PRN", "AUX", "NUL",
+    *{f"COM{i}" for i in range(1, 10)}, *{f"LPT{i}" for i in range(1, 10)},
+    # Reserved console handles. Windows refuses these as file names for the same
+    # reason as CON, and they were missing from the first version of this check.
+    "CONIN$", "CONOUT$", "CLOCK$",
+}
+MAX_PREFIX_CHARS = 200
+FORBIDDEN_PREFIX_CHARS = set('<>:"/\\|?*')
+
+
+def validate_file_prefix(prefix: str) -> None:
+    """Refuse a prefix that cannot be a file name on every platform we run on.
+
+    Raised before anything is written, so a refused run leaves nothing behind.
+    """
+    if not isinstance(prefix, str) or not prefix.strip():
+        raise ValueError("file_prefix must be a non-empty name")
+    if prefix != prefix.strip():
+        raise ValueError(f"file_prefix {prefix!r} starts or ends with whitespace, which "
+                         f"a file system will not keep")
+    bad = sorted({c for c in prefix if c in FORBIDDEN_PREFIX_CHARS or ord(c) < 32})
+    if bad:
+        shown = ", ".join(repr(c) for c in bad)
+        raise ValueError(f"file_prefix {prefix!r} contains {shown}, which cannot appear "
+                         f"in a file name on Windows")
+    if prefix.endswith("."):
+        raise ValueError(f"file_prefix {prefix!r} ends with a dot, which Windows drops "
+                         f"from a file name")
+    if len(prefix) > MAX_PREFIX_CHARS:
+        # Not a Windows rule on its own: the total path limit is what actually bites,
+        # and the out directory's length is not known here. A cap this generous
+        # catches a prefix that is obviously not a name without pretending to know
+        # the whole path.
+        raise ValueError(f"file_prefix is {len(prefix)} characters, over the "
+                         f"{MAX_PREFIX_CHARS} this engine accepts")
+    stem = prefix.split(".")[0].upper()
+    if stem in WINDOWS_DEVICES:
+        raise ValueError(f"file_prefix {prefix!r} is a Windows device name ({stem}); "
+                         f"the file would go to the device instead of the disk")
+
+
 async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
                    cancel=None, progress=None) -> dict:
     """Dub one subtitle file. Either the whole run lands, or nothing does."""
+    validate_file_prefix(opts.file_prefix)
     opts.out_dir = os.path.abspath(opts.out_dir)
     job_id = opts.job_id or new_run_id()
 
@@ -989,6 +1043,7 @@ async def dub_targets(srt_path: str, targets, base_opts: DubOptions, provider,
 
     from .targets import Target, resolve_target
 
+    validate_file_prefix(base_opts.file_prefix)
     voices = await provider.list_voices()
     job_id = base_opts.job_id or new_run_id()
     seen = {}
