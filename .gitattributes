@@ -1,0 +1,6 @@
+# Nothing in this repository is line-ending converted on checkout.
+# Every package here publishes hashes over its own files and its outputs, and a
+# checkout that rewrites CRLF makes the same file hash differently on Windows
+# than in the archive it came from. A manifest read on the runner then names
+# bytes nobody shipped.
+* -text
