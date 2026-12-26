@@ -605,14 +605,68 @@ jobs:
           Write-Output "the root existed before this step: $existed"
           if ($existed) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
+          # THE SUBJECT IS THE SHIPPED ARTEFACT, NOT THE TREE. The tree carries a
+          # development copy - for OCR it is the only copy with tests at all - so
+          # a check handed the tree answers a question about a subject the user
+          # never gets. Each engine's signed archive is in packages/, and the
+          # extraction below refuses a tree that is obviously not a package.
           foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
             $dir = Join-Path $root $engine
-            Copy-Item -Recurse -Force $engine $dir
+            $tar = Join-Path 'packages' "$engine.tar.gz"
+            $zip = Join-Path 'packages' "$engine.zip"
+            $stage = Join-Path $env:RUNNER_TEMP "$engine-stage"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            New-Item -ItemType Directory -Force -Path $stage | Out-Null
+            if (Test-Path $tar) {
+              tar -xzf $tar -C $stage
+              if ($LASTEXITCODE -ne 0) { Write-Error "the shipped archive for $engine did not unpack"; exit 1 }
+              $source = $tar
+            } elseif (Test-Path $zip) {
+              Expand-Archive -Path $zip -DestinationPath $stage -Force
+              $source = $zip
+            } else {
+              Write-Error "no shipped artefact for $engine in packages/: a check cannot judge a subject that is not there"
+              exit 1
+            }
+            # One top-level directory means the archive wraps its package; none
+            # means the files are the package. Anything else is a shape this
+            # step does not know how to name, so it says so.
+            $top = @(Get-ChildItem -Path $stage -Directory)
+            $filesAtRoot = @(Get-ChildItem -Path $stage -File)
+            if ($top.Count -eq 1 -and $filesAtRoot.Count -eq 0) { $pkg = $top[0].FullName }
+            elseif ($filesAtRoot.Count -gt 0) { $pkg = $stage }
+            else { Write-Error "the $engine archive unpacks to $($top.Count) directories and no files, so its package root cannot be identified"; exit 1 }
+            # A dev tree is not a package. Saying so by name is a result; the
+            # findings c21 would produce about it are not.
+            # A dev tree is not a package, and the difference is the manifest:
+            # every top-level entry a package carries is named by one of its
+            # declared shipped paths. Formats and TTS ship their tests, so a
+            # fixed marker list would refuse them; what a development copy
+            # carries is an entry the declaration does not cover. Refusing here
+            # is a result - "no verdict was produced" - and it is the same
+            # question c21 asks, asked at the door with a sentence a reader can
+            # act on instead of a list of files.
+            $manifest = Join-Path $pkg 'manifest.json'
+            if (-not (Test-Path $manifest)) {
+              Write-Error "the $engine artefact has no manifest.json at its root, so it is not a package and no verdict was produced"
+              exit 1
+            }
+            $declared = @((Get-Content $manifest -Raw | ConvertFrom-Json).shipped_paths)
+            $undeclared = @()
+            foreach ($entry in @(Get-ChildItem -Path $pkg -Force | Where-Object { $_.Name -ne 'manifest.json' })) {
+              $covered = $false
+              foreach ($d in $declared) {
+                if ($entry.Name -eq $d -or $d.StartsWith($entry.Name + '/') -or $d.StartsWith($entry.Name + '\')) { $covered = $true; break }
+              }
+              if (-not $covered) { $undeclared += $entry.Name }
+            }
+            if ($undeclared.Count -gt 0) {
+              Write-Error "the subject for $engine is a dev tree: it carries $($undeclared -join ', ') at its root and its manifest declares none of them, so no verdict was produced. The checks judge the shipped artefact in packages/"
+              exit 1
+            }
+            Copy-Item -Recurse -Force $pkg $dir
             $files = (Get-ChildItem -Recurse -File $dir | Measure-Object).Count
-            Write-Output "  $engine -> $dir ($files files)"
-            Get-ChildItem -Recurse -Directory -Force $dir |
-              Where-Object { $_.Name -in @('__pycache__', '.cache', 'work') } |
-              ForEach-Object { Write-Output "  carried in the package: $($_.FullName.Substring($root.Length + 1))" }
+            Write-Output "  $engine -> $dir ($files files, from $source)"
           }
 
       - name: Say which gate this is, by archive hash and by its own version
@@ -1031,14 +1085,62 @@ jobs:
           Write-Output "the root existed before this step: $existed"
           if ($existed) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($piece in @('engine-link', 'formats-engine', 'tts-engine', 'ocr-engine')) {
-            $dir = Join-Path $root $piece
-            Copy-Item -Recurse -Force $piece $dir
-            $files = (Get-ChildItem -Recurse -File $dir | Measure-Object).Count
-            Write-Output "  $piece -> $dir ($files files)"
-            Get-ChildItem -Recurse -Directory -Force $dir |
-              Where-Object { $_.Name -in @('__pycache__', '.cache', 'work') } |
-              ForEach-Object { Write-Output "  carried in the package: $($_.FullName.Substring($root.Length + 1))" }
+          # The layer comes from the tree because it is what this repository
+          # develops. The three ENGINES come from their shipped artefacts, for
+          # the same reason the gate does: the layer's own build-identity check
+          # asks what a package covers, and a development tree is not a package.
+          $dir = Join-Path $root 'engine-link'
+          Copy-Item -Recurse -Force 'engine-link' $dir
+          Write-Output "  engine-link -> $dir ($((Get-ChildItem -Recurse -File $dir | Measure-Object).Count) files)"
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
+            $dir = Join-Path $root $engine
+            $tar = Join-Path 'packages' "$engine.tar.gz"
+            $zip = Join-Path 'packages' "$engine.zip"
+            $stage = Join-Path $env:RUNNER_TEMP "$engine-stage"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            New-Item -ItemType Directory -Force -Path $stage | Out-Null
+            if (Test-Path $tar) {
+              tar -xzf $tar -C $stage
+              if ($LASTEXITCODE -ne 0) { Write-Error "the shipped archive for $engine did not unpack"; exit 1 }
+            } elseif (Test-Path $zip) {
+              Expand-Archive -Path $zip -DestinationPath $stage -Force
+            } else {
+              Write-Error "no shipped artefact for $engine in packages/: a check cannot judge a subject that is not there"
+              exit 1
+            }
+            $top = @(Get-ChildItem -Path $stage -Directory)
+            $filesAtRoot = @(Get-ChildItem -Path $stage -File)
+            if ($top.Count -eq 1 -and $filesAtRoot.Count -eq 0) { $pkg = $top[0].FullName }
+            elseif ($filesAtRoot.Count -gt 0) { $pkg = $stage }
+            else { Write-Error "the $engine archive unpacks to $($top.Count) directories and no files, so its package root cannot be identified"; exit 1 }
+            # A dev tree is not a package, and the difference is the manifest:
+            # every top-level entry a package carries is named by one of its
+            # declared shipped paths. Formats and TTS ship their tests, so a
+            # fixed marker list would refuse them; what a development copy
+            # carries is an entry the declaration does not cover. Refusing here
+            # is a result - "no verdict was produced" - and it is the same
+            # question c21 asks, asked at the door with a sentence a reader can
+            # act on instead of a list of files.
+            $manifest = Join-Path $pkg 'manifest.json'
+            if (-not (Test-Path $manifest)) {
+              Write-Error "the $engine artefact has no manifest.json at its root, so it is not a package and no verdict was produced"
+              exit 1
+            }
+            $declared = @((Get-Content $manifest -Raw | ConvertFrom-Json).shipped_paths)
+            $undeclared = @()
+            foreach ($entry in @(Get-ChildItem -Path $pkg -Force | Where-Object { $_.Name -ne 'manifest.json' })) {
+              $covered = $false
+              foreach ($d in $declared) {
+                if ($entry.Name -eq $d -or $d.StartsWith($entry.Name + '/') -or $d.StartsWith($entry.Name + '\')) { $covered = $true; break }
+              }
+              if (-not $covered) { $undeclared += $entry.Name }
+            }
+            if ($undeclared.Count -gt 0) {
+              Write-Error "the subject for $engine is a dev tree: it carries $($undeclared -join ', ') at its root and its manifest declares none of them, so no verdict was produced. The checks judge the shipped artefact in packages/"
+              exit 1
+            }
+            Copy-Item -Recurse -Force $pkg $dir
+            Write-Output "  $engine -> $dir ($((Get-ChildItem -Recurse -File $dir | Measure-Object).Count) files, from the shipped artefact)"
           }
           "ENGINE_LINK_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
 
