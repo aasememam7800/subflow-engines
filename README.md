@@ -144,6 +144,18 @@ Not this repository's to fix, and named so nobody waits for them here: the TTS e
 `c19_live_volatile` finding, the `c19d` case in the frozen 1.4.5 cut, and the missing
 `not_measured_here` description in the formats contract document.
 
+Two limits stated rather than implied. The self-test labeller is **proven to say the right
+thing about a red** (its tests drive it with synthetic outcomes, and it was broken against
+the real red table of run 52002089274 before it worked); it is **not proven that the
+runner goes red**, which is a different claim. And the labeller parses a **printed table**,
+detecting the `yes`/`NO` column by its padding because the column is right-aligned and
+arrives glued to the field before it ("c19_live_volatileyes", "the finding that firedNO").
+That works and it is tested against real output, but it is a check that reads layout. The
+named follow-up, not done here: if the self-test can emit one JSON record per case - id, ok,
+finding - the labeller becomes a field read and the whole class of "the column moved"
+disappears, along with the padding rule and the glued-token fixtures. Worth weighing before
+anyone changes that table's formatting.
+
 ## Rules this workflow follows
 
 Written down because each one was learned by getting it wrong first, and the next

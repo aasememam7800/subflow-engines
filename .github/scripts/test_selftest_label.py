@@ -9,8 +9,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import selftest_label
 
-# The real shape, copied from run 52002089274: the ok column is appended to the
-# last field, so "yes" and "NO" arrive glued to a word.
+# The real shape, copied verbatim from the red self-test table of run 52002089274 -
+# not imagined: the ok column is right-aligned and arrives glued to the field before
+# it, so "yes" and "NO" are the tails of words ("c19_live_volatileyes", "firedNO").
+# A parser that splits on whitespace looks correct and misses both.
 CLEAN = """\
 case                              expects                     failing checks                          ok
 --------------------------------------------------------------------------------------------------------
