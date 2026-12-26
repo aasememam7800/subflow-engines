@@ -1,0 +1,483 @@
+"""One loader, three engines.
+
+Given a directory, the loader finds the engine's manifest, finds the way in that
+the manifest names, creates the engine with the state directory the app chose,
+and hands back an object the app can ask three questions: what are you, what can
+you do now, and do this job.
+
+It never imports an engine by name and it never reads an engine's internals. The
+one thing it knows about a package is the contract: a manifest, a capability
+answer and one run call.
+
+Two of the three packages ship `manifest.json`; one generates its manifest in
+code and ships no file. For that one the loader discovers the way in from the
+contract surface the package exposes, and records that it had to.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import importlib.util
+import inspect
+import json
+import os
+import sys
+import tempfile
+from typing import Any
+
+from . import binding, contract, errors, state
+from .errors import EngineLinkError
+from .model import Capability, EngineInfo
+
+MANIFEST_FILE = "manifest.json"
+CONTRACT_SURFACE = ("manifest", "capabilities", "run")
+FACTORY_NAMES = ("create_engine", "engine", "make_engine")
+SUBMODULES = ("", ".contract", ".api", ".engine")
+SKIP_PACKAGES = {
+    "tests", "test", "tools", "docs", "doc", "data", "reports", "report",
+    "work", "build", "dist", "venv", "env", "scripts", "examples", "sample",
+    "samples", "bench", "benchmarks",
+}
+
+
+class EngineHandle:
+    """A loaded engine: its documents, its state directory, and its run call."""
+
+    def __init__(self, info: EngineInfo, engine: Any, entry: dict, state_dir: str,
+                 notes: list[str], capability_error: EngineLinkError | None = None,
+                 state_parameter: str | None = None, fingerprint: str = ""):
+        self.info = info
+        self.engine = engine
+        self.entry = entry
+        self.state_dir = state_dir
+        self.notes = list(notes)
+        self.capability_error = capability_error
+        self.state_parameter = state_parameter
+        self.fingerprint = fingerprint
+        self._capability: Capability | None = None
+        self._live_capability: Capability | None = None
+
+    # -- identity ---------------------------------------------------------
+    @property
+    def engine_id(self) -> str:
+        return self.info.engine_id
+
+    @property
+    def kind(self) -> str:
+        return self.info.kind
+
+    @property
+    def directory(self) -> str:
+        return self.info.directory
+
+    # -- capability -------------------------------------------------------
+    def capability(self, live: bool = False) -> Capability:
+        """What this engine can do right now, and what each answer costs.
+
+        A live query that fails is not a failed engine: the stored answer is
+        used and every cost it does not state stays unknown.
+        """
+
+        if live:
+            if self._live_capability is not None:
+                return self._live_capability
+            try:
+                raw = self._ask(live=True)
+            except EngineLinkError as exc:
+                fallback = self.capability(live=False)
+                fallback.notes.append(f"live query failed: {exc.code}: {exc.detail}")
+                return fallback
+            self._live_capability = contract.normalize_capability(raw, self.info)
+            return self._live_capability
+        if self._capability is not None:
+            return self._capability
+        if self.capability_error is not None:
+            raise self.capability_error
+        raw = self._ask(live=False)
+        capability = contract.normalize_capability(raw, self.info)
+        problems = contract.capability_disagreements(capability, self.info)
+        if problems:
+            # A capability answer that contradicts the manifest is not cached:
+            # every ask fails, so the engine cannot quietly become usable.
+            raise EngineLinkError(
+                "; ".join(f"{p['field']}: capability says {p['capability']!r}, "
+                          f"manifest says {p['manifest']!r}" for p in problems),
+                errors.CAPABILITY_MISMATCH, problems=problems)
+        self._capability = capability
+        return capability
+
+    def _ask(self, live: bool) -> dict:
+        fn = getattr(self.engine, "capabilities", None)
+        if not callable(fn):
+            raise EngineLinkError(
+                f"the engine at {self.directory!r} has no capability call",
+                errors.CAPABILITY_FAILED)
+        try:
+            raw = binding.call_with(fn, live=bool(live), store=self.state_dir)
+        except Exception as exc:  # an engine that raises is a failed answer
+            raise EngineLinkError(
+                f"{type(exc).__name__}: {exc}", errors.CAPABILITY_FAILED) from exc
+        if not isinstance(raw, dict):
+            raise EngineLinkError(
+                f"the capability answer is a {type(raw).__name__}, not a document",
+                errors.CAPABILITY_FAILED)
+        return raw
+
+    # -- the run ----------------------------------------------------------
+    def run(self, job: dict, progress=None, cancel=None, timeout: float | None = None) -> dict:
+        """Call the engine's one run entry point. Exceptions are the caller's to report."""
+
+        fn = getattr(self.engine, "run", None)
+        if not callable(fn):
+            raise EngineLinkError(
+                f"the engine at {self.directory!r} has no run call", errors.ENTRY_MISSING)
+        kwargs = {"progress": progress, "cancel": cancel}
+        if timeout is not None:
+            kwargs["timeout"] = timeout
+        return binding.call_with(fn, positional=(job,), **kwargs)
+
+    def manifest(self) -> dict:
+        return dict(self.info.raw)
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"EngineHandle({self.info.engine_id!r}, {self.info.version!r})"
+
+
+# ---------------------------------------------------------------------------
+# loading
+# ---------------------------------------------------------------------------
+
+def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
+    """Load one engine package, or fail with a code the app can show."""
+
+    path = os.path.abspath(os.path.expanduser(str(directory or "")))
+    if not path or not os.path.isdir(path):
+        raise EngineLinkError(f"no engine package at {directory!r}",
+                              errors.MISSING_DIRECTORY, directory=path)
+    notes: list[str] = []
+    manifest_file = os.path.join(path, MANIFEST_FILE)
+    if os.path.exists(manifest_file):
+        raw = _read_manifest_file(manifest_file)
+        info = _normalize(raw, path, "file")
+        entry = dict(info.entry or {})
+        engine_state = state.engine_dir(state_root, info.engine_id, path)
+        engine, parameter = _construct(info, entry, path, engine_state, notes)
+        generated = _generated_manifest(engine, path, notes)
+        if generated:
+            stale = _manifest_differences(raw, generated)
+            if stale:
+                notes.append(
+                    "the manifest file and the engine's own manifest disagree on "
+                    + ", ".join(stale) + "; the engine's own answer is used")
+                info = _normalize(generated, path, "engine")
+    else:
+        entry, engine, raw = _discover(path, notes)
+        info = _normalize(raw, path, "engine")
+        # the discovery pass built the engine on a throwaway state directory;
+        # build it again on the one the app owns.
+        engine_state = state.engine_dir(state_root, info.engine_id, path)
+        engine, parameter = _construct(info, entry, path, engine_state, notes)
+
+    if info.contract_version and info.contract_version != contract.CONTRACT_VERSION:
+        raise EngineLinkError(
+            f"the engine follows contract version {info.contract_version!r} and this "
+            f"layer speaks {contract.CONTRACT_VERSION!r}",
+            errors.CONTRACT_VERSION, version=info.contract_version)
+    if not info.contract_version:
+        notes.append("the manifest does not declare a contract version")
+
+    handle = EngineHandle(info, engine, entry, engine_state, notes,
+                          state_parameter=parameter, fingerprint=fingerprint(path))
+    if verify:
+        try:
+            handle.capability(live=False)
+        except EngineLinkError as exc:
+            handle.capability_error = exc
+    return handle
+
+
+def _read_manifest_file(path: str) -> dict:
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            raw = json.load(handle)
+    except (OSError, ValueError) as exc:
+        raise EngineLinkError(f"{type(exc).__name__}: {exc}",
+                              errors.MANIFEST_UNREADABLE, path=path) from exc
+    if not isinstance(raw, dict):
+        raise EngineLinkError("the manifest is not a JSON object",
+                              errors.MANIFEST_UNREADABLE, path=path)
+    return raw
+
+
+def _normalize(raw: dict, directory: str, source: str) -> EngineInfo:
+    try:
+        return contract.normalize_manifest(raw, directory, source)
+    except KeyError as exc:
+        raise EngineLinkError(
+            f"the manifest is missing {exc.args[0]!r}", errors.MANIFEST_INVALID,
+            path=os.path.join(directory, MANIFEST_FILE), field=str(exc.args[0])) from exc
+
+
+def _generated_manifest(engine: Any, directory: str, notes: list[str]) -> dict | None:
+    fn = getattr(engine, "manifest", None)
+    if not callable(fn):
+        notes.append("the engine exposes no manifest() call, so the file is all there is")
+        return None
+    try:
+        raw = fn()
+    except Exception as exc:
+        notes.append(f"the engine's own manifest() raised {type(exc).__name__}: {exc}")
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def _manifest_differences(file_raw: dict, engine_raw: dict) -> list[str]:
+    left = contract.manifest_signature(file_raw)
+    right = contract.manifest_signature(engine_raw)
+    return [key for key in left if left[key] != right[key]]
+
+
+def _construct(info: EngineInfo, entry: dict, directory: str, engine_state: str,
+               notes: list[str]) -> tuple[Any, str | None]:
+    """Import the entry the manifest names and create the engine on the app's state."""
+
+    module_name = entry.get("module")
+    factory_path = entry.get("factory")
+    if not module_name or not factory_path:
+        raise EngineLinkError(
+            f"the manifest's entry is {entry!r}; both module and factory are needed",
+            errors.ENTRY_MISSING, entry=dict(entry))
+    try:
+        module = _import_engine(directory, str(module_name))
+    except Exception as exc:
+        raise EngineLinkError(f"{type(exc).__name__}: {exc}", errors.ENTRY_UNIMPORTABLE,
+                              module=str(module_name)) from exc
+    try:
+        factory = binding.resolve(module, str(factory_path))
+    except AttributeError as exc:
+        raise EngineLinkError(f"{module_name} has no {factory_path}",
+                              errors.ENTRY_MISSING, entry=dict(entry)) from exc
+    if not callable(factory):
+        raise EngineLinkError(f"{module_name}.{factory_path} is not callable",
+                              errors.ENTRY_MISSING, entry=dict(entry))
+    return _call_factory(factory, engine_state, notes)
+
+
+def _import_engine(directory: str, module_name: str):
+    """Import an engine's module under a name of its own.
+
+    Two packages may both call their module `engine`. Importing them by name
+    shares one through `sys.modules`, so the second engine would run the first
+    engine's code. Each package is imported under an alias derived from its
+    directory, with its own search path, and its submodules are imported under
+    that alias.
+    """
+
+    directory = os.path.abspath(directory)
+    top, _, rest = module_name.partition(".")
+    package_dir = os.path.join(directory, top)
+    existing = sys.modules.get(top)
+    if existing is not None and _module_origin(existing) == os.path.realpath(package_dir):
+        # This package is already imported from this directory.
+        return importlib.import_module(f"{top}.{rest}") if rest else existing
+    # The real name when it is free, so a package that imports itself by its own
+    # name still works; an alias only when another package already owns the name.
+    alias = top if existing is None else (
+        f"_engine_link_{hashlib.sha1(directory.encode('utf-8')).hexdigest()[:10]}_{top}")
+    if alias not in sys.modules:
+        package_dir = os.path.join(directory, top)
+        init = os.path.join(package_dir, "__init__.py")
+        if os.path.isfile(init):
+            spec = importlib.util.spec_from_file_location(
+                alias, init, submodule_search_locations=[package_dir])
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[alias] = module
+            spec.loader.exec_module(module)
+        else:
+            single = os.path.join(directory, top + ".py")
+            if not os.path.isfile(single):
+                raise ImportError(f"no module {top!r} in {directory!r}")
+            spec = importlib.util.spec_from_file_location(alias, single)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[alias] = module
+            spec.loader.exec_module(module)
+    if not rest:
+        return sys.modules[alias]
+    return importlib.import_module(f"{alias}.{rest}")
+
+
+def _module_origin(module: Any) -> str:
+    path = getattr(module, "__file__", None)
+    if not path:
+        paths = list(getattr(module, "__path__", []) or [])
+        path = paths[0] if paths else ""
+    return os.path.realpath(os.path.dirname(path)) if path.endswith("__init__.py") \
+        else os.path.realpath(path)
+
+
+def fingerprint(directory: str) -> str:
+    """A cheap fingerprint of an engine package: names, sizes and timestamps.
+
+    The module and the manifest are read once, at load. If the package changes
+    underneath, the layer has to know before it runs the old code against the new
+    files.
+    """
+
+    ignored = {"__pycache__", ".cache", ".git", "state", "logs", ".pytest_cache"}
+    digest = hashlib.sha256()
+    for base, dirs, files in os.walk(directory):
+        dirs[:] = sorted(name for name in dirs if name not in ignored)
+        for name in sorted(files):
+            if name.endswith((".pyc", ".pyo")):
+                continue
+            full = os.path.join(base, name)
+            try:
+                info = os.stat(full)
+            except OSError:
+                continue
+            digest.update(os.path.relpath(full, directory).encode("utf-8"))
+            digest.update(f"{info.st_size}:{info.st_mtime_ns}".encode("utf-8"))
+    return digest.hexdigest()
+
+
+def _call_factory(factory: Any, engine_state: str,
+                  notes: list[str]) -> tuple[Any, str | None]:
+    engine, parameter = _create(factory, engine_state, notes)
+    missing = [name for name in CONTRACT_SURFACE if not callable(getattr(engine, name, None))]
+    if missing:
+        raise EngineLinkError(
+            f"the object the entry returned has no {', '.join(missing)}",
+            errors.ENTRY_MISSING, entry_missing=missing)
+    return engine, parameter
+
+
+def _create(factory: Any, engine_state: str,
+            notes: list[str]) -> tuple[Any, str | None]:
+    """Create the engine, giving it the state location in the name it uses.
+
+    The contract allows the parameter to be called `state_dir` or `state_path`
+    and one entry takes `**kwargs` and forwards them, so a name that is only
+    discovered at call time is tried and the engine's own TypeError is what
+    moves on to the next name. No engine id is consulted.
+    """
+
+    names = _state_names(factory)
+    if not names:
+        try:
+            engine = factory()
+        except Exception as exc:
+            raise EngineLinkError(f"{type(exc).__name__}: {exc}",
+                                  errors.FACTORY_FAILED, state=engine_state) from exc
+        notes.append("the engine's entry takes no state location")
+        return engine, None
+    last: Exception | None = None
+    for name in names:
+        try:
+            return factory(**{name: engine_state}), name
+        except TypeError as exc:
+            if "unexpected keyword argument" in str(exc):
+                last = exc
+                continue
+            raise EngineLinkError(f"{type(exc).__name__}: {exc}",
+                                  errors.FACTORY_FAILED, state=engine_state) from exc
+        except Exception as exc:
+            raise EngineLinkError(f"{type(exc).__name__}: {exc}",
+                                  errors.FACTORY_FAILED, state=engine_state) from exc
+    raise EngineLinkError(f"{type(last).__name__}: {last}", errors.FACTORY_FAILED,
+                          state=engine_state)
+
+
+def _state_names(factory: Any) -> list[str]:
+    """The state parameter names this entry could take, most likely first."""
+
+    try:
+        params = inspect.signature(factory).parameters
+    except (TypeError, ValueError):
+        return []
+    named = [name for name in binding.STATE_PARAMETERS if name in params]
+    if named:
+        return named
+    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return list(binding.STATE_PARAMETERS)
+    return []
+
+
+def _discover(directory: str, notes: list[str]) -> tuple[dict, Any, dict]:
+    """Find the way in for a package that ships no manifest.json.
+
+    The contract names three shapes of entry (`engine`, `create_engine`, and a
+    class with a `load` classmethod), so those are what is looked for, in the
+    package the directory holds and in its `contract`, `api` and `engine`
+    submodules. A candidate counts only if it produces an object with the three
+    contract calls and a manifest.
+    """
+
+    packages = _top_level_packages(directory)
+    tried: list[str] = []
+    for package in packages:
+        for suffix in SUBMODULES:
+            name = package + suffix
+            try:
+                module = _import_engine(directory, name)
+            except Exception as exc:
+                tried.append(f"{name}: {type(exc).__name__}")
+                continue
+            for factory_name in _factory_names(module):
+                tried.append(f"{name}:{factory_name}")
+                try:
+                    factory = binding.resolve(module, factory_name)
+                except AttributeError:
+                    continue
+                try:
+                    engine = _discover_construct(factory)
+                except EngineLinkError:
+                    continue
+                except Exception:
+                    continue
+                raw = _generated_manifest(engine, directory, [])
+                if not raw or not raw.get("id"):
+                    continue
+                notes.append(
+                    f"{os.path.basename(directory)} ships no manifest.json; the way in "
+                    f"was found from the contract surface as {name}:{factory_name}")
+                return {"module": name, "factory": factory_name}, engine, raw
+    raise EngineLinkError(
+        f"the package at {directory!r} has no manifest.json and no contract surface "
+        f"was found (tried {', '.join(tried) or 'nothing importable'})",
+        errors.NO_MANIFEST, directory=directory, tried=tried)
+
+
+def _discover_construct(factory: Any) -> Any:
+    """Create an engine on a throwaway state directory, only to read its manifest."""
+
+    with tempfile.TemporaryDirectory(prefix="engine-link-discover-") as work:
+        engine, _parameter = _create(factory, work, [])
+    missing = [name for name in CONTRACT_SURFACE if not callable(getattr(engine, name, None))]
+    if missing:
+        raise EngineLinkError(f"no {', '.join(missing)}", errors.ENTRY_MISSING)
+    return engine
+
+
+def _top_level_packages(directory: str) -> list[str]:
+    found = []
+    for name in sorted(os.listdir(directory)):
+        full = os.path.join(directory, name)
+        if name.startswith(".") or name.startswith("_"):
+            continue
+        if name in SKIP_PACKAGES:
+            continue
+        if os.path.isdir(full) and os.path.exists(os.path.join(full, "__init__.py")):
+            found.append(name)
+        elif name.endswith(".py") and name not in ("setup.py", "conftest.py"):
+            found.append(name[:-3])
+    return found
+
+
+def _factory_names(module: Any) -> list[str]:
+    names = [name for name in FACTORY_NAMES if callable(getattr(module, name, None))
+             and not inspect.isclass(getattr(module, name))]
+    for name, value in sorted(vars(module).items()):
+        if inspect.isclass(value) and callable(getattr(value, "load", None)):
+            names.append(f"{name}.load")
+    return names

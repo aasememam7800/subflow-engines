@@ -1,0 +1,138 @@
+# engine_link — the app side of the shared engine contract
+
+The layer the Windows app calls to use the three engines (OCR, TTS, formats)
+through the contract only. It loads an engine from a directory, asks what it can
+do, chooses between engines and options by measured cost, runs one job, and
+treats the result the engine returned as the only truth.
+
+It does not reach into an engine's internals and it does not carry a product
+name: the app injects that, and every sentence a person reads comes from
+`engine_link/brand.py`.
+
+**Trust model, stated plainly:** loading an engine imports its code into the
+app's process. An engine is a trusted executable extension, and a hostile one
+could do anything the app can. The layer contains the engine's *outputs* — the
+result document, the files it claims, the numbers it reports — so a broken or
+lying engine cannot make the app say a job succeeded. It does not sandbox the
+engine's code, and no part of this package should be read as if it did. See
+`CONTRACT.md`.
+
+```
+app
+ └── engine_link                      ← this package
+      ├── loader.py    one directory in, one engine handle out
+      ├── contract.py  the manifest and capability documents, in one shape
+      ├── capability.py (via model.py) cost states: current, expired, unknown
+      ├── router.py    which engine, which options, and the reason
+      ├── choices.py   every option offered, with its real cost
+      ├── run.py       one run call; the result is the only truth
+      ├── state.py     the app's state directory, one subdirectory per engine
+      └── brand.py     the product name and every user-facing sentence
+```
+
+## The four calls the app makes
+
+```python
+from engine_link import Brand, EngineLink, Request
+
+link = EngineLink(
+    engine_dirs=[r"engines\ocr", r"engines\tts", r"engines\formats"],
+    state_root=r"C:\Users\me\AppData\Local\App\engines",   # the app decides
+    brand=Brand("YourApp"),                                # the app names it
+)
+link.discover()                       # 1. load every package, report failures
+
+link.capability("tts")                # 2. what it can do now, and what it costs
+link.choices("dub", {"languages": [{"tag": "ar"}]})   # every option, with cost
+
+plan = link.route(Request(             # 3. choose, and keep the reason
+    "dub", {"subtitles": path}, {"languages": [{"tag": "ar"}], "format": "mp3"}))
+outcome = link.run(plan)              # 4. run once; the result is the truth
+
+print(link.plan_sentence(plan))       # "YourApp chose the tts engine tts: …"
+print(link.outcome_sentence(outcome)) # "Finished. 6 output(s), each one read back…"
+```
+
+`link.run` accepts `progress=` (one normalized event per engine event) and
+`cancel=` (a `threading.Event` or any callable), and an optional `timeout=`.
+
+## What it guarantees
+
+- **No per-engine branch.** The loader resolves the entry the manifest names
+  (including a dotted factory such as `Engine.load`), passes the state location
+  in the parameter name the engine uses, and calls only the keyword arguments
+  each callable accepts.
+- **A cost is never presented as current when it is not.** The layer decides a
+  cost's state from the envelope itself (expiry, sample count) *and* the
+  engine's own verdict; the stricter wins. An unknown or expired cost is not
+  compared, not estimated, and not shown as a number — the engine is still
+  eligible and is routed on capability, and the record says so.
+- **The layer's verdict, not the engine's.** `Output.verification` is `layer`,
+  `engine_only`, `partial` or `failed`, and `RunOutcome.verified` is true only
+  when the engine said ok, every output passed the layer's own checks, and the
+  result document is present, inside the job's workspace and written by this job.
+  A garbage file with a convincing dictionary around it comes out not verified.
+  Media the layer cannot parse is marked `engine_only` and says so. The engine's
+  own claim is kept beside it as `engine_verified`, never merged in.
+- **The layer holds the clock and the cancel flag.** The call runs in a child
+  process: a deadline terminates and kills it, and a cancellation the engine
+  ignores still comes back as `cancelled`.
+- **A malformed result is a failure, not a traceback**, and the whole
+  interpretation is guarded.
+- **Every job gets a working directory of its own**, created fresh under the
+  output base (or `<state>/jobs`). Two jobs never share one, even with the same
+  job id.
+- **State lives in one place, one job at a time.** `<state_root>/<engine id>/`,
+  created by the layer, held under an OS file lock for the length of a run;
+  nothing beside an engine's code and nothing in the user's home. Containment is
+  checked on resolved, case-folded paths, so a junction or a symlink cannot
+  smuggle one directory into another, and an engine that changed on disk after it
+  was loaded is refused rather than run.
+- **Nothing is hidden that can work.** `choices()` lists every voice, language,
+  automatic detection, frame region, provider and output format the engine
+  declares, each with the cost the engine states and the state of that
+  measurement. A dimension an engine does not declare is absent; a dimension it
+  declares is never filtered down to the measured ones.
+- **The app owns every word.** `brand.py` is the only module with user-facing
+  text. An engine's own `note` is kept in the record as evidence and never shown
+  as the app's sentence.
+
+## Layout of a record
+
+`plan.as_dict()` and `outcome.as_dict()` are the two records the app can keep or
+show. A plan carries the chosen engine, the reason, each decision with the
+values it rejected, the cost row and its state, and the estimate when the
+request states enough to compute one. An outcome carries the status, every
+output with `size_bytes`, `readback` and `verified`, the metrics, the warnings,
+the errors with `code` and `detail`, the nested result document, the workspace
+and the engine's own routing block.
+
+## Running it
+
+```
+# the five jobs against the three real packages
+python -m engine_link.runner \
+    --engines ../ocr ../tts ../formats \
+    --state /tmp/link-state --out /tmp/link-out --make-media --report REPORT.md
+
+# every option each engine offers, with its cost
+python -m engine_link.runner ... --live --show-choices
+
+# the tests
+python -m pytest -q
+ENGINE_LINK_ENGINES=/path/ocr:/path/tts:/path/formats python -m pytest -q   # + integration
+python tools/mutation_check.py        # proves the tests can fail
+```
+
+The runner needs `ffmpeg` for the video and conversion jobs and `PIL` to make
+the sample media; without the three engine packages it still runs the layer's
+own tests, and the integration tests skip instead of failing.
+
+The engines are not shipped here. Drop them in `engines/ocr`, `engines/tts` and
+`engines/formats`, or point `ENGINE_LINK_ENGINES` at them.
+
+## What the engines owe the layer
+
+`ENGINE-NOTES.md` lists what the three packages do differently from the
+contract and what the layer had to absorb. It is a report, not a patch: nothing
+in the engine packages was modified.

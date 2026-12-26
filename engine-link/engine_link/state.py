@@ -1,0 +1,239 @@
+"""Where the app keeps engine state, and where one job may write.
+
+The app owns one state directory and gives each engine one subdirectory inside
+it, named by the engine's own id. Nothing is ever written beside an engine's
+code, nothing is invented in the user's home, and no engine chooses a path: the
+layer creates the directory, checks it can be written, and passes it in.
+
+A job gets a working directory of its own that has never been used before. Two
+jobs never share one, even when they run at the same time and even when the
+caller reuses a job id, because a shared working directory is how one job's clip
+ends up inside another job's result.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import os
+import secrets
+import tempfile
+
+WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} \
+    | {f"LPT{i}" for i in range(1, 10)}
+
+from . import errors
+from .errors import EngineLinkError
+
+
+def prepare_root(root: str | None) -> str:
+    """The app's state directory, created if it is not there, or a clear refusal."""
+
+    if not root or not str(root).strip():
+        raise EngineLinkError(
+            "no state directory was given: the app must name one and the layer "
+            "creates it", errors.STATE_ROOT_MISSING)
+    path = os.path.abspath(os.path.expanduser(str(root)))
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as exc:
+        raise EngineLinkError(
+            f"cannot create the state directory {path!r}: {exc.strerror or exc}",
+            errors.STATE_NOT_WRITABLE, path=path) from exc
+    problem = not_writable(path)
+    if problem:
+        raise EngineLinkError(
+            f"the state directory {path!r} cannot be written: {problem}",
+            errors.STATE_NOT_WRITABLE, path=path)
+    return path
+
+
+def engine_dir(root: str, engine_id: str, engine_package: str | None = None) -> str:
+    """`<root>/<engine id>`, created, writable, and never inside the engine."""
+
+    path = os.path.join(os.path.abspath(root), _safe_name(engine_id))
+    if engine_package:
+        package = _real(engine_package)
+        if _inside(path, package) or _inside(package, path):
+            raise EngineLinkError(
+                f"refusing to keep state at {path!r}: that is inside the engine "
+                f"package at {package!r}", errors.STATE_INSIDE_ENGINE,
+                path=path, engine=package)
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as exc:
+        raise EngineLinkError(
+            f"cannot create the engine state directory {path!r}: "
+            f"{exc.strerror or exc}", errors.STATE_NOT_WRITABLE, path=path) from exc
+    problem = not_writable(path)
+    if problem:
+        raise EngineLinkError(
+            f"the engine state directory {path!r} cannot be written: {problem}",
+            errors.STATE_NOT_WRITABLE, path=path)
+    return path
+
+
+def workspace(base: str | None, root: str, job_id: str) -> str:
+    """A working directory for one job that no other job has used.
+
+    `base` is where the person asked for output; without one the job works under
+    `<root>/jobs`. The directory is created fresh: an existing path is a refusal,
+    never a reuse.
+    """
+
+    parent = os.path.abspath(os.path.expanduser(base)) if base else os.path.join(root, "jobs")
+    try:
+        os.makedirs(parent, exist_ok=True)
+    except OSError as exc:
+        raise EngineLinkError(
+            f"cannot create the output directory {parent!r}: {exc.strerror or exc}",
+            errors.STATE_NOT_WRITABLE, path=parent) from exc
+    problem = not_writable(parent)
+    if problem:
+        raise EngineLinkError(
+            f"the output directory {parent!r} cannot be written: {problem}",
+            errors.STATE_NOT_WRITABLE, path=parent)
+    stem = _safe_name(job_id) or "job"
+    for _ in range(8):
+        candidate = os.path.join(parent, f"{stem}-{secrets.token_hex(4)}")
+        if os.path.exists(candidate):
+            continue
+        try:
+            os.makedirs(candidate)
+        except FileExistsError:
+            continue
+        except OSError as exc:
+            raise EngineLinkError(
+                f"cannot create the working directory {candidate!r}: "
+                f"{exc.strerror or exc}", errors.STATE_NOT_WRITABLE,
+                path=candidate) from exc
+        return candidate
+    raise EngineLinkError(
+        f"could not create a fresh working directory for {stem!r} under {parent!r}",
+        errors.WORKSPACE_EXISTS, path=parent)
+
+
+def not_writable(path: str) -> str:
+    """Why this directory cannot be written, or an empty string when it can."""
+
+    if not os.path.isdir(path):
+        return "it is not a directory"
+    try:
+        handle = tempfile.NamedTemporaryFile(dir=path, prefix=".probe-", delete=True)
+        handle.close()
+    except OSError as exc:
+        return str(exc.strerror or exc)
+    return ""
+
+
+def tree_digest(path: str) -> str:
+    """A digest of every file under a directory, so a test can prove it was untouched."""
+
+    digest = hashlib.sha256()
+    for base, dirs, files in os.walk(path):
+        dirs.sort()
+        for name in sorted(files):
+            full = os.path.join(base, name)
+            digest.update(os.path.relpath(full, path).encode("utf-8"))
+            digest.update(b"\0")
+            try:
+                with open(full, "rb") as handle:
+                    while True:
+                        block = handle.read(1 << 20)
+                        if not block:
+                            break
+                        digest.update(block)
+            except OSError:
+                digest.update(b"<unreadable>")
+            digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def _safe_name(value: str) -> str:
+    """A directory name for an engine id that cannot collide with another one.
+
+    Two ids that sanitise to the same text (`engine/a`, `engine:a`, `engine-a`)
+    must not share a directory, so a name that had to change carries a short
+    digest of the original. A Windows device name is not a directory.
+    """
+
+    original = str(value or "")
+    text = "".join(ch if ch.isalnum() or ch in "-_." else "-" for ch in original)
+    text = text.strip(".-")[:64] or "engine"
+    if text != original:
+        text = f"{text}-{hashlib.sha1(original.encode('utf-8')).hexdigest()[:8]}"
+    if text.split(".")[0].upper() in WINDOWS_RESERVED:
+        text = "_" + text
+    return text
+
+
+def _real(path: str) -> str:
+    """A path with links resolved and, on Windows, one case."""
+
+    return os.path.normcase(os.path.realpath(os.path.abspath(path)))
+
+
+def _inside(path: str, root: str) -> bool:
+    target, base = _real(path), _real(root)
+    return target == base or target.startswith(base + os.sep)
+
+
+@contextlib.contextmanager
+def lock(root: str, timeout: float = 600.0):
+    """One engine job at a time, across threads and across app instances.
+
+    The engine state directory is shared, so two jobs writing into it at once is
+    how one run's files land inside another's record. The lock is an OS file
+    lock on `<root>/.engine-link.lock`: it is released when the process ends,
+    even if it crashes, which a lock file with a pid in it is not.
+    """
+
+    import time
+
+    path = os.path.join(os.path.abspath(root), ".engine-link.lock")
+    handle = open(path, "a+b")
+    started = time.monotonic()
+    try:
+        while True:
+            try:
+                _lock_file(handle)
+                break
+            except OSError:
+                if time.monotonic() - started > timeout:
+                    raise EngineLinkError(
+                        f"another job held the engine state at {path!r} for more than "
+                        f"{timeout:g}s", errors.STATE_LOCKED, path=path)
+                time.sleep(0.05)
+        yield path
+    finally:
+        try:
+            _unlock_file(handle)
+        finally:
+            handle.close()
+
+
+def _lock_file(handle) -> None:
+    if os.name == "nt":                       # pragma: no cover - Windows only
+        import msvcrt
+
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _unlock_file(handle) -> None:
+    try:
+        if os.name == "nt":                   # pragma: no cover - Windows only
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    except OSError:
+        pass

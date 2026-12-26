@@ -209,8 +209,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          # requirements-dev.txt is requirements.txt plus the pinned pytest this
+          # step needs to run the suite at all. r2 moved pytest out of the
+          # runtime file, where the old tree had it, and the suite then failed
+          # with "No module named pytest" before a single test ran.
           python -m pip install --upgrade pip
-          python -m pip install -r tts-engine/requirements.txt
+          python -m pip install -r tts-engine/requirements-dev.txt
 
       - name: Arabic must survive the Windows console
         shell: pwsh
@@ -404,6 +408,76 @@ jobs:
             conformance/out/report.json
             conformance/out/report.md
           if-no-files-found: warn
+
+  engine_link:
+    name: engine-link (required, offline)
+    # The app-side layer: it loads an engine from a directory, asks what it can
+    # do, routes, runs one job and treats the engine's result as the only truth.
+    # It is tested here against the real engines in this repository, on Windows,
+    # because the paths that matter in it are the platform's: a child process
+    # boundary, file identity under a case-insensitive filesystem, and a lock
+    # two processes contend for.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install the layer's test dependency
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The layer itself is standard library only. pytest is here to run
+          # its suite, and it is pinned so a new release cannot change what
+          # "green" meant.
+          python -m pip install --upgrade pip
+          python -m pip install pytest==9.2.0
+
+      - name: Extract the layer and the engines cold, into a fresh directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Same rule as the gate: a directory that did not exist a moment ago,
+          # and the log says so rather than anyone having to trust it.
+          $root = Join-Path $env:RUNNER_TEMP ("engine-link-" + $env:GITHUB_RUN_ID + "-" + $env:GITHUB_RUN_ATTEMPT)
+          $existed = Test-Path $root
+          Write-Output "commit under test: $env:GITHUB_SHA"
+          Write-Output "cold extraction root: $root"
+          Write-Output "the root existed before this step: $existed"
+          if ($existed) { Remove-Item -Recurse -Force $root }
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          foreach ($piece in @('engine-link', 'formats-engine', 'tts-engine')) {
+            $dir = Join-Path $root $piece
+            Copy-Item -Recurse -Force $piece $dir
+            $files = (Get-ChildItem -Recurse -File $dir | Measure-Object).Count
+            Write-Output "  $piece -> $dir ($files files)"
+            Get-ChildItem -Recurse -Directory -Force $dir |
+              Where-Object { $_.Name -in @('__pycache__', '.cache', 'work') } |
+              ForEach-Object { Write-Output "  carried in the package: $($_.FullName.Substring($root.Length + 1))" }
+          }
+          "ENGINE_LINK_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
+
+      - name: Run the layer's own suite against the real engines
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          $env:ENGINE_LINK_ENGINES = (@(
+            (Join-Path $root 'formats-engine'),
+            (Join-Path $root 'tts-engine')
+          ) -join [IO.Path]::PathSeparator)
+          Write-Output "engines under the layer: $env:ENGINE_LINK_ENGINES"
+          Push-Location (Join-Path $root 'engine-link')
+          try {
+            python -m pytest tests -q -rs
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
+          } finally { Pop-Location }
 
   report:
     name: report (required, offline)
