@@ -18,7 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import const, docs, envelope
-from .errors import BadJob, OcrEngineError
+from .errors import BadJob, Cancelled, OcrEngineError
 from .imageops import load_frames, load_image
 from .layout import frames_to_cues
 from .pdf import PdfError, PdfiumMissing, page_count, render_pages
@@ -178,6 +178,11 @@ class OcrEngine:
                               f"{list(docs.operations())}"}]
             else:
                 self._read(job_id, job, options, result, emit, cancel)
+        except Cancelled as exc:
+            # the read was asked to stop and it stopped: a stopped job is not a
+            # failed one, and the app branches on this status
+            result["status"] = "cancelled"
+            result["errors"] = [exc.as_error()]
         except OcrEngineError as exc:
             result["status"] = "failed"
             result["errors"] = [exc.as_error()]
@@ -362,6 +367,12 @@ class OcrEngine:
             except PdfError as exc:
                 result["errors"] = [{"code": "pdf_unreadable", "detail": str(exc)}]
                 return
+            except Cancelled as exc:
+                result["status"] = "cancelled"
+                result["errors"] = [{"code": "cancelled",
+                                     "detail": f"{exc.detail}; {len(pages)} of "
+                                               f"{total} page(s) were read"}]
+                return
             except TesseractError as exc:
                 result["errors"] = [_tesseract_error(exc)]
                 return
@@ -402,15 +413,20 @@ class OcrEngine:
                           "recorded and was rebuilt empty: measured costs, settings "
                           "and job history from before it vanished are gone"})
             store.recreated = False
-        # the same rule as the reading's own flag: the warning follows the languages
-        # the read used, so ara+eng and auto carry it too. It was str(tag) == "ar",
-        # which meant the two modes an app is most likely to use said nothing.
-        if _arabic_in(_read_language(tag, pages)):
+        # two halves, and the warning needs both: the read used a model whose
+        # numerals are not verified, and the text it produced carries digits. Keyed
+        # to the language alone, a page with no digits on it carried the warning and
+        # sent the app to check numbers that were not there.
+        if _digits_unverified(_read_language(tag, pages), text):
             result["warnings"].append({
                 "code": "numerals_unreliable",
-                "detail": "Arabic-Indic digits are not read reliably by this model: "
-                          "١٢٣٤ came back as Latin look-alikes in 12 of 12 measured "
-                          "cases. Numbers in an Arabic reading are not reliable.",
+                "detail": "this text carries digits and the model that read it does "
+                          "not read numerals reliably: Arabic-Indic ١٢٣٤ came back as "
+                          "Latin look-alikes in 12 of 12 measured cases. The engine "
+                          "cannot tell a digit the page wrote in Latin script from an "
+                          "Arabic-Indic one it read as Latin, so every digit in this "
+                          "text is unverified.",
+                "count": _digit_count(text),
                 "sample_ref": "file:measurements.json#quality.numerals.ar"})
         lines_read = sum(len(page.lines) for page in pages)
         lines_dropped = sum(int(page.meta.get("dropped_lines") or 0) for page in pages)
@@ -555,9 +571,9 @@ class OcrEngine:
                                       if str(options.get("lang")
                                              or options.get("language") or "")
                                       not in ("", "auto") else "guessed")},
-            "digits_unverified": _arabic_in(used_languages),
+            "digits_unverified": _digits_unverified(used_languages, text),
             "digits_record": ("file:measurements.json#quality.numerals.ar"
-                              if _arabic_in(used_languages) else None),
+                              if _digits_unverified(used_languages, text) else None),
         }
         if result["errors"]:
             result["status"] = "failed"
@@ -701,8 +717,10 @@ class OcrEngine:
                 # the total is what the duration says it will be, since the frames
                 # are no longer all written before reading starts - and when the
                 # caller asks for a window, the window is what the total is about.
-                # It used to be the whole clip, so a duration=5 read of a 10 s video
-                # was expected to yield 20 frames, read 10, and failed frames_missing.
+                # A duration read is not expected to yield frames from outside its
+                # window: the count follows the window, so the readback and the
+                # frames_missing check are both about the part of the clip that was
+                # asked for.
                 clip_seconds = float(info.get("video_duration") or duration)
                 video_seconds = (min(clip_seconds, float(window))
                                  if window is not None else clip_seconds)
@@ -757,6 +775,12 @@ class OcrEngine:
                         cancelled = callable(cancel) and cancel()
                         pool.shutdown(wait=not cancelled,
                                       cancel_futures=cancelled)
+        except Cancelled as exc:
+            result["status"] = "cancelled"
+            result["errors"] = [{"code": "cancelled",
+                                 "detail": f"{exc.detail}; {len(pages)} of {total} "
+                                           f"frame(s) were read"}]
+            return None
         except TesseractError as exc:
             result["errors"] = [_tesseract_error(exc)]
             return None
@@ -791,6 +815,26 @@ def _arabic_in(languages) -> bool:
     """True when any of these language tags carries Arabic."""
     parts = {part.strip().lower() for part in str(languages or "").split("+")}
     return bool(parts & {"ar", "ara"})
+
+
+def _digit_count(text: str) -> int:
+    """How many digit characters the read produced.
+
+    str.isdigit, not an ASCII range: Arabic-Indic digits are digits, and the point
+    of the count is what the app has to look at."""
+    return sum(1 for character in str(text or "") if character.isdigit())
+
+
+def _digits_unverified(languages, text: str) -> bool:
+    """True when the read produced digits and this model's numerals are not verified.
+
+    Two halves and both are needed. Keyed to the language alone, the flag fired on a
+    page with no digits at all; keyed to digits alone, it would fire for English,
+    whose numerals are measured. The measurement behind it is that Arabic-Indic
+    digits come back as Latin look-alikes, so the engine cannot tell which script a
+    digit on the page was written in - every digit in an Arabic reading is unverified
+    rather than only the ones that arrived in Arabic-Indic form."""
+    return _arabic_in(languages) and _digit_count(text) > 0
 
 
 MODEL_OF_TAG = {row["tag"].lower(): row["model"] for row in const.LANGUAGES}

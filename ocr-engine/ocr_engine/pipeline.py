@@ -128,8 +128,17 @@ class Reader:
             # video path, which reads result["rows"] on every frame
             return {"text": "", "conf": 0.0, "rows": [], "stderr": "",
                     "lang": lang, "psm": psm}
+        # config.cancel was a field nothing read: it was set on every job and never
+        # handed to the recogniser, so a cancel could only be seen between pages and
+        # one dense page ran to the end. The cancel now reaches the process, and it
+        # is checked before each pass as well, so the fallback search below stops
+        # asking for more passes once the caller has asked it to stop.
+        cancel = self.config.cancel
+        if callable(cancel) and cancel():
+            from .errors import Cancelled
+            raise Cancelled("the read was cancelled before the next recogniser pass")
         self._local.passes = passes + 1
-        return self.tesseract.ocr(img, lang=lang, psm=psm)
+        return self.tesseract.ocr(img, lang=lang, psm=psm, cancel=cancel)
 
     def _recognise(self, img: Image.Image, lang: str, psm: int) -> dict:
         """One pass, with fallback page-segmentation modes when it comes back empty.
@@ -281,7 +290,8 @@ class Reader:
             # the second look is a Latin-digit repair only; see numerals.py for
             # what was tried on Arabic-Indic digits and why nothing there worked
             result["rows"], repairs = numerals.repair_rows(
-                read_image, result["rows"], self.tesseract, "eng")
+                read_image, result["rows"], self.tesseract, "eng",
+                cancel=self.config.cancel)
             if repairs:
                 lines = lines_from_rows(result["rows"])
                 kept = [ln for ln in lines if _keep(ln, self.config.min_conf)]

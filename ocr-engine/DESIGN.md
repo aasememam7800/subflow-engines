@@ -863,8 +863,9 @@ returns the declared and cached numbers without probing the machine (R9).
                      "files": ["<state_dir>/ocr/settings.json"]},
   "streaming": false,
   "translates": false,
-  "cancellation": {"granularity": "page", "worst_case_ms": 2078,
-                   "note": "between PDF pages and between sampled frames; worst case is one frame in auto mode"},
+  "cancellation": {"granularity": "pass",
+                   "worst_case_ms": {"value": 5000, "unit": "ms", "basis": "policy",
+                                     "derived_from": ["checked before the read, between pages, between frames, before every recogniser pass and before every numeral repair, and polled every 200 ms while a recogniser runs; the bound is one page's preparation, which is not polled, plus one poll plus the kill of one process"]}},
   "refresh_after": "2027-03-26T00:00:00+02:00",
   "not_applicable": {
     "text_languages": "no text input",
@@ -985,11 +986,14 @@ cancel(job_id)
 ```
 
 `stage` is one of `prepare`, `read`, `group`, `write`, `verify`. Cancelling
-returns `status: "cancelled"` with the outputs completed so far already written
-and listed, so a user who stops a two-hour video keeps the cues recovered up to
-that point. A job's own timings go in `metrics` as diagnostics; they do **not**
-become a cost sample. Samples come from `calibrate`, on a fixed input, so a
-failed or cancelled user job cannot write an envelope.
+returns `status: "cancelled"` with `outputs: []`: this engine writes its outputs
+after the last page or frame is read, so a stopped read has written nothing and
+the pages read before the stop are not delivered. That is the code's shape and
+this section said otherwise until r37; delivering the partial reading is a change
+to the write path, not a wording fix, and it is not made here. A job's own timings
+go in `metrics` as diagnostics; they do **not** become a cost sample. Samples come
+from `calibrate`, on a fixed input, so a failed or cancelled user job cannot write
+an envelope.
 
 ### 14.6 State and settings
 

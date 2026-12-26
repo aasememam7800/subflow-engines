@@ -344,3 +344,80 @@ and indefensible as a flat statement about the process, which is what a locked-d
 deployment reads it as. The fix is either a value that says "no network to read, one
 probe to answer live" or a way to switch the probe off, which would make `false` true.
 Both change what an app keys on, so the value stays as it is until that is decided.
+
+The review of r36 refused the note as a discharge of this: the app reads
+`capabilities.resources.network`, not this file, so a defect explained here is
+undisclosed to the only consumer that matters. Writing it down was the wrong fix for
+that reason, and the value has to move. Two candidates, and neither is free:
+
+- **`network: true`, with the provenance naming the single use.** The boolean is then
+  literally true and needs no reader to consult a note: this process opens one TCP
+  connection, to a literal address, with no payload, when and only when
+  `capabilities(live=True)` is asked for. The cost is an over-declaration for every
+  read: a deployment that gates egress on this field would grant it to an engine that
+  never uses it to read a page.
+- **Make the probe opt-in, so `false` becomes true.** No socket is opened unless the
+  caller asks for one. The cost is not small: without the probe the engine cannot tell
+  a blocked network from a working one, so `live=True` would answer from its local
+  probe while claiming `live: true`, which CONTRACT.md section 2 forbids. It also
+  leaves `false` false in the sense a locked-down deployment reads it, because the
+  process can still open a socket when a flag is set.
+
+The proposal sent with r37 is the first, and it is the app side's call because the
+field is what the app keys on.
+
+
+## 13. A warning that fired on a page with no digits
+
+r36 fixed the first half of this and broke the second. The digit limit was keyed to the
+string `"ar"`, so `ara+eng` and `auto` - the two modes an app is most likely to use -
+said nothing while the limit applied. r36 replaced that with `_arabic_in(used_languages)`,
+which fixed the tags and left the condition wrong in the same way: it was still a
+statement about the language, not about the page.
+
+The review found the widening: a page reading "Invoice for services rendered", with no
+digits on it at all, came back with `warnings: ['numerals_unreliable']` for `lang=ar`
+and `lang=ara+eng`. A caller that treats that warning as "check the numbers" is sent to
+check nothing, and a warning that fires where it cannot apply teaches the app to ignore
+it where it does.
+
+The condition now has two halves, and both are needed: the read used a model whose
+numerals are not verified, and the text the read produced carries digits
+(`_digits_unverified`). `digits_unverified` and `digits_record` follow the same rule, so
+the field and the warning cannot disagree.
+
+The digit test was part of the defect: it asserted the flag on a clean Arabic page whose
+text has no digits in it, so it passed on the wrong condition and would have passed on
+either. It now reads a page whose own text has no digit and a page whose own text has
+one, and takes the expectation from the corpus row rather than from the read. The
+digitless page is in the mutation table, because it is the case that tells the two
+conditions apart.
+
+What the warning still means, and does not: the engine cannot tell a digit the page
+wrote in Latin script from an Arabic-Indic one it read as Latin, so every digit in an
+Arabic reading is unverified, and the warning carries the count of them. It says nothing
+about a page with no digits, which is the whole point.
+
+## 14. The cancel that never reached the process
+
+`OcrConfig.cancel` was set on every job and read by nothing. The engine checked the
+callable between pages and between frames, and a single page - the case a person
+actually waits on - ran to the end with the cancel sitting behind it. The review
+measured it: a 1400x1800 dense page, a cancel returning True after 0.4 s, and
+`status: ok` after 53.0 s. The code even carried the machinery for the fix
+(`Tesseract._run_cancellable`) and a comment promising it, which is how it survived
+two rounds of reading: the comment described the intention and nothing called it.
+
+What now happens: `pipeline._pass` hands `self.config.cancel` to `tesseract.ocr`, checks
+it before each pass, and `numerals.repair_rows` carries it through the repair loop as
+well. While a recogniser runs the cancel is polled every 200 ms and the process is
+killed; the kill raises `Cancelled`, so the job comes back `status: cancelled` with the
+`cancelled` error code instead of a failed read. The same page with the cancel at 1.0 s
+returns cancelled at 1.64 s, and the detail names the process being stopped.
+
+Two things are declared rather than fixed. Preparation (crop, deskew, upscale) is not
+polled, so a cancel that arrives during it is honoured at the next check - 2.9 s for a
+1400x1800 page on the machine that measured this. And `cancellation.worst_case_ms` was
+`derived` from the median of `cost.read.auto` and called a worst case, which is not what
+a median of one frame is; it is now a policy envelope naming the rule the code enforces,
+one page's preparation plus one poll plus the kill of one process.

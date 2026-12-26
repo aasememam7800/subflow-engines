@@ -709,7 +709,12 @@ jobs:
           # which reads like three engine defects and was one stale string. The
           # layer cannot be imported as a top-level `link`, so its constants are
           # read from its package instead of asked through the gate.
-          $layerSet = python -c "from engine_link import IMPLEMENTED_CONTRACT_VERSION as i, SUPPORTED_CONTRACT_VERSIONS as s; print(' '.join(dict.fromkeys([i, *s])))"
+          # The layer lives at engine-link/engine_link, and this step runs from
+          # the repository root, so its parent has to be on the path. Without
+          # that the read fails with ModuleNotFoundError, which the guard below
+          # turns into a named failure rather than a gate run against an empty
+          # version set - that guard earned itself on the first run.
+          $layerSet = python -c "import sys; sys.path.insert(0, 'engine-link'); from engine_link import IMPLEMENTED_CONTRACT_VERSION as i, SUPPORTED_CONTRACT_VERSIONS as s; print(' '.join(dict.fromkeys([i, *s])))"
           if ($LASTEXITCODE -ne 0 -or -not $layerSet) { Write-Error 'the layer did not report its contract versions'; exit 1 }
           Write-Output "the gate is given --contract-versions $layerSet, read from the layer and not from this step:"
           Write-Output '  the layer ships as engine_link, whose link.py uses relative imports, so a top-level module named link does not exist here'
@@ -1502,6 +1507,12 @@ jobs:
       - name: Run the engine's own test suite
         working-directory: ocr-engine
         shell: pwsh
+        # A cancel test kills a recogniser process and waits for it. On Windows
+        # that wait can hang rather than fail, and a hang would otherwise eat
+        # the job's whole 30 minutes and arrive as "the runner timed out". This
+        # bounds the step so a hang is a named failure with the suite's last
+        # line in the log, which is the difference between "slow" and "stuck".
+        timeout-minutes: 12
         run: |
           $ErrorActionPreference = 'Stop'
           # -rs so the log names every skip. A tree with no tests directory

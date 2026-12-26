@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+95fca650397d",
+ "build": "1.0.0+92bad1e6c018",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -277,7 +277,7 @@
     {
      "code": "numerals_unreliable",
      "sample_ref": "file:measurements.json#quality.numerals.ar",
-     "note": "a repair may be enabled for this language only after a measured figure shows it improves accuracy; until then the language is flagged, never repaired"
+     "note": "a repair may be enabled for this language only after a measured figure shows it improves accuracy; until then the language is flagged, never repaired. The per-read warning fires only when the read produced digits: a page with none carries no numerals warning"
     }
    ]
   },
@@ -729,17 +729,17 @@
  "streaming": false,
  "translates": false,
  "cancellation": {
-  "granularity": "page",
+  "granularity": "pass",
   "worst_case_ms": {
-   "value": 1580,
+   "value": 5000,
    "unit": "ms",
-   "basis": "derived",
+   "basis": "policy",
    "measured_at": null,
    "expires_at": "2027-03-26",
    "sample": null,
    "source": null,
    "derived_from": [
-    "the median of cost.read.auto, 1580 ms, is one frame in auto mode"
+    "the cancel is checked before the read, between pages, between frames, before every recogniser pass and before every numeral repair, and polled every 200 ms while a recogniser runs, which is killed when it answers; the bound is one page's preparation (2.9 s for a 1400x1800 page, and preparation is not polled) plus one poll plus the kill and reap of one process"
    ],
    "sample_ref": null
   }

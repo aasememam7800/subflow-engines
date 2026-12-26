@@ -32,14 +32,21 @@ def _crop(image: Image.Image, row: dict, pad: int = 4) -> Image.Image:
 
 
 def repair_rows(image: Image.Image, rows: list[dict], tess, lang: str,
-                max_repairs: int = MAX_REPAIRS) -> tuple[list[dict], list[dict]]:
+                max_repairs: int = MAX_REPAIRS,
+                cancel=None) -> tuple[list[dict], list[dict]]:
     """Return (rows, repairs). A row's text is replaced only where the second
-    read is longer-or-equal in digits, equal in length, and more confident."""
+    read is longer-or-equal in digits, equal in length, and more confident.
+
+    A cancel travels through here too: a repair is two more recogniser calls per
+    row, and they were the same untouchable minutes the page pass was."""
+    from .errors import Cancelled
     repairs: list[dict] = []
     budget = max_repairs
     for row in rows:
         if budget <= 0:
             break
+        if callable(cancel) and cancel():
+            raise Cancelled("the read was cancelled before a numeral repair")
         text = row.get("text") or ""
         run = DIGIT_RUN.search(text)
         if not run:
@@ -50,11 +57,11 @@ def repair_rows(image: Image.Image, rows: list[dict], tess, lang: str,
             continue
         budget -= 1
         crop = _crop(image, row)
-        first = tess.ocr(crop, lang=lang, psm=7,
+        first = tess.ocr(crop, lang=lang, psm=7, cancel=cancel,
                          extra=("-c", f"tessedit_char_whitelist={WHITELIST}"))
         # a repair is only applied when a second, differently segmented read of the
         # same region gives the same digits: an unchecked rewrite is not a repair
-        second = tess.ocr(crop, lang=lang, psm=6,
+        second = tess.ocr(crop, lang=lang, psm=6, cancel=cancel,
                           extra=("-c", f"tessedit_char_whitelist={WHITELIST}"))
         candidate = first
         digits = re.sub(r"[^0-9]", "", first.get("text") or "")

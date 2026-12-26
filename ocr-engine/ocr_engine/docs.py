@@ -78,12 +78,31 @@ def operations() -> tuple:
     return tuple(getattr(_package(), "OPERATIONS", const.OPERATIONS))
 
 
+# the granularity is the pass, not the page: a cancel is seen while one recogniser
+# call is running, so a single dense page no longer runs to the end with a cancel
+# waiting behind it. The keys are the two the contract requires and nothing else:
+# 1.4 section 3 lets only a closed list of fields carry a sentence, and a new prose
+# field here would be prose the app reads and the gate refuses. What is checked and
+# what is not rides in worst_case_ms.derived_from, which is on that list.
+CANCELLATION = {"granularity": "pass"}
+
+
 def _worst_case() -> dict:
-    auto = measurements.median("cost.read.auto")
-    return envelope.derived(
-        int(auto), "ms",
-        derived_from=[f"the median of cost.read.auto, {auto:g} ms, is one frame in "
-                      f"auto mode"])
+    """How long a caller can wait after asking to stop.
+
+    A policy number, not a measurement: it is the rule the code enforces - one
+    page's preparation plus one 200 ms poll plus the kill and reap of one process.
+    It used to be derived from the median of cost.read.auto and called a worst
+    case, which is not what a median of one frame is, and the reviewer's dense page
+    ran 53 s behind a cancel."""
+    return envelope.policy(
+        5000, "ms",
+        rule="the cancel is checked before the read, between pages, between frames, "
+             "before every recogniser pass and before every numeral repair, and "
+             "polled every 200 ms while a recogniser runs, which is killed when it "
+             "answers; the bound is one page's preparation (2.9 s for a 1400x1800 "
+             "page, and preparation is not polled) plus one poll plus the kill and "
+             "reap of one process")
 
 
 SHIPPED_PATHS = ("CONTRACT.md", "live-rule.md", "ocr_engine", "docs",
@@ -265,7 +284,9 @@ def manifest() -> dict:
                                        "a repair may be enabled for this language only "
                                        "after a measured figure shows it improves "
                                        "accuracy; until then the language is flagged, "
-                                       "never repaired")
+                                       "never repaired. The per-read warning fires "
+                                       "only when the read produced digits: a page "
+                                       "with none carries no numerals warning")
                                    if limit["code"] == "numerals_unreliable" else None}
                                   for limit in row.get("limits") or []]}
                       for row in const.LANGUAGES],
@@ -371,7 +392,7 @@ def manifest() -> dict:
         "min_samples": min_samples(),
         "streaming": False,
         "translates": False,
-        "cancellation": {"granularity": "page", "worst_case_ms": _worst_case()},
+        "cancellation": {**CANCELLATION, "worst_case_ms": _worst_case()},
     }
 
 
@@ -662,7 +683,7 @@ def capabilities(state, live: bool = False) -> dict:
                            "files": state.settings_files()},
         "streaming": False,
         "translates": False,
-        "cancellation": {"granularity": "page", "worst_case_ms": _worst_case()},
+        "cancellation": {**CANCELLATION, "worst_case_ms": _worst_case()},
         "refresh_after": envelope.derived(
             90, "days", derived_from=["the envelope expiry rule"]),
         "not_applicable": [dict(row) for row in NOT_APPLICABLE_CAPABILITIES],

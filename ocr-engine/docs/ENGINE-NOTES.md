@@ -194,3 +194,28 @@ console. A Windows console writes UTF-8 through `WriteConsoleW`, but a pipe uses
 ANSI code page, and the CLI died with `UnicodeEncodeError` writing an Arabic payload
 to a pipe while the same command on POSIX was fine. It now writes UTF-8 bytes to
 `sys.stdout.buffer`, and `tests/test_cli.py` pins it under a forced cp1252.
+
+
+## 11. What a cancel reaches, and what it does not
+
+A cancel is a callable, and the engine checks it at named points: before the read,
+between pages, between sampled frames, before every recogniser pass, and before every
+numeral repair. While a recogniser process runs it is polled every 200 ms and the
+process is killed, so the wait after asking to stop is one poll, not one page. That
+poll is the difference between a 53 s read that ignored the request and a 1.6 s one
+that honoured it.
+
+Two things it does not reach, both declared rather than left to be discovered:
+
+- **Preparation.** Crop, deskew and upscale are one library call per page and they are
+  not polled. A cancel that arrives during preparation is honoured at the next check,
+  which is why `cancellation.worst_case_ms` is a policy envelope of 5000 ms covering one
+  page's preparation plus one poll, and not the poll alone.
+- **The write path.** Outputs are written after the last page or frame is read, so a
+  cancelled job returns `outputs: []`. Nothing half-written lands under a final name,
+  and nothing read before the stop is delivered. DESIGN.md section 14.5 claimed
+  otherwise until r37.
+
+The kill raises `Cancelled` rather than `TesseractError` on purpose: a stopped read is
+not a broken one, and the app branches on `status`, so a cancel that surfaced as
+`tesseract_failed` would be a lie about what happened.

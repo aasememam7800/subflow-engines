@@ -48,3 +48,13 @@ class NotImplementedYet(OcrEngineError):
     """An operation whose shape exists but whose behaviour does not yet."""
 
     code = "not_implemented"
+
+
+class Cancelled(OcrEngineError):
+    """The caller asked the read to stop and it stopped.
+
+    A cancel that arrives while a recogniser is working kills the process, so it
+    arrives as this and not as a TesseractError: a stopped read is not a broken
+    read, and the job has to say cancelled rather than failed."""
+
+    code = "cancelled"

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .errors import Cancelled
 from .text import clean_output
 from .workdir import work_directory
 
@@ -402,7 +403,11 @@ class Tesseract:
                     "conf": self.mean_conf(rows), "lang": lang, "psm": psm}
 
     def _run_cancellable(self, cmd, cwd: str, timeout: float, cancel):
-        """Run and stop: the process is killed when the caller cancels."""
+        """Run and stop: the process is killed when the caller cancels.
+
+        The wait is a poll rather than communicate(timeout=...): the only way to see
+        a cancel while one recogniser pass is running is to look for it, and one
+        dense page can hold the process for most of a minute."""
         import time as _time
         proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True,
@@ -412,8 +417,12 @@ class Tesseract:
             if callable(cancel) and cancel():
                 proc.kill()
                 proc.communicate()
-                raise TesseractError("the read was cancelled while tesseract was "
-                                     "working; the process was stopped")
+                # a stopped process is not a broken one: this has to reach the app
+                # as cancelled, and it used to be a TesseractError that no caller
+                # could tell apart from a failed read
+                raise Cancelled("the read was cancelled while tesseract was working "
+                                "on one page; the process was stopped "
+                                f"{_time.monotonic() - started:.1f} s into the pass")
             if _time.monotonic() - started > timeout:
                 proc.kill()
                 proc.communicate()

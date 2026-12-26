@@ -9,12 +9,14 @@ import json
 import os
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
 
 from ocr_engine import imageops, numerals, pipeline
-from ocr_engine.tesseract import TesseractError
+from ocr_engine.errors import Cancelled
+from ocr_engine.tesseract import Tesseract, TesseractError
 from tests.helpers import font as font_file
 
 
@@ -1668,32 +1670,153 @@ def test_a_superscript_device_name_is_refused_too(tmp_path, white_page):
             assert [e["code"] for e in result["errors"]] == ["job_id_reserved"], (job_id, result["errors"])
 
 
-def test_the_digit_limit_follows_the_languages_used(tmp_path):
-    """digits_unverified was str(tag) == "ar", so ara+eng and auto - the two modes an
-    app is most likely to use - said digits_unverified false and carried no
-    numerals_unreliable warning while the limit still applied.
+def test_the_digit_warning_needs_digits_on_the_page(sample, corpus_dir, tmp_path):
+    """The warning was keyed to the language alone, so a page with no digits on it
+    carried it: "Invoice for services rendered" read with lang=ar warned
+    numerals_unreliable, and a caller that treats that warning as "check the
+    numbers" was sent to check nothing. The condition is digits present AND the
+    model's numerals unverified - both halves, or the warning means nothing.
 
-    Mutation: restore str(tag) == "ar" and the ara+eng and auto rows go red."""
-    page = Path("/workspace/ocr-engine/.cache/corpus/arabic_0_clean.png")
-    if not page.exists():
-        page = Path(__file__).resolve().parent.parent / ".cache" / "corpus" / "arabic_0_clean.png"
-    if not page.exists():
-        pytest.skip("the corpus page is not in this tree")
+    Which page is which comes from the pages' own text, not from what the read
+    produced: the digitless row holds no digit and the digit row holds one.
+
+    Mutation: return `_arabic_in(languages)` alone and the digitless rows go red.
+    Mutation: return the digit half alone and the English row goes red."""
+    digitless_row = sample("arabic", "clean", 0)
+    digits_row = sample("latin", "clean", 0)
+    assert not any(character.isdigit() for character in digitless_row["text"]), digitless_row
+    assert any(character.isdigit() for character in digits_row["text"]), digits_row
+    digitless = corpus_dir / Path(digitless_row["file"]).name
+    digits = corpus_dir / Path(digits_row["file"]).name
+
     engine = _engine(tmp_path)
-    for index, lang in enumerate(("ar", "ara+eng", "auto")):
-        result = engine.run({"job_id": f"j{index}", "operation": "read",
-                             "inputs": [{"kind": "image", "path": str(page)}],
+
+    def read(path, lang, name):
+        result = engine.run({"job_id": name, "operation": "read",
+                             "inputs": [{"kind": "image", "path": str(path)}],
                              "options": {"lang": lang},
-                             "outputs_dir": str(tmp_path / f"o{index}")})
-        reading = result.get("reading") or {}
-        assert reading.get("digits_unverified") is True, (lang, reading.get("digits_unverified"))
-        assert "numerals_unreliable" in [w["code"] for w in result["warnings"]], (lang, result["warnings"])
+                             "outputs_dir": str(tmp_path / f"out-{name}")})
+        assert result["status"] == "ok", (name, result["errors"])
+        warned = [w for w in result["warnings"] if w["code"] == "numerals_unreliable"]
+        return result, warned
+
+    # no digits, Arabic model: nothing to be unreliable about, so nothing is said.
+    # ara+eng is the mode an app is most likely to use and it was the one that
+    # stayed silent when the limit did apply, which is why it is here twice over.
+    for index, lang in enumerate(("ar", "ara+eng")):
+        result, warned = read(digitless, lang, f"none-{index}")
+        assert warned == [], (lang, warned)
+        assert result["reading"]["digits_unverified"] is False, lang
+        assert result["reading"]["digits_record"] is None, lang
+
+    # English numerals are measured, so a page with digits is not flagged for it
+    result, warned = read(digits, "eng", "eng")
+    assert warned == [], warned
+    assert result["reading"]["digits_unverified"] is False
+
+    # digits, Arabic model: the flag and the warning, with the count of what the
+    # caller has to look at
+    for index, lang in enumerate(("ar", "ara+eng")):
+        result, warned = read(digits, lang, f"some-{index}")
+        assert len(warned) == 1, (lang, result["warnings"])
+        assert warned[0]["count"] >= 1, warned[0]
+        assert result["reading"]["digits_unverified"] is True, lang
+        assert result["reading"]["digits_record"] == (
+            "file:measurements.json#quality.numerals.ar"), lang
+
+    # auto decides the language by a guess, so the row is asserted for agreement
+    # between the flag and the warning rather than for a particular answer: an
+    # assertion on the guess is an assertion about the page, not about the rule
+    result, warned = read(digitless, "auto", "auto")
+    assert result["reading"]["digits_unverified"] == bool(warned), result["reading"]
+
+
+def _dense_page(path, size: int = 40, step: int = 46, width: int = 1400,
+                height: int = 1800):
+    """A page that keeps the recogniser busy for seconds.
+
+    Drawn with Pillow's own font, so it needs no font file: the dev archive carries
+    no fonts/ and a page built from one would skip exactly where the review runs."""
+    from PIL import Image, ImageDraw, ImageFont
+    image = Image.new("L", (width, height), 255)
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default(size=size)
+    line = "Invoice 4711 for services rendered on the ninth of March"
+    y = 10
+    while y < height - step:
+        draw.text((12, y), line, font=font, fill=0)
+        y += step
+    image.save(path)
+    return path
+
+
+def test_a_cancel_kills_a_running_recogniser(tmp_path):
+    """The kill itself, with no race in it: the cancel answers True on the second
+    poll, which is 0.2 s after the process started, so the process is certainly
+    running when it does.
+
+    Mutation: raise TesseractError instead of Cancelled and this raises the wrong
+    error, which the engine would report as a failed read rather than a stopped one."""
+    from PIL import Image
+
+    page = _dense_page(tmp_path / "dense.png")
+    polls: list[int] = []
+
+    def cancel() -> bool:
+        polls.append(1)
+        return len(polls) >= 2
+
+    started = time.monotonic()
+    # an image, not a path: ocr() runs the binary with a relative name in its own
+    # work directory, so a path from outside it is not found (a separate finding,
+    # reported rather than fixed here)
+    with pytest.raises(Cancelled):
+        Tesseract().ocr(Image.open(page), lang="eng", cancel=cancel)
+    elapsed = time.monotonic() - started
+    assert len(polls) >= 2, polls
+    assert elapsed < 10.0, elapsed
+
+
+def test_a_cancel_reaches_a_running_recogniser(tmp_path):
+    """The reviewer's case: a 1400x1800 dense page, a cancel that turns True after
+    1.5 s, and a read that came back status ok after 53.0 s - 39.1 s on the machine
+    that fixed it. OcrConfig.cancel was set on every job and handed to nothing:
+    _pass called tesseract.ocr without it, so the process ran to the end.
+
+    Measured here: the same page uncancelled reads in 11.97 s; with the cancel at
+    1.0 s the job returns cancelled at 1.64 s with "the process was stopped 0.0 s
+    into the pass".
+
+    Mutation: drop cancel=self.config.cancel from pipeline._pass and this read runs
+    to the end and returns ok."""
+    page = _dense_page(tmp_path / "dense.png")
+    engine = _engine(tmp_path)
+    started = time.monotonic()
+
+    def cancel() -> bool:
+        return time.monotonic() - started > 1.5
+
+    result = engine.run({"job_id": "c", "operation": "read",
+                         "inputs": [{"kind": "image", "path": str(page)}],
+                         "options": {"lang": "eng"},
+                         "outputs_dir": str(tmp_path / "out")}, cancel=cancel)
+    elapsed = time.monotonic() - started
+    assert result["status"] == "cancelled", (result["status"], result["errors"])
+    assert [error["code"] for error in result["errors"]] == ["cancelled"], result["errors"]
+    # a stopped read leaves nothing under a final name for the next reader
+    assert result["outputs"] == [], result["outputs"]
+    assert elapsed < 15.0, elapsed
 
 
 def test_a_requested_duration_bounds_the_read(tmp_path):
     """duration was ignored: a 10 s clip read with duration=5 returned text that only
     appears after second 8. The deadline stopped the next window rather than the
-    frames inside the current one, and the expected frame count was the whole clip.
+    frames inside the current one.
+
+    The frame count follows the window as well, so a duration read is not expected
+    to yield frames from outside it. That is the code's shape, not a second
+    observed defect: the review's r35 run read duration=2.0 and returned ok with no
+    frames_missing, so nothing shows the count ever produced one.
 
     Mutation: drop the in-window cap or the window-based frames_due and the late text
     comes back."""
