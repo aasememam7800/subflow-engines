@@ -72,7 +72,13 @@ jobs:
   formats_engine:
     name: formats-engine (required, offline)
     runs-on: windows-latest
-    timeout-minutes: 30
+    # 50, not 30. Until the console detach the suite died at about four minutes and
+    # the job never came close to its ceiling. It now runs to the end - 20m 50s on
+    # the 79fb10b run - and the FFmpeg measurement that follows it took another
+    # 13m 22s, so the job reached 35 minutes and was cancelled with no result at all.
+    # A job that is killed at a ceiling tells nobody anything about the engine, which
+    # is the same reason the detach exists. Nothing else about the job changes.
+    timeout-minutes: 50
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
