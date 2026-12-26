@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+c847c6aeef25",
+ "build": "1.0.0+59d314cc1c09",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -127,6 +127,14 @@
    {
     "code": "output_exists",
     "note": "an output would overwrite an existing file"
+   },
+   {
+    "code": "output_write_failed",
+    "note": "the destination refused the write"
+   },
+   {
+    "code": "job_id_reserved",
+    "note": "the job id names a device on Windows"
    },
    {
     "code": "output_would_overwrite_input",

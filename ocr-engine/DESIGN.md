@@ -392,6 +392,31 @@ State this to the user rather than implying coverage:
    packaging, installer size, first-run cost, speed — may be stated as
    verified.
 
+## 11a. Asking for live capability data
+
+`capabilities(live=True)` refreshes the volatile facts in the answer: which tesseract
+and ffmpeg are on the machine, which models are present, whether the PDF renderer
+imports. That probe is local. It reaches no network, so with the network blocked it
+cannot tell a live answer from a snapshot, and it refuses rather than answering
+`live: true` about facts it could not check:
+
+    from ocr_engine import create_engine, OcrEngineError
+    engine = create_engine()
+    try:
+        caps = engine.capabilities(live=True)
+    except OcrEngineError as exc:
+        if str(exc).startswith("live_probe_local_only:"):
+            caps = engine.capabilities(live=False)   # the snapshot, current as of the
+                                                     # measurements in this package
+        else:
+            raise
+
+`live: false` is not a statement that the engine is unavailable: the snapshot carries
+the same capability data and `measurements.json` says when each number was measured.
+The refusal exists because the contract's live rule (CONTRACT.md 120-123) was written
+for an engine whose live path reaches the network, and this one's does not. That is a
+contract gap recorded as a 1.5 item, not a property of this engine.
+
 ## 12. How the build will be verified
 
 Everything below must run headless: no desktop session, no GUI, no human at the

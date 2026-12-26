@@ -16,6 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 from .text import clean_output
+from .workdir import work_directory
 
 
 class TesseractError(RuntimeError):
@@ -342,8 +343,7 @@ class Tesseract:
             except OSError as exc:
                 raise TesseractError(
                     f"the work directory {self.temp_dir} cannot be created: {exc}") from None
-        with tempfile.TemporaryDirectory(prefix="ocr-tess-",
-                                         dir=self.temp_dir) as tmp:
+        with work_directory(prefix="ocr-tess-", dir=self.temp_dir) as tmp:
             tmpdir = Path(tmp)
             if isinstance(image, Image.Image):
                 image_path = tmpdir / "input.png"

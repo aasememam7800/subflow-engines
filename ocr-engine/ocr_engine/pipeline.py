@@ -21,6 +21,7 @@ from . import numerals
 from .text import compact_cjk, compact_hangul, dominant_script, has_kana
 from .types import OcrResult, Page
 from .video import probe, sample_frames
+from .workdir import work_directory
 
 __version__ = "0.1.0"
 
@@ -371,8 +372,7 @@ class Reader:
 
         started = time.time()
         warnings: list[str] = []
-        with tempfile.TemporaryDirectory(prefix="ocr-video-",
-                                         dir=self.config.temp_dir) as tmp:
+        with work_directory(prefix="ocr-video-", dir=self.config.temp_dir) as tmp:
             frames = sample_frames(path, fps=fps, out_dir=tmp,
                                    ffmpeg=self.config.ffmpeg, start=start,
                                    max_seconds=duration)

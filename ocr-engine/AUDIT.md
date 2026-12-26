@@ -269,3 +269,58 @@ The property that matters is testable in two lines, and it is checked rather tha
 assumed: take a clean extraction, ask for `build_id`, add one undeclared file, ask
 again. The value must not move. On this package it does not, because `build_id`
 iterates the declaration rather than the directory.
+## 11. The review layer's blind spot: the right property, the wrong list
+
+This package passed the builder suite, an independent in-house review and an external
+review, and then failed the contract gate on two checks. The gate is the only
+instrument that asks the contract's question, and the miss is worth naming precisely
+because it will recur.
+
+The free-text scan on both sides measured against a list of sixteen fields remembered
+from contract 1.1. Contract 1.4 enforces a different list, and it lives in
+`conformance/free_text.json` in the gate's own archive. Every check that compares a
+value against a list must take the list from the authority that enforces it, at the
+version being enforced, at the time of the check. A remembered list is a second
+implementation of the rule, and two implementations drift silently - the same shape as
+`build` computed by two different readings of the sort rule.
+
+The other miss is the same class from the other direction. `live` was answered `true`
+from a probe that reads local binaries and models. That probe genuinely changes the
+answer - seventeen paths differ between `live=False` and `live=True`, all of them under
+`$.live_probe` - so the engine is a genuine local-live engine, and the contract has no
+way to say "live, and local": its live rule assumes a path that reaches the network.
+With the network blocked the probe cannot observe the block, so the honest answer and
+the checkable answer come apart.
+
+What the engine does about it is a workaround, and it should be read as one rather
+than as a design. `capabilities(live=True)` now opens a socket to a public resolver
+before answering - a reachability check it does not otherwise need - and raises
+`live_probe_local_only` when that fails. The check exists only to be allowed to
+answer: the probe's own facts are local, it never used the network before, and it does
+not use it now except to prove the network is there. A caller that sees the refusal
+retries with `live=False` and gets the snapshot, which is current as of the
+measurements in this package (DESIGN.md section 11a).
+
+The evidence that the contract's rule is wrong for this engine rather than the engine
+being wrong: comparing `capabilities(live=False)` with `capabilities(live=True)` on
+one machine, seventeen paths differ and every one of them is under `$.live_probe` -
+the tesseract version, the ffmpeg path, the PDF renderer flag, the readiness flag and
+twelve model names. The answer genuinely changes with `live`, so this is a local-live
+engine and `live_volatile: ["$.live_probe"]` is the honest declaration. The correct
+fix is a contract field saying the live source is local, and that is a 1.5 item; the
+rule as written has no way to say it.
+
+The guard's own residual, stated rather than hidden: a single reachability attempt
+cannot tell "this process may not use the network" from "this network blocks the one
+address it tried". A firewall, a captive portal or a DNS filter that drops that address
+produces a false refusal. It is bounded to a quarter of a second so the cost is small,
+and it is harmless because the refusal tells the caller to retry with `live=False`,
+where the snapshot is current as of the measurements - correctness comes from the
+caller's fallback, not from the check. If the contract gains a way to declare a local
+live source, this check goes and the false refusal goes with it.
+
+Two traps in running the gate, recorded because three agents hit variants of the same
+one. `--engine` wants the directory that HOLDS the importable package, not the package
+directory itself; passing the package directory makes every file look undeclared.
+And importing the engine writes `__pycache__` into the extraction, so the run that
+counts has to be on a fresh extraction, not the one a previous run touched.

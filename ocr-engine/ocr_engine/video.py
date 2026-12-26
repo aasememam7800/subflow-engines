@@ -17,6 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 from .imageops import load_image
+from .workdir import work_directory
 
 
 class VideoError(RuntimeError):
@@ -216,7 +217,7 @@ def stream_frames(path: str | Path, *, fps: float, out_dir: str | Path,
 def frame_at(path: str | Path, seconds: float, ffmpeg: str | None = None,
              temp_dir: str | None = None) -> Image.Image:
     binary = find_ffmpeg(ffmpeg)
-    with tempfile.TemporaryDirectory(prefix="ocr-frame-", dir=temp_dir) as tmp:
+    with work_directory(prefix="ocr-frame-", dir=temp_dir) as tmp:
         target = Path(tmp) / "frame.png"
         proc = subprocess.run(
             [binary, "-hide_banner", "-loglevel", "error", "-y", "-ss",

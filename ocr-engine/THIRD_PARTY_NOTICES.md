@@ -39,3 +39,18 @@ These are facts about other people's code, not choices about this engine.
 
 Tesseract 4.1.1 is Apache-2.0 and is run as an external binary; Leptonica, which it
 links, is BSD-2-Clause. ffmpeg is LGPL-2.1+ and is never bundled.
+
+## Fonts the tests carry
+
+The test tree carries two fonts so that a drawing test resolves its font from the
+package instead of from the machine it runs on. They are not part of the engine and
+they are not in the shipped archive; they travel in the development archive and the
+review bundle, so their licences travel with them.
+
+| font | file | licence | licence text |
+| --- | --- | --- | --- |
+| DejaVu Sans | `tests/assets/fonts/DejaVuSans.ttf` | Bitstream Vera / Arev (DejaVu changes are public domain) | `tests/assets/fonts/LICENCE-DejaVu.txt` |
+| Noto Sans Arabic | `tests/assets/fonts/NotoSansArabic-Regular.ttf` | SIL Open Font License 1.1 | `tests/assets/fonts/LICENCE-NotoSansArabic.txt` |
+
+Both permit redistribution and modification; neither is modified here. The CJK fonts
+the corpus builder can use are not carried: a test that needs one skips by name.

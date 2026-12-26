@@ -216,6 +216,8 @@ def manifest() -> dict:
                 {"code": "pdf_renderer_missing", "note": "pypdfium2 is not installed"},
                 {"code": "pdf_pages_failed", "note": "some pages could not be rendered"},
                 {"code": "output_exists", "note": "an output would overwrite an existing file"},
+                {"code": "output_write_failed", "note": "the destination refused the write"},
+                {"code": "job_id_reserved", "note": "the job id names a device on Windows"},
                 {"code": "output_would_overwrite_input", "note": "an output path is the input path"},
                 {"code": "readback_failed", "note": "what was written does not match what the read said it would write"},
                 {"code": "state_recreated", "note": "the state store was missing and a new one was made"},
@@ -416,8 +418,11 @@ def _quality_record(tag: str) -> dict:
                                         f"value when the page is {name}")
                 for name, value in by_value.items()},
             "reads": env(rec["n"], "reads", "reads behind these numbers"),
-            "what_was_read": "two pages of this language's own text, several lines "
-                             "each, four conditions"}
+            # a sentence naming what was measured, in the field the closed list
+            # reserves for exactly that; "what_was_read" was a field name the list
+            # does not know, so the sentence was a finding rather than a record
+            "sample": "two pages of this language's own text, several lines each, "
+                      "four conditions"}
 
 
 def _language_rows() -> list:
@@ -461,6 +466,37 @@ def _model_present(model: str) -> bool:
     return all(part in installed for part in str(model).split("+"))
 
 
+LIVE_REFUSAL = ("live_probe_local_only: this engine's live probe reads the local "
+                "binaries and models and reaches no network, so with the network "
+                "blocked it cannot answer as live; ask again with live=False and the "
+                "snapshot, which is current as of the measurements in this package")
+
+
+def _require_network() -> None:
+    """Refuse a live answer when the network is blocked.
+
+    CONTRACT.md 120-123 and live-rule.md rule 3: with no network, live=True either
+    answers live:false or fails with a named code. Answering live:false would tell the
+    app that OCR is unavailable while every binary it needs is installed, so this
+    raises instead. The check lives here, in the probe, rather than at the engine's
+    entry point, so that every caller of the capability answer inherits it - a rule
+    enforced at one entry point is the shape that keeps turning into a second copy.
+    """
+    import socket
+
+    # The cheapest call the conformance gate blocks, bounded so that an offline app
+    # pays a fraction of a second rather than seconds. There is no call that tells
+    # "this process may not use the network" apart from "this network blocks the one
+    # address I happened to try": a firewall that drops this address gives a false
+    # refusal, which costs freshness and not function because the caller falls back to
+    # live=False. That residual is written down in AUDIT.md rather than papered over.
+    try:
+        socket.create_connection(("1.1.1.1", 53), timeout=0.25).close()
+    except OSError:
+        from .errors import OcrEngineError
+        raise OcrEngineError(LIVE_REFUSAL) from None
+
+
 def _live_probe() -> dict:
     """What is on this machine right now: live means probed, not remembered."""
     import shutil
@@ -494,43 +530,47 @@ def _live_probe() -> dict:
 
 
 def capabilities(state, live: bool = False) -> dict:
+    if live:
+        _require_network()
     costs = [
         measurements.cost_row(
             "cost.read.named", operation="read", format="image",
-            intent="language supplied", codecs=None,
+            intent="language_supplied", codecs=None,
             note="one pass with the language the caller chose"),
         measurements.cost_row(
             "cost.read.auto", operation="read", format="image",
-            intent="auto detect (four models: ara, eng, jpn, kor)", codecs=None,
-            note="a broad pass over the four models, then a focused pass on the "
-                 "script that won; it still confuses languages that share an alphabet"),
+            intent="auto_detect", codecs=None,
+            note="four models: ara, eng, jpn, kor; a broad pass over them, then a "
+                 "focused pass on the script that won; it still confuses languages "
+                 "that share an alphabet"),
         measurements.cost_row(
             "cost.read.pdf_page", operation="read", format="pdf",
-            intent="auto detect, 200 dpi", codecs=None,
-            note="one page rendered at 200 dpi, then read like an image",
+            intent="auto_detect", codecs=None,
+            note="200 dpi; one page rendered at that resolution, then read like an "
+                 "image",
             unit="ms per page"),
         measurements.cost_row(
             "cost.read.video_10s", operation="read", format="video",
-            intent="language supplied, 2 fps, full frame, one worker",
+            intent="language_supplied",
             codecs={"video": "h264"},
             note="a ten-second clip sampled at the stated rate, every frame read "
                  "whole; auto mode costs what the image auto row costs per frame",
             unit="ms/10s"),
         measurements.cost_row(
             "cost.read.video_10s_band", operation="read", format="video",
-            intent="language supplied, 2 fps, subtitle_band, one worker",
+            intent="language_supplied_band",
             codecs={"video": "h264"},
             note="the same clip read only in the bottom quarter of each frame",
             unit="ms/10s"),
         measurements.cost_row(
             "cost.read.video_10s_full_parallel", operation="read", format="video",
-            intent="language supplied, 2 fps, full frame, two workers",
+            intent="language_supplied_parallel",
             codecs={"video": "h264"},
             note="the same frames, read two at a time; the result is unchanged",
             unit="ms/10s"),
         measurements.cost_row(
             "cost.read.video_10s_band_parallel", operation="read", format="video",
-            intent="language supplied, 2 fps, subtitle_band, two workers",
+            intent="language_supplied_band_parallel",
             codecs={"video": "h264"},
             note="the same band frames, read two at a time",
             unit="ms/10s"),
@@ -563,18 +603,29 @@ def capabilities(state, live: bool = False) -> dict:
             ],
             "max_parallel": envelope.policy(
                 const.MAX_PARALLEL, "workers", rule=const.MAX_PARALLEL_RULE),
-            "parallel_gain": "two workers read the same frames in the same order and "
-                             "the same result, in about half the time on this machine",
+            "parallel_gain": envelope.policy(const.MAX_PARALLEL, "workers",
+                                             rule=const.MAX_PARALLEL_RULE),
+            "note": "two workers read the same frames in the same order and the same "
+                    "result, in about half the time on this machine",
         },
         "costs": costs,
-        "costs_not_measured": {
-            "pdf_page_render": "page rendering is timed inside the PDF read; it is "
-                               "never timed on its own",
-            "video_per_language[ar,fr,de,tr,es,ko,ja,zh-Hans]": "video cost is not "
-                "measured per language; the row above is one clip in auto mode",
-            "ffmpeg_decode": "included in the frame cost, never timed on its own",
-            "writer[txt,json,srt,vtt]": "file writing is below the measurement noise",
-        },
+        # a list of records, not a mapping of sentences to sentences: the closed list
+        # allows prose in a field named reason, and a dict key is a field name, so the
+        # sentence was a finding wherever it sat under a key of its own
+        "costs_not_measured": [
+            {"code": "pdf_page_render",
+             "reason": "page rendering is timed inside the PDF read; it is never timed "
+                       "on its own"},
+            {"code": "video_per_language",
+             "reason": "video cost is not measured per language; the row above is one "
+                       "clip in auto mode",
+             "languages": ["ar", "fr", "de", "tr", "es", "ko", "ja", "zh-Hans"]},
+            {"code": "ffmpeg_decode",
+             "reason": "included in the frame cost, never timed on its own"},
+            {"code": "writer",
+             "reason": "file writing is below the measurement noise",
+             "formats": ["txt", "json", "srt", "vtt"]},
+        ],
         "does_not_establish": [
             "that any character in the reading is right",
             "that no line was dropped by the confidence floor",

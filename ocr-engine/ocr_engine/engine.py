@@ -26,6 +26,7 @@ from .tesseract import TesseractError
 from .state import StateStore
 from .video import (FfmpegMissing, NoVideoStream, UndecodableVideo, VideoError,
                     probe, sample_frames)
+from .workdir import work_directory
 
 # The formats the manifest admits, and the bytes that prove one is really there.
 MAGIC = (
@@ -111,6 +112,8 @@ class OcrEngine:
         return docs.manifest()
 
     def capabilities(self, live: bool = False) -> dict:
+        # the guard lives in docs.capabilities and in the probe itself, so a caller
+        # of the module function gets the same rule as a caller of the engine
         return docs.capabilities(self.state, live=live)
 
     # -- the run ---------------------------------------------------------
@@ -424,6 +427,15 @@ class OcrEngine:
         # a fixed name overwrote the previous job's results and, when a caller
         # read a file named out.json, destroyed its own input
         stem = job_id if job_id not in ("", "job") else "job"
+        if _is_reserved_name(stem):
+            # CON, NUL, COM1 and friends are devices on Windows: the write goes to
+            # the device, the readback returns something that is not the payload, and
+            # the job reports a verification failure naming the wrong cause
+            result["status"] = "failed"
+            result["errors"] = [{"code": "job_id_reserved",
+                                 "detail": f"the job id {stem!r} names a device on "
+                                           f"Windows: choose another id"}]
+            return
         json_path = os.path.join(outputs_dir, f"{stem}.json")
         text_path = os.path.join(outputs_dir, f"{stem}.txt")
         for path in (json_path, text_path):
@@ -451,7 +463,17 @@ class OcrEngine:
             ("text", text_path, "txt", text if text.endswith("\n") else text + "\n"),
         ]
         for _kind, path, _fmt, body in payloads:
-            _write(path, body)
+            try:
+                _write(path, body)
+            except OSError as exc:
+                # a destination that refuses the write is a result, not a traceback:
+                # on Windows this is what a held destination, a path past 260
+                # characters, or a read-only directory looks like, and the caller
+                # needs the code rather than internal_error blaming the engine
+                result["status"] = "failed"
+                result["errors"] = [{"code": "output_write_failed",
+                                     "detail": f"{path}: {exc}"}]
+                return
         emit("write", 1, 1, f"wrote {os.path.basename(json_path)} and "
                             f"{os.path.basename(text_path)}")
 
@@ -608,8 +630,7 @@ class OcrEngine:
             return None
         pages, readings, timestamps_seen = [], [], []
         try:
-            with tempfile.TemporaryDirectory(prefix="ocr-video-",
-                                             dir=self.state.dir) as work:
+            with work_directory(prefix="ocr-video-", dir=self.state.dir) as work:
                 try:
                     start = options.get("start")
                     window = options.get("duration")
@@ -786,13 +807,13 @@ def _warnings(result: dict, pages, text: str, tag: str, config) -> None:
     if dropped:
         result["warnings"].append({
             "code": "lines_below_confidence",
-            "message": f"{dropped} line(s) fell below the "
+            "detail": f"{dropped} line(s) fell below the "
                        f"{config.min_conf:g} confidence floor and are not in the text",
             "count": dropped})
     if not text.strip():
         result["warnings"].append({
             "code": "no_text_found",
-            "message": "the input was read and no line survived: either it carries no "
+            "detail": "the input was read and no line survived: either it carries no "
                        "text, or its text fell below the confidence floor. An empty "
                        "text here is a reading that found nothing, not a reading that "
                        "was right",
@@ -802,7 +823,7 @@ def _warnings(result: dict, pages, text: str, tag: str, config) -> None:
     if tag == "auto":
         result["warnings"].append({
             "code": "language_detected",
-            "message": "the language was not declared by the caller; the read used "
+            "detail": "the language was not declared by the caller; the read used "
                        + (", ".join(used) if used
                           else "no model, because nothing was recognised"),
             "count": len(used)})
@@ -810,7 +831,7 @@ def _warnings(result: dict, pages, text: str, tag: str, config) -> None:
     if low:
         result["warnings"].append({
             "code": "low_confidence_reading",
-            "message": f"{len(low)} page(s) were read at a mean confidence below 60 "
+            "detail": f"{len(low)} page(s) were read at a mean confidence below 60 "
                        f"(lowest {min(page.conf for page in low):.1f}): the text may "
                        f"be the wrong language, a rotated page, or not text at all",
             "count": len(low)})
@@ -818,7 +839,7 @@ def _warnings(result: dict, pages, text: str, tag: str, config) -> None:
     if retried:
         result["warnings"].append({
             "code": "read_from_unprepared_page",
-            "message": f"{retried} page(s) were read again without the upscale step, "
+            "detail": f"{retried} page(s) were read again without the upscale step, "
                        f"because preparation lost the text the page plainly had",
             "count": retried})
 
@@ -947,6 +968,17 @@ def _video_document(job_id, source, fmt, tag, pages, cues, info, timestamps,
 
 
 _COUNTER = itertools.count()
+
+
+_RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)})
+
+
+def _is_reserved_name(name: str) -> bool:
+    """True when a name would open a device rather than a file on Windows."""
+    return name.split(".")[0].strip().upper() in _RESERVED_NAMES
 
 
 def _write(path: str, body: str) -> None:

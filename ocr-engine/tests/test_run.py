@@ -105,7 +105,7 @@ def test_a_page_with_no_text_says_so_in_warnings(engine, tmp_path):
     assert result["status"] == "ok"
     codes = [warning["code"] for warning in result["warnings"]]
     assert "no_text_found" in codes, result["warnings"]
-    assert any("empty text" in warning["message"] or "found nothing" in warning["message"]
+    assert any("empty text" in warning["detail"] or "found nothing" in warning["detail"]
                for warning in result["warnings"])
 
 

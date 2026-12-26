@@ -249,6 +249,16 @@ def main() -> int:
                          "under the shipped name:\n" + (smoke.stdout or "")
                          + (smoke.stderr or ""))
     shipped = pending.with_name(f"ocr-engine-{VERSION}-shipped.tar.gz")
+    # the previous archive is copied aside before it is replaced. A signed archive on
+    # disk is the only copy of bytes somebody else has already signed, and the parts
+    # that let it be rejoined later may be gone by then.
+    if shipped.exists():
+        import hashlib
+        previous = hashlib.sha256(shipped.read_bytes()).hexdigest()[:8]
+        aside = shipped.with_name(f"ocr-engine-{VERSION}-shipped-PREV-{previous}.tar.gz")
+        if not aside.exists():
+            shutil.copy2(shipped, aside)
+            print(f"previous archive kept as {aside.name}")
     pending.rename(shipped)
     shutil.rmtree(ROOT / "corpus", ignore_errors=True)
     for path in (full, shipped):

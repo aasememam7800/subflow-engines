@@ -1278,30 +1278,88 @@ def test_every_drawing_test_gets_its_font_from_the_package():
 
     Fourteen drawing tests failed on Windows with PIL's "cannot open resource" because
     two modules hardcoded /usr/share/fonts/... and the rest resolved through a helper
-    whose candidates were system paths. This parses the test modules with ast and
-    requires every ImageFont.truetype call to take its path from the helper, so the
-    check is about the call site rather than about text that mentions a path."""
+    whose candidates were system paths. This parses every test module - recursively,
+    not just tests/*.py - and requires the path given to any font opener to come from
+    the helper.
+
+    The first version of this check was defeated three ways in one file: a call with
+    only keywords was skipped because it looked at positionals only, FreeTypeFont was
+    not looked for at all, and a module-level name bound from the helper was reported
+    as an offender. So: openers are found by the name they are called by and by what
+    they are imported from, keywords are read as well as positionals, names bound from
+    the helper are allowed, and *args is reported as unverifiable rather than guessed.
+    """
     import ast
 
     root = Path(__file__).resolve().parent
+    helper_calls = {"font", "font_file"}
+    openers = {"truetype", "FreeTypeFont", "load_default"}
     offenders = []
-    for path in sorted(root.glob("*.py")):
+    for path in sorted(root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
+        rel = path.relative_to(root).as_posix()
+        # names imported from PIL's font module, so an alias is caught too
+        imported_openers = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").endswith("ImageFont"):
+                imported_openers |= {a.asname or a.name for a in node.names}
+        # a name bound to a partial or a getattr result is a callee nobody can
+        # resolve statically, so a call through it is unverifiable rather than safe
+        opaque_callees = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                made = node.value.func
+                made_name = (made.attr if isinstance(made, ast.Attribute)
+                             else getattr(made, "id", ""))
+                if made_name in {"partial", "getattr"}:
+                    opaque_callees |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+        # module-level names bound from the helper are paths, not offenders
+        bound_from_helper = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+                called = getattr(node.value.func, "id", getattr(node.value.func, "attr", ""))
+                if called in helper_calls:
+                    bound_from_helper |= {t.id for t in node.targets if isinstance(t, ast.Name)}
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-            if name != "truetype" or not node.args:
+            # a callee that cannot be resolved statically is unverifiable, not safe:
+            # functools.partial(ImageFont.truetype, path) and
+            # getattr(ImageFont, "truetype")(path, size) both walk past a check that
+            # only looks at the name being called - and the check has to run before
+            # the name filter, or it never sees them
+            # a subscript callee is the tenth shape: OPENERS["t"](path, 20) resolves to
+            # nothing statically, and enumerating the shapes is always one behind
+            if isinstance(func, (ast.Call, ast.Subscript)):
+                offenders.append(f"{rel}:{node.lineno} (callee is not a name: unverifiable)")
                 continue
-            first = node.args[0]
-            ok = (isinstance(first, ast.Call)
-                  and getattr(first.func, "id", getattr(first.func, "attr", ""))
-                  in {"font", "font_file"})
-            if not ok:
-                offenders.append(f"{path.name}:{node.lineno}")
-    assert not offenders, "ImageFont.truetype given a path instead of helpers.font(): " + \
-        ", ".join(offenders)
+            if name in opaque_callees:
+                offenders.append(f"{rel}:{node.lineno} (callee is a partial or getattr: "
+                                 f"unverifiable)")
+                continue
+            if name not in openers and name not in imported_openers:
+                continue
+            if name == "load_default":
+                continue                      # takes no path
+            args = list(node.args) + [kw.value for kw in node.keywords]
+            if not args:
+                continue
+            first = args[0]
+            if isinstance(first, ast.Starred):
+                offenders.append(f"{rel}:{node.lineno} (*args: unverifiable)")
+                continue
+            if isinstance(first, ast.Call):
+                called = getattr(first.func, "id", getattr(first.func, "attr", ""))
+                if called in helper_calls:
+                    continue
+            if isinstance(first, ast.Name) and first.id in bound_from_helper:
+                continue
+            offenders.append(f"{rel}:{node.lineno} ({name})")
+    assert not offenders, (
+        "a font opener was given a path instead of one from helpers.font(): "
+        + ", ".join(offenders))
 
 
 def test_the_packaged_font_is_there_and_opens():
@@ -1310,7 +1368,99 @@ def test_the_packaged_font_is_there_and_opens():
     from PIL import ImageFont
     from tests.helpers import font
 
+    from tests.helpers import PACKAGE_FONT_FILES, PACKAGE_FONTS
+
     for script in ("latin", "arabic"):
-        path = Path(font(script))
-        assert path.is_file(), f"no packaged font for {script}: {path}"
+        packaged = PACKAGE_FONTS / PACKAGE_FONT_FILES[script]
+        assert packaged.is_file(), f"no packaged font for {script}: {packaged}"
+        assert font(script) == str(packaged), (
+            f"font({script!r}) resolved to {font(script)!r} and not to the packaged "
+            f"{packaged}: the test would pass on a machine with a system font and fail "
+            f"on a bundle with no fonts at all")
         ImageFont.truetype(font(script), 20)
+
+
+def test_a_cleanup_error_cannot_replace_the_error_leaving_the_block(monkeypatch):
+    """On Windows the temp directory's cleanup runs at the end of the with-block and
+    raises if a killed child still holds a handle. That error replaced whatever was
+    already propagating, so a cancelled job came out as an OSError traceback instead of
+    its named cancellation.
+
+    Mutation: use tempfile.TemporaryDirectory directly, as the four call sites did, and
+    this goes red."""
+    import tempfile
+
+    from ocr_engine.errors import OcrEngineError
+    from ocr_engine.workdir import work_directory
+
+    real = tempfile.TemporaryDirectory
+
+    class CleanupRaises(real):
+        def __exit__(self, *args):
+            super().__exit__(*args)
+            raise OSError("a killed child still holds a handle")
+
+    monkeypatch.setattr("ocr_engine.workdir.tempfile.TemporaryDirectory", CleanupRaises)
+    with pytest.raises(OcrEngineError):
+        with work_directory(prefix="probe-") as work:
+            assert Path(work).is_dir()
+            raise OcrEngineError("the job's own reason for stopping")
+
+
+def test_a_destination_that_refuses_the_write_is_a_named_failure(tmp_path, white_page, monkeypatch):
+    """engine.py wrote the two output files with no guard, so an OSError from the
+    destination escaped as internal_error - "a defect in this engine" - when the truth
+    was a held file, a read-only directory or a path past 260 characters.
+
+    Mutation: drop the try/except around _write and the code becomes internal_error."""
+    import ocr_engine.engine as engine_module
+
+    def refuse(path, body):
+        raise OSError(28, "No space left on device", str(path))
+
+    monkeypatch.setattr(engine_module, "_write", refuse)
+    engine = _engine(tmp_path)
+    result = engine.run(_job(white_page))
+    assert result["status"] == "failed"
+    assert [e["code"] for e in result["errors"]] == ["output_write_failed"], result["errors"]
+
+
+def test_a_job_id_that_names_a_device_is_refused_by_name(tmp_path, white_page):
+    """CON, NUL and COM1 are devices on Windows: the write goes to the device and the
+    readback returns something that is not the payload, so the job reports a
+    verification failure naming the wrong cause.
+
+    Mutation: drop the reserved-name check and this returns ok or a readback failure."""
+    for name in ("CON", "con.txt", "NUL", "COM1", "LPT9"):
+        engine = _engine(tmp_path / name.replace(".", "_"))
+        job = _job(white_page)
+        job["job_id"] = name
+        result = engine.run(job)
+        assert result["status"] == "failed", (name, result["status"])
+        assert [e["code"] for e in result["errors"]] == ["job_id_reserved"], (name, result["errors"])
+
+
+def test_a_blocked_network_refuses_live_at_both_entry_points(monkeypatch, tmp_path):
+    """live-rule rule 3: with the network blocked, live=True refuses by name.
+
+    The guard was first written at the engine's entry point only, so the module function
+    the engine delegates to answered live=true under a blocked network - a contradiction
+    that shipped. It now lives in the probe, and this checks both callers inherit it.
+
+    Mutation: drop the guard from docs.capabilities and the second assertion answers."""
+    import socket
+
+    from ocr_engine import docs
+    from ocr_engine.errors import OcrEngineError
+
+    def refuse(*args, **kwargs):
+        raise OSError("network disabled by the conformance gate")
+
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    engine = _engine(tmp_path)
+    for label, call in (("engine.capabilities", lambda: engine.capabilities(live=True)),
+                        ("docs.capabilities", lambda: docs.capabilities(engine.state, live=True))):
+        with pytest.raises(OcrEngineError) as caught:
+            call()
+        assert str(caught.value).startswith("live_probe_local_only:"), (label, str(caught.value))
+    assert engine.capabilities(live=False)["languages"], "the snapshot must still answer"
