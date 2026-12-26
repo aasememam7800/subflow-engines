@@ -1,6 +1,6 @@
 # If the app ever uses this piece
 
-Nothing is wired into SubFlow today. This is the shape the integration would
+Nothing is wired into the app today. This is the shape the integration would
 take when someone decides to add it, so the decision can be made on the
 interface rather than on guesswork.
 

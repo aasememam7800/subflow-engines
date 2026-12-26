@@ -11,4 +11,6 @@ while [ "$i" -lt 8 ]; do
 done
 python3 -m formats_engine.cli merge-audit data/audit-part-*.json --out data/audit.json
 python3 -m formats_engine.cli report
+python3 -m formats_engine.cli measurements --out measurements.json
+python3 -m formats_engine.cli manifest --out manifest.json
 python3 -m unittest discover -s tests -v

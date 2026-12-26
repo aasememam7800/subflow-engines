@@ -20,19 +20,63 @@ a reader written for one engine reads the others.
     "expires_at": "2027-01-25T04:12:59+00:00"}
    ```
 
-   - `basis` is `measured` or `derived`.
+   - `basis` is `measured`, `derived` or `policy`. `policy` is a number that
+     comes from a rule rather than from a measurement; it names the rule in
+     `derived_from` and carries no measurement date.
    - A `derived` number names the measured numbers it came from in
      `derived_from`, and carries their date and their expiry.
    - Every envelope carries `expires_at`: when the number stops being true.
-   - `sample` says what was measured (one row, one run, this build), so a
-     figure nobody can define cannot appear.
+   - `sample` names an artefact that exists: a stored audit row, a file the
+     run wrote, a table row. A number that cannot name one is not measured
+     and is not derived, it is policy. See "Sample provenance" below.
+   - A **cost envelope** is an envelope plus `samples` (an envelope counting
+     the ok runs behind the number) and `tolerance` (a derived envelope, half
+     the spread of the same runs).
 
 2. **A field that does not apply is present as `null` and listed in
    `not_applicable`** as `{"field": "<dotted path>", "reason": "<why>"}`, never
    absent. Paths use `name[i]` for list entries.
 
 3. **Nothing here is a user-facing sentence.** The engine answers with codes,
-   and the app renders every word a person reads.
+   and the app renders every word a person reads. The one exception is `note`
+   on a cost entry, which is written for a person to read when a cost is
+   unknown.
+
+4. **Only a registered path may carry a schema of its own.** The registered
+   list is `contract.EXEMPT_PATHS`, and for this engine it is
+   `("report.decision",)`. A schema-bearing dict anywhere else is a failure,
+   and a registered one is validated by its own validator rather than trusted.
+
+## Sample provenance
+
+`sample` is the only thing that says the work was done, so an invented one is
+worse than a wrong number: a wrong number can be measured again, invented
+provenance cannot. Every `measured` envelope's `sample` must resolve to
+something a reader could open, and the suite checks it:
+
+| sample string | resolves to |
+| --- | --- |
+| `audit row matroska/video, 0.4 s synthetic source` | that row of `data/audit.json`, and it must be `verified` |
+| `output in.mp3 written by this job` | the file this run wrote, by name, in the run result's `outputs` |
+| `output in.mp3 read back by this job` | the same file, after the engine read it back |
+
+A sample that resolves to none of these is a failure, not a warning.
+
+## Cost rule
+
+The same sentence in all three engines, in `manifest.cost_rule` and
+`capabilities.cost_rule`:
+
+> value is the median of the ok runs in the sample set, range is their min and
+> max, tolerance is half that spread, a run outside the range widened by the
+> tolerance asks for a refresh, an expired envelope is never used as a number,
+> and fewer than min_samples ok runs leaves the cost unknown; only a
+> successful run adds a sample.
+
+`min_samples` is 3 and its basis is `policy`. Two consequences are accepted
+rather than worked around: a brand-new install routes on capability alone
+until a row has three ok runs, and a number measured on another machine is not
+a substitute for one measured here.
 
 ## manifest
 
@@ -47,10 +91,12 @@ a reader written for one engine reads the others.
 | `accepts` | `[{kind, formats, encodings, text_languages}]` |
 | `produces` | `[{kind, formats}]` |
 | `languages` | text languages, or `null` with a reason |
-| `resources` | `{cpu_cores, ram_mb, disk_mb_per_minute, network, gpu, external_binaries}` |
+| `resources` | `{cpu_cores, ram_mb, disk_mb_per_minute, network, gpu_required, external_binaries}`; `gpu_required` says this engine needs no GPU of its own |
 | `licence` | `{id, path}` |
 | `providers` | external providers, or `null` with a reason |
 | `limits` | `{max_concurrent_jobs, max_input_bytes, max_duration_seconds}` |
+| `cost_rule` | the cost rule above, one sentence, identical in all three engines |
+| `min_samples` | policy envelope: ok runs needed before a cost is called current |
 | `not_applicable` | `[{field, reason}]` |
 | `entry` | `{module, factory}` - the importable entry point |
 
@@ -68,13 +114,16 @@ drift from behaviour.
 | `live` | whether the measurement matches the build being used |
 | `operations` | `[{id, available}]` |
 | `languages` | text languages, or `null` with a reason |
-| `costs` | one entry per measured capability: `{operation, format, intent, encodings, cost}`, `cost` = `{wall_clock_seconds, output_bytes, seconds_per_megabyte}` |
+| `costs` | one entry per measured capability: `{operation, format, intent, codecs, cost, expired, usable, cost_state, note}`; `cost` = `{wall_clock_seconds, output_bytes, seconds_per_megabyte}`, each a cost envelope |
+| `costs_not_measured` | `[{operation, format, intent, reason}]` - every supported operation with no measured cost, named rather than left as a gap |
+| `cost_rule` | the cost rule above |
+| `min_samples` | policy envelope: 3 ok runs |
 | `limits` | as the manifest |
 | `state` | `{store, key, files}` - where this engine keeps its measured tables |
 | `streaming` | `false` where the engine streams nothing |
 | `translates` | `false` where the engine refuses rather than translates |
-| `cancellation` | `{granularity, worst_case_ms}` |
-| `refresh_after` | how long a measurement stays true |
+| `cancellation` | `{granularity, worst_case_ms}`; the bound is `contract.CANCEL_GRACE_SECONDS` (5 s), the wait between terminate and kill |
+| `refresh_after` | how long a measurement stays true, basis `policy` |
 | `not_applicable` | `[{field, reason}]` |
 
 ## run
@@ -103,7 +152,7 @@ Result:
 | `metrics` | `{wall_clock_seconds, media_seconds, speed}` |
 | `warnings` | strings |
 | `errors` | `[{code, detail}]` |
-| `report` | `{schema, decision}` - the engine's own measured answer |
+| `report` | `{decision}` - the engine's own measured answer; the decision carries its own schema and is the one registered exempt path |
 | `not_applicable` | `[{field, reason}]` |
 | `routing` | `{engine_id, eligible, basis, cost}` - why a dispatcher may route here, so the reason can be shown |
 
@@ -119,19 +168,44 @@ Progress event, passed to the run callback:
 | `detail` | free text for a log, never for a person |
 
 Cancellation: pass a `threading.Event` (or any callable) as `cancel` to
-`run`. The engine stops FFmpeg, waits up to 5 s for it to exit, removes the
-file it was writing, and returns `status: "cancelled"` with the error code
-`cancelled`.
+`run`. The engine sends terminate, waits up to `CANCEL_GRACE_SECONDS` (5 s)
+for the process to exit, kills and reaps it if it has not, removes the file it
+was writing, and returns `status: "cancelled"` with the error code
+`cancelled`. The bound is real for a process that ignores terminate, and a
+test proves it.
+
+## A cost entry's state
+
+Four fields sit beside the numbers, so a dispatcher never has to read a
+number to decide whether it may:
+
+| field | meaning |
+| --- | --- |
+| `expired` | the measurement is past its `expires_at` |
+| `usable` | true only when the cost may be routed on |
+| `cost_state` | `"current"` or `"unknown"` |
+| `note` | one sentence for a person saying why it is unknown, or what the number is |
+
+An expired or under-sampled cost is reported with `usable: false` and
+`cost_state: "unknown"`, and the envelopes are withheld rather than handed
+out. `Engine.measure_cost(muxer, intent)` re-measures one row: it takes
+`min_samples` ok runs and returns the median, range, sample count and how long
+the measurement took, which is the price of asking.
 
 ## What this engine cannot express
 
 Nothing in the contract is missing for this engine. Two fields carry null and
 a reason, as the rule requires:
 
-- `languages` - this engine handles no text. It ships no user-facing strings,
-  and its answers are codes the app renders.
+- `languages` - the engine carries subtitle text as it is between text
+  formats and never interprets or translates it, so it declares no language
+  capability. It does handle subtitle text: `.srt` probes as `subrip` and
+  converts to `.vtt`.
 - `providers` - it has no provider accounts; it measures one local FFmpeg
   build.
 
-`licence.id` is `"none-declared"` and `licence.path` is null with a reason:
-the package ships no licence file. The owner of the product decides it.
+`licence.id` is `"proprietary"` and `licence.path` is `"LICENSE"`: the package
+ships a licence file reserving all rights. Dependency licences are listed
+separately in `NOTICE.md`; FFmpeg is GPL v3 in the build this engine is
+measured against, and that binds a distributed copy of FFmpeg, not this
+package's own code, which runs it as a separate process.

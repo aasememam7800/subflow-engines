@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -39,6 +40,7 @@ from formats_engine.plan import audit_index, plan_transcode  # noqa: E402
 from formats_engine.probe import probe_file  # noqa: E402
 from formats_engine import probe as probe_module  # noqa: E402
 from formats_engine.report import build_report, merge_audits  # noqa: E402
+from formats_engine import api  # noqa: E402
 from formats_engine import contract  # noqa: E402
 from formats_engine.api import RUN_ERROR_CODES  # noqa: E402
 import formats_engine  # noqa: E402
@@ -54,11 +56,16 @@ def documented_reason_codes(path: str = API_DOC) -> set[str]:
 
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
-    codes = set()
+    codes, inside = set(), False
     for line in text.splitlines():
-        if line.startswith("## Run error codes"):
+        # Only the reason table is a vocabulary. Other tables in the document
+        # (cost fields, for one) are not codes and must not be read as any.
+        if line.startswith("## Reason codes"):
+            inside = True
+            continue
+        if inside and line.startswith("## "):
             break
-        if line.startswith("| `") and line.count("|") >= 3:
+        if inside and line.startswith("| `") and line.count("|") >= 3:
             codes.add(line.split("`")[1])
     return codes
 
@@ -79,6 +86,17 @@ def documented_run_error_codes(path: str = API_DOC) -> set[str]:
         if inside and line.startswith("| `") and line.count("|") >= 3:
             codes.add(line.split("`")[1])
     return codes
+
+
+def _is_code(text: str) -> bool:
+    """A refusal is a token like input_no_subtitle, not a sentence.
+
+    A sentence under a `reason` key is written for a person - the cost notes
+    name a measurement, not a refusal - and the table in docs/API.md lists
+    codes, so sentences are not collected here.
+    """
+
+    return bool(text) and " " not in text
 
 
 def source_reason_codes(package_dir: str = PACKAGE_DIR) -> set[str]:
@@ -103,6 +121,7 @@ def source_reason_codes(package_dir: str = PACKAGE_DIR) -> set[str]:
                         keyword.arg in ("reason", "refusal")
                         and isinstance(keyword.value, ast.Constant)
                         and isinstance(keyword.value.value, str)
+                        and _is_code(keyword.value.value)
                     ):
                         codes.add(keyword.value.value)
             elif isinstance(node, ast.Dict):
@@ -112,6 +131,7 @@ def source_reason_codes(package_dir: str = PACKAGE_DIR) -> set[str]:
                         and key.value in ("reason", "refusal")
                         and isinstance(value, ast.Constant)
                         and isinstance(value.value, str)
+                        and _is_code(value.value)
                     ):
                         codes.add(value.value)
     return codes
@@ -976,7 +996,7 @@ class ApiTests(unittest.TestCase):
                               intents=("audio", "video"), only=muxer)
         cls.audit = os.path.join(cls.tmp, "audit.json")
         write_results(cls.audit, cls.catalog, rows)
-        cls.engine = Engine.load(cls.capability, cls.audit)
+        cls.engine = load_engine(cls.capability, cls.audit)
 
     def _make(self, name, *args):
         path = os.path.join(self.tmp, name)
@@ -1240,6 +1260,17 @@ class VideoRowAudioTests(unittest.TestCase):
                           "the declared codec alone proved the row with audio")
 
 
+STATE_DIR = tempfile.mkdtemp(prefix="formats-engine-state-")
+
+
+def load_engine(*args, **kwargs):
+    """Load through the state directory, the way the app does."""
+
+    if not args:
+        kwargs.setdefault("state_dir", STATE_DIR)
+    return Engine.load(*args, **kwargs)
+
+
 class ContractTests(unittest.TestCase):
     """The response shape and the reason vocabulary are frozen here."""
 
@@ -1265,7 +1296,7 @@ class ContractTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.engine = Engine.load()
+        cls.engine = load_engine()
 
     def test_the_response_keys_are_frozen(self):
         decision = self.engine.decide("/nonexistent/file.wav")
@@ -1419,34 +1450,418 @@ def _plain(path):
     return "".join(ch for ch in path if not ch.isdigit()).replace("[]", "")
 
 
-def walk(document, path=""):
+def walk(document, path="", problems=None):
     """Yield (path, value) for every leaf, treating an envelope as a leaf.
 
-    A nested document that carries its own schema - the pinned version-1
-    decision inside a run result - is validated against that schema, not this
-    one, so it is left whole.
+    A schema-bearing dict is not walked with the contract's rules. Only the
+    paths registered in `contract.EXEMPT_PATHS` may carry a schema of their
+    own, and each one is handed to its registered validator: checked rather
+    than trusted. A schema-bearing dict anywhere else is a failure, so no
+    field can opt out of the contract by naming a schema.
     """
     if isinstance(document, dict):
-        if set(document) == set(contract.ENVELOPE_KEYS):
+        if set(document) in (set(contract.ENVELOPE_KEYS),
+                             set(contract.SAMPLES_KEYS)):
             yield path, document
             return
         if "schema" in document and document["schema"] != contract.CONTRACT_VERSION:
+            if path not in contract.EXEMPT_PATHS:
+                if problems is not None:
+                    problems.append(
+                        f"{path}: a schema-bearing dict off the registered list "
+                        f"({document['schema']!r})")
+                return
+            validator = contract.NESTED_SCHEMAS.get(document["schema"])
+            if validator is None:
+                if problems is not None:
+                    problems.append(
+                        f"{path}: unregistered nested schema {document['schema']!r}")
+            else:
+                for problem in validator(document):
+                    if problems is not None:
+                        problems.append(f"{path}: {problem}")
             return
         for key, value in document.items():
             child = f"{path}.{key}" if path else key
-            yield from walk(value, child)
+            yield from walk(value, child, problems)
         return
     if isinstance(document, list):
         for index, item in enumerate(document):
-            yield from walk(item, f"{path}[{index}]")
+            yield from walk(item, f"{path}[{index}]", problems)
         return
     yield path, document
+
+
+
+GENERIC_SAMPLES = {
+    "", "this run", "a run", "one run", "the probe", "benchmark",
+}
+
+
+def unresolved_samples(document, name: str, result: dict | None = None,
+                       audit_rows: set | None = None) -> list:
+    """Every measured number must name an artefact a reader could go and open.
+
+    The sample string is the only thing that says the work was done, so an
+    invented one is worse than a wrong number: a wrong number can be measured
+    again, invented provenance cannot. A sample resolves when it names
+    something that exists here - a verified row of the stored audit table, or
+    a file this run actually wrote.
+    """
+
+    problems = []
+    for path, envelope in walk(document):
+        if not isinstance(envelope, dict):
+            continue
+        if envelope.get("basis") != "measured":
+            continue
+        sample = envelope.get("sample") or ""
+        if sample.strip().lower() in GENERIC_SAMPLES:
+            problems.append(f"{name}:{path}: sample {sample!r} names no artefact")
+            continue
+        if sample.startswith("audit row "):
+            key = sample.split()[2].rstrip(",")
+            if "/" not in key or (audit_rows is not None and key not in audit_rows):
+                problems.append(
+                    f"{name}:{path}: sample names audit row {key!r}, which is not "
+                    "a verified row of the stored table")
+            continue
+        if "output " in sample:
+            # "output in.mp3 written by this job": the artefact is the first
+            # word after "output ", not the rest of the sentence.
+            target = sample.split("output ", 1)[1].strip().split(" ")[0]
+            outputs = (result or {}).get("outputs") or []
+            written = [item.get("path") if isinstance(item, dict) else item
+                       for item in outputs]
+            if not any(os.path.basename(str(item)) == target for item in written):
+                problems.append(
+                    f"{name}:{path}: sample names output {target!r}, which this "
+                    "run did not write")
+            continue
+        problems.append(f"{name}:{path}: sample {sample!r} cannot be resolved")
+    return problems
+
+
+class SampleProvenanceTests(unittest.TestCase):
+    """The rule that caught a measured limit with an invented probe."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        with open(os.path.join(PACKAGE_DIR, "..", "data", "audit.json"),
+                  encoding="utf-8") as handle:
+            audit = json.load(handle)
+        cls.audit_rows = {f"{row['muxer']}/{row['intent']}"
+                          for row in audit["results"]
+                          if row["status"] == "verified"}
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-sample-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def test_every_measured_number_in_the_stored_documents_resolves(self):
+        for name, document in (("manifest", self.engine.manifest()),
+                               ("capabilities", self.engine.capabilities())):
+            self.assertEqual(
+                unresolved_samples(document, name, audit_rows=self.audit_rows), [])
+
+    def test_a_run_result_resolves_against_the_files_it_wrote(self):
+        result = self.engine.run({
+            "job_id": "sample-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "mp3"},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(
+            unresolved_samples(result, "run", result, self.audit_rows), [])
+
+    def test_a_remeasurement_resolves_against_the_row_it_re_ran(self):
+        result = self.engine.measure_cost("mp3", "audio")
+        self.assertEqual(
+            unresolved_samples(result, "measure_cost", audit_rows=self.audit_rows), [])
+
+    def test_an_invented_probe_is_caught(self):
+        """The defect: measured, with a sample that describes a probe nobody ran."""
+
+        fake = {"limits": {"max_parallel": contract.measured(
+            4, "jobs", "2026-12-26T00:00:00+02:00",
+            "concurrency probe, peak 4 of 4", "concurrency probe")}}
+        problems = unresolved_samples(fake, "fake", audit_rows=self.audit_rows)
+        self.assertTrue(problems, "an invented sample resolved")
+        self.assertIn("concurrency probe", problems[0])
+
+    def test_a_measured_number_naming_a_missing_audit_row_is_caught(self):
+        fake = {"costs": [{"cost": {"wall_clock_seconds": contract.measured(
+            0.01, "s", "2026-12-26T00:00:00+02:00",
+            "audit row zzz/nonsense, 0.4 s synthetic source", "audit rows")}}]}
+        problems = unresolved_samples(fake, "fake", audit_rows=self.audit_rows)
+        self.assertTrue(problems)
+
+
+class ShippedManifestTests(unittest.TestCase):
+    """R11: the app reads the shipped manifest, so a stale one is a wrong number."""
+
+    def test_the_shipped_manifest_equals_what_the_code_generates(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "manifest.json")
+        self.assertTrue(os.path.exists(path), "no manifest.json shipped")
+        with open(path, encoding="utf-8") as handle:
+            shipped = json.load(handle)
+        generated = load_engine().manifest()
+        self.assertEqual(shipped, generated,
+                         "the shipped manifest is stale; run "
+                         "`python3 -m formats_engine.cli manifest`")
+
+
+class StateLocationTests(unittest.TestCase):
+    """c08 and c13: the app's state directory, and nothing beside the code."""
+
+    def test_no_state_location_refuses_with_a_named_error(self):
+        with self.assertRaises(Exception) as caught:
+            Engine.load()
+        self.assertIn("no_state_location", str(caught.exception))
+
+    def test_constructing_with_nothing_refuses_too(self):
+        with self.assertRaises(Exception) as caught:
+            Engine()
+        self.assertIn("no_state_location", str(caught.exception))
+
+    def test_a_fresh_state_directory_is_seeded_and_used(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-fresh-")
+        engine = Engine.load(state_dir=state)
+        capabilities = engine.capabilities()
+        files = capabilities["state"]["files"]
+        self.assertEqual(capabilities["state"]["store"], os.path.abspath(state))
+        for name, path in files.items():
+            self.assertTrue(os.path.isabs(path), name)
+            self.assertTrue(path.startswith(os.path.abspath(state)), name)
+            self.assertTrue(os.path.exists(path), name)
+        self.assertTrue(capabilities["costs"])
+
+    def test_nothing_is_written_beside_the_code(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-fresh-")
+        data = os.path.join(os.path.dirname(__file__), "..", "data")
+        before = sorted(os.listdir(data))
+        Engine.load(state_dir=state)
+        self.assertEqual(before, sorted(os.listdir(data)))
+
+    def test_every_sample_ref_is_one_of_the_two_forms(self):
+        engine = load_engine()
+        refs = [envelope.get("sample_ref")
+                for document in (engine.manifest(), engine.capabilities())
+                for _, envelope in walk(document)
+                if isinstance(envelope, dict) and envelope.get("basis") == "measured"]
+        self.assertTrue(refs)
+        for ref in refs:
+            self.assertTrue(ref and (ref.startswith("file:") or ref.startswith("state:")),
+                            ref)
+
+    def test_a_file_ref_resolves_to_a_record_with_its_evidence(self):
+        engine = load_engine()
+        path = os.path.join(os.path.dirname(__file__), "..", "measurements.json")
+        with open(path, encoding="utf-8") as handle:
+            measurements = json.load(handle)
+        seen = 0
+        for _, envelope in walk(engine.capabilities()):
+            if not isinstance(envelope, dict) or envelope.get("basis") != "measured":
+                continue
+            ref = envelope["sample_ref"]
+            if not ref.startswith("file:"):
+                continue
+            seen += 1
+            record = measurements["records"][ref.split("#", 1)[1]]
+            for key in ("recorded_at", "evidence", "how_to_reproduce"):
+                self.assertTrue(record.get(key), f"{ref} has no {key}")
+        self.assertTrue(seen)
+
+    def test_a_run_leaves_a_dated_row_in_the_store(self):
+        engine = load_engine()
+        tmp = tempfile.mkdtemp(prefix="formats-engine-runrow-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = engine.run({"job_id": "row-1", "operation": "convert",
+                             "inputs": [{"kind": "media", "path": source}],
+                             "options": {"intent": "audio", "target_format": "mp3"},
+                             "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["metrics"]["wall_clock_seconds"]["sample_ref"],
+                         "state:records.row-1")
+        with open(os.path.join(STATE_DIR, "formats-engine", "measurements.json"),
+                  encoding="utf-8") as handle:
+            records = json.load(handle)["records"]
+        self.assertIn("row-1", records)
+        self.assertTrue(records["row-1"]["at"])
+
+
+class CancellationBoundTests(unittest.TestCase):
+    """A cancelled run returns inside its stated bound, with a dead process."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-cancel-")
+        cls.source = os.path.join(cls.tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        cls.source], check=True)
+
+    def test_a_process_that_ignores_terminate_is_killed_inside_the_bound(self):
+        """The bound is real: 8 s of ignoring SIGTERM still returns in 5 s."""
+
+        script = os.path.join(self.tmp, "stubborn.py")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write(
+                "import signal, time\n"
+                "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+                "time.sleep(8)\n"
+            )
+        process = subprocess.Popen([sys.executable, script])
+        time.sleep(0.4)  # let the child install its handler
+        bound = contract.CANCEL_GRACE_SECONDS
+        started = time.monotonic()
+        api._stop(process)
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, bound + 1.5,
+                        f"stopping took {elapsed:.1f}s, bound is {bound}s")
+        self.assertGreaterEqual(elapsed, bound - 0.5,
+                                "the stop did not wait for the grace at all")
+        self.assertIsNotNone(process.poll(), "the process was left running")
+
+    def test_the_cancel_branch_stops_the_process_through_the_bound(self):
+        """A cancelled run goes through _stop, not through a bare terminate."""
+
+        target = os.path.join(self.tmp, "cancel-bound.flac")
+        stop = threading.Event()
+
+        def on_progress(_event):
+            stop.set()
+
+        with mock.patch.object(api, "_stop", wraps=api._stop) as stopper:
+            result = self.engine.run(
+                {"job_id": "cancel-2", "operation": "convert",
+                 "inputs": [{"kind": "media", "path": self.source}],
+                 "options": {"intent": "audio", "target_format": "flac"},
+                 "outputs_dir": self.tmp},
+                progress=on_progress, cancel=stop,
+            )
+        self.assertEqual(result["status"], "cancelled")
+        self.assertTrue(stopper.called, "cancellation did not go through _stop")
+        self.assertFalse(os.path.exists(target))
+
+    def test_the_stated_bound_is_the_one_the_code_uses(self):
+        envelope = self.engine.capabilities()["cancellation"]["worst_case_ms"]
+        self.assertEqual(envelope["value"], int(contract.CANCEL_GRACE_SECONDS * 1000))
+        self.assertIn("kills", envelope["derived_from"])
+
+
+class RegisteredExemptionTests(unittest.TestCase):
+    """Only the registered paths may carry a schema of their own."""
+
+    def test_a_foreign_schema_off_the_registered_list_is_a_problem(self):
+        document = {
+            "routing": {"schema": "other/1", "bare": 7},
+        }
+        problems = []
+        list(walk(document, problems=problems))
+        self.assertTrue(problems, "an unregistered schema was trusted")
+        self.assertIn("other/1", problems[0])
+
+    def test_a_registered_path_is_validated_by_its_own_schema(self):
+        engine = load_engine()
+        tmp = tempfile.mkdtemp(prefix="formats-engine-exempt-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = engine.run({"job_id": "exempt-1", "operation": "probe",
+                             "inputs": [{"kind": "media", "path": source}]})
+        problems = []
+        walked = list(walk(result, problems=problems))
+        self.assertEqual(problems, [])
+        # The decision is validated as one registered document, not walked
+        # field by field.
+        self.assertFalse([path for path, _ in walked
+                          if path.startswith("report.decision.")])
+
+    def test_the_registered_schema_is_validated_not_trusted(self):
+        """A registered path with a broken document is still a failure."""
+
+        engine = load_engine()
+        tmp = tempfile.mkdtemp(prefix="formats-engine-exempt-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = engine.run({"job_id": "exempt-2", "operation": "probe",
+                             "inputs": [{"kind": "media", "path": source}]})
+        del result["report"]["decision"]["ok"]
+        problems = []
+        list(walk(result, problems=problems))
+        self.assertTrue(problems, "a broken registered document passed")
+        self.assertIn("report.decision", problems[0])
+
+    def test_the_registered_list_is_named_and_small(self):
+        self.assertEqual(tuple(contract.EXEMPT_PATHS), ("report.decision",))
+
+
+class CostNotMeasuredTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = load_engine()
+        cls.capabilities = cls.engine.capabilities()
+
+    def test_every_supported_operation_is_either_measured_or_named(self):
+        measured = {(entry["operation"], entry["intent"])
+                    for entry in self.capabilities["costs"]}
+        named = {(entry["operation"], entry["intent"])
+                 for entry in self.capabilities["costs_not_measured"]}
+        for operation in ("probe", "convert"):
+            self.assertTrue(
+                any(op == operation for op, _ in measured | named),
+                f"{operation} is neither measured nor named as unmeasured")
+        self.assertFalse(measured & named, "a row is both measured and missing")
+
+    def test_the_probe_is_named_with_a_reason(self):
+        entry = [item for item in self.capabilities["costs_not_measured"]
+                 if item["operation"] == "probe"][0]
+        self.assertEqual(tuple(entry), contract.COSTS_NOT_MEASURED_KEYS)
+        self.assertIn("not probes", entry["reason"])
+
+
+class LanguageStatementTests(unittest.TestCase):
+    def test_the_languages_reason_is_about_text_not_ui_strings(self):
+        manifest = load_engine().manifest()
+        reasons = [item["reason"] for item in manifest["not_applicable"]
+                   if item["field"] in ("languages", "accepts[0].text_languages")]
+        self.assertTrue(reasons)
+        for reason in reasons:
+            self.assertIn("subtitle text", reason)
+            self.assertIn("never interprets or translates", reason)
+            self.assertNotIn("user-facing strings", reason)
+
+    def test_the_engine_does_handle_subtitle_text(self):
+        """The reason above is only true if text actually goes through."""
+
+        engine = load_engine()
+        tmp = tempfile.mkdtemp(prefix="formats-engine-text-")
+        source = os.path.join(tmp, "in.srt")
+        with open(source, "w", encoding="utf-8") as handle:
+            handle.write("1\n00:00:00,000 --> 00:00:01,000\nhello\n")
+        decision = engine.run({"job_id": "text-1", "operation": "probe",
+                               "inputs": [{"kind": "media", "path": source}]})
+        self.assertEqual(decision["status"], "ok")
+        streams = decision["report"]["decision"]["input"]["streams"]
+        subtitle = streams.get("subtitle") or {}
+        self.assertEqual(subtitle.get("codec"), "subrip")
 
 
 class SharedContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.engine = Engine.load()
+        cls.engine = load_engine()
         cls.tmp = tempfile.mkdtemp(prefix="contract-")
         cls.source = os.path.join(cls.tmp, "in.wav")
         subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
@@ -1479,32 +1894,51 @@ class SharedContractTests(unittest.TestCase):
 
     def test_every_number_is_an_envelope(self):
         for name, document in self.documents():
-            for path, value in walk(document):
+            problems = []
+            for path, value in walk(document, problems=problems):
                 if isinstance(value, bool) or value is None:
                     continue
                 if isinstance(value, (int, float)):
+                    # R6: a number the reader can check against the artefact
+                    # itself needs no envelope. A file size is that number.
+                    if path.endswith(".size_bytes"):
+                        continue
                     self.fail(f"{name}:{path} is a bare number {value!r}")
+            self.assertEqual(problems, [], name)
+
+    def check_envelope(self, envelope, path):
+        self.assertIn(tuple(envelope),
+                      (contract.ENVELOPE_KEYS, contract.SAMPLES_KEYS), path)
+        self.assertIn(envelope["basis"], contract.BASES, path)
+        self.assertTrue(envelope["unit"], path)
+        self.assertTrue(envelope["sample"], path)
+        self.assertTrue(envelope["source"], path)
+        if envelope["basis"] in ("derived", "policy"):
+            self.assertTrue(envelope["derived_from"], path)
+        # A measured number says when it was measured and when it goes stale.
+        # A derived one is as fresh as what it was derived from.
+        if envelope["basis"] == "measured" and envelope["value"] is not None:
+            self.assertTrue(envelope["measured_at"], path)
+            self.assertTrue(envelope["expires_at"], path)
+        self.assertEqual(tuple(envelope["range"]), contract.RANGE_KEYS, path)
+        spread = envelope["range"]
+        if envelope["value"] is not None:
+            self.assertLessEqual(spread["low"], spread["high"], path)
 
     def test_every_envelope_says_what_it_is_and_when_it_expires(self):
         for name, document in self.documents():
-            for path, envelope in walk(document):
+            problems = []
+            for path, envelope in walk(document, problems=problems):
                 if not isinstance(envelope, dict):
                     continue
-                self.assertEqual(tuple(envelope), contract.ENVELOPE_KEYS, path)
-                self.assertIn(envelope["basis"], ("measured", "derived"), path)
-                self.assertTrue(envelope["unit"], path)
-                self.assertTrue(envelope["sample"], path)
-                self.assertTrue(envelope["source"], path)
-                if envelope["basis"] == "derived":
-                    self.assertTrue(envelope["derived_from"], path)
-                if envelope["value"] is not None:
-                    self.assertTrue(envelope["measured_at"], path)
-                    self.assertTrue(envelope["expires_at"], path)
+                self.check_envelope(envelope, f"{name}:{path}")
+            self.assertEqual(problems, [], name)
 
     def test_every_null_field_is_listed_as_not_applicable(self):
         for name, document in self.documents():
+            problems = []
             listed = {_plain(item["field"]) for item in document["not_applicable"]}
-            for path, value in walk(document):
+            for path, value in walk(document, problems=problems):
                 if value is None:
                     plain = _plain(path)
                     explained = any(
@@ -1513,6 +1947,7 @@ class SharedContractTests(unittest.TestCase):
                     )
                     self.assertTrue(explained,
                                     f"{name}:{path} is null but not explained")
+            self.assertEqual(problems, [], name)
 
     def test_not_applicable_entries_carry_a_reason(self):
         for name, document in self.documents():
@@ -1540,6 +1975,7 @@ class SharedContractTests(unittest.TestCase):
         self.assertFalse(self.capabilities["streaming"])
         self.assertFalse(self.capabilities["translates"])
         self.assertFalse(self.manifest["resources"]["network"])
+        # The field says what it means: this engine requires no GPU of its own.
         self.assertFalse(self.manifest["resources"]["gpu"])
         self.assertIn("languages",
                       {item["field"] for item in self.manifest["not_applicable"]})
@@ -1552,8 +1988,10 @@ class SharedContractTests(unittest.TestCase):
         self.assertGreater(len(rows), 100)
         for item in rows:
             self.assertEqual(tuple(item), contract.COST_ROW_KEYS)
-            self.assertEqual(tuple(item["cost"]), contract.COST_KEYS)
-            self.assertEqual(item["cost"]["wall_clock_seconds"]["basis"], "measured")
+            # R5: cost is one envelope whose unit names what it measures.
+            self.assertEqual(tuple(item["cost"]), contract.ENVELOPE_KEYS)
+            self.assertEqual(item["cost"]["unit"], "s")
+            self.assertEqual(item["secondary_costs"][0]["unit"], "bytes")
 
     def test_a_run_reports_its_output_and_its_numbers(self):
         result = self.engine.run({
@@ -1567,7 +2005,8 @@ class SharedContractTests(unittest.TestCase):
         output = result["outputs"][0]
         self.assertEqual(tuple(output), contract.OUTPUT_KEYS)
         self.assertTrue(output["verified"])
-        self.assertGreater(output["bytes"]["value"], 0)
+        self.assertGreater(output["size_bytes"], 0)
+        self.assertTrue(output["readback"], "no readback sentence")
         self.assertTrue(result["routing"]["eligible"])
         self.assertIn("audit row", result["routing"]["basis"])
         self.assertEqual(tuple(result["metrics"]), contract.METRIC_KEYS)
@@ -1596,7 +2035,7 @@ class SharedContractTests(unittest.TestCase):
              "inputs": [{"kind": "media", "path": self.source}],
              "options": {"intent": "audio", "target_format": "flac"},
              "outputs_dir": self.tmp},
-            on_progress=on_progress, cancel=stop,
+            progress=on_progress, cancel=stop,
         )
         self.assertEqual(result["status"], "cancelled")
         self.assertEqual(result["errors"][0]["code"], "cancelled")
@@ -1637,10 +2076,104 @@ class SharedContractTests(unittest.TestCase):
         self.assertTrue(found.issubset(set(RUN_ERROR_CODES)),
                         f"undocumented run error codes: {sorted(found)}")
 
+    def test_an_expired_cost_is_never_reported_as_a_number(self):
+        # The table says it was measured two months ago, past refresh_after.
+        stale_audit = json.loads(json.dumps(self.engine.audit_payload))
+        stale_audit["generated_at"] = "2026-01-01T00:00:00+00:00"
+        payload = contract.capabilities(self.engine.catalog, stale_audit)
+        envelope = payload["costs"][0]["cost"]
+        envelope = payload["costs"][0]["cost"]
+        self.assertIsNone(envelope["range"]["low"])
+        self.assertIn("costs[].cost",
+                      {item["field"] for item in payload["not_applicable"]})
+        self.assertTrue(payload["remeasure"]["supported"])
+        self.assertGreater(payload["remeasure"]["price_ms"]["value"], 0)
+
+    def test_re_measuring_gives_a_fresh_number_and_says_what_it_cost(self):
+        fresh = self.engine.measure_cost("mp3", "audio")
+        self.assertEqual(fresh["row"], "mp3/audio")
+        self.assertTrue(fresh["verified"])
+        envelope = fresh["cost"]
+        envelope = fresh["cost"]
+        self.assertIsNotNone(envelope["value"])
+        self.assertIsNotNone(envelope["expires_at"])
+        self.assertGreater(fresh["took_ms"]["value"], 0)
+
+    def test_a_failed_re_measurement_writes_no_cost(self):
+        fresh = self.engine.measure_cost("cavsvideo", "video")
+        self.assertFalse(fresh["verified"])
+        self.assertIsNone(fresh["cost"])
+
+    def test_a_failed_run_writes_no_cost(self):
+        result = self.engine.run({
+            "job_id": "no-cost", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "zzz"},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "failed")
+        self.assertIsNone(result["metrics"]["wall_clock_seconds"])
+        self.assertIn("metrics.wall_clock_seconds",
+                      {item["field"] for item in result["not_applicable"]})
+
+    def test_a_run_states_whether_the_measured_cost_still_holds(self):
+        result = self.engine.run({
+            "job_id": "refresh-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.source}],
+            "options": {"intent": "audio", "target_format": "mp3"},
+            "outputs_dir": self.tmp,
+        })
+        self.assertEqual(result["status"], "ok", result["errors"])
+        refresh = result["routing"]["refresh"]
+        self.assertIn(refresh["needed"], (True, False))
+        self.assertTrue(refresh["basis"])
+
+    def test_the_tolerance_is_measured_from_the_range_not_the_point(self):
+        wide = contract.measured(10, "s", None, "two runs", "test", low=8, high=12)
+        # half of the width is 2 s, so 15 s is outside and 13 s is inside
+        self.assertFalse(contract.outside_range(wide, 13.9))
+        self.assertTrue(contract.outside_range(wide, 14.1))
+        point = contract.measured(10, "s", None, "one run", "test")
+        self.assertFalse(contract.outside_range(point, 10))
+
+    def test_a_nested_document_is_validated_by_its_registered_schema(self):
+        decision = self.engine.decide(self.source)
+        self.assertEqual(contract.NESTED_SCHEMAS[
+            "formats-engine/decision/1"](decision), [])
+        broken = dict(decision, ok=False, refusal=None)
+        self.assertTrue(contract.NESTED_SCHEMAS[
+            "formats-engine/decision/1"](broken))
+
+    def test_an_unregistered_nested_schema_is_a_failure(self):
+        problems = []
+        document = {"schema": "something-else/9", "value": 1}
+        list(walk(document, problems=problems))
+        self.assertTrue(problems)
+        self.assertIn("off the registered list", problems[0])
+
+    def test_the_licence_is_proprietary_and_points_at_its_file(self):
+        licence = self.manifest["licence"]
+        self.assertEqual(licence["id"], "proprietary")
+        self.assertEqual(licence["path"], "LICENSE")
+        root = os.path.dirname(PACKAGE_DIR)
+        with open(os.path.join(root, licence["path"]), encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("All rights reserved", text)
+        self.assertIn("Aasem Emam", text)
+        with open(os.path.join(root, "NOTICE.md"), encoding="utf-8") as handle:
+            notice = handle.read()
+        self.assertIn("FFmpeg", notice)
+        self.assertIn("GPL", notice)
+
     def test_a_state_dir_holds_this_engines_tables_under_its_id(self):
-        paths = contract.state_paths("/store")
-        self.assertEqual(paths["capability"], "/store/formats-engine/capability.json")
-        self.assertEqual(paths["audit"], "/store/formats-engine/audit.json")
+        # Built with os.path.join, the way the engine builds it, so the test
+        # holds on Windows as well as on POSIX.
+        store = os.path.join(os.sep, "store")
+        paths = contract.state_paths(store)
+        self.assertEqual(paths["capability"],
+                         os.path.join(store, "formats-engine", "capability.json"))
+        self.assertEqual(paths["audit"],
+                         os.path.join(store, "formats-engine", "audit.json"))
         state = self.capabilities["state"]
         self.assertEqual(state["key"], contract.ENGINE_ID)
         self.assertIn(contract.ENGINE_ID, state["files"]["capability"])

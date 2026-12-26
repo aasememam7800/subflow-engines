@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import time
 from typing import Any
 
 from . import contract
+from .audit import run_audit
 from .catalog import Catalog, catalog_from_dict
 from .ffmpeg import Binaries, locate
 from .plan import audit_index, choose_muxer, plan_transcode
@@ -38,6 +40,58 @@ SUBSCRIBE_EXTENSIONS = {"srt", "ass", "ssa", "vtt", "webvtt", "ttml", "dfxp",
                         "sub", "sbv", "lrc", "scc", "mcc", "jacosub", "microdvd"}
 
 
+PACKAGE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHIPPED_DATA = os.path.join(PACKAGE_ROOT, "data")
+
+
+def _seed(paths: dict) -> None:
+    """Copy the shipped measurements into a fresh state directory, once.
+
+    The package ships the table it was measured against. The first run on a
+    new machine needs those numbers, and it must not go looking for them
+    beside the code, so they are written into the store the app named.
+    """
+
+    for name in ("capability", "audit", "measurements", "report", "csv"):
+        target = paths.get(name)
+        if not target or os.path.exists(target):
+            continue
+        source = os.path.join(SHIPPED_DATA, os.path.basename(target))
+        if name == "measurements":
+            # The measurements file ships beside the manifest, at the package
+            # root, because that is where a reader of the manifest looks.
+            source = os.path.join(PACKAGE_ROOT, "measurements.json")
+        if os.path.exists(source):
+            shutil.copyfile(source, target)
+    # The store declares a measurements file, so it exists from the first run
+    # even before anything has been measured into it.
+    measurements = paths.get("measurements")
+    if measurements and not os.path.exists(measurements):
+        with open(measurements, "w", encoding="utf-8") as handle:
+            json.dump({"schema": "formats-engine/measurements/1",
+                       "records": {}}, handle, indent=2, sort_keys=True)
+
+
+def _measurement_record(paths: dict, job_id: str, record: dict) -> None:
+    """Keep one dated row per successful run, so its numbers can be followed."""
+
+    target = paths.get("measurements")
+    if not target:
+        return
+    payload = {"schema": "formats-engine/measurements/1", "records": {}}
+    if os.path.exists(target):
+        try:
+            with open(target, "r", encoding="utf-8") as handle:
+                payload = json.load(handle)
+        except (OSError, ValueError):
+            payload = {"schema": "formats-engine/measurements/1", "records": {}}
+    payload.setdefault("records", {})[job_id] = record
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2, sort_keys=True)
+    os.replace(tmp, target)
+
+
 class EngineUnavailable(RuntimeError):
     """The engine has no measured table to work from."""
 
@@ -45,13 +99,23 @@ class EngineUnavailable(RuntimeError):
 class Engine:
     """A loaded capability table plus its audit. Load once, call many times."""
 
-    def __init__(self, catalog: Catalog, audit: dict[tuple[str, str], dict] | None,
+    def __init__(self, catalog: Catalog | None = None,
+                 audit: dict[tuple[str, str], dict] | None = None,
                  audit_generated_at: str = "",
                  audit_payload: dict | None = None) -> None:
+        if catalog is None:
+            raise EngineUnavailable(
+                "no_state_location: this engine needs the app's state directory "
+                "(Engine.load(state_dir=...)); it keeps its measured tables there "
+                "and creates nothing anywhere else")
         self.catalog = catalog
         self.audit = audit
         self.audit_generated_at = audit_generated_at
         self.audit_payload = audit_payload or {}
+        # Set by load(): where the app keeps this engine's state. None means
+        # the engine was handed explicit table paths and owns no store.
+        self.state_dir: str | None = None
+        self.paths: dict = {}
 
     @classmethod
     def load(
@@ -62,20 +126,36 @@ class Engine:
         ffprobe: str | None = None,
         state_dir: str | None = None,
     ) -> "Engine":
-        """Load the measured table and its audit from disk.
+        """Load the measured table and its audit from the state directory.
 
-        Both files are produced by `catalog` and `audit`. If either is missing
-        the engine still loads, and every decision then refuses with
-        `no_measurement` rather than guessing.
+        The app owns the state directory and passes it in. With no state
+        location the engine refuses with `no_state_location` and creates
+        nothing: an engine that quietly keeps its state beside its own code
+        leaves the app's state directory empty and the user's data in a place
+        nobody looks.
+
+        A fresh state directory is seeded from the tables shipped with the
+        package, so the first run on a new machine has measurements to work
+        from instead of failing on a missing table.
         """
 
         binaries = locate(ffmpeg, ffprobe)
+        if state_dir is None and capability_path is None and audit_path is None:
+            raise EngineUnavailable(
+                "no_state_location: pass state_dir=<the app's state directory>; "
+                "this engine keeps its measured tables there and writes nothing "
+                "beside its own code")
+        paths = {}
         if state_dir is not None:
             paths = contract.state_paths(state_dir)
+            os.makedirs(os.path.dirname(paths["capability"]), exist_ok=True)
+            _seed(paths)
             capability_path = capability_path or paths["capability"]
             audit_path = audit_path or paths["audit"]
-        capability_path = capability_path or "data/capability.json"
-        audit_path = audit_path or "data/audit.json"
+        if not capability_path:
+            raise EngineUnavailable(
+                "no_state_location: no capability table was given and no state "
+                "directory was supplied")
         if not os.path.exists(capability_path):
             raise EngineUnavailable(
                 f"no capability table at {capability_path}; run "
@@ -87,12 +167,15 @@ class Engine:
         audit = None
         generated = ""
         audit_payload: dict = {}
-        if os.path.exists(audit_path):
+        if audit_path and os.path.exists(audit_path):
             with open(audit_path, "r", encoding="utf-8") as handle:
                 audit_payload = json.load(handle)
             audit = audit_index(audit_payload.get("results", []))
             generated = audit_payload.get("generated_at", "")
-        return cls(catalog, audit, generated, audit_payload)
+        engine = cls(catalog, audit, generated, audit_payload)
+        engine.state_dir = os.path.abspath(state_dir) if state_dir else None
+        engine.paths = paths
+        return engine
 
     def decide(
         self,
@@ -181,12 +264,13 @@ class Engine:
     def capabilities(self, store: str | None = None) -> dict:
         """What this engine can do, and what each answer costs when measured."""
 
-        return contract.capabilities(self.catalog, self.audit_payload, store)
+        return contract.capabilities(self.catalog, self.audit_payload,
+                                     store or self.state_dir)
 
     def run(
         self,
         job: dict,
-        on_progress=None,
+        progress=None,
         cancel=None,
         timeout: float | None = None,
     ) -> dict:
@@ -196,7 +280,7 @@ class Engine:
         operation is `probe` or `convert`, inputs is a list of {kind, path},
         and options carries {intent, target_format, target_path, deep}.
 
-        Progress is reported through `on_progress` as contract progress events;
+        Progress is reported through `progress` as contract progress events;
         `cancel` is a threading.Event (or any callable) checked between progress
         lines, and a cancelled job removes the file it was writing rather than
         leaving a half-written one behind.
@@ -222,10 +306,12 @@ class Engine:
             if not decision["ok"]:
                 result["errors"] = [{"code": decision["refusal"],
                                      "detail": decision["detail"]}]
-            result["metrics"]["wall_clock_seconds"] = contract.measured(
-                round(time.monotonic() - started, 3), "s", started_at,
-                "one probe", "this run")
+            else:
+                result["metrics"]["wall_clock_seconds"] = contract.measured(
+                    round(time.monotonic() - started, 3), "s", started_at,
+                    "one probe", "this run")
             result["warnings"] = list(decision["warnings"])
+            _explain_missing_cost(result)
             return result
 
         if not decision["ok"]:
@@ -233,9 +319,7 @@ class Engine:
             result["errors"] = [{"code": decision["refusal"],
                                  "detail": decision["detail"]}]
             result["warnings"] = list(decision["warnings"])
-            result["metrics"]["wall_clock_seconds"] = contract.measured(
-                round(time.monotonic() - started, 3), "s", started_at,
-                "one refused job", "this run")
+            _explain_missing_cost(result)
             return result
 
         result["warnings"] = list(decision["warnings"])
@@ -243,6 +327,9 @@ class Engine:
         if decision["input"]["duration"]:
             total_us = int(decision["input"]["duration"] * 1_000_000)
 
+        # A run's own numbers are rows in the app's store, which is where the
+        # app can look them up later.
+        run_ref = f"state:records.{request['job_id']}"
         argv = list(decision["command"])
         argv = argv[:-1] + ["-progress", "pipe:1", "-nostats", argv[-1]]
         events = 0
@@ -263,11 +350,11 @@ class Engine:
             for line in process.stdout:
                 if _is_cancelled(cancel):
                     cancelled = True
-                    process.terminate()
+                    _stop(process)
                     break
                 if timeout is not None and time.monotonic() - started > timeout:
                     timed_out = True
-                    process.terminate()
+                    _stop(process)
                     break
                 if not line.startswith("out_time_us="):
                     continue
@@ -277,8 +364,8 @@ class Engine:
                     continue
                 events += 1
                 last_done = done_us
-                if on_progress is not None:
-                    on_progress(contract.progress_event(
+                if progress is not None:
+                    progress(contract.progress_event(
                         request["job_id"], "encode", done_us, total_us))
             if process.stdout is not None:
                 process.stdout.close()
@@ -288,7 +375,9 @@ class Engine:
 
         elapsed = round(time.monotonic() - started, 3)
         result["metrics"]["wall_clock_seconds"] = contract.measured(
-            elapsed, "s", started_at, "one job", "this run")
+            elapsed, "s", started_at,
+            f"output {os.path.basename(target)} written by this job", "this run",
+            ref=run_ref)
 
         if cancelled or timed_out:
             _remove_partial(target)
@@ -298,6 +387,8 @@ class Engine:
                 "detail": ("the job was cancelled" if cancelled
                            else f"the job passed its {timeout}s limit"),
             }]
+            result["metrics"]["wall_clock_seconds"] = None
+            _explain_missing_cost(result)
             return result
 
         if process.returncode != 0:
@@ -307,6 +398,8 @@ class Engine:
                 "code": ERROR_RUN_FAILED,
                 "detail": _tail(error_text),
             }]
+            result["metrics"]["wall_clock_seconds"] = None
+            _explain_missing_cost(result)
             return result
 
         if not os.path.exists(target) or os.path.getsize(target) == 0:
@@ -315,6 +408,8 @@ class Engine:
                 "code": ERROR_RUN_FAILED,
                 "detail": "ffmpeg reported success but wrote no bytes",
             }]
+            result["metrics"]["wall_clock_seconds"] = None
+            _explain_missing_cost(result)
             return result
 
         written = probe_file(target, self.catalog.binaries, self.catalog)
@@ -324,27 +419,40 @@ class Engine:
         result["outputs"] = [{
             "kind": "media",
             "path": target,
-            "bytes": contract.measured(size, "bytes", started_at, "one job",
-                                       "written file"),
+            "size_bytes": size,
+            "readback": (f"read back as {written.container or 'unknown container'}"
+                         f" ({written.status}): {written.detail or 'no detail'}"),
             "format": extension or None,
             "language": None,
             "verified": written.status != "unreadable",
         }]
+        _measurement_record(self.paths, request["job_id"], {
+            "job_id": request["job_id"],
+            "at": started_at,
+            "operation": "convert",
+            "target": target,
+            "size_bytes": size,
+            "wall_clock_seconds": elapsed,
+            "media_seconds": written.duration,
+        })
         result["not_applicable"] = [contract.not_applicable(
             "outputs[0].language",
             "media output carries no text language; a subtitle stream keeps its "
             "own language tag inside the file")]
         media_seconds = written.duration
         result["metrics"]["media_seconds"] = (
-            contract.measured(media_seconds, "s", started_at, "one job",
-                              "written file")
+            contract.measured(
+                media_seconds, "s", started_at,
+                f"output {os.path.basename(target)} read back by this job",
+                "written file", ref=run_ref)
             if media_seconds else None
         )
         if media_seconds and elapsed:
             result["metrics"]["speed"] = contract.derived(
                 round(media_seconds / elapsed, 3), "x",
                 "media_seconds / wall_clock_seconds of this job", started_at,
-                "one job", "this run")
+                f"output {os.path.basename(target)} written by this job",
+                "this run", ref=run_ref)
         else:
             result["not_applicable"].append(contract.not_applicable(
                 "metrics.speed", "no media duration to compare the run against"))
@@ -353,6 +461,76 @@ class Engine:
                 "code": ERROR_RUN_FAILED,
                 "detail": f"the written file does not read back: {written.detail}",
             }]
+        # A run outside the measured range, widened by the tolerance, asks for
+        # a fresh measurement rather than quietly replacing the number.
+        envelope = (result["routing"].get("cost") or {}).get("wall_clock_seconds")
+        if envelope and contract.outside_range(envelope, elapsed):
+            result["routing"]["refresh"] = {
+                "needed": True,
+                "basis": (
+                    f"this run took {elapsed}s, outside the measured range "
+                    f"{envelope['range']['low']}-{envelope['range']['high']}s "
+                    f"widened by {int(contract.TOLERANCE_FRACTION * 100)}%"
+                ),
+            }
+        else:
+            result["routing"]["refresh"] = {
+                "needed": False,
+                "basis": "this run is inside the measured range and its tolerance",
+            }
+        return result
+
+    def measure_cost(self, muxer: str, intent: str,
+                     timeout: float = 20.0) -> dict:
+        """Re-measure one capability row by writing one sample file.
+
+        The audit row behind a cost can expire; an expired cost is never used
+        as a number, so this repeats that row's own attempt - one 0.4 s sample
+        written and read back - and returns the fresh cost with how long the
+        measurement took, which is the price the dispatcher pays for asking.
+        """
+
+        if intent not in contract.INTENTS:
+            raise ValueError(f"unknown intent {intent!r}")
+        started_at = contract._now()
+        started = time.monotonic()
+        workdir = tempfile.mkdtemp(prefix="formats-engine-cost-")
+        # One reading is not a measurement of a variable cost, so a
+        # re-measurement takes the number of ok runs the contract asks for.
+        ok_runs = []
+        detail = ""
+        for _ in range(contract.MIN_SAMPLES):
+            rows = run_audit(self.catalog, workdir, intents=(intent,),
+                             only=muxer, timeout=timeout)
+            row = rows[0].as_dict() if rows else {}
+            detail = row.get("detail", detail)
+            if row.get("status") == "verified":
+                ok_runs.append(row)
+        elapsed_ms = round((time.monotonic() - started) * 1000, 3)
+        verified = bool(ok_runs)
+        # A failed run writes no cost: its wall time covers work that produced
+        # nothing usable, so it is reported as null instead. Fewer ok runs than
+        # the contract asks for is reported as an unknown cost, not a number.
+        parts = (contract._cost(ok_runs[-1], started_at, runs=ok_runs)
+                 if ok_runs else None)
+        result = {
+            "row": f"{muxer}/{intent}",
+            "verified": verified,
+            "measured_at": started_at,
+            "cost": (parts or {}).get("cost"),
+            "took_ms": contract.measured(
+                elapsed_ms, "ms", started_at,
+                f"audit row {muxer}/{intent}, re-run "
+                f"{contract.MIN_SAMPLES} times by this call",
+                "this run",
+                ref=f"file:measurements.json#audit-{muxer}-{intent}"),
+            "detail": detail,
+        }
+        result.update(parts or {})
+        result.update(contract._cost_state(parts) if parts else {
+            "expired": False, "usable": False, "cost_state": "unknown",
+            "note": "no ok run, so this plan has no cost to route on",
+        })
         return result
 
     def _audit_row(self, decision: dict, target: str | None) -> dict | None:
@@ -496,6 +674,34 @@ def _target_path(request: dict, source: str) -> str | None:
         return None
     stem = os.path.splitext(os.path.basename(source))[0]
     return os.path.join(request["outputs_dir"], f"{stem}.{options['target_format']}")
+
+
+def _explain_missing_cost(result: dict) -> None:
+    """A run that produced nothing usable reports no cost, and says why."""
+
+    if result["metrics"].get("wall_clock_seconds") is None:
+        result["not_applicable"].append(contract.not_applicable(
+            "metrics.wall_clock_seconds",
+            "a failed or cancelled run writes no cost: its wall time covers "
+            "work that produced nothing usable",
+        ))
+
+
+def _stop(process) -> None:
+    """Stop a job inside the bound the capability answer promises.
+
+    Terminate first, so a well-behaved FFmpeg can finish what it is doing, and
+    wait no longer than the grace. A process that ignores terminate is killed
+    and reaped, so a cancelled run always returns a dead process rather than
+    an unbounded wait.
+    """
+
+    process.terminate()
+    try:
+        process.wait(timeout=contract.CANCEL_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
 
 
 def _is_cancelled(cancel) -> bool:

@@ -5,7 +5,7 @@ actually read and write, answers whether a given file can be processed, and
 plans conversions it can back with a measured audit.
 
 It is deliberately independent of any application. Nothing here imports the
-SubFlow tree and nothing here is required by it.
+app's tree and nothing here is required by it.
 """
 
 # Defined before the imports below so a submodule can read it while the

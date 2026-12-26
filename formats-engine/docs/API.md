@@ -80,6 +80,58 @@ target was given.
 tool messages, file paths and memory addresses. Show the person a sentence of
 your own built from the code, not `detail` verbatim.
 
+## Cost entries and their state
+
+`engine.capabilities()` carries one entry per measured capability. Beside the
+numbers, each entry says whether they may be used at all:
+
+```json
+{"operation": "convert", "format": "mp3", "intent": "audio",
+ "codecs": {"video": null, "audio": "mp3", "subtitle": null},
+ "cost": {"wall_clock_seconds": {"value": 0.008, "unit": "s", ...,
+                                 "samples": {"value": 1, "unit": "runs", ...},
+                                 "tolerance": {"value": 0.0, "unit": "s", ...}},
+          "output_bytes": {...}, "seconds_per_megabyte": {...}},
+ "expired": false,
+ "usable": false,
+ "cost_state": "unknown",
+ "note": "only 1 ok run behind this cost and 3 are needed, so the cost is unknown; re-measure it"}
+```
+
+| field | meaning |
+| --- | --- |
+| `expired` | the measurement is past `expires_at` |
+| `usable` | true only when the cost may be routed on |
+| `cost_state` | `"current"` or `"unknown"` |
+| `note` | one sentence for a person: why it is unknown, or what the number is |
+
+`cost_rule` and `min_samples` are in the manifest and in the capabilities,
+with the same sentence in all three engines. The rule in short: the value is
+the median of the ok runs, the range is their min and max, the tolerance is
+half that spread, an expired envelope is never used as a number, and fewer
+than `min_samples` ok runs leaves the cost unknown. Only a successful run
+writes a sample.
+
+A cost with `usable: false` is not a number to route on. It is still a
+measurement that something ran, which is why it is reported rather than
+dropped.
+
+`capabilities["costs_not_measured"]` names every supported operation with no
+measured cost, each with a reason, so a gap is stated rather than left for the
+reader to notice.
+
+## Re-measuring a cost
+
+```python
+engine.measure_cost("mp3", "audio") -> dict
+```
+
+Writes one 0.4 s sample file of that format and kind and reads it back,
+repeated `min_samples` times, and returns `{row, verified, measured_at, cost,
+took_ms, detail, expired, usable, cost_state, note}`. `took_ms` is the price
+of asking. A run that fails writes no cost: its wall time covers work that
+produced nothing usable, so `cost` is `null`.
+
 ## Reason codes
 
 `input.status` and `refusal` use a fixed vocabulary:
@@ -115,9 +167,18 @@ the vocabulary of `decide()` and of `report.decision`.
 
 | code | meaning |
 | --- | --- |
-| `cancelled` | the job was cancelled before it finished; the file it was writing is removed |
+| `cancelled` | the job was cancelled before it finished; the process is terminated, then killed if it has not exited within `CANCEL_GRACE_SECONDS` (5 s), and the file it was writing is removed |
 | `run_failed` | FFmpeg exited non-zero, wrote no bytes, or wrote a file that does not read back |
 | `timed_out` | the job passed the caller's time limit |
+
+## Where a measured number comes from
+
+Every measured envelope carries `sample`, and it must name something a reader
+can open: an audit row in `data/audit.json` (`audit row mp3/audio, 0.4 s
+synthetic source`) or a file this run wrote (`output in.mp3 written by this
+job`). A number that cannot name one is policy, and it says which rule it
+comes from. The suite resolves every sample in the documents and fails on one
+it cannot.
 
 ## What the promise covers
 

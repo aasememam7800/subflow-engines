@@ -33,8 +33,22 @@ class Binaries:
         }
 
 
+def _env(name: str) -> str | None:
+    """The binary override for one tool, prefixed with the engine id.
+
+    `FORMATS_FFMPEG` is the name to use. `FORMATS_ENGINE_FFMPEG` is still read
+    so an environment written against the longer prefix keeps working.
+    """
+
+    for prefix in ("FORMATS_", "FORMATS_ENGINE_"):
+        value = os.environ.get(prefix + name.upper())
+        if value:
+            return value
+    return None
+
+
 def _find(name: str, explicit: str | None) -> str:
-    candidate = explicit or os.environ.get("FORMATS_ENGINE_" + name.upper())
+    candidate = explicit or _env(name)
     if candidate:
         if not os.path.isfile(candidate):
             raise FFmpegError(f"{name} not found at {candidate!r}")
@@ -43,7 +57,7 @@ def _find(name: str, explicit: str | None) -> str:
     if not found:
         raise FFmpegError(
             f"{name} is not on PATH; pass --{name} PATH or set "
-            f"FORMATS_ENGINE_{name.upper()}"
+            f"FORMATS_{name.upper()}"
         )
     return found
 

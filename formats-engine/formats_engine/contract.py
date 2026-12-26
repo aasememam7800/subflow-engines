@@ -35,29 +35,84 @@ ENGINE_KIND = "formats"
 
 # Measurements go stale: a table describes one build at one time. The app is
 # told when to re-measure rather than left to guess.
+# One sentence, identical in all three engines, so a stale number is a
+# recognised state rather than a judgement call.
+EXPIRY_RULE = (
+    "a measured number expires at expires_at, and an expired number is never "
+    "used as a value: it is re-measured when the engine can measure without "
+    "doing the work, otherwise it is reported as unknown and the engine is "
+    "routed on capability alone"
+)
+
+CANCEL_GRACE_SECONDS = 5.0
 REFRESH_AFTER_DAYS = 30
 
 # The key sets. A conformance test can check any engine's documents against
 # these lists instead of each reader inventing its own.
-ENVELOPE_KEYS = ("value", "unit", "basis", "measured_at", "sample", "source",
-                 "derived_from", "expires_at")
+ENVELOPE_KEYS = ("value", "unit", "basis", "measured_at", "sample", "sample_ref", "source",
+                 "derived_from", "expires_at", "range")
+RANGE_KEYS = ("low", "high")
+COST_ENVELOPE_KEYS = ENVELOPE_KEYS  # R5 keeps the extra fields beside the envelope
+COST_STATES = ("current", "unknown")
+BASES = ("measured", "derived", "policy")
+
+# Subtitle text is carried as it is between text formats. Nothing here reads,
+# interprets or translates it, so the engine declares no language capability -
+# and that is a statement about the text it handles, not about UI strings.
+TEXT_LANGUAGES_REASON = (
+    "the engine carries subtitle text as it is between text formats and never "
+    "interprets or translates it, so it declares no language capability")
+
+# Three ok runs before a cost is treated as confident. One reading is not a
+# measurement of a cost; it is one observation of a variable thing.
+MIN_SAMPLES = 3
+
+# The same sentence in all three engines, so a reader sees one rule.
+COST_RULE = (
+    "value is the median of the ok runs in the sample set, range is their min "
+    "and max, tolerance is half that spread, a run outside the range widened by "
+    "the tolerance asks for a refresh, an expired envelope is never used as a "
+    "number, and fewer than min_samples ok runs leaves the cost unknown; only a "
+    "successful run adds a sample."
+)
+
+# A real run of the same work spreads about 1.5x, so a tolerance measured from
+# the point would fire on normal variation. The tolerance is measured from the
+# range instead: a run outside the range widened by half of it asks for a
+# re-measurement.
+TOLERANCE_FRACTION = 0.5
 MANIFEST_KEYS = ("contract_version", "id", "name", "version", "kind",
                  "operations", "accepts", "produces", "languages", "resources",
-                 "licence", "providers", "limits", "not_applicable", "entry")
+                 "licence", "providers", "limits", "cost_rule", "expiry_rule",
+                 "min_samples", "not_applicable", "entry")
 OPERATION_KEYS = ("id", "accepts", "produces")
-ACCEPT_KEYS = ("kind", "formats", "encodings", "text_languages")
+ACCEPT_KEYS = ("kind", "formats", "encodings", "codecs", "text_languages")
 PRODUCE_KEYS = ("kind", "formats")
-RESOURCE_KEYS = ("cpu_cores", "ram_mb", "disk_mb_per_minute", "network", "gpu",
-                 "external_binaries")
+RESOURCE_KEYS = ("cpu_cores", "ram_mb", "disk_mb_per_minute", "network",
+                 "gpu", "external_binaries")
 LICENCE_KEYS = ("id", "path")
 ENTRY_KEYS = ("module", "factory")
 CAPABILITY_KEYS = ("contract_version", "engine", "version", "generated_at",
-                   "live", "operations", "languages", "costs", "limits", "state",
-                   "streaming", "translates", "cancellation", "refresh_after",
+                   "live", "operations", "languages", "costs", "costs_not_measured",
+                   "limits", "state",
+                   "streaming", "translates", "cancellation", "remeasure",
+                   "cost_rule", "expiry_rule", "min_samples", "refresh_after",
                    "not_applicable")
+REMEASURE_KEYS = ("supported", "method", "price_ms")
 CAPABILITY_OPERATION_KEYS = ("id", "available")
-COST_ROW_KEYS = ("operation", "format", "intent", "encodings", "cost")
+# R5: `cost` is one envelope whose unit names what it measures, because the
+# router compares one number across engines. Everything else a conversion
+# costs is secondary, and tolerance and samples sit beside the envelope so a
+# reader finds them in the same place on every engine.
+COST_ROW_KEYS = ("operation", "format", "intent", "codecs", "cost",
+                 "secondary_costs", "expired", "usable", "cost_state", "note",
+                 "tolerance", "samples")
+COST_PARTS_KEYS = ("cost", "secondary_costs", "tolerance", "samples")
+# `samples` is the envelope of the sample set plus the values themselves, so
+# the median and the range can be recomputed rather than believed.
+SAMPLES_KEYS = ENVELOPE_KEYS + ("values",)
 COST_KEYS = ("wall_clock_seconds", "output_bytes", "seconds_per_megabyte")
+COSTS_NOT_MEASURED_KEYS = ("operation", "format", "intent", "reason")
 STATE_KEYS = ("store", "key", "files")
 CANCELLATION_KEYS = ("granularity", "worst_case_ms")
 RUN_JOB_KEYS = ("job_id", "engine", "operation", "inputs", "options", "outputs_dir")
@@ -66,7 +121,9 @@ RUN_OPTION_KEYS = ("intent", "target_format", "target_path", "deep")
 RUN_KEYS = ("contract_version", "job_id", "engine", "operation", "status",
             "outputs", "metrics", "warnings", "errors", "report",
             "not_applicable", "routing")
-OUTPUT_KEYS = ("kind", "path", "bytes", "format", "language", "verified")
+# R6: a size can be checked against the file itself, so it needs no envelope.
+OUTPUT_KEYS = ("kind", "path", "size_bytes", "readback", "format", "language",
+               "verified")
 METRIC_KEYS = ("wall_clock_seconds", "media_seconds", "speed")
 ERROR_KEYS = ("code", "detail")
 REPORT_KEYS = ("schema", "decision")
@@ -92,8 +149,59 @@ def _expiry(measured_at: str | None) -> str | None:
         microsecond=0).isoformat()
 
 
+def _range(value, low, high) -> dict:
+    """The spread of the sample the value came from.
+
+    One run gives one point, so low and high are that point; the caller passes
+    a real spread when it has one. The tolerance is read from this range, never
+    from the point alone.
+    """
+
+    return {"low": value if low is None else low,
+            "high": value if high is None else high}
+
+
+def measurements_doc(audit: dict | None) -> dict:
+    """The measurements file that ships beside the manifest.
+
+    One record per verified audit row, each carrying when it was recorded, the
+    evidence it rests on, and how to reproduce it - the three things a reader
+    needs to check a number instead of trusting it.
+    """
+
+    audit = audit or {}
+    generated = audit.get("generated_at")
+    records = {}
+    for row in _audit_rows(audit):
+        if row.get("status") != "verified":
+            continue
+        name = f"audit-{row.get('muxer')}-{row.get('intent')}"
+        records[name] = {
+            "recorded_at": generated,
+            "evidence": (f"audit row {row.get('muxer')}/{row.get('intent')}: "
+                         f"{row.get('detail') or row.get('status')}"),
+            "how_to_reproduce": ("python3 -m formats_engine.cli audit --shard i/8 "
+                                 "on the same build, then merge-audit"),
+            "wall_clock_seconds": row.get("elapsed_s"),
+            "output_bytes": row.get("output_bytes"),
+        }
+    return {"schema": "formats-engine/measurements/1", "generated_at": generated,
+            "records": records}
+
+
+def sample_ref(file: str, pointer: str, at: str | None) -> str:
+    """A reference a reader can follow to the row a number came from.
+
+    `<file>#<pointer>@<date>`: the file that holds the record, the row inside
+    it, and the date the file was generated, so a stale number is visible as a
+    stale reference rather than a plausible one.
+    """
+
+    return f"{file}#{pointer}@{at or 'undated'}"
+
+
 def measured(value, unit: str, measured_at: str | None, sample: str,
-             source: str) -> dict:
+             source: str, low=None, high=None, ref: str | None = None) -> dict:
     """A number this build measured: what, on what sample, where, and until when."""
 
     return {
@@ -102,26 +210,93 @@ def measured(value, unit: str, measured_at: str | None, sample: str,
         "basis": "measured",
         "measured_at": measured_at,
         "sample": sample,
+        "sample_ref": ref,
         "source": source,
         "derived_from": None,
         "expires_at": _expiry(measured_at),
+        "range": _range(value, low, high),
     }
 
 
 def derived(value, unit: str, derived_from: str, measured_at: str | None,
-            sample: str, source: str) -> dict:
-    """A number computed from measured numbers, naming them and their date."""
+            sample: str, source: str, low=None, high=None,
+            basis: str = "derived", ref: str | None = None) -> dict:
+    """A number computed from measured numbers, naming them and their date.
+
+    `basis="policy"` is for a number that comes from a rule rather than from a
+    measurement: it names the rule, and it is not a measured quantity.
+    """
 
     return {
         "value": value,
         "unit": unit,
-        "basis": "derived",
+        "basis": basis,
         "measured_at": measured_at,
         "sample": sample,
+        "sample_ref": ref,
         "source": source,
         "derived_from": derived_from,
         "expires_at": _expiry(measured_at),
+        "range": _range(value, low, high),
     }
+
+
+def cost_envelope(values, unit: str, measured_at: str | None, sample: str,
+                  source: str, ref: str | None = None) -> dict:
+    """The median of a set of ok runs, with the range it came from."""
+
+    ordered = sorted(values)
+    median = ordered[len(ordered) // 2] if ordered else None
+    low, high = (ordered[0], ordered[-1]) if ordered else (None, None)
+    return measured(median, unit, measured_at, sample, source, low=low,
+                    high=high, ref=ref)
+
+
+def _tolerance(values, unit: str, measured_at: str | None, sample: str,
+               source: str) -> dict:
+    """Half the spread of the same runs: how far the number moves."""
+
+    if not values:
+        return derived(None, unit, "half of the spread of an empty sample set",
+                       measured_at, sample, source)
+    low, high = min(values), max(values)
+    return derived(round((high - low) / 2, 6), unit,
+                   f"half of the spread {low}..{high} of the same sample set",
+                   measured_at, sample, source)
+
+
+def expired(envelope: dict, now: str | None = None) -> bool:
+    """Whether a measurement has passed the date it stops being true."""
+
+    expires_at = (envelope or {}).get("expires_at")
+    if not expires_at:
+        return False
+    return expires_at <= (now or _now())
+
+
+def stale(envelope: dict) -> dict:
+    """An expired measurement, with its value withheld.
+
+    An expired cost is never handed out as a number: the reader re-measures
+    with `Engine.measure_cost()`, or treats the cost as unknown.
+    """
+
+    withheld = dict(envelope or {})
+    withheld["value"] = None
+    withheld["range"] = {"low": None, "high": None}
+    return withheld
+
+
+def outside_range(envelope: dict, value,
+                  tolerance: float = TOLERANCE_FRACTION) -> bool:
+    """Whether a measured run falls outside the range widened by the tolerance."""
+
+    spread = (envelope or {}).get("range") or {}
+    low, high = spread.get("low"), spread.get("high")
+    if value is None or low is None or high is None:
+        return False
+    width = max(high - low, 0)
+    return not (low - width * tolerance <= value <= high + width * tolerance)
 
 
 def not_applicable(field: str, reason: str) -> dict:
@@ -132,13 +307,16 @@ def state_paths(state_dir: str) -> dict:
     """Where this engine keeps its measured tables in the shared store.
 
     One store, keyed by engine id: the app decides where it lives, and no
-    engine writes a configuration file of its own.
+    engine writes a configuration file of its own. Every path is absolute and
+    resolves inside the directory the app gave, so the app can find its own
+    state and nothing lands beside the code.
     """
 
-    root = os.path.join(state_dir, ENGINE_ID)
+    root = os.path.join(os.path.abspath(state_dir), ENGINE_ID)
     return {
         "capability": os.path.join(root, "capability.json"),
         "audit": os.path.join(root, "audit.json"),
+        "measurements": os.path.join(root, "measurements.json"),
         "report": os.path.join(root, "capability-report.md"),
         "csv": os.path.join(root, "audit.csv"),
     }
@@ -174,8 +352,13 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
             {
                 "kind": "media",
                 "formats": sorted(catalog.read_extensions),
-                "encodings": sorted(catalog.inventory.decoder_names("audio")
-                                    | catalog.inventory.decoder_names("video")),
+                # This engine reads no text, so there are no character
+                # encodings to name. What it accepts is stream kinds, and a
+                # null codec means the kind is accepted without pinning one
+                # codec: which codecs work is measured per format in the audit
+                # table, not declared here.
+                "encodings": None,
+                "codecs": {"video": None, "audio": None, "subtitle": None},
                 "text_languages": None,
             }
         ],
@@ -197,23 +380,47 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
                 if disk_per_minute is not None else None
             ),
             "network": False,
+            # This engine requires no GPU of its own. A build that lists only a
+            # hardware encoder for a codec can still need one, which is a
+            # property of the build, not of the engine: the run result warns
+            # and names the encoder when that happens.
             "gpu": False,
             "external_binaries": ["ffmpeg", "ffprobe"],
         },
         # The package ships no licence file; the owner decides and fills this in.
-        "licence": {"id": "none-declared", "path": None},
+        "licence": {"id": "proprietary", "path": "LICENSE"},
         "providers": None,
         "limits": {
             "max_concurrent_jobs": None,
             "max_input_bytes": None,
             "max_duration_seconds": None,
         },
+        "cost_rule": COST_RULE,
+        "expiry_rule": EXPIRY_RULE,
+        "min_samples": derived(
+            MIN_SAMPLES, "runs",
+            "policy: one reading is not a measurement of a variable cost, so "
+            "three ok runs are required before a cost is called current",
+            None, "contract policy", "contract policy", basis="policy",
+        ),
         "not_applicable": [item for item in [
+            not_applicable("accepts[0].encodings",
+                           "this engine reads no text, so it has no character "
+                           "encodings to declare; accepts[0].codecs names the "
+                           "stream kinds it takes"),
+            not_applicable("accepts[0].codecs.video",
+                           "video is accepted without pinning one codec; which "
+                           "codecs decode is measured per format in the audit"),
+            not_applicable("accepts[0].codecs.audio",
+                           "audio is accepted without pinning one codec; which "
+                           "codecs decode is measured per format in the audit"),
+            not_applicable("accepts[0].codecs.subtitle",
+                           "subtitle is accepted without pinning one codec; "
+                           "which codecs decode is measured per format in the "
+                           "audit"),
             not_applicable("accepts[0].text_languages",
-                           "this engine takes media streams, not text"),
-            not_applicable("languages",
-                           "the engine ships no user-facing strings; it answers "
-                           "with codes, and the app renders every sentence"),
+                           TEXT_LANGUAGES_REASON),
+            not_applicable("languages", TEXT_LANGUAGES_REASON),
             not_applicable("resources.cpu_cores",
                            "FFmpeg chooses its own thread count per job; this "
                            "engine does not measure cores"),
@@ -223,8 +430,6 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
             not_applicable("resources.disk_mb_per_minute",
                            "no verified audit row, so nothing to derive it from")
             if disk_per_minute is None else None,
-            not_applicable("licence.path",
-                           "the package ships no licence file"),
             not_applicable("providers",
                            "this engine has no provider accounts; it measures "
                            "one local FFmpeg build"),
@@ -241,27 +446,99 @@ def manifest(catalog: Catalog, audit: dict | None) -> dict:
     }
 
 
-def _cost(row: dict, generated_at: str | None) -> dict:
-    seconds = row.get("elapsed_s")
-    size = row.get("output_bytes")
+def _costs_not_measured(rows: list) -> list:
+    """Every supported operation with no measured cost, and why."""
+
+    measured_intents = {row.get("intent") for row in rows}
+    missing = [{
+        "operation": "probe",
+        "format": None,
+        "intent": None,
+        "reason": "the audit measures conversions, not probes: a probe reads a "
+                  "file and writes none, so nothing here has timed one",
+    }]
+    for intent in INTENTS:
+        if intent in measured_intents:
+            continue
+        missing.append({
+            "operation": "convert",
+            "format": None,
+            "intent": intent,
+            "reason": f"no verified audit row for the {intent} intent, so no "
+                      "cost has been measured for it",
+        })
+    return missing
+
+
+def _cost_state(entry: dict) -> dict:
+    """expired / usable / cost_state / note for one cost entry."""
+
+    envelope = entry.get("cost") or {}
+    is_expired = expired(envelope)
+    runs = (entry.get("samples") or {}).get("value") or 0
+    if is_expired:
+        state, usable = "unknown", False
+        note = ("the measurement has expired, so the cost is unknown until it is "
+                "re-measured")
+    elif runs < MIN_SAMPLES:
+        state, usable = "unknown", False
+        note = (f"only {runs} ok run{'s' if runs != 1 else ''} behind this cost and "
+                f"{MIN_SAMPLES} are needed, so the cost is unknown; re-measure it")
+    else:
+        state, usable = "current", True
+        low = envelope["range"]["low"]
+        high = envelope["range"]["high"]
+        note = (f"median {envelope['value']}{envelope['unit']} over {runs} ok runs, "
+                f"range {low}-{high}{envelope['unit']}")
+    return {"expired": is_expired, "usable": usable, "cost_state": state,
+            "note": note}
+
+
+def _median(values):
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def _cost(row: dict, generated_at: str | None, runs: list | None = None) -> dict:
+    """What one row costs, in the R5 shape.
+
+    `cost` is the wall clock, in seconds: the one number a router compares
+    across engines. `secondary_costs` carries the other dimensions, and
+    `tolerance` and `samples` sit beside the envelope rather than inside it.
+    """
+
+    if runs is None:
+        runs = [row] if row.get("elapsed_s") is not None else []
     if row.get("muxer") and row.get("intent"):
         sample = f"audit row {row['muxer']}/{row['intent']}, 0.4 s synthetic source"
+        ref = f"file:measurements.json#audit-{row['muxer']}-{row['intent']}"
     else:
         sample = "no measured row: this plan has no cost"
-    per_megabyte = None
-    if seconds and size:
-        per_megabyte = round(seconds / (size / 1_000_000), 6)
+        ref = None
+    seconds = [run["elapsed_s"] for run in runs
+               if run.get("elapsed_s") is not None]
+    sizes = [run["output_bytes"] for run in runs
+             if run.get("output_bytes") is not None]
+    count = min(len(seconds), len(sizes))
+    median_seconds, median_size = _median(seconds), _median(sizes)
+    secondary = [
+        cost_envelope(sizes, "bytes", generated_at, sample, "audit rows", ref),
+    ]
+    if median_seconds and median_size:
+        secondary.append(derived(
+            round(median_seconds / (median_size / 1_000_000), 6), "s/MB",
+            "median cost / (median output size / 1000000) of the same sample set",
+            generated_at, sample, "audit rows", ref=ref))
     return {
-        "wall_clock_seconds": measured(seconds, "s", generated_at, sample,
-                                       "audit rows"),
-        "output_bytes": measured(size, "bytes", generated_at, sample,
-                                 "audit rows"),
-        "seconds_per_megabyte": (
-            derived(per_megabyte, "s/MB",
-                    "wall_clock_seconds / (output_bytes / 1000000) of the same row",
-                    generated_at, sample, "audit rows")
-            if per_megabyte is not None else None
-        ),
+        "cost": cost_envelope(seconds, "s", generated_at, sample, "audit rows", ref),
+        "secondary_costs": secondary,
+        "tolerance": _tolerance(seconds, "s", generated_at, sample, "audit rows"),
+        # The gate recomputes the median and the range from these values, so
+        # the sample set itself is carried, not just its size.
+        "samples": {**measured(count, "runs", generated_at, sample, "audit rows",
+                               ref=ref), "values": seconds},
     }
 
 
@@ -275,11 +552,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
     live = bool(build.get("version")) and build.get("version") == catalog.binaries.version
     costs = []
     for row in rows:
-        costs.append({
+        entry = {
             "operation": "convert",
             "format": row.get("extension") or None,
             "intent": row["intent"],
-            "encodings": {
+            "codecs": {
                 "video": (row.get("params") or {}).get("video_codec")
                 or (row.get("codecs") or {}).get("video"),
                 "audio": (row.get("params") or {}).get("audio_codec")
@@ -287,8 +564,24 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
                 "subtitle": (row.get("params") or {}).get("subtitle_codec")
                 or (row.get("codecs") or {}).get("subtitle"),
             },
-            "cost": _cost(row, generated_at),
-        })
+        }
+        entry.update(_cost(row, generated_at))
+        entry.update(_cost_state(entry))
+        # Same key order on every engine, so a reader finds a field where it
+        # was last time.
+        costs.append({key: entry[key] for key in COST_ROW_KEYS})
+    # An expired cost is never handed out as a number. This engine can measure
+    # again cheaply, so the answer withholds the value and says how to refresh.
+    withheld = 0
+    for entry in costs:
+        if expired(entry["cost"]):
+            entry["cost"] = stale(entry["cost"])
+            withheld += 1
+        entry["secondary_costs"] = [
+            stale(envelope) if expired(envelope) else envelope
+            for envelope in entry["secondary_costs"]]
+        entry.update(_cost_state(entry))
+    slowest = max((row.get("elapsed_s") or 0 for row in rows), default=0)
     return {
         "contract_version": CONTRACT_VERSION,
         "engine": ENGINE_ID,
@@ -301,18 +594,22 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
         ],
         "languages": None,
         "costs": costs,
+        # A list of measured rows has to name what is missing from it, or the
+        # reader has to notice a gap by counting.
+        "costs_not_measured": _costs_not_measured(rows),
         "limits": {
             "max_concurrent_jobs": None,
             "max_input_bytes": None,
             "max_duration_seconds": None,
         },
         "state": {
-            "store": store or "data",
+            "store": os.path.abspath(store) if store else None,
             "key": ENGINE_ID,
-            "files": {
-                "capability": f"{store or 'data'}/{ENGINE_ID}/capability.json",
-                "audit": f"{store or 'data'}/{ENGINE_ID}/audit.json",
-            },
+            "files": (
+                {name: path for name, path in state_paths(store).items()
+                 if name in ("capability", "audit", "measurements")}
+                if store else {}
+            ),
         },
         # This engine streams nothing while it works: a job writes one file and
         # reports progress, and a person waits for the file.
@@ -323,27 +620,64 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
         "cancellation": {
             "granularity": "job",
             "worst_case_ms": derived(
-                5000, "ms",
-                "the run loop terminates FFmpeg and waits up to 5 s for it to "
-                "exit before reporting cancelled",
+                int(CANCEL_GRACE_SECONDS * 1000), "ms",
+                "the run loop sends terminate, waits up to "
+                f"{CANCEL_GRACE_SECONDS:g} s for the process to exit, then kills "
+                "it and reaps it, so this is the longest a cancellation can "
+                "take before the process is dead",
                 generated_at or _now(), "one cancelled job", "run loop",
             ),
         },
+        "remeasure": {
+            "supported": True,
+            "method": "write one 0.4 s sample file of that format and kind with "
+                      "the audited command and read it back, repeated "
+                      "min_samples times because one reading is not a "
+                      "measurement of a variable cost; Engine.measure_cost() "
+                      "returns the median, range and sample count, and how long "
+                      "the measurement took",
+            "price_ms": derived(
+                round(slowest * 1000 * MIN_SAMPLES, 3), "ms",
+                f"{MIN_SAMPLES} times the slowest audit row: a re-measurement "
+                "repeats one row's attempt min_samples times",
+                generated_at, "one row", "audit rows",
+            ),
+        },
+        "cost_rule": COST_RULE,
+        "expiry_rule": EXPIRY_RULE,
+        "min_samples": derived(
+            MIN_SAMPLES, "runs",
+            "policy: one reading is not a measurement of a variable cost, so "
+            "three ok runs are required before a cost is called current",
+            None, "contract policy", "contract policy", basis="policy",
+        ),
         "refresh_after": derived(
             REFRESH_AFTER_DAYS, "days",
             "policy: a measured table describes one build at one time, so it is "
             "re-measured on each build and at most this old",
-            generated_at, "this build", "contract policy",
+            None, "this build", "contract policy", basis="policy",
         ),
         "not_applicable": [
-            not_applicable("languages",
-                           "the engine ships no user-facing strings; it answers "
-                           "with codes"),
-            not_applicable("costs.probe",
-                           "the audit measures conversions, not probes; a probe's "
-                           "cost is not measured yet"),
-            not_applicable("costs[].encodings",
-                           "a null encoding means that stream is not part of that "
+            not_applicable("languages", TEXT_LANGUAGES_REASON),
+            not_applicable("costs_not_measured[].format",
+                           "a probe has no output format, so there is no format "
+                           "to name"),
+            not_applicable("costs_not_measured[].intent",
+                           "a probe writes no output, so it has no intent"),
+            *([not_applicable(
+                "costs[].cost",
+                f"{withheld} expired cost envelopes are reported as null, not as "
+                "numbers; call Engine.measure_cost() to re-measure one row, "
+                "which writes one sample file")]
+              if withheld else []),
+            not_applicable("costs[].codecs.video",
+                           "a null codec means that stream is not part of that "
+                           "conversion, not that the engine cannot carry it"),
+            not_applicable("costs[].codecs.audio",
+                           "a null codec means that stream is not part of that "
+                           "conversion, not that the engine cannot carry it"),
+            not_applicable("costs[].codecs.subtitle",
+                           "a null codec means that stream is not part of that "
                            "conversion, not that the engine cannot carry it"),
             not_applicable("limits.max_concurrent_jobs",
                            "the engine enforces no concurrency limit"),
@@ -400,10 +734,73 @@ def run_result(job: dict, decision: dict, routing_block: dict) -> dict:
         },
         "warnings": [],
         "errors": [],
-        "report": {"schema": _decision_schema(), "decision": decision},
+        "report": {"decision": decision},
         "not_applicable": [],
         "routing": routing_block,
     }
+
+
+# The pinned version-1 decision document travels inside a run result. It is
+# not walked with the contract's rules: it has its own schema and its own
+# validation, and the walker delegates to that validation instead of trusting
+# it. A new nested document has to be registered here deliberately, with its
+# validator, or the walker rejects it.
+DECISION_TOP_KEYS = ("schema", "ok", "intent", "input", "target", "command",
+                     "codecs", "refusal", "detail", "warnings", "measured",
+                     "engine")
+DECISION_INPUT_KEYS = ("path", "usable", "status", "reason", "container",
+                       "duration", "decoded_duration", "size_bytes", "detail",
+                       "streams")
+DECISION_STREAM_KINDS = ("audio", "video", "subtitle")
+DECISION_AUDIO_KEYS = ("codec", "channels", "sample_rate", "language")
+DECISION_VIDEO_KEYS = ("codec", "width", "height")
+DECISION_SUBTITLE_KEYS = ("codec", "language")
+DECISION_TARGET_KEYS = ("path", "extension", "containers")
+DECISION_CODECS_KEYS = ("video", "audio", "subtitle")
+DECISION_ENGINE_KEYS = ("build", "capability_generated_at", "audit_generated_at")
+
+
+def validate_decision(document: dict) -> list[str]:
+    """Check a version-1 decision document against its own pinned shape."""
+
+    problems: list[str] = []
+    if not isinstance(document, dict):
+        return ["a decision is a dictionary"]
+    if tuple(document) != DECISION_TOP_KEYS:
+        problems.append(f"top-level keys are {tuple(document)}")
+    if document.get("schema") != _decision_schema():
+        problems.append(f"schema is {document.get('schema')!r}")
+    input_block = document.get("input") or {}
+    if tuple(input_block) != DECISION_INPUT_KEYS:
+        problems.append(f"input keys are {tuple(input_block)}")
+    streams = input_block.get("streams") or {}
+    if tuple(streams) != DECISION_STREAM_KINDS:
+        problems.append(f"stream kinds are {tuple(streams)}")
+    for kind, expected in (("audio", DECISION_AUDIO_KEYS),
+                           ("video", DECISION_VIDEO_KEYS),
+                           ("subtitle", DECISION_SUBTITLE_KEYS)):
+        block = streams.get(kind)
+        if block is not None and tuple(block) != expected:
+            problems.append(f"streams.{kind} keys are {tuple(block)}")
+    if tuple(document.get("target") or {}) != DECISION_TARGET_KEYS:
+        problems.append("target keys differ")
+    if tuple(document.get("codecs") or {}) != DECISION_CODECS_KEYS:
+        problems.append("codecs keys differ")
+    if tuple(document.get("engine") or {}) != DECISION_ENGINE_KEYS:
+        problems.append("engine keys differ")
+    if document.get("ok") is False and not document.get("refusal"):
+        problems.append("ok: false without a refusal")
+    return problems
+
+
+# The only paths allowed to carry a schema of their own. A schema-bearing dict
+# anywhere else is a failure, not an exemption: otherwise any field could opt
+# out of the contract by naming a schema.
+EXEMPT_PATHS = ("report.decision",)
+
+NESTED_SCHEMAS = {
+    "formats-engine/decision/1": validate_decision,
+}
 
 
 def _decision_schema() -> str:

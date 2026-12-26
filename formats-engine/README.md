@@ -15,13 +15,13 @@ someone typed:
    exact argv, or refuses with the reason the build cannot do it.
 
 It does not import, modify, or require any application. Nothing here touches
-the SubFlow tree and nothing here is part of a build.
+the app's tree and nothing here is part of a build.
 
 ## Requirements
 
 - Python 3.10 or newer, standard library only.
 - `ffmpeg` and `ffprobe` on `PATH`, or passed with `--ffmpeg` / `--ffprobe`
-  (or `FORMATS_ENGINE_FFMPEG` / `FORMATS_ENGINE_FFPROBE`).
+  (or `FORMATS_FFMPEG` / `FORMATS_FFPROBE`).
 
 ## The call the application uses
 

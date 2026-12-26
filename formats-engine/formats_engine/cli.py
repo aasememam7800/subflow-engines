@@ -14,6 +14,7 @@ from .catalog import build_catalog, catalog_from_dict
 from .ffmpeg import FFmpegError, locate
 from .plan import audit_index, plan_transcode
 from .probe import probe_file
+from . import contract
 from .report import merge_audits, write_audit_csv, write_report
 
 DEFAULT_CAPABILITY = "data/capability.json"
@@ -115,10 +116,41 @@ def cmd_merge(args) -> int:
     return 0
 
 
+def cmd_manifest(args) -> int:
+    """Write the manifest the app reads, so a stale copy cannot go unnoticed."""
+
+    engine = Engine.load(
+        args.capability or (None if args.state_dir else "data/capability.json"),
+        args.audit or (None if args.state_dir else "data/audit.json"),
+        state_dir=args.state_dir)
+    payload = engine.manifest()
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=1, ensure_ascii=False)
+    print(f"wrote {args.out}: {payload['id']} {payload['version']}")
+    return 0
+
+
+def cmd_measurements(args) -> int:
+    """Write the measurements file that ships beside the manifest."""
+
+    with open(args.audit, "r", encoding="utf-8") as handle:
+        audit = json.load(handle)
+    payload = contract.measurements_doc(audit)
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=1, ensure_ascii=False)
+    print(f"wrote {args.out}: {len(payload['records'])} records")
+    return 0
+
+
 def cmd_contract(args) -> int:
     """Print the shared-contract document this engine publishes."""
 
-    engine = Engine.load(args.capability, args.audit, state_dir=args.state_dir)
+    engine = Engine.load(
+        args.capability or (None if args.state_dir else "data/capability.json"),
+        args.audit or (None if args.state_dir else "data/audit.json"),
+        state_dir=args.state_dir)
     if args.what == "manifest":
         payload = engine.manifest()
     elif args.what == "capabilities":
@@ -209,6 +241,19 @@ def build_parser() -> argparse.ArgumentParser:
     merge.add_argument("parts", nargs="+")
     merge.add_argument("--out", default=DEFAULT_AUDIT)
     merge.set_defaults(func=cmd_merge)
+
+    manifest = sub.add_parser("manifest", help="write the manifest the app reads")
+    manifest.add_argument("--capability", default=None)
+    manifest.add_argument("--audit", default=None)
+    manifest.add_argument("--state-dir", default=None)
+    manifest.add_argument("--out", default="manifest.json")
+    manifest.set_defaults(func=cmd_manifest)
+
+    measurements = sub.add_parser(
+        "measurements", help="write the measurements file beside the manifest")
+    measurements.add_argument("--audit", default=DEFAULT_AUDIT)
+    measurements.add_argument("--out", default="measurements.json")
+    measurements.set_defaults(func=cmd_measurements)
 
     report = sub.add_parser("report", help="compose the markdown report")
     report.add_argument("--capability", default=DEFAULT_CAPABILITY)

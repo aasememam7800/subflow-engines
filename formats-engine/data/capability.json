@@ -1,6 +1,6 @@
 {
  "schema": "formats-engine/capability/1",
- "generated_at": "2026-12-26T04:18:06+00:00",
+ "generated_at": "2026-12-26T04:43:50+00:00",
  "build": {
   "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
   "ffprobe": "/opt/instinct/media/bin/ffprobe",
