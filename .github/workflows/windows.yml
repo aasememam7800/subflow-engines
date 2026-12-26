@@ -701,6 +701,29 @@ jobs:
             Write-Output "diagnose exit: $LASTEXITCODE"
           } finally { Pop-Location }
 
+      - name: What the file index looks like here, on a synthetic file and on a real one
+        # Always: the identity comparison is what the suite reports as
+        # "the file was replaced while it was being read", and this prints the
+        # four numbers that decide whether the guard is aimed at the right case.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:ENGINE_LINK_ROOT
+          Write-Output '--- the probe on its own: a temp file and a path past 260 characters'
+          python ./.github/scripts/stat_probe.py
+          Write-Output '--- the probe on a file the layer itself wrote, if one is still there'
+          $found = @()
+          if ($root -and (Test-Path $root)) {
+            $found = Get-ChildItem -Path $root -Recurse -File -Include 'out.txt', 'link.txt' -ErrorAction SilentlyContinue |
+              Select-Object -First 3
+          }
+          if ($found.Count -gt 0) {
+            foreach ($file in $found) { Write-Output "probing $($file.FullName)"; python ./.github/scripts/stat_probe.py $file.FullName }
+          } else {
+            Write-Output 'no file the layer wrote is left under the extraction root, so only the synthetic cases above'
+          }
+
       - name: The two contention tests, eight times each
         # Always: a contention failure is the finding this repetition exists for,
         # and a red suite above must not be the reason nobody sees it.
