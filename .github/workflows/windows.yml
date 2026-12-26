@@ -75,6 +75,24 @@ jobs:
           python-version: '3.11'
           architecture: 'x64'
 
+      - name: Keep the audit the package shipped, before this runner writes over it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # r26 ships data/audit.json and the measurement writes to the same
+          # path, so the builder's rows are copied out first. Without this the
+          # diff at the end would compare the runner's audit with itself.
+          $shipped = 'formats-engine/data/audit.json'
+          if (Test-Path $shipped) {
+            $out = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
+            Copy-Item $shipped $out -Force
+            $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
+            Write-Output "shipped audit kept at $out, sha256 $hash"
+            python -c "import json,os;d=json.load(open(os.environ['TEMP'] + r'\builder-audit.json'));print('shipped build:', d.get('build'));print('shipped rows:', len(d.get('results') or []))"
+          } else {
+            Write-Output "no shipped audit at $shipped, so no diff will be possible"
+          }
+
       - name: Put a pinned FFmpeg on PATH
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
@@ -190,6 +208,22 @@ jobs:
             python ../.github/scripts/audit_buckets.py data/audit.json --examples 4 --encoders $encoders
           } else {
             Write-Output 'no data/audit.json was produced, so nothing to bucket'
+          }
+
+      - name: Which of the rows this build missed are the build and which are the code
+        # Always: this is the question the counts cannot answer.
+        if: always()
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $shipped = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
+          if ((Test-Path $shipped) -and (Test-Path data/audit.json)) {
+            Write-Output "comparing the builder's audit against this runner's: tools/build-diff.py, from the package itself"
+            python tools/build-diff.py $shipped data/audit.json --json (Join-Path $env:RUNNER_TEMP 'build-diff.json')
+            python -c "import json,os,collections;p=os.path.join(os.environ['TEMP'],'build-diff.json');d=json.load(open(p));rows=d if isinstance(d,list) else d.get('rows') or d.get('results') or [];c=collections.Counter(str(r.get('status')) for r in rows);print('diff rows:', len(rows));[print(f'  {k}: {v}') for k,v in c.most_common()]"
+          } else {
+            Write-Output 'no shipped audit or no runner audit, so no diff'
           }
 
       - name: Upload what this engine measured on this runner
