@@ -1,0 +1,103 @@
+# subflow-engines
+
+The standalone engines the SubFlow work needs, kept together so they can be
+tested on **real Windows** instead of on a Linux machine that happens to have
+Python.
+
+Nothing here is imported by the SubFlow app and nothing here is part of a
+SubFlow build. Each engine is its own piece: its own folder, its own tests, its
+own job. This repository is where they are tested, not where they are shipped.
+
+**Private.** It holds no secrets, no keys and no build output.
+
+## The pieces
+
+| folder | piece | what it does | its own tests |
+| --- | --- | --- | --- |
+| `formats-engine/` | formats engine 1.0.0 | measures the FFmpeg build it is pointed at: can this build read this file, can it write this container (proved by a real write-and-read-back), what command converts one to the other | 39 `unittest` tests, half of them against real media made with the local FFmpeg |
+| `tts-engine/` | TTS engine | subtitle file to a spoken track whose speech lands on the cue timings, retimed subtitles, word-level VTT, and a verifier that re-reads the rendered audio | 36 offline `pytest` tests; 3 live tests behind a switch |
+| `ocr-engine/` | OCR engine | not built yet. The folder is a placeholder so it lands in its own place instead of in someone else's | — |
+
+Each folder carries its own README, and those are the real documentation: what
+the piece does, what it refuses to do, and what it has not implemented.
+
+## CI: what runs where
+
+`.github/workflows/windows.yml` runs on `windows-latest` only. The job names say
+which kind each one is:
+
+| job | kind | what it proves |
+| --- | --- | --- |
+| `formats-engine (required, offline)` | required | the engine's own suite, then a real catalog of the runner's FFmpeg, a container audit round trip and the report; then a read of a file sitting in a path with a space and Arabic characters |
+| `tts-engine (required, offline)` | required | the offline suite (the live file skips itself and the log says so), then the end-to-end dub run again with the engine's own folder copied under a path with a space and Arabic characters |
+| `tts-live (optional, network)` | optional | the three live tests that call Microsoft's Edge voice service. Never runs on a push or a pull request; runs only when the workflow is dispatched with `run_live_tts`; `continue-on-error`, so it cannot turn this workflow red |
+| `report (required, offline)` | required | per-engine pass/fail in the run summary, and it fails the run if a required engine job failed |
+
+Why it is built this way:
+
+- **Windows is the only place these are tested.** The failures that matter for
+  these pieces are Windows failures: path separators, non-ASCII paths, the
+  console and default file encoding (the subtitles are Arabic), subprocess
+  quoting, which FFmpeg build is on `PATH`, and the asyncio loop policy.
+- **No piece needs a display or a sound device.** Both engines render to files
+  through FFmpeg; neither opens a window nor plays audio. The environment step
+  records the runner's screen and sound-device state anyway. The day a piece
+  does need a real display, it gets a job shaped like SubFlow's
+  `windows-qt-tests.yml`: the real `windows` platform plugin rather than
+  offscreen, with the platform and the screen count asserted before the tests.
+- **FFmpeg is not on the runner image**, so it is downloaded and its SHA-256
+  checked before anything uses it. Two pinned sources are tried in order,
+  because the primary host answers 503 under load and a red job caused by a
+  third-party site is not a fact about these engines. The two sources are
+  different distributions of FFmpeg 9.1, so nothing may depend on one
+  distribution's configuration.
+- **The network job is separate and named as such.** The live TTS tests reach
+  Microsoft's voice endpoint. That is the only thing here that can fail for a
+  reason that is not in this repository, so it gets its own job, it is skipped
+  by default, and its result never decides this workflow's.
+
+## Running a piece on your own Windows machine
+
+Formats engine:
+
+```
+cd formats-engine
+python -m unittest discover -s tests -v
+python -m formats_engine.cli catalog
+python -m formats_engine.cli probe "C:\some folder\clip.mkv"
+```
+
+TTS engine:
+
+```
+cd tts-engine
+python -m pip install -r requirements.txt
+python -m pytest tests -q
+python -m tts_engine voices --lang ar
+python -m tts_engine dub --srt samples/ar_demo.srt --voice ar-EG-SalmaNeural --out out\demo --verify
+```
+
+Both need `ffmpeg` and `ffprobe` on `PATH` (or `--ffmpeg` / `--ffprobe`, or
+`FORMATS_ENGINE_FFMPEG` / `TTS_FFMPEG`).
+
+The live TTS tests are opt-in on purpose:
+
+```
+set RUN_LIVE_TTS=1
+python -m pytest tests\test_edge_live.py -q
+```
+
+## Adding the OCR engine
+
+Drop it in `ocr-engine/` with its own tests, add a `required, offline` job to
+`.github/workflows/windows.yml` shaped like the two that are there, and add its
+row to the report job. Nothing waits for it: the two engines that exist are
+tested on their own.
+
+## Where the pieces came from
+
+- `formats-engine/` — `formats-engine-1.0.0.tar.gz`, 26 Dec 2026.
+- `tts-engine/` — `tts_engine_2026-12-26.zip`, 26 Dec 2026.
+
+Both were delivered as standalone pieces with their own tests. The files in
+this repository are those pieces as delivered, with no changes to their code.

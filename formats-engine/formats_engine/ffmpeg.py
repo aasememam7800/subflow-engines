@@ -1,0 +1,97 @@
+"""Locate and call the FFmpeg binaries that this engine measures."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from dataclasses import dataclass
+from typing import Sequence
+
+
+class FFmpegError(RuntimeError):
+    """ffmpeg or ffprobe could not be run, failed, or timed out."""
+
+
+@dataclass(frozen=True)
+class Binaries:
+    ffmpeg: str
+    ffprobe: str
+    version: str
+    configuration: str
+
+    @property
+    def short_version(self) -> str:
+        return self.version.split("-")[0]
+
+    def as_dict(self) -> dict:
+        return {
+            "ffmpeg": self.ffmpeg,
+            "ffprobe": self.ffprobe,
+            "version": self.version,
+            "configuration": self.configuration,
+        }
+
+
+def _find(name: str, explicit: str | None) -> str:
+    candidate = explicit or os.environ.get("FORMATS_ENGINE_" + name.upper())
+    if candidate:
+        if not os.path.isfile(candidate):
+            raise FFmpegError(f"{name} not found at {candidate!r}")
+        return candidate
+    found = shutil.which(name)
+    if not found:
+        raise FFmpegError(
+            f"{name} is not on PATH; pass --{name} PATH or set "
+            f"FORMATS_ENGINE_{name.upper()}"
+        )
+    return found
+
+
+def run(
+    argv: Sequence[str],
+    timeout: float = 60.0,
+    check: bool = True,
+) -> subprocess.CompletedProcess:
+    """Run a command, capturing text output. Raises FFmpegError on failure."""
+
+    argv = list(argv)
+    try:
+        completed = subprocess.run(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=timeout,
+            text=True,
+            errors="replace",
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise FFmpegError(f"timed out after {timeout}s: {' '.join(argv)}") from exc
+    except OSError as exc:
+        raise FFmpegError(f"could not run {argv[0]}: {exc}") from exc
+    if check and completed.returncode != 0:
+        raise FFmpegError(
+            f"{os.path.basename(argv[0])} exited {completed.returncode}: "
+            + _tail(completed.stderr)
+        )
+    return completed
+
+
+def _tail(text: str, lines: int = 8) -> str:
+    kept = [line for line in (text or "").strip().splitlines() if line.strip()]
+    return " | ".join(kept[-lines:])[:1200]
+
+
+def locate(ffmpeg: str | None = None, ffprobe: str | None = None) -> Binaries:
+    ff = _find("ffmpeg", ffmpeg)
+    fp = _find("ffprobe", ffprobe)
+    completed = run([ff, "-version"])
+    first = completed.stdout.splitlines()[0] if completed.stdout else ""
+    parts = first.split()
+    version = parts[2] if len(parts) >= 3 else first
+    configuration = ""
+    for line in completed.stdout.splitlines():
+        if line.startswith("configuration:"):
+            configuration = line.split(":", 1)[1].strip()
+            break
+    return Binaries(ffmpeg=ff, ffprobe=fp, version=version, configuration=configuration)

@@ -1,0 +1,274 @@
+name: Engines on Windows
+
+# Every job that tests anything runs on windows-latest. The pieces in this
+# repository are Windows software, and the failures that matter for them - path
+# separators, non-ASCII paths, console and file encoding, subprocess quoting,
+# which FFmpeg build is on PATH, the asyncio loop policy - only exist on
+# Windows. There is no Linux job here on purpose: a green run that never touched
+# Windows is not the answer anyone wants from this repository.
+#
+# No piece here needs a display or a sound device. Both engines render to files
+# through ffmpeg; neither opens a window nor plays audio. The environment step
+# records the screen and sound-device state of the runner anyway, so the day a
+# piece does need one the record is already in the log. If one ever does, it
+# gets a job shaped like SubFlow's windows-qt-tests.yml: a real Windows display
+# (the windows platform plugin, never offscreen), asserting the platform and the
+# screen count before the tests run.
+#
+# Two kinds of job, and the names say which is which:
+#   required, offline  no network beyond installing packages. Red here means the
+#                      piece is broken on Windows.
+#   optional, network  reaches a service over the internet. Skipped by default,
+#                      and it can never fail this workflow.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_live_tts:
+        description: 'Also run the TTS live tests (they call the Microsoft Edge voice service over the internet)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engines-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: '1'
+  PYTHONFAULTHANDLER: '1'
+  # Windows defaults the console and the default file encoding to the ANSI code
+  # page. The subtitles here are Arabic, so a print or a log write raises
+  # UnicodeEncodeError on that default. Set both, so the tests exercise the
+  # engine and not the console.
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: 'utf-8'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+  # FFmpeg is not on the windows-latest image, so it is downloaded and its
+  # SHA-256 checked before anything uses it. Two pinned sources, tried in order:
+  # the primary host returns 503 under load, and a job that fails because a
+  # third-party site is having a bad day is not a fact about these engines.
+  # Both are FFmpeg 9.1, but different distributions of it (gyan.dev
+  # "essentials" and an FFmpeg-Builds "gpl" build), each pinned by its own hash,
+  # so nothing here may depend on one distribution's configuration.
+  FFMPEG_URL: 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip'
+  FFMPEG_SHA256: 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+  FFMPEG_FALLBACK_URL: 'https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-16-13-58/ffmpeg-n9.1-53-gc00b149001-win64-gpl-9.1.zip'
+  FFMPEG_FALLBACK_SHA256: 'c678a19b29bf283f296604f8c0c2a03e948385fa0e1ebfcf7fb1b9d0b458f16f'
+
+jobs:
+  formats_engine:
+    name: formats-engine (required, offline)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Run the engine's own test suite
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
+
+      - name: Measure this runner's FFmpeg, prove a container by round trip, write the report
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m formats_engine.cli catalog
+          if ($LASTEXITCODE -ne 0) { Write-Error 'catalog failed'; exit 1 }
+          python -m formats_engine.cli audit --shard 0/8 --out data/audit-win-part-0.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'audit shard 0/8 failed'; exit 1 }
+          python -m formats_engine.cli report
+          if ($LASTEXITCODE -ne 0) { Write-Error 'report failed'; exit 1 }
+
+      - name: Read a file from a Windows path with a space and Arabic characters
+        working-directory: formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'مجلد اختبار with space'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $src = Join-Path $dir 'مقطع test.wav'
+          ffmpeg -v error -y -f lavfi -i 'sine=frequency=440:duration=1' $src
+          if ($LASTEXITCODE -ne 0) { Write-Error 'ffmpeg could not write into a non-ASCII path'; exit 1 }
+          python -m formats_engine.cli probe $src
+          if ($LASTEXITCODE -ne 0) { Write-Error 'probe refused a readable file in a non-ASCII path'; exit 1 }
+
+      - name: Upload what this engine measured on this runner
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formats-engine-windows
+          path: |
+            formats-engine/data/capability.json
+            formats-engine/data/audit-win-part-0.json
+            formats-engine/reports/
+          if-no-files-found: warn
+
+  tts_engine:
+    name: tts-engine (required, offline)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Install the engine's dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --upgrade pip
+          python -m pip install -r tts-engine/requirements.txt
+
+      - name: Arabic must survive the Windows console
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -c "import sys; print('محرك الترجمة: ٣ مقاطع'); assert sys.stdout.encoding.lower().replace('-', '') == 'utf8', sys.stdout.encoding"
+          if ($LASTEXITCODE -ne 0) { Write-Error 'Arabic could not be printed to the runner console'; exit 1 }
+
+      - name: Run the offline test suite
+        working-directory: tts-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # -rs so the log names what was skipped. The three skipped tests are
+          # tests/test_edge_live.py, which needs the network; that file is the
+          # optional, network job below.
+          python -m pytest tests -q -rs
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the tts engine offline test suite failed'; exit 1 }
+
+      - name: Run the end-to-end dub from a path with a space and Arabic characters
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dst = Join-Path $env:RUNNER_TEMP 'tts محرك with space'
+          New-Item -ItemType Directory -Force -Path $dst | Out-Null
+          Copy-Item -Recurse (Resolve-Path 'tts-engine') (Join-Path $dst 'tts-engine')
+          Push-Location (Join-Path $dst 'tts-engine')
+          try {
+            python -m pytest tests/test_e2e_tone.py tests/test_audio.py -q
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the engine failed with its own folder under a path with a space and Arabic characters'; exit 1 }
+          } finally { Pop-Location }
+
+      - name: Upload what this engine produced on this runner
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-engine-windows
+          path: |
+            tts-engine/**/report.json
+            tts-engine/**/report.md
+          if-no-files-found: warn
+
+  tts_live:
+    name: tts-live (optional, network)
+    # The only job here that talks to a service. Microsoft's Edge voice endpoint
+    # is the TTS engine's real provider, and it is the one thing in this
+    # repository that can fail for a reason that is not in this repository. So
+    # it never runs on a push or a pull request, it runs only when the workflow
+    # is dispatched with run_live_tts, and continue-on-error keeps it out of
+    # this workflow's result. Its own job page says what it did.
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_tts == true
+    runs-on: windows-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Install the engine's dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install -r tts-engine/requirements.txt
+
+      - name: Live tests against the Edge voice service
+        working-directory: tts-engine
+        shell: pwsh
+        env:
+          RUN_LIVE_TTS: '1'
+        run: python -m pytest tests/test_edge_live.py -q -rs
+
+  report:
+    name: report (required, offline)
+    needs: [formats_engine, tts_engine, tts_live]
+    if: always()
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Per-engine result
+        shell: bash
+        run: |
+          set -u
+          formats="${{ needs.formats_engine.result }}"
+          tts="${{ needs.tts_engine.result }}"
+          live="${{ needs.tts_live.result }}"
+          {
+            echo "## Engines on Windows"
+            echo
+            echo "| engine | job | kind | result |"
+            echo "| --- | --- | --- | --- |"
+            echo "| formats-engine | formats-engine | required, offline | ${formats} |"
+            echo "| tts-engine | tts-engine | required, offline | ${tts} |"
+            echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
+            echo
+            echo "tts-live is informational. It runs only when the workflow is dispatched with run_live_tts, and its failure never fails this workflow."
+            echo "The OCR engine is not here yet; it gets its own folder and its own required job when it lands."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "formats-engine: $formats"
+          echo "tts-engine:     $tts"
+          echo "tts-live (optional): $live"
+          failed=0
+          [ "$formats" = "success" ] || failed=1
+          [ "$tts" = "success" ] || failed=1
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::a required engine job did not succeed (formats-engine=$formats, tts-engine=$tts)"
+            exit 1
+          fi

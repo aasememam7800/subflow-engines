@@ -1,0 +1,4 @@
+edge-tts>=7.0
+numpy>=1.24
+# dev only
+pytest>=7

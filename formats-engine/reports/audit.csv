@@ -1,0 +1,282 @@
+muxer,intent,status,extension,audio_codec,video_codec,subtitle_codec,output_bytes,elapsed_s,readback,detail
+3g2,audio,verified,3g2,aac,,,4540,0.016,probed+decoded,
+3g2,video,verified,3g2,,h263,,14749,0.012,probed+decoded,
+aiff,video,excluded,,,,,0,0.0,,"declared video codec is a cover image, not a video stream"
+aiff,audio,verified,aif,pcm_s16be,,,35334,0.007,probed+decoded,
+aptx_hd,audio,verified,aptxhd,aptx_hd,,,28800,0.01,probed+decoded,
+au,audio,verified,au,pcm_s16be,,,35312,0.007,probed+decoded,
+cavsvideo,video,failed,cavs,,cavs,,0,0.005,,[vost#0:0 @ 0x557f9be94800] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found
+dirac,video,verified,drc,,dirac,,1213782,0.022,probed+decoded,
+f32le,audio,verified,f32le,pcm_f32le,,,70560,0.007,probed with format hint+decoded,
+fits,video,verified,fits,,fits,,3081600,0.014,probed+decoded,
+g726,audio,verified,g726,adpcm_g726,,,1600,0.007,probed with format hint+decoded,
+hash,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+hash,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+hash,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+image2pipe,audio,excluded,,,,,0,0.0,,pipe output
+image2pipe,video,excluded,,,,,0,0.0,,pipe output
+image2pipe,subtitle,excluded,,,,,0,0.0,,pipe output
+lc3,audio,failed,lc3,lc3,,,0,0.005,,[aost#0:0 @ 0x561dfe266900] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found
+mkvtimestamp_v2,audio,excluded,,,,,0,0.0,,"timestamp text file, not a media container"
+mkvtimestamp_v2,video,excluded,,,,,0,0.0,,"timestamp text file, not a media container"
+mkvtimestamp_v2,subtitle,excluded,,,,,0,0.0,,"timestamp text file, not a media container"
+mpeg1video,video,verified,mpg,,mpeg1video,,24530,0.012,probed+decoded,
+null,audio,excluded,,,,,0,0.0,,"discards the output, so nothing can be read back"
+null,video,excluded,,,,,0,0.0,,"discards the output, so nothing can be read back"
+null,subtitle,excluded,,,,,0,0.0,,"discards the output, so nothing can be read back"
+psp,audio,failed,mp4,aac,,,28,0.007,,size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | [aac @ 0x55664f68c640] Qavg: nan | Conversion failed!
+psp,video,verified,mp4,aac,h264,,10890,0.03,probed+decoded,
+rtsp,audio,excluded,,,,,0,0.0,,network endpoint
+rtsp,video,excluded,,,,,0,0.0,,network endpoint
+rtsp,subtitle,excluded,,,,,0,0.0,,network endpoint
+sap,audio,excluded,,,,,0,0.0,,network announce
+sap,video,excluded,,,,,0,0.0,,network announce
+sap,subtitle,excluded,,,,,0,0.0,,network announce
+spx,audio,verified,spx,libvorbis,,,4431,0.017,probed+decoded,
+truehd,audio,verified,thd,truehd,,,13866,0.015,probed+decoded,
+u32le,audio,verified,u32le,pcm_u32le,,,70560,0.007,probed with format hint+decoded,
+voc,audio,verified,voc,pcm_s16le,,,35391,0.007,probed+decoded,
+webvtt,subtitle,verified,vtt,,,webvtt,90,0.007,probed+decoded,
+3gp,audio,verified,3gp,aac,,,4540,0.015,probed+decoded,
+3gp,video,verified,3gp,,h263,,14749,0.011,probed+decoded,
+alaw,audio,verified,al,pcm_alaw,,,17640,0.007,probed+decoded,
+apv,video,failed,apv,,apv,,0,0.005,,[vost#0:0 @ 0x5649f81df800] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found
+avi,audio,verified,avi,mp3,,,9652,0.009,probed+decoded,
+avi,video,verified,avi,mp3,mpeg4,,35256,0.018,probed+decoded,
+codec2,audio,failed,c2,codec2,,,0,0.005,,[aost#0:0 @ 0x55ec4bd378c0] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found
+dnxhd,video,verified,dnxhd,,dnxhd,,1884160,0.16,probed+decoded,
+f4v,audio,verified,f4v,aac,,,4638,0.017,probed+decoded,
+f4v,video,verified,f4v,aac,h264,,10760,0.031,probed+decoded,
+flac,video,excluded,,,,,0,0.0,,"declared video codec is a cover image, not a video stream"
+flac,audio,verified,flac,flac,,,13072,0.01,probed+decoded,
+g726le,audio,verified,g726le,adpcm_g726le,,,1600,0.007,probed with format hint+decoded,
+hds,audio,excluded,,,,,0,0.0,,network playlist
+hds,video,excluded,,,,,0,0.0,,network playlist
+hds,subtitle,excluded,,,,,0,0.0,,network playlist
+ipod,audio,verified,m4v,aac,,,4638,0.016,probed+decoded,
+ipod,video,verified,m4v,aac,h264,,10764,0.029,probed+decoded,
+lrc,subtitle,verified,lrc,,,subrip,88,0.007,probed+decoded,
+mlp,audio,verified,mlp,mlp,,,13866,0.019,probed+decoded,
+mpeg2video,video,verified,m2v,,mpeg2video,,66043,0.023,probed+decoded,
+nut,audio,verified,nut,libmp3lame,,,3915,0.009,probed+decoded,
+nut,video,verified,nut,,mpeg4,,21327,0.014,probed+decoded,
+rawvideo,video,written_unreadable,yuv,,rawvideo,,1520640,0.013,,written file does not probe: [rawvideo @ 0x55b59faa9380] [IMGUTILS @ 0x7ffd1369d850] Picture size 0x0 is invalid | work/probe-rawvideo-video.yuv: Invalid argument
+s16be,audio,verified,s16be,pcm_s16be,,,35280,0.009,probed with format hint+decoded,
+sbc,audio,verified,sbc,sbc,,,6450,0.009,probed+decoded,
+srt,subtitle,verified,srt,,,subrip,99,0.006,probed+decoded,
+tta,audio,verified,tta,tta,,,6233,0.007,probed+decoded,
+u8,audio,verified,ub,pcm_u8,,,17640,0.007,probed+decoded,
+vvc,video,failed,vvc,,vvc,,0,0.005,,[vost#0:0 @ 0x5653e1de6800] Error selecting an encoder | Error opening output file work/probe-vvc-video.vvc. | Error opening output files: Encoder not found
+whip,audio,excluded,,,,,0,0.0,,network ingest endpoint
+whip,video,excluded,,,,,0,0.0,,network ingest endpoint
+whip,subtitle,excluded,,,,,0,0.0,,network ingest endpoint
+a64,video,written_unreadable,a64,,a64_multi,,16194,0.055,,written file does not probe: work/probe-a64-video.a64: Invalid data found when processing input
+alp,audio,failed,tun,adpcm_ima_alp,,,0,0.007,,"[out#0/alp @ 0x5582c947cd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+argo_asf,audio,verified,bin,adpcm_argo,,,9428,0.021,probed+decoded,
+avif,video,verified,png,,av1,,1389,0.731,probed+decoded,
+codec2raw,audio,failed,codec2raw,codec2,,,0,0.006,,[aost#0:0 @ 0x5602c23a08c0] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found
+dts,audio,failed,dts,dts,,,0,0.007,,"[out#0/dts @ 0x55a5bd7f1d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+f64be,audio,verified,f64be,pcm_f64be,,,141120,0.007,probed with format hint+decoded,
+flv,audio,verified,flv,mp3,,,4045,0.009,probed+decoded,
+flv,video,verified,flv,mp3,flv1,,27857,0.017,probed+decoded,
+gif,video,verified,gif,,gif,,62638,0.019,probed+decoded,
+hevc,video,verified,hevc,,hevc,,5649,0.058,probed+decoded,
+ircam,audio,verified,sf,pcm_s16le,,,36304,0.007,probed+decoded,
+m4v,video,verified,m4v,,mpeg4,,21010,0.013,probed+decoded,
+mmf,audio,verified,mmf,adpcm_yamaha,,,9308,0.007,probed+decoded,
+mpegts,audio,verified,ts,mp2,,,22748,0.007,probed+decoded,
+mpegts,video,verified,ts,mp2,mpeg2video,,91368,0.025,probed+decoded,
+obu,video,verified,obu,,av1,,2628,1.395,probed+decoded,
+rcwt,subtitle,failed,rcwt,,,eia_608,0,0.006,,[sost#0:0 @ 0x55f936ab36c0] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found
+s16le,audio,verified,sw,pcm_s16le,,,35280,0.007,probed+decoded,
+scc,subtitle,failed,scc,,,eia_608,0,0.007,,[sost#0:0 @ 0x55980a17eac0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found
+stream_segment,audio,excluded,,,,,0,0.0,,"segmenter, writes a tree of files"
+stream_segment,video,excluded,,,,,0,0.0,,"segmenter, writes a tree of files"
+stream_segment,subtitle,excluded,,,,,0,0.0,,"segmenter, writes a tree of files"
+ttml,subtitle,written_unreadable,ttml,,,ttml,838,0.008,,written file does not probe: work/probe-ttml-subtitle.ttml: Invalid data found when processing input
+uncodedframecrc,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+uncodedframecrc,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+uncodedframecrc,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+w64,audio,verified,w64,pcm_s16le,,,35384,0.008,probed+decoded,
+wsaud,audio,written_unreadable,aud,adpcm_ima_ws,,,8904,0.008,,written file does not decode
+ac3,audio,verified,ac3,ac3,,,4992,0.008,probed+decoded,
+amr,audio,failed,amr,amr_nb,,,0,0.005,,[aost#0:0 @ 0x55e8ef8b5900] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found
+argo_cvg,audio,failed,cvg,adpcm_psx,,,0,0.005,,[aost#0:0 @ 0x564b53895980] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found
+avm2,audio,verified,avm2,mp3,,,3792,0.01,probed+decoded,
+avm2,video,verified,avm2,mp3,flv1,,27040,0.016,probed+decoded,
+crc,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+crc,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+crc,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+dv,audio,failed,dv,pcm_s16le,,,0,0.007,,"[out#0/dv @ 0x55df7e995d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+dv,video,verified,dv,pcm_s16le,dvvideo,,1440000,0.026,probed+decoded,
+f64le,audio,verified,f64le,pcm_f64le,,,141120,0.009,probed with format hint+decoded,
+framecrc,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+framecrc,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+framecrc,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+gsm,audio,failed,gsm,gsm,,,0,0.006,,[aost#0:0 @ 0x55aa82ac28c0] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found
+hls,audio,excluded,,,,,0,0.0,,"network playlist, needs a segment tree and a server path"
+hls,video,excluded,,,,,0,0.0,,"network playlist, needs a segment tree and a server path"
+hls,subtitle,excluded,,,,,0,0.0,,"network playlist, needs a segment tree and a server path"
+ismv,audio,verified,ismv,aac,,,4827,0.017,probed+decoded,
+ismv,video,verified,ismv,aac,h264,,10928,0.033,probed+decoded,
+matroska,audio,verified,mkv,libmp3lame,,,4259,0.01,probed+decoded,
+matroska,video,verified,mkv,,h264,,5954,0.047,probed+decoded,
+matroska,subtitle,verified,mkv,,h264,ass,6815,0.025,probed+decoded,
+mov,audio,verified,mov,aac,,,4689,0.016,probed+decoded,
+mov,video,verified,mov,aac,h264,,10827,0.032,probed+decoded,
+mpjpeg,video,written_unreadable,mjpg,,mjpeg,,115006,0.015,,written file does not decode
+oga,audio,verified,oga,flac,,,4993,0.01,probed+decoded,
+rm,audio,verified,rm,ac3,,,5415,0.008,probed+decoded,
+rm,video,verified,rm,ac3,rv10,,29234,0.014,probed+decoded,
+s24be,audio,verified,s24be,pcm_s24be,,,52920,0.008,probed with format hint+decoded,
+segment,audio,excluded,,,,,0,0.0,,"segmenter, writes a tree of files"
+segment,video,excluded,,,,,0,0.0,,"segmenter, writes a tree of files"
+segment,subtitle,excluded,,,,,0,0.0,,"segmenter, writes a tree of files"
+streamhash,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+streamhash,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+streamhash,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+u16be,audio,verified,u16be,pcm_u16be,,,35280,0.008,probed with format hint+decoded,
+vc1,video,failed,vc1,,vc1,,0,0.005,,[vost#0:0 @ 0x5634f219e800] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found
+wav,audio,verified,wav,pcm_s16le,,,35358,0.007,probed+decoded,
+wtv,audio,verified,wtv,ac3,,,36864,0.008,probed+decoded,
+wtv,video,verified,wtv,ac3,mpeg2video,,106496,0.025,probed+decoded,
+ac4,audio,failed,ac4,ac4,,,0,0.007,,[aost#0:0 @ 0x564ea59ad940] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found
+amv,audio,failed,amv,adpcm_ima_amv,,,0,0.007,,"[out#0/amv @ 0x560fbd485d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+amv,video,failed,amv,adpcm_ima_amv,amv,,0,0.009,,"[out#0/amv @ 0x55dc807ff100] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+asf,audio,verified,asf,wmav2,,,10144,0.007,probed+decoded,
+asf,video,verified,asf,wmav2,msmpeg4v3,,23301,0.014,probed+decoded,
+avs2,video,failed,avs,,avs2,,0,0.005,,[vost#0:0 @ 0x557544b05800] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found
+dash,audio,excluded,,,,,0,0.0,,"network playlist, needs a segment tree and a server path"
+dash,video,excluded,,,,,0,0.0,,"network playlist, needs a segment tree and a server path"
+dash,subtitle,excluded,,,,,0,0.0,,"network playlist, needs a segment tree and a server path"
+dvd,audio,verified,dvd,mp2,,,22528,0.008,probed+decoded,
+dvd,video,verified,dvd,mp2,mpeg2video,,90112,0.025,probed+decoded,
+ffmetadata,audio,excluded,,,,,0,0.0,,"metadata file, not a media container"
+ffmetadata,video,excluded,,,,,0,0.0,,"metadata file, not a media container"
+ffmetadata,subtitle,excluded,,,,,0,0.0,,"metadata file, not a media container"
+framehash,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+framehash,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+framehash,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+gxf,audio,failed,gxf,pcm_s16le,,,0,0.007,,"[out#0/gxf @ 0x556e20885d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+gxf,video,verified,gxf,pcm_s16le,mpeg2video,,136968,0.025,probed+decoded,
+iamf,audio,failed,iamf,opus,,,0,0.008,,[opus @ 0x55766a9be740] Average Intensity Stereo band: 20.0 | [opus @ 0x55766a9be740] Dual Stereo used: -nan% | Conversion failed!
+ivf,video,verified,ivf,,vp8,,8587,0.035,probed+decoded,
+mcc,subtitle,failed,mcc,,,eia_608,0,0.005,,[sost#0:0 @ 0x55e7c61b1ac0] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found
+mp2,audio,verified,mp2,mp2,,,20062,0.008,probed+decoded,
+mulaw,audio,verified,ul,pcm_mulaw,,,17640,0.007,probed+decoded,
+ogg,audio,verified,ogg,libvorbis,,,4431,0.016,probed+decoded,
+ogg,video,verified,ogg,,libvpx,,8669,0.038,probed+decoded,
+roq,audio,failed,roq,roq_dpcm,,,0,0.007,,"[out#0/roq @ 0x56022493fd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+roq,video,verified,roq,,roq,,28348,0.918,probed+decoded,
+s24le,audio,verified,s24le,pcm_s24le,,,52920,0.008,probed with format hint+decoded,
+smjpeg,video,excluded,,,,,0,0.0,,"declared video codec is a cover image, not a video stream"
+smjpeg,audio,verified,smjpeg,pcm_s16le,,,35567,0.008,probed+decoded,
+sup,subtitle,failed,sup,,,hdmv_pgs_subtitle,0,0.006,,[sost#0:0 @ 0x55964e8d6a00] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found
+u16le,audio,verified,uw,pcm_u16le,,,35280,0.008,probed+decoded,
+vc1test,video,failed,rcv,,wmv3,,0,0.005,,[vost#0:0 @ 0x55d9f9a5c8c0] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found
+webm,audio,verified,webm,opus,,,3208,0.009,probed+decoded,
+webm,video,verified,webm,opus,vp9,,8627,0.109,probed+decoded,
+webm,subtitle,verified,webm,,vp9,webvtt,6006,0.109,probed+decoded,
+wv,audio,verified,wv,wavpack,,,8171,0.011,probed+decoded,
+adts,audio,verified,aac,aac,,,3888,0.015,probed+decoded,
+apm,audio,verified,apm,adpcm_ima_apm,,,8920,0.007,probed+decoded,
+asf_stream,audio,written_unreadable,asf,wmav2,,,10204,0.008,,written file does not probe: work/probe-asf_stream-audio.asf: Invalid data found when processing input
+asf_stream,video,written_unreadable,asf,wmav2,msmpeg4v3,,23323,0.014,,written file does not probe: work/probe-asf_stream-video.asf: Invalid data found when processing input
+avs3,video,failed,avs3,,avs3,,0,0.006,,[vost#0:0 @ 0x558e3f557800] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found
+data,audio,excluded,,,,,0,0.0,,raw data sink
+data,video,excluded,,,,,0,0.0,,raw data sink
+data,subtitle,excluded,,,,,0,0.0,,raw data sink
+eac3,audio,verified,eac3,eac3,,,4992,0.008,probed+decoded,
+fifo,audio,excluded,,,,,0,0.0,,named pipe
+fifo,video,excluded,,,,,0,0.0,,named pipe
+fifo,subtitle,excluded,,,,,0,0.0,,named pipe
+framemd5,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+framemd5,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+framemd5,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+h261,video,verified,h261,,h261,,12832,0.01,probed+decoded,
+ico,video,failed,png,,bmp,,4,0.008,,"[out#0/ico @ 0x5620ccd10c40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+jacosub,subtitle,failed,jss,,,jacosub,0,0.006,,[sost#0:0 @ 0x55acd09bfa00] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.jss. | Error opening output files: Encoder not found
+md5,audio,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+md5,video,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+md5,subtitle,excluded,,,,,0,0.0,,"checksum sink, not a media file"
+mp3,video,excluded,,,,,0,0.0,,"declared video codec is a cover image, not a video stream"
+mp3,audio,verified,mp3,mp3,,,3779,0.009,probed+decoded,
+mxf,audio,failed,mxf,pcm_s16le,,,0,0.006,,"[out#0/mxf @ 0x561297994d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mxf,video,verified,mxf,pcm_s16le,mpeg2video,,123449,0.024,probed+decoded,
+mxf,subtitle,failed,mxf,,mpeg2video,eia_608,0,0.007,,[sost#0:1 @ 0x55a64f916e80] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found
+ogv,audio,verified,ogv,libvorbis,,,4431,0.017,probed+decoded,
+ogv,video,verified,ogv,,vp8,,8669,0.035,probed+decoded,
+rso,audio,verified,rso,pcm_u8,,,17648,0.007,probed+decoded,
+s32be,audio,verified,s32be,pcm_s32be,,,70560,0.007,probed with format hint+decoded,
+smoothstreaming,audio,excluded,,,,,0,0.0,,network playlist
+smoothstreaming,video,excluded,,,,,0,0.0,,network playlist
+smoothstreaming,subtitle,excluded,,,,,0,0.0,,network playlist
+svcd,audio,verified,vob,mp2,,,22528,0.008,probed+decoded,
+svcd,video,verified,vob,mp2,mpeg2video,,90112,0.023,probed+decoded,
+u24be,audio,verified,u24be,pcm_u24be,,,52920,0.008,probed with format hint+decoded,
+vcd,audio,verified,vcd,mp2,,,131072,0.008,probed+decoded,
+vcd,video,verified,vcd,mp2,mpeg1video,,53248,0.016,probed+decoded,
+webm_chunk,audio,excluded,,,,,0,0.0,,chunked stream output
+webm_chunk,video,excluded,,,,,0,0.0,,chunked stream output
+webm_chunk,subtitle,excluded,,,,,0,0.0,,chunked stream output
+yuv4mpegpipe,video,verified,y4m,,wrapped_avframe,,1520758,0.013,probed+decoded,
+adx,audio,verified,adx,adpcm_adx,,,9990,0.017,probed+decoded,
+apng,video,verified,png,,apng,,2151,0.009,probed+decoded,
+ass,subtitle,verified,ass,,,ass,714,0.007,probed+decoded,
+bit,audio,failed,bit,g729,,,0,0.006,,[aost#0:0 @ 0x55f54e63c8c0] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found
+daud,audio,failed,302,pcm_s24daud,,,0,0.007,,"[out#0/daud @ 0x559defa54d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+evc,video,failed,evc,,evc,,0,0.006,,[vost#0:0 @ 0x5569ff595800] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found
+film_cpk,audio,failed,cpk,pcm_s16be_planar,,,0,0.007,,"[out#0/film_cpk @ 0x55899b200d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+film_cpk,video,verified,cpk,pcm_s16be_planar,cinepak,,83042,1.622,probed+decoded,
+g722,audio,verified,g722,adpcm_g722,,,8820,0.009,probed+decoded,
+h263,video,verified,h263,,h263,,14001,0.012,probed+decoded,
+ilbc,audio,failed,lbc,ilbc,,,0,0.005,,[aost#0:0 @ 0x55955fe09900] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found
+kvag,audio,verified,vag,adpcm_ima_ssi,,,8834,0.007,probed+decoded,
+microdvd,subtitle,failed,sub,,,microdvd,0,0.006,,[sost#0:0 @ 0x56162438da00] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found
+mp4,audio,verified,mp4,aac,,,4658,0.016,probed+decoded,
+mp4,video,verified,mp4,aac,h264,,10776,0.029,probed+decoded,
+mxf_d10,audio,failed,bin,pcm_s16le,,,0,0.007,,"[out#0/mxf_d10 @ 0x55e45e92ed00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mxf_d10,video,failed,bin,pcm_s16le,mpeg2video,,0,0.022,,[out#0/mxf_d10 @ 0x5602c43b1cc0] video:33KiB audio:13KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!
+oma,audio,failed,oma,atrac3,,,0,0.005,,[aost#0:0 @ 0x55bf99d2f8c0] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found
+rtp,audio,excluded,,,,,0,0.0,,network endpoint
+rtp,video,excluded,,,,,0,0.0,,network endpoint
+rtp,subtitle,excluded,,,,,0,0.0,,network endpoint
+s32le,audio,verified,s32le,pcm_s32le,,,70560,0.007,probed with format hint+decoded,
+sox,audio,verified,sox,pcm_s32le,,,70592,0.008,probed+decoded,
+swf,audio,verified,swf,mp3,,,3786,0.009,probed+decoded,
+swf,video,verified,swf,mp3,flv1,,27034,0.016,probed+decoded,
+u24le,audio,verified,u24le,pcm_u24le,,,52920,0.007,probed with format hint+decoded,
+vidc,audio,verified,vidc,pcm_vidc,,,17640,0.007,probed with format hint+decoded,
+webm_dash_manifest,audio,excluded,,,,,0,0.0,,stream manifest
+webm_dash_manifest,video,excluded,,,,,0,0.0,,stream manifest
+webm_dash_manifest,subtitle,excluded,,,,,0,0.0,,stream manifest
+aea,audio,failed,aea,atrac1,,,0,0.006,,[aost#0:0 @ 0x562ccf7308c0] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found
+aptx,audio,verified,aptx,aptx,,,19200,0.01,probed+decoded,
+ast,audio,verified,ast,pcm_s16be_planar,,,35920,0.007,probed+decoded,
+caf,audio,verified,caf,pcm_s16be,,,35410,0.007,probed+decoded,
+dfpwm,audio,verified,dfpwm,dfpwm,,,2205,0.007,probed+decoded,
+f32be,audio,verified,f32be,pcm_f32be,,,70560,0.007,probed with format hint+decoded,
+filmstrip,video,failed,flm,,rawvideo,,0,0.008,,"[out#0/filmstrip @ 0x55ff8f4acc40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+g723_1,audio,verified,tco,g723_1,,,336,0.011,probed+decoded,
+h264,video,verified,h264,,h264,,5294,0.023,probed+decoded,
+image2,video,verified,png,,mjpeg,,12072,0.009,probed+decoded,
+latm,audio,verified,latm,aac,,,3858,0.015,probed+decoded,
+mjpeg,video,verified,mjpg,,mjpeg,,114370,0.014,probed+decoded,
+mpeg,audio,verified,mpg,mp2,,,20480,0.007,probed+decoded,
+mpeg,video,verified,mpg,mp2,mpeg1video,,47104,0.014,probed+decoded,
+mxf_opatom,audio,failed,mxf,pcm_s16le,,,0,0.006,,"[out#0/mxf_opatom @ 0x558ebebbfd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mxf_opatom,video,verified,mxf,,dnxhd,,1891385,0.152,probed+decoded,
+mxf_opatom,subtitle,failed,mxf,,dnxhd,eia_608,0,0.007,,[sost#0:1 @ 0x562022e0a900] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found
+opus,audio,verified,opus,opus,,,2723,0.009,probed+decoded,
+rtp_mpegts,audio,excluded,,,,,0,0.0,,network endpoint
+rtp_mpegts,video,excluded,,,,,0,0.0,,network endpoint
+rtp_mpegts,subtitle,excluded,,,,,0,0.0,,network endpoint
+s8,audio,verified,sb,pcm_s8,,,17640,0.007,probed+decoded,
+spdif,audio,verified,spdif,ac3,,,79872,0.008,probed+decoded,
+tee,audio,excluded,,,,,0,0.0,,fan-out to other outputs
+tee,video,excluded,,,,,0,0.0,,fan-out to other outputs
+tee,subtitle,excluded,,,,,0,0.0,,fan-out to other outputs
+u32be,audio,verified,u32be,pcm_u32be,,,70560,0.008,probed with format hint+decoded,
+vob,audio,verified,vob,mp2,,,20480,0.007,probed+decoded,
+vob,video,verified,vob,mp2,mpeg2video,,88064,0.023,probed+decoded,
+webp,video,verified,png,,webp,,3498,0.015,probed+decoded,

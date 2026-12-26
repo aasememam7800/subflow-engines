@@ -1,0 +1,3832 @@
+{
+ "schema": "formats-engine/audit/1",
+ "generated_at": "2026-12-26T02:53:32+00:00",
+ "build": {
+  "ffmpeg": "/opt/instinct/media/bin/ffmpeg",
+  "ffprobe": "/opt/instinct/media/bin/ffprobe",
+  "version": "8.1.3-instinct",
+  "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma"
+ },
+ "summary": {
+  "attempts": 281,
+  "by_status": {
+   "verified": 142,
+   "excluded": 88,
+   "failed": 44,
+   "written_unreadable": 7
+  },
+  "by_intent": {
+   "audio": {
+    "verified": 85,
+    "excluded": 28,
+    "failed": 24,
+    "written_unreadable": 2
+   },
+   "video": {
+    "verified": 51,
+    "excluded": 32,
+    "failed": 12,
+    "written_unreadable": 4
+   },
+   "subtitle": {
+    "excluded": 28,
+    "verified": 6,
+    "failed": 8,
+    "written_unreadable": 1
+   }
+  },
+  "muxers_verified": 115,
+  "muxers_attempted": 148
+ },
+ "results": [
+  {
+   "muxer": "3g2",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "3g2",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4540,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "3g2",
+   "intent": "video",
+   "status": "verified",
+   "extension": "3g2",
+   "codecs": {
+    "video": "h263"
+   },
+   "output_bytes": 14749,
+   "elapsed_s": 0.012,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "aiff",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "declared video codec is a cover image, not a video stream",
+   "attempts": 0
+  },
+  {
+   "muxer": "aiff",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "aif",
+   "codecs": {
+    "audio": "pcm_s16be"
+   },
+   "output_bytes": 35334,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "aptx_hd",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "aptxhd",
+   "codecs": {
+    "audio": "aptx_hd"
+   },
+   "output_bytes": 28800,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "au",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "au",
+   "codecs": {
+    "audio": "pcm_s16be"
+   },
+   "output_bytes": 35312,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "cavsvideo",
+   "intent": "video",
+   "status": "failed",
+   "extension": "cavs",
+   "codecs": {
+    "video": "cavs"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x557f9be94800] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "dirac",
+   "intent": "video",
+   "status": "verified",
+   "extension": "drc",
+   "codecs": {
+    "video": "dirac"
+   },
+   "output_bytes": 1213782,
+   "elapsed_s": 0.022,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "f32le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "f32le",
+   "codecs": {
+    "audio": "pcm_f32le"
+   },
+   "output_bytes": 70560,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "fits",
+   "intent": "video",
+   "status": "verified",
+   "extension": "fits",
+   "codecs": {
+    "video": "fits"
+   },
+   "output_bytes": 3081600,
+   "elapsed_s": 0.014,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "g726",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "g726",
+   "codecs": {
+    "audio": "adpcm_g726"
+   },
+   "output_bytes": 1600,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "hash",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "hash",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "hash",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "image2pipe",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "pipe output",
+   "attempts": 0
+  },
+  {
+   "muxer": "image2pipe",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "pipe output",
+   "attempts": 0
+  },
+  {
+   "muxer": "image2pipe",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "pipe output",
+   "attempts": 0
+  },
+  {
+   "muxer": "lc3",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "lc3",
+   "codecs": {
+    "audio": "lc3"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x561dfe266900] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "mkvtimestamp_v2",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "timestamp text file, not a media container",
+   "attempts": 0
+  },
+  {
+   "muxer": "mkvtimestamp_v2",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "timestamp text file, not a media container",
+   "attempts": 0
+  },
+  {
+   "muxer": "mkvtimestamp_v2",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "timestamp text file, not a media container",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpeg1video",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mpg",
+   "codecs": {
+    "video": "mpeg1video"
+   },
+   "output_bytes": 24530,
+   "elapsed_s": 0.012,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "null",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "discards the output, so nothing can be read back",
+   "attempts": 0
+  },
+  {
+   "muxer": "null",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "discards the output, so nothing can be read back",
+   "attempts": 0
+  },
+  {
+   "muxer": "null",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "discards the output, so nothing can be read back",
+   "attempts": 0
+  },
+  {
+   "muxer": "psp",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "mp4",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 28,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | [aac @ 0x55664f68c640] Qavg: nan | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "psp",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mp4",
+   "codecs": {
+    "video": "h264",
+    "audio": "aac"
+   },
+   "output_bytes": 10890,
+   "elapsed_s": 0.03,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtsp",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtsp",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtsp",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "sap",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network announce",
+   "attempts": 0
+  },
+  {
+   "muxer": "sap",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network announce",
+   "attempts": 0
+  },
+  {
+   "muxer": "sap",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network announce",
+   "attempts": 0
+  },
+  {
+   "muxer": "spx",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "spx",
+   "codecs": {
+    "audio": "libvorbis"
+   },
+   "output_bytes": 4431,
+   "elapsed_s": 0.017,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "truehd",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "thd",
+   "codecs": {
+    "audio": "truehd"
+   },
+   "output_bytes": 13866,
+   "elapsed_s": 0.015,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "u32le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "u32le",
+   "codecs": {
+    "audio": "pcm_u32le"
+   },
+   "output_bytes": 70560,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "voc",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "voc",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 35391,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "webvtt",
+   "intent": "subtitle",
+   "status": "verified",
+   "extension": "vtt",
+   "codecs": {
+    "subtitle": "webvtt"
+   },
+   "output_bytes": 90,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "3gp",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "3gp",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4540,
+   "elapsed_s": 0.015,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "3gp",
+   "intent": "video",
+   "status": "verified",
+   "extension": "3gp",
+   "codecs": {
+    "video": "h263"
+   },
+   "output_bytes": 14749,
+   "elapsed_s": 0.011,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "alaw",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "al",
+   "codecs": {
+    "audio": "pcm_alaw"
+   },
+   "output_bytes": 17640,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "apv",
+   "intent": "video",
+   "status": "failed",
+   "extension": "apv",
+   "codecs": {
+    "video": "apv"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x5649f81df800] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "avi",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "avi",
+   "codecs": {
+    "audio": "mp3"
+   },
+   "output_bytes": 9652,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "avi",
+   "intent": "video",
+   "status": "verified",
+   "extension": "avi",
+   "codecs": {
+    "video": "mpeg4",
+    "audio": "mp3"
+   },
+   "output_bytes": 35256,
+   "elapsed_s": 0.018,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "codec2",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "c2",
+   "codecs": {
+    "audio": "codec2"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x55ec4bd378c0] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "dnxhd",
+   "intent": "video",
+   "status": "verified",
+   "extension": "dnxhd",
+   "codecs": {
+    "video": "dnxhd"
+   },
+   "output_bytes": 1884160,
+   "elapsed_s": 0.16,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "f4v",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "f4v",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4638,
+   "elapsed_s": 0.017,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "f4v",
+   "intent": "video",
+   "status": "verified",
+   "extension": "f4v",
+   "codecs": {
+    "video": "h264",
+    "audio": "aac"
+   },
+   "output_bytes": 10760,
+   "elapsed_s": 0.031,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "flac",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "declared video codec is a cover image, not a video stream",
+   "attempts": 0
+  },
+  {
+   "muxer": "flac",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "flac",
+   "codecs": {
+    "audio": "flac"
+   },
+   "output_bytes": 13072,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "g726le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "g726le",
+   "codecs": {
+    "audio": "adpcm_g726le"
+   },
+   "output_bytes": 1600,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "hds",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist",
+   "attempts": 0
+  },
+  {
+   "muxer": "hds",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist",
+   "attempts": 0
+  },
+  {
+   "muxer": "hds",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist",
+   "attempts": 0
+  },
+  {
+   "muxer": "ipod",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "m4v",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4638,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ipod",
+   "intent": "video",
+   "status": "verified",
+   "extension": "m4v",
+   "codecs": {
+    "video": "h264",
+    "audio": "aac"
+   },
+   "output_bytes": 10764,
+   "elapsed_s": 0.029,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "lrc",
+   "intent": "subtitle",
+   "status": "verified",
+   "extension": "lrc",
+   "codecs": {
+    "subtitle": "subrip"
+   },
+   "output_bytes": 88,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mlp",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mlp",
+   "codecs": {
+    "audio": "mlp"
+   },
+   "output_bytes": 13866,
+   "elapsed_s": 0.019,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpeg2video",
+   "intent": "video",
+   "status": "verified",
+   "extension": "m2v",
+   "codecs": {
+    "video": "mpeg2video"
+   },
+   "output_bytes": 66043,
+   "elapsed_s": 0.023,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "nut",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "nut",
+   "codecs": {
+    "audio": "libmp3lame"
+   },
+   "output_bytes": 3915,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "nut",
+   "intent": "video",
+   "status": "verified",
+   "extension": "nut",
+   "codecs": {
+    "video": "mpeg4"
+   },
+   "output_bytes": 21327,
+   "elapsed_s": 0.014,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rawvideo",
+   "intent": "video",
+   "status": "written_unreadable",
+   "extension": "yuv",
+   "codecs": {
+    "video": "rawvideo"
+   },
+   "output_bytes": 1520640,
+   "elapsed_s": 0.013,
+   "readback": "",
+   "detail": "written file does not probe: [rawvideo @ 0x55b59faa9380] [IMGUTILS @ 0x7ffd1369d850] Picture size 0x0 is invalid | work/probe-rawvideo-video.yuv: Invalid argument",
+   "attempts": 0
+  },
+  {
+   "muxer": "s16be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "s16be",
+   "codecs": {
+    "audio": "pcm_s16be"
+   },
+   "output_bytes": 35280,
+   "elapsed_s": 0.009,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "sbc",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "sbc",
+   "codecs": {
+    "audio": "sbc"
+   },
+   "output_bytes": 6450,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "srt",
+   "intent": "subtitle",
+   "status": "verified",
+   "extension": "srt",
+   "codecs": {
+    "subtitle": "subrip"
+   },
+   "output_bytes": 99,
+   "elapsed_s": 0.006,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "tta",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "tta",
+   "codecs": {
+    "audio": "tta"
+   },
+   "output_bytes": 6233,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "u8",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ub",
+   "codecs": {
+    "audio": "pcm_u8"
+   },
+   "output_bytes": 17640,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vvc",
+   "intent": "video",
+   "status": "failed",
+   "extension": "vvc",
+   "codecs": {
+    "video": "vvc"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x5653e1de6800] Error selecting an encoder | Error opening output file work/probe-vvc-video.vvc. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "whip",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network ingest endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "whip",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network ingest endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "whip",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network ingest endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "a64",
+   "intent": "video",
+   "status": "written_unreadable",
+   "extension": "a64",
+   "codecs": {
+    "video": "a64_multi"
+   },
+   "output_bytes": 16194,
+   "elapsed_s": 0.055,
+   "readback": "",
+   "detail": "written file does not probe: work/probe-a64-video.a64: Invalid data found when processing input",
+   "attempts": 0
+  },
+  {
+   "muxer": "alp",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "tun",
+   "codecs": {
+    "audio": "adpcm_ima_alp"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/alp @ 0x5582c947cd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "argo_asf",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "bin",
+   "codecs": {
+    "audio": "adpcm_argo"
+   },
+   "output_bytes": 9428,
+   "elapsed_s": 0.021,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "avif",
+   "intent": "video",
+   "status": "verified",
+   "extension": "png",
+   "codecs": {
+    "video": "av1"
+   },
+   "output_bytes": 1389,
+   "elapsed_s": 0.731,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "codec2raw",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "codec2raw",
+   "codecs": {
+    "audio": "codec2"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x5602c23a08c0] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "dts",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "dts",
+   "codecs": {
+    "audio": "dts"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/dts @ 0x55a5bd7f1d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "f64be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "f64be",
+   "codecs": {
+    "audio": "pcm_f64be"
+   },
+   "output_bytes": 141120,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "flv",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "flv",
+   "codecs": {
+    "audio": "mp3"
+   },
+   "output_bytes": 4045,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "flv",
+   "intent": "video",
+   "status": "verified",
+   "extension": "flv",
+   "codecs": {
+    "video": "flv1",
+    "audio": "mp3"
+   },
+   "output_bytes": 27857,
+   "elapsed_s": 0.017,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "gif",
+   "intent": "video",
+   "status": "verified",
+   "extension": "gif",
+   "codecs": {
+    "video": "gif"
+   },
+   "output_bytes": 62638,
+   "elapsed_s": 0.019,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "hevc",
+   "intent": "video",
+   "status": "verified",
+   "extension": "hevc",
+   "codecs": {
+    "video": "hevc"
+   },
+   "output_bytes": 5649,
+   "elapsed_s": 0.058,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ircam",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "sf",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 36304,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "m4v",
+   "intent": "video",
+   "status": "verified",
+   "extension": "m4v",
+   "codecs": {
+    "video": "mpeg4"
+   },
+   "output_bytes": 21010,
+   "elapsed_s": 0.013,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mmf",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mmf",
+   "codecs": {
+    "audio": "adpcm_yamaha"
+   },
+   "output_bytes": 9308,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpegts",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ts",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 22748,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpegts",
+   "intent": "video",
+   "status": "verified",
+   "extension": "ts",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "mp2"
+   },
+   "output_bytes": 91368,
+   "elapsed_s": 0.025,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "obu",
+   "intent": "video",
+   "status": "verified",
+   "extension": "obu",
+   "codecs": {
+    "video": "av1"
+   },
+   "output_bytes": 2628,
+   "elapsed_s": 1.395,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rcwt",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "rcwt",
+   "codecs": {
+    "subtitle": "eia_608"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[sost#0:0 @ 0x55f936ab36c0] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "s16le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "sw",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 35280,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "scc",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "scc",
+   "codecs": {
+    "subtitle": "eia_608"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[sost#0:0 @ 0x55980a17eac0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "stream_segment",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "segmenter, writes a tree of files",
+   "attempts": 0
+  },
+  {
+   "muxer": "stream_segment",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "segmenter, writes a tree of files",
+   "attempts": 0
+  },
+  {
+   "muxer": "stream_segment",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "segmenter, writes a tree of files",
+   "attempts": 0
+  },
+  {
+   "muxer": "ttml",
+   "intent": "subtitle",
+   "status": "written_unreadable",
+   "extension": "ttml",
+   "codecs": {
+    "subtitle": "ttml"
+   },
+   "output_bytes": 838,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "written file does not probe: work/probe-ttml-subtitle.ttml: Invalid data found when processing input",
+   "attempts": 0
+  },
+  {
+   "muxer": "uncodedframecrc",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "uncodedframecrc",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "uncodedframecrc",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "w64",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "w64",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 35384,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "wsaud",
+   "intent": "audio",
+   "status": "written_unreadable",
+   "extension": "aud",
+   "codecs": {
+    "audio": "adpcm_ima_ws"
+   },
+   "output_bytes": 8904,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "written file does not decode",
+   "attempts": 0
+  },
+  {
+   "muxer": "ac3",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ac3",
+   "codecs": {
+    "audio": "ac3"
+   },
+   "output_bytes": 4992,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "amr",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "amr",
+   "codecs": {
+    "audio": "amr_nb"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x55e8ef8b5900] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "argo_cvg",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "cvg",
+   "codecs": {
+    "audio": "adpcm_psx"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x564b53895980] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "avm2",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "avm2",
+   "codecs": {
+    "audio": "mp3"
+   },
+   "output_bytes": 3792,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "avm2",
+   "intent": "video",
+   "status": "verified",
+   "extension": "avm2",
+   "codecs": {
+    "video": "flv1",
+    "audio": "mp3"
+   },
+   "output_bytes": 27040,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "crc",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "crc",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "crc",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "dv",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "dv",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/dv @ 0x55df7e995d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "dv",
+   "intent": "video",
+   "status": "verified",
+   "extension": "dv",
+   "codecs": {
+    "video": "dvvideo",
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 1440000,
+   "elapsed_s": 0.026,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "f64le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "f64le",
+   "codecs": {
+    "audio": "pcm_f64le"
+   },
+   "output_bytes": 141120,
+   "elapsed_s": 0.009,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "framecrc",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "framecrc",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "framecrc",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "gsm",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "gsm",
+   "codecs": {
+    "audio": "gsm"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x55aa82ac28c0] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "hls",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist, needs a segment tree and a server path",
+   "attempts": 0
+  },
+  {
+   "muxer": "hls",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist, needs a segment tree and a server path",
+   "attempts": 0
+  },
+  {
+   "muxer": "hls",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist, needs a segment tree and a server path",
+   "attempts": 0
+  },
+  {
+   "muxer": "ismv",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ismv",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4827,
+   "elapsed_s": 0.017,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ismv",
+   "intent": "video",
+   "status": "verified",
+   "extension": "ismv",
+   "codecs": {
+    "video": "h264",
+    "audio": "aac"
+   },
+   "output_bytes": 10928,
+   "elapsed_s": 0.033,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "matroska",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mkv",
+   "codecs": {
+    "audio": "libmp3lame"
+   },
+   "output_bytes": 4259,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "matroska",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mkv",
+   "codecs": {
+    "video": "h264"
+   },
+   "output_bytes": 5954,
+   "elapsed_s": 0.047,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "matroska",
+   "intent": "subtitle",
+   "status": "verified",
+   "extension": "mkv",
+   "codecs": {
+    "subtitle": "ass",
+    "video": "h264"
+   },
+   "output_bytes": 6815,
+   "elapsed_s": 0.025,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mov",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mov",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4689,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mov",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mov",
+   "codecs": {
+    "video": "h264",
+    "audio": "aac"
+   },
+   "output_bytes": 10827,
+   "elapsed_s": 0.032,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpjpeg",
+   "intent": "video",
+   "status": "written_unreadable",
+   "extension": "mjpg",
+   "codecs": {
+    "video": "mjpeg"
+   },
+   "output_bytes": 115006,
+   "elapsed_s": 0.015,
+   "readback": "",
+   "detail": "written file does not decode",
+   "attempts": 0
+  },
+  {
+   "muxer": "oga",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "oga",
+   "codecs": {
+    "audio": "flac"
+   },
+   "output_bytes": 4993,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rm",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "rm",
+   "codecs": {
+    "audio": "ac3"
+   },
+   "output_bytes": 5415,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rm",
+   "intent": "video",
+   "status": "verified",
+   "extension": "rm",
+   "codecs": {
+    "video": "rv10",
+    "audio": "ac3"
+   },
+   "output_bytes": 29234,
+   "elapsed_s": 0.014,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "s24be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "s24be",
+   "codecs": {
+    "audio": "pcm_s24be"
+   },
+   "output_bytes": 52920,
+   "elapsed_s": 0.008,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "segment",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "segmenter, writes a tree of files",
+   "attempts": 0
+  },
+  {
+   "muxer": "segment",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "segmenter, writes a tree of files",
+   "attempts": 0
+  },
+  {
+   "muxer": "segment",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "segmenter, writes a tree of files",
+   "attempts": 0
+  },
+  {
+   "muxer": "streamhash",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "streamhash",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "streamhash",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "u16be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "u16be",
+   "codecs": {
+    "audio": "pcm_u16be"
+   },
+   "output_bytes": 35280,
+   "elapsed_s": 0.008,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vc1",
+   "intent": "video",
+   "status": "failed",
+   "extension": "vc1",
+   "codecs": {
+    "video": "vc1"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x5634f219e800] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "wav",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "wav",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 35358,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "wtv",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "wtv",
+   "codecs": {
+    "audio": "ac3"
+   },
+   "output_bytes": 36864,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "wtv",
+   "intent": "video",
+   "status": "verified",
+   "extension": "wtv",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "ac3"
+   },
+   "output_bytes": 106496,
+   "elapsed_s": 0.025,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ac4",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "ac4",
+   "codecs": {
+    "audio": "ac4"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x564ea59ad940] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "amv",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "amv",
+   "codecs": {
+    "audio": "adpcm_ima_amv"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/amv @ 0x560fbd485d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "amv",
+   "intent": "video",
+   "status": "failed",
+   "extension": "amv",
+   "codecs": {
+    "video": "amv",
+    "audio": "adpcm_ima_amv"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.009,
+   "readback": "",
+   "detail": "[out#0/amv @ 0x55dc807ff100] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "asf",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "asf",
+   "codecs": {
+    "audio": "wmav2"
+   },
+   "output_bytes": 10144,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "asf",
+   "intent": "video",
+   "status": "verified",
+   "extension": "asf",
+   "codecs": {
+    "video": "msmpeg4v3",
+    "audio": "wmav2"
+   },
+   "output_bytes": 23301,
+   "elapsed_s": 0.014,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "avs2",
+   "intent": "video",
+   "status": "failed",
+   "extension": "avs",
+   "codecs": {
+    "video": "avs2"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x557544b05800] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "dash",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist, needs a segment tree and a server path",
+   "attempts": 0
+  },
+  {
+   "muxer": "dash",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist, needs a segment tree and a server path",
+   "attempts": 0
+  },
+  {
+   "muxer": "dash",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist, needs a segment tree and a server path",
+   "attempts": 0
+  },
+  {
+   "muxer": "dvd",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "dvd",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 22528,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "dvd",
+   "intent": "video",
+   "status": "verified",
+   "extension": "dvd",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "mp2"
+   },
+   "output_bytes": 90112,
+   "elapsed_s": 0.025,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ffmetadata",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "metadata file, not a media container",
+   "attempts": 0
+  },
+  {
+   "muxer": "ffmetadata",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "metadata file, not a media container",
+   "attempts": 0
+  },
+  {
+   "muxer": "ffmetadata",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "metadata file, not a media container",
+   "attempts": 0
+  },
+  {
+   "muxer": "framehash",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "framehash",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "framehash",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "gxf",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "gxf",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/gxf @ 0x556e20885d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "gxf",
+   "intent": "video",
+   "status": "verified",
+   "extension": "gxf",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 136968,
+   "elapsed_s": 0.025,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "iamf",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "iamf",
+   "codecs": {
+    "audio": "opus"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "[opus @ 0x55766a9be740] Average Intensity Stereo band: 20.0 | [opus @ 0x55766a9be740] Dual Stereo used: -nan% | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "ivf",
+   "intent": "video",
+   "status": "verified",
+   "extension": "ivf",
+   "codecs": {
+    "video": "vp8"
+   },
+   "output_bytes": 8587,
+   "elapsed_s": 0.035,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mcc",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "mcc",
+   "codecs": {
+    "subtitle": "eia_608"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[sost#0:0 @ 0x55e7c61b1ac0] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "mp2",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mp2",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 20062,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mulaw",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ul",
+   "codecs": {
+    "audio": "pcm_mulaw"
+   },
+   "output_bytes": 17640,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ogg",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ogg",
+   "codecs": {
+    "audio": "libvorbis"
+   },
+   "output_bytes": 4431,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ogg",
+   "intent": "video",
+   "status": "verified",
+   "extension": "ogg",
+   "codecs": {
+    "video": "libvpx"
+   },
+   "output_bytes": 8669,
+   "elapsed_s": 0.038,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "roq",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "roq",
+   "codecs": {
+    "audio": "roq_dpcm"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/roq @ 0x56022493fd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "roq",
+   "intent": "video",
+   "status": "verified",
+   "extension": "roq",
+   "codecs": {
+    "video": "roq"
+   },
+   "output_bytes": 28348,
+   "elapsed_s": 0.918,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "s24le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "s24le",
+   "codecs": {
+    "audio": "pcm_s24le"
+   },
+   "output_bytes": 52920,
+   "elapsed_s": 0.008,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "smjpeg",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "declared video codec is a cover image, not a video stream",
+   "attempts": 0
+  },
+  {
+   "muxer": "smjpeg",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "smjpeg",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 35567,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "sup",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "sup",
+   "codecs": {
+    "subtitle": "hdmv_pgs_subtitle"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[sost#0:0 @ 0x55964e8d6a00] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "u16le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "uw",
+   "codecs": {
+    "audio": "pcm_u16le"
+   },
+   "output_bytes": 35280,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vc1test",
+   "intent": "video",
+   "status": "failed",
+   "extension": "rcv",
+   "codecs": {
+    "video": "wmv3"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x55d9f9a5c8c0] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "webm",
+   "codecs": {
+    "audio": "opus"
+   },
+   "output_bytes": 3208,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm",
+   "intent": "video",
+   "status": "verified",
+   "extension": "webm",
+   "codecs": {
+    "video": "vp9",
+    "audio": "opus"
+   },
+   "output_bytes": 8627,
+   "elapsed_s": 0.109,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm",
+   "intent": "subtitle",
+   "status": "verified",
+   "extension": "webm",
+   "codecs": {
+    "subtitle": "webvtt",
+    "video": "vp9"
+   },
+   "output_bytes": 6006,
+   "elapsed_s": 0.109,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "wv",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "wv",
+   "codecs": {
+    "audio": "wavpack"
+   },
+   "output_bytes": 8171,
+   "elapsed_s": 0.011,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "adts",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "aac",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 3888,
+   "elapsed_s": 0.015,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "apm",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "apm",
+   "codecs": {
+    "audio": "adpcm_ima_apm"
+   },
+   "output_bytes": 8920,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "asf_stream",
+   "intent": "audio",
+   "status": "written_unreadable",
+   "extension": "asf",
+   "codecs": {
+    "audio": "wmav2"
+   },
+   "output_bytes": 10204,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "written file does not probe: work/probe-asf_stream-audio.asf: Invalid data found when processing input",
+   "attempts": 0
+  },
+  {
+   "muxer": "asf_stream",
+   "intent": "video",
+   "status": "written_unreadable",
+   "extension": "asf",
+   "codecs": {
+    "video": "msmpeg4v3",
+    "audio": "wmav2"
+   },
+   "output_bytes": 23323,
+   "elapsed_s": 0.014,
+   "readback": "",
+   "detail": "written file does not probe: work/probe-asf_stream-video.asf: Invalid data found when processing input",
+   "attempts": 0
+  },
+  {
+   "muxer": "avs3",
+   "intent": "video",
+   "status": "failed",
+   "extension": "avs3",
+   "codecs": {
+    "video": "avs3"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x558e3f557800] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "data",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "raw data sink",
+   "attempts": 0
+  },
+  {
+   "muxer": "data",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "raw data sink",
+   "attempts": 0
+  },
+  {
+   "muxer": "data",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "raw data sink",
+   "attempts": 0
+  },
+  {
+   "muxer": "eac3",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "eac3",
+   "codecs": {
+    "audio": "eac3"
+   },
+   "output_bytes": 4992,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "fifo",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "named pipe",
+   "attempts": 0
+  },
+  {
+   "muxer": "fifo",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "named pipe",
+   "attempts": 0
+  },
+  {
+   "muxer": "fifo",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "named pipe",
+   "attempts": 0
+  },
+  {
+   "muxer": "framemd5",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "framemd5",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "framemd5",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "h261",
+   "intent": "video",
+   "status": "verified",
+   "extension": "h261",
+   "codecs": {
+    "video": "h261"
+   },
+   "output_bytes": 12832,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ico",
+   "intent": "video",
+   "status": "failed",
+   "extension": "png",
+   "codecs": {
+    "video": "bmp"
+   },
+   "output_bytes": 4,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "[out#0/ico @ 0x5620ccd10c40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "jacosub",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "jss",
+   "codecs": {
+    "subtitle": "jacosub"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[sost#0:0 @ 0x55acd09bfa00] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.jss. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "md5",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "md5",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "md5",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "checksum sink, not a media file",
+   "attempts": 0
+  },
+  {
+   "muxer": "mp3",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "declared video codec is a cover image, not a video stream",
+   "attempts": 0
+  },
+  {
+   "muxer": "mp3",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mp3",
+   "codecs": {
+    "audio": "mp3"
+   },
+   "output_bytes": 3779,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "mxf",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[out#0/mxf @ 0x561297994d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mxf",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 123449,
+   "elapsed_s": 0.024,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "mxf",
+   "codecs": {
+    "subtitle": "eia_608",
+    "video": "mpeg2video"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[sost#0:1 @ 0x55a64f916e80] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "ogv",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ogv",
+   "codecs": {
+    "audio": "libvorbis"
+   },
+   "output_bytes": 4431,
+   "elapsed_s": 0.017,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ogv",
+   "intent": "video",
+   "status": "verified",
+   "extension": "ogv",
+   "codecs": {
+    "video": "vp8"
+   },
+   "output_bytes": 8669,
+   "elapsed_s": 0.035,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rso",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "rso",
+   "codecs": {
+    "audio": "pcm_u8"
+   },
+   "output_bytes": 17648,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "s32be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "s32be",
+   "codecs": {
+    "audio": "pcm_s32be"
+   },
+   "output_bytes": 70560,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "smoothstreaming",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist",
+   "attempts": 0
+  },
+  {
+   "muxer": "smoothstreaming",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist",
+   "attempts": 0
+  },
+  {
+   "muxer": "smoothstreaming",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network playlist",
+   "attempts": 0
+  },
+  {
+   "muxer": "svcd",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "vob",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 22528,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "svcd",
+   "intent": "video",
+   "status": "verified",
+   "extension": "vob",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "mp2"
+   },
+   "output_bytes": 90112,
+   "elapsed_s": 0.023,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "u24be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "u24be",
+   "codecs": {
+    "audio": "pcm_u24be"
+   },
+   "output_bytes": 52920,
+   "elapsed_s": 0.008,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vcd",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "vcd",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 131072,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vcd",
+   "intent": "video",
+   "status": "verified",
+   "extension": "vcd",
+   "codecs": {
+    "video": "mpeg1video",
+    "audio": "mp2"
+   },
+   "output_bytes": 53248,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm_chunk",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "chunked stream output",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm_chunk",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "chunked stream output",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm_chunk",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "chunked stream output",
+   "attempts": 0
+  },
+  {
+   "muxer": "yuv4mpegpipe",
+   "intent": "video",
+   "status": "verified",
+   "extension": "y4m",
+   "codecs": {
+    "video": "wrapped_avframe"
+   },
+   "output_bytes": 1520758,
+   "elapsed_s": 0.013,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "adx",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "adx",
+   "codecs": {
+    "audio": "adpcm_adx"
+   },
+   "output_bytes": 9990,
+   "elapsed_s": 0.017,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "apng",
+   "intent": "video",
+   "status": "verified",
+   "extension": "png",
+   "codecs": {
+    "video": "apng"
+   },
+   "output_bytes": 2151,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ass",
+   "intent": "subtitle",
+   "status": "verified",
+   "extension": "ass",
+   "codecs": {
+    "subtitle": "ass"
+   },
+   "output_bytes": 714,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "bit",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "bit",
+   "codecs": {
+    "audio": "g729"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x55f54e63c8c0] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "daud",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "302",
+   "codecs": {
+    "audio": "pcm_s24daud"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/daud @ 0x559defa54d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "evc",
+   "intent": "video",
+   "status": "failed",
+   "extension": "evc",
+   "codecs": {
+    "video": "evc"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[vost#0:0 @ 0x5569ff595800] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "film_cpk",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "cpk",
+   "codecs": {
+    "audio": "pcm_s16be_planar"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/film_cpk @ 0x55899b200d00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "film_cpk",
+   "intent": "video",
+   "status": "verified",
+   "extension": "cpk",
+   "codecs": {
+    "video": "cinepak",
+    "audio": "pcm_s16be_planar"
+   },
+   "output_bytes": 83042,
+   "elapsed_s": 1.622,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "g722",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "g722",
+   "codecs": {
+    "audio": "adpcm_g722"
+   },
+   "output_bytes": 8820,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "h263",
+   "intent": "video",
+   "status": "verified",
+   "extension": "h263",
+   "codecs": {
+    "video": "h263"
+   },
+   "output_bytes": 14001,
+   "elapsed_s": 0.012,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ilbc",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "lbc",
+   "codecs": {
+    "audio": "ilbc"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x55955fe09900] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "kvag",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "vag",
+   "codecs": {
+    "audio": "adpcm_ima_ssi"
+   },
+   "output_bytes": 8834,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "microdvd",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "sub",
+   "codecs": {
+    "subtitle": "microdvd"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[sost#0:0 @ 0x56162438da00] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "mp4",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mp4",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 4658,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mp4",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mp4",
+   "codecs": {
+    "video": "h264",
+    "audio": "aac"
+   },
+   "output_bytes": 10776,
+   "elapsed_s": 0.029,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf_d10",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "bin",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[out#0/mxf_d10 @ 0x55e45e92ed00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf_d10",
+   "intent": "video",
+   "status": "failed",
+   "extension": "bin",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.022,
+   "readback": "",
+   "detail": "[out#0/mxf_d10 @ 0x5602c43b1cc0] video:33KiB audio:13KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "oma",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "oma",
+   "codecs": {
+    "audio": "atrac3"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.005,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x55bf99d2f8c0] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtp",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtp",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtp",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "s32le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "s32le",
+   "codecs": {
+    "audio": "pcm_s32le"
+   },
+   "output_bytes": 70560,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "sox",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "sox",
+   "codecs": {
+    "audio": "pcm_s32le"
+   },
+   "output_bytes": 70592,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "swf",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "swf",
+   "codecs": {
+    "audio": "mp3"
+   },
+   "output_bytes": 3786,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "swf",
+   "intent": "video",
+   "status": "verified",
+   "extension": "swf",
+   "codecs": {
+    "video": "flv1",
+    "audio": "mp3"
+   },
+   "output_bytes": 27034,
+   "elapsed_s": 0.016,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "u24le",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "u24le",
+   "codecs": {
+    "audio": "pcm_u24le"
+   },
+   "output_bytes": 52920,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vidc",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "vidc",
+   "codecs": {
+    "audio": "pcm_vidc"
+   },
+   "output_bytes": 17640,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm_dash_manifest",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "stream manifest",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm_dash_manifest",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "stream manifest",
+   "attempts": 0
+  },
+  {
+   "muxer": "webm_dash_manifest",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "stream manifest",
+   "attempts": 0
+  },
+  {
+   "muxer": "aea",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "aea",
+   "codecs": {
+    "audio": "atrac1"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[aost#0:0 @ 0x562ccf7308c0] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "aptx",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "aptx",
+   "codecs": {
+    "audio": "aptx"
+   },
+   "output_bytes": 19200,
+   "elapsed_s": 0.01,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "ast",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "ast",
+   "codecs": {
+    "audio": "pcm_s16be_planar"
+   },
+   "output_bytes": 35920,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "caf",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "caf",
+   "codecs": {
+    "audio": "pcm_s16be"
+   },
+   "output_bytes": 35410,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "dfpwm",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "dfpwm",
+   "codecs": {
+    "audio": "dfpwm"
+   },
+   "output_bytes": 2205,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "f32be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "f32be",
+   "codecs": {
+    "audio": "pcm_f32be"
+   },
+   "output_bytes": 70560,
+   "elapsed_s": 0.007,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "filmstrip",
+   "intent": "video",
+   "status": "failed",
+   "extension": "flm",
+   "codecs": {
+    "video": "rawvideo"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.008,
+   "readback": "",
+   "detail": "[out#0/filmstrip @ 0x55ff8f4acc40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "g723_1",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "tco",
+   "codecs": {
+    "audio": "g723_1"
+   },
+   "output_bytes": 336,
+   "elapsed_s": 0.011,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "h264",
+   "intent": "video",
+   "status": "verified",
+   "extension": "h264",
+   "codecs": {
+    "video": "h264"
+   },
+   "output_bytes": 5294,
+   "elapsed_s": 0.023,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "image2",
+   "intent": "video",
+   "status": "verified",
+   "extension": "png",
+   "codecs": {
+    "video": "mjpeg"
+   },
+   "output_bytes": 12072,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "latm",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "latm",
+   "codecs": {
+    "audio": "aac"
+   },
+   "output_bytes": 3858,
+   "elapsed_s": 0.015,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mjpeg",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mjpg",
+   "codecs": {
+    "video": "mjpeg"
+   },
+   "output_bytes": 114370,
+   "elapsed_s": 0.014,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpeg",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "mpg",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 20480,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mpeg",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mpg",
+   "codecs": {
+    "video": "mpeg1video",
+    "audio": "mp2"
+   },
+   "output_bytes": 47104,
+   "elapsed_s": 0.014,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf_opatom",
+   "intent": "audio",
+   "status": "failed",
+   "extension": "mxf",
+   "codecs": {
+    "audio": "pcm_s16le"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.006,
+   "readback": "",
+   "detail": "[out#0/mxf_opatom @ 0x558ebebbfd00] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf_opatom",
+   "intent": "video",
+   "status": "verified",
+   "extension": "mxf",
+   "codecs": {
+    "video": "dnxhd"
+   },
+   "output_bytes": 1891385,
+   "elapsed_s": 0.152,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "mxf_opatom",
+   "intent": "subtitle",
+   "status": "failed",
+   "extension": "mxf",
+   "codecs": {
+    "subtitle": "eia_608",
+    "video": "dnxhd"
+   },
+   "output_bytes": 0,
+   "elapsed_s": 0.007,
+   "readback": "",
+   "detail": "[sost#0:1 @ 0x562022e0a900] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found",
+   "attempts": 0
+  },
+  {
+   "muxer": "opus",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "opus",
+   "codecs": {
+    "audio": "opus"
+   },
+   "output_bytes": 2723,
+   "elapsed_s": 0.009,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtp_mpegts",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtp_mpegts",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "rtp_mpegts",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "network endpoint",
+   "attempts": 0
+  },
+  {
+   "muxer": "s8",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "sb",
+   "codecs": {
+    "audio": "pcm_s8"
+   },
+   "output_bytes": 17640,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "spdif",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "spdif",
+   "codecs": {
+    "audio": "ac3"
+   },
+   "output_bytes": 79872,
+   "elapsed_s": 0.008,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "tee",
+   "intent": "audio",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "fan-out to other outputs",
+   "attempts": 0
+  },
+  {
+   "muxer": "tee",
+   "intent": "video",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "fan-out to other outputs",
+   "attempts": 0
+  },
+  {
+   "muxer": "tee",
+   "intent": "subtitle",
+   "status": "excluded",
+   "extension": "",
+   "codecs": {},
+   "output_bytes": 0,
+   "elapsed_s": 0.0,
+   "readback": "",
+   "detail": "fan-out to other outputs",
+   "attempts": 0
+  },
+  {
+   "muxer": "u32be",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "u32be",
+   "codecs": {
+    "audio": "pcm_u32be"
+   },
+   "output_bytes": 70560,
+   "elapsed_s": 0.008,
+   "readback": "probed with format hint+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vob",
+   "intent": "audio",
+   "status": "verified",
+   "extension": "vob",
+   "codecs": {
+    "audio": "mp2"
+   },
+   "output_bytes": 20480,
+   "elapsed_s": 0.007,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "vob",
+   "intent": "video",
+   "status": "verified",
+   "extension": "vob",
+   "codecs": {
+    "video": "mpeg2video",
+    "audio": "mp2"
+   },
+   "output_bytes": 88064,
+   "elapsed_s": 0.023,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  },
+  {
+   "muxer": "webp",
+   "intent": "video",
+   "status": "verified",
+   "extension": "png",
+   "codecs": {
+    "video": "webp"
+   },
+   "output_bytes": 3498,
+   "elapsed_s": 0.015,
+   "readback": "probed+decoded",
+   "detail": "",
+   "attempts": 0
+  }
+ ]
+}
