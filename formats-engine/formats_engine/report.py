@@ -384,6 +384,11 @@ def merge_runs(paths: list[str]) -> dict:
         ))
     return {"schema": "formats-engine/audit/2",
             "recorded_at": max(stamps) if stamps else "",
+            # How many passes this table is the merge of. A reader can count the
+            # rows but not the passes: the rows of three passes are one row each,
+            # so without this field "three spaced passes" is a claim in a
+            # document rather than something the artefact carries.
+            "passes": len(passes),
             "build": build, "summary": summarise(results),
             "results": [item.as_dict() for item in results]}
 

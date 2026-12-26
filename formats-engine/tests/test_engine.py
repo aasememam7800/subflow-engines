@@ -1596,6 +1596,11 @@ class SampleProvenanceTests(unittest.TestCase):
         subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
                         "-y", "-f", "lavfi", "-i", "sine=duration=1",
                         cls.source], check=True)
+        cls.video_source = os.path.join(cls.tmp, "in.mp4")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i",
+                        "testsrc=duration=1:size=64x64:rate=5",
+                        "-c:v", "mpeg4", cls.video_source], check=True)
 
     def test_every_measured_number_in_the_stored_documents_resolves(self):
         for name, document in (("manifest", self.engine.manifest()),
@@ -1747,10 +1752,15 @@ class AdvertisedTargetTests(unittest.TestCase):
             # machine has not measured anything, so it advertises nothing it has
             # not measured. The old count assertion held only on the machine that
             # produced the shipped table.
-            self.assertEqual(len(costs), 1,
-                             "a foreign table published more than one row")
-            self.assertIsNone(costs[0]["cost"],
-                              "a foreign table published a measured cost")
+            # r45 shape: one row per declared pair, none of them measured.
+            self.assertGreater(len(costs), 1,
+                               "a foreign table published no declared pairs")
+            self.assertTrue(all(entry["cost"] is None for entry in costs),
+                            "a foreign table published a measured cost")
+            self.assertTrue(all(entry["cost_state"] == "not_measured_here"
+                                for entry in costs),
+                            "a foreign table published a row that does not say "
+                            "it was not measured here")
             self.assertTrue(self.engine.capabilities()["costs_not_measured"],
                             "a foreign table named no gap at all")
             self.skipTest("the shipped table was measured on another build, so "
@@ -3146,6 +3156,11 @@ class ForeignTableShapeTests(unittest.TestCase):
         subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
                         "-y", "-f", "lavfi", "-i", "sine=duration=1",
                         cls.source], check=True)
+        cls.video_source = os.path.join(cls.tmp, "in.mp4")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i",
+                        "testsrc=duration=1:size=64x64:rate=5",
+                        "-c:v", "mpeg4", cls.video_source], check=True)
 
     def test_the_rows_name_what_this_build_can_produce(self):
         rows = self.caps["costs"]
@@ -3159,6 +3174,50 @@ class ForeignTableShapeTests(unittest.TestCase):
             self.assertIn(row["intent"], ("audio", "video", "subtitle"))
             self.assertIsInstance(row["codecs"], dict)
             self.assertEqual(row["cost_state"], "not_measured_here")
+
+    def test_a_measured_variant_does_not_delete_its_siblings(self):
+        """The same defect one level down, in a format the wav test cannot see.
+
+        The test above converts to wav, which declares one variant, so a key of
+        (format, intent) satisfies it. mxf declares three - video with
+        mpeg2video and pcm, audio with pcm, and video with dnxhd - and with that
+        key a conversion to mxf/video deletes the dnxhd declaration, which is a
+        verified capability. Which format a test uses decides what it can see.
+        """
+
+        state = tempfile.mkdtemp(prefix="formats-engine-variant-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        foreign = Engine.load(state_dir=state)
+
+        def variants():
+            return {(row["intent"], tuple(sorted((row["codecs"] or {}).items())))
+                    for row in foreign.capabilities()["costs"]
+                    if row["format"] == "mxf"}
+
+        before = variants()
+        self.assertIn(("video", (("video", "dnxhd"),)), before,
+                      "the shipped table does not declare the mxf dnxhd variant, "
+                      "so this test is not about the defect")
+        result = foreign.run({
+            "job_id": "variant-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": self.video_source}],
+            "options": {"intent": "video", "target_format": "mxf"},
+            "outputs_dir": tempfile.mkdtemp(prefix="formats-engine-variant-out-"),
+        })
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        after = variants()
+        self.assertEqual(after, before,
+                         "a measured variant deleted its siblings: the mxf "
+                         "declarations changed when one of them was measured")
 
     def test_one_conversion_does_not_delete_the_other_declarations(self):
         """The defect: a used table lost the 128 pairs it had not measured.
@@ -3333,6 +3392,45 @@ class ConcurrentTableWriteTests(unittest.TestCase):
         self.assertTrue(any("could not be written" in line
                             for line in result.get("warnings") or []),
                         "the failed write was swallowed without a word")
+
+
+class PassCountTests(unittest.TestCase):
+    """The merged table says how many passes it is the merge of."""
+
+    def test_the_merged_table_names_its_pass_count(self):
+        from formats_engine import report as report_module
+
+        workdir = tempfile.mkdtemp(prefix="formats-engine-passes-")
+        paths = []
+        for index in (1, 2):
+            row = {"muxer": "wav", "intent": "audio", "status": "verified",
+                   "extension": "wav", "codecs": {"audio": "pcm_s16le"},
+                   "params": {}, "output_bytes": 100 + index,
+                   "elapsed_s": 0.01 * index, "wall_s": 0.4,
+                   "samples_s": [0.01 * index], "samples_bytes": [100 + index],
+                   "readback": "decoded", "detail": "", "attempts": 1,
+                   "identified": [], "declared": True, "headerless": False,
+                   "measured_by": "code", "measured_on": "build"}
+            payload = {"schema": "formats-engine/audit/2",
+                       "recorded_at": f"2026-12-26T1{index}:00:00+00:00",
+                       "build": {"identity": "build"}, "results": [row]}
+            path = os.path.join(workdir, f"pass-{index}.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
+            paths.append(path)
+        merged = report_module.merge_runs(paths)
+        self.assertEqual(merged.get("passes"), 2,
+                         "the merged table does not say how many passes it is "
+                         "the merge of, so a claim about three spaced passes is "
+                         "a sentence and not something the artefact carries")
+
+    def test_the_shipped_table_carries_one(self):
+        with open(os.path.join(PACKAGE_DIR, "..", "data", "audit.json"),
+                  encoding="utf-8") as handle:
+            audit = json.load(handle)
+        self.assertGreaterEqual(audit.get("passes", 0), 1,
+                                "the shipped table does not say how many passes "
+                                "it was merged from")
 
 
 class RowWallClockTests(unittest.TestCase):
@@ -3856,8 +3954,15 @@ class CostNotMeasuredTests(unittest.TestCase):
         cls.capabilities = cls.engine.capabilities()
 
     def test_every_supported_operation_is_either_measured_or_named(self):
+        # "Measured" is a row that carries a cost. Since r45 `costs` also holds
+        # the declared pairs this build has NOT measured, so a set built from
+        # every row in it names unmeasured pairs as measured and collides with
+        # costs_not_measured - a fact about this test, not about the document:
+        # the two lists say different things about the same pair, one its
+        # identity and one the reason it has no number.
         measured = {(entry["operation"], entry["intent"])
-                    for entry in self.capabilities["costs"]}
+                    for entry in self.capabilities["costs"]
+                    if entry["cost"] is not None}
         named = {(entry["operation"], entry["intent"])
                  for entry in self.capabilities["costs_not_measured"]}
         for operation in ("probe", "convert"):
@@ -4090,13 +4195,21 @@ class SharedContractTests(unittest.TestCase):
         if _table_is_this_builds(self.engine):
             self.assertGreater(len(rows), 100)
         else:
-            # A foreign table publishes one unmeasured row; the shape assertions
-            # below still apply to it, which is the part that is machine
-            # independent.
-            self.assertLessEqual(len(rows), 1,
-                                 "a foreign table published measured rows")
+            # A foreign table publishes one row per declared pair and measures
+            # none of them; the shape assertions below still apply to every row,
+            # which is the part that is machine independent.
+            self.assertGreater(len(rows), 1,
+                               "a foreign table published no declared pairs")
+            self.assertTrue(all(item["cost"] is None for item in rows),
+                            "a foreign table published a measured cost")
         for item in rows:
             self.assertEqual(tuple(item), contract.COST_ROW_KEYS)
+            if item["cost"] is None:
+                # A row this build has not measured: its envelopes are absent
+                # rather than empty, and the row says so.
+                self.assertEqual(item["cost_state"], "not_measured_here")
+                self.assertEqual(item["secondary_costs"], [])
+                continue
             # R5: cost is one envelope whose unit names what it measures.
             self.assertEqual(tuple(item["cost"]), contract.ENVELOPE_KEYS)
             self.assertEqual(item["cost"]["unit"], "s")

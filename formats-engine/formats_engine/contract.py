@@ -1021,9 +1021,18 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
     # A build that has measured one row has published a cost for that row and
     # still knows nothing about the other 128 pairs; dropping them because the
     # list is no longer empty deletes the declaration the moment it is used.
-    measured_pairs = {(row.get("format"), row.get("intent")) for row in costs}
+    # Keyed on the codecs as well: a declared pair can have more than one codec
+    # variant - mxf declares video/mpeg2video+pcm, audio/pcm and video/dnxhd -
+    # so a key of (format, intent) alone lets one measured variant delete the
+    # others, which are working capabilities. It also collapses the vob/dvd
+    # duplicates, which are the same choice declared twice.
+    def _pair(row):
+        return (row.get("format"), row.get("intent"),
+                tuple(sorted((row.get("codecs") or {}).items())))
+
+    measured_pairs = {_pair(row) for row in costs}
     declared_rows = [row for row in _unmeasured_rows(declared, catalog)
-                     if (row.get("format"), row.get("intent")) not in measured_pairs]
+                     if _pair(row) not in measured_pairs]
     published = costs + declared_rows
     unmeasured_here = bool(declared_rows)
     return {

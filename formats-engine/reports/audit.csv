@@ -1,32 +1,32 @@
 muxer,intent,status,extension,declared,audio_codec,video_codec,subtitle_codec,params,identified,output_bytes,elapsed_s,readback,detail
-3g2,audio,verified,3g2,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4540,0.018,probed+decoded,
-3g2,video,verified,3g2,True,aac,h263,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""h263"", ""video_opts"": [""-s"", ""176x144""]}","mov,mp4,m4a,3gp,3g2,mj2",19265,0.02,probed+decoded,
+3g2,audio,verified,3g2,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4540,0.016,probed+decoded,
+3g2,video,verified,3g2,True,aac,h263,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""h263"", ""video_opts"": [""-s"", ""176x144""]}","mov,mp4,m4a,3gp,3g2,mj2",19265,0.019,probed+decoded,
 3g2,subtitle,verified,3g2,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",677,0.007,probed+decoded,
 aiff,video,excluded,,True,,,,{},,0,0.0,,"declared video codec is a cover image, not a video stream"
-aiff,audio,verified,afc,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",aiff,35334,0.007,probed+decoded,
-aiff,subtitle,failed,afc,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/aiff @ 0x5556d487e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+aiff,audio,verified,afc,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",aiff,35334,0.008,probed+decoded,
+aiff,subtitle,failed,afc,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/aiff @ 0x56254123e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 aptx_hd,audio,verified,aptxhd,True,aptx_hd,,,"{""audio_codec"": ""aptx_hd"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",aptx_hd,28800,0.01,probed+decoded,
 au,audio,verified,au,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",au,35312,0.007,probed+decoded,
-cavsvideo,video,failed,cavs,True,,cavs,,"{""video_codec"": ""cavs"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x557a994e5680] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found
-cavsvideo,subtitle,failed,cavs,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/cavsvideo @ 0x55f3b0019800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-dirac,video,verified,drc,True,,vc2,,"{""video_codec"": ""vc2"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",dirac,1213782,0.023,probed+decoded,
-dirac,subtitle,failed,drc,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/dirac @ 0x5601954d4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-f32le,audio,verified,f32le,True,pcm_f32le,,,"{""audio_codec"": ""pcm_f32le"", ""audio_opts"": [""-ac"", ""1""]}",f32le,70560,0.008,probed with format hint+decoded,
-fits,video,verified,fits,True,,fits,,"{""video_codec"": ""fits"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",fits,3081600,0.015,probed+decoded,
-fits,subtitle,failed,fits,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/fits @ 0x55da7136e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-g726,audio,verified,g726,True,g726,,,"{""audio_codec"": ""g726"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",g726,1600,0.009,probed with format hint+decoded,
+cavsvideo,video,failed,cavs,True,,cavs,,"{""video_codec"": ""cavs"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.007,,[vost#0:0 @ 0x559ddc057680] Error selecting an encoder | Error opening output file work/probe-cavsvideo-video.cavs. | Error opening output files: Encoder not found
+cavsvideo,subtitle,failed,cavs,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/cavsvideo @ 0x55c26a7fd800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+dirac,video,verified,drc,True,,vc2,,"{""video_codec"": ""vc2"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",dirac,1213782,0.022,probed+decoded,
+dirac,subtitle,failed,drc,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/dirac @ 0x55cf8e1eb800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+f32le,audio,verified,f32le,True,pcm_f32le,,,"{""audio_codec"": ""pcm_f32le"", ""audio_opts"": [""-ac"", ""1""]}",f32le,70560,0.007,probed with format hint+decoded,
+fits,video,verified,fits,True,,fits,,"{""video_codec"": ""fits"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",fits,3081600,0.014,probed+decoded,
+fits,subtitle,failed,fits,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/fits @ 0x5634f44a4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+g726,audio,verified,g726,True,g726,,,"{""audio_codec"": ""g726"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",g726,1600,0.008,probed with format hint+decoded,
 hash,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 hash,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 hash,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 image2pipe,audio,excluded,,True,,,,{},,0,0.0,,pipe output
 image2pipe,video,excluded,,True,,,,{},,0,0.0,,pipe output
 image2pipe,subtitle,excluded,,True,,,,{},,0,0.0,,pipe output
-lc3,audio,failed,lc3,True,lc3,,,"{""audio_codec"": ""lc3"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x561283dc1400] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found
+lc3,audio,failed,lc3,True,lc3,,,"{""audio_codec"": ""lc3"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x55aefffdf400] Error selecting an encoder | Error opening output file work/probe-lc3-audio.lc3. | Error opening output files: Encoder not found
 mkvtimestamp_v2,audio,excluded,,True,,,,{},,0,0.0,,"timestamp text file, not a media container"
 mkvtimestamp_v2,video,excluded,,True,,,,{},,0,0.0,,"timestamp text file, not a media container"
 mkvtimestamp_v2,subtitle,excluded,,True,,,,{},,0,0.0,,"timestamp text file, not a media container"
-mpeg1video,video,verified,m1v,True,,mpeg1video,,"{""video_codec"": ""mpeg1video"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",mpegvideo,24530,0.014,"probed, written as mpegvideo+decoded",
-mpeg1video,subtitle,failed,m1v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/mpeg1video @ 0x55662848c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mpeg1video,video,verified,m1v,True,,mpeg1video,,"{""video_codec"": ""mpeg1video"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",mpegvideo,24530,0.013,"probed, written as mpegvideo+decoded",
+mpeg1video,subtitle,failed,m1v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/mpeg1video @ 0x5645c06da800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 null,audio,excluded,,True,,,,{},,0,0.0,,"discards the output, so nothing can be read back"
 null,video,excluded,,True,,,,{},,0,0.0,,"discards the output, so nothing can be read back"
 null,subtitle,excluded,,True,,,,{},,0,0.0,,"discards the output, so nothing can be read back"
@@ -39,83 +39,83 @@ rtsp,subtitle,excluded,,True,,,,{},,0,0.0,,network endpoint
 sap,audio,excluded,,True,,,,{},,0,0.0,,network announce
 sap,video,excluded,,True,,,,{},,0,0.0,,network announce
 sap,subtitle,excluded,,True,,,,{},,0,0.0,,network announce
-spx,audio,verified,spx,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ogg,4431,0.019,"probed, written as ogg+decoded",
-truehd,audio,verified,thd,True,truehd,,,"{""audio_codec"": ""truehd"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",truehd,13866,0.02,probed+decoded,
+spx,audio,verified,spx,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ogg,4431,0.017,"probed, written as ogg+decoded",
+truehd,audio,verified,thd,True,truehd,,,"{""audio_codec"": ""truehd"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",truehd,13866,0.019,probed+decoded,
 u32le,audio,verified,u32le,True,pcm_u32le,,,"{""audio_codec"": ""pcm_u32le"", ""audio_opts"": [""-ac"", ""1""]}",u32le,70560,0.008,probed with format hint+decoded,
 voc,audio,verified,voc,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",voc,35391,0.007,probed+decoded,
 webvtt,subtitle,verified,vtt,True,,,webvtt,"{""subtitle_codec"": ""webvtt""}",webvtt,90,0.007,probed+decoded,
 3gp,audio,verified,3gp,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4540,0.016,probed+decoded,
-3gp,video,verified,3gp,True,aac,h263,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""h263"", ""video_opts"": [""-s"", ""176x144""]}","mov,mp4,m4a,3gp,3g2,mj2",19265,0.02,probed+decoded,
-3gp,subtitle,verified,3gp,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",677,0.008,probed+decoded,
-alaw,audio,verified,al,True,pcm_alaw,,,"{""audio_codec"": ""pcm_alaw"", ""audio_opts"": [""-ac"", ""1""]}",alaw,17640,0.008,probed+decoded,
-apv,video,failed,apv,True,,apv,,"{""video_codec"": ""apv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.007,,[vost#0:0 @ 0x5620f6b18680] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found
-apv,subtitle,failed,apv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/apv @ 0x560273e9f800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-avi,audio,verified,avi,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",avi,9652,0.011,probed+decoded,
-avi,video,verified,avi,True,libmp3lame,mpeg4,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""mpeg4"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",avi,35256,0.017,probed+decoded,
-avi,subtitle,failed,avi,False,,,srt,"{""subtitle_codec"": ""srt""}",,108,0.007,,"[out#0/avi @ 0x559a76968800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-codec2,audio,failed,c2,True,codec2,,,"{""audio_codec"": ""codec2"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x556d908af540] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found
-dnxhd,video,verified,dnxhd,True,,dnxhd,,"{""video_codec"": ""dnxhd"", ""video_opts"": [""-s"", ""1920x1080"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""90M""]}",dnxhd,1884160,0.159,probed+decoded,
-dnxhd,subtitle,failed,dnxhd,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/dnxhd @ 0x55af33dc2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+3gp,video,verified,3gp,True,aac,h263,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""h263"", ""video_opts"": [""-s"", ""176x144""]}","mov,mp4,m4a,3gp,3g2,mj2",19265,0.019,probed+decoded,
+3gp,subtitle,verified,3gp,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",677,0.007,probed+decoded,
+alaw,audio,verified,al,True,pcm_alaw,,,"{""audio_codec"": ""pcm_alaw"", ""audio_opts"": [""-ac"", ""1""]}",alaw,17640,0.007,probed+decoded,
+apv,video,failed,apv,True,,apv,,"{""video_codec"": ""apv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.008,,[vost#0:0 @ 0x56300ea07680] Error selecting an encoder | Error opening output file work/probe-apv-video.apv. | Error opening output files: Encoder not found
+apv,subtitle,failed,apv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/apv @ 0x563761188800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+avi,audio,verified,avi,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",avi,9652,0.01,probed+decoded,
+avi,video,verified,avi,True,libmp3lame,mpeg4,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""mpeg4"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",avi,35256,0.016,probed+decoded,
+avi,subtitle,failed,avi,False,,,srt,"{""subtitle_codec"": ""srt""}",,108,0.007,,"[out#0/avi @ 0x55a6d410c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+codec2,audio,failed,c2,True,codec2,,,"{""audio_codec"": ""codec2"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.008,,[aost#0:0 @ 0x5619fcbdc540] Error selecting an encoder | Error opening output file work/probe-codec2-audio.c2. | Error opening output files: Encoder not found
+dnxhd,video,verified,dnxhd,True,,dnxhd,,"{""video_codec"": ""dnxhd"", ""video_opts"": [""-s"", ""1920x1080"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""90M""]}",dnxhd,1884160,0.162,probed+decoded,
+dnxhd,subtitle,failed,dnxhd,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/dnxhd @ 0x558847080800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 f4v,audio,verified,f4v,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4638,0.016,probed+decoded,
 f4v,video,verified,f4v,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10760,0.029,probed+decoded,
-f4v,subtitle,failed,f4v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/f4v @ 0x55c583561800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+f4v,subtitle,failed,f4v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.01,,"[out#0/f4v @ 0x55ea71e55800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 flac,video,excluded,,True,,,,{},,0,0.0,,"declared video codec is a cover image, not a video stream"
-flac,audio,verified,flac,True,flac,,,"{""audio_codec"": ""flac"", ""audio_opts"": [""-ac"", ""1""]}",flac,13072,0.011,probed+decoded,
-flac,subtitle,failed,flac,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/flac @ 0x561cdeb27800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-g726le,audio,verified,g726le,True,g726le,,,"{""audio_codec"": ""g726le"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",g726le,1600,0.009,probed with format hint+decoded,
+flac,audio,verified,flac,True,flac,,,"{""audio_codec"": ""flac"", ""audio_opts"": [""-ac"", ""1""]}",flac,13072,0.01,probed+decoded,
+flac,subtitle,failed,flac,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/flac @ 0x559d98333800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+g726le,audio,verified,g726le,True,g726le,,,"{""audio_codec"": ""g726le"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",g726le,1600,0.007,probed with format hint+decoded,
 hds,audio,excluded,,True,,,,{},,0,0.0,,network playlist
 hds,video,excluded,,True,,,,{},,0,0.0,,network playlist
 hds,subtitle,excluded,,True,,,,{},,0,0.0,,network playlist
 ipod,audio,verified,m4a,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4638,0.016,probed+decoded,
-ipod,video,verified,m4a,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10764,0.028,probed+decoded,
+ipod,video,verified,m4a,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10764,0.029,probed+decoded,
 ipod,subtitle,verified,m4a,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",775,0.007,probed+decoded,
 lrc,subtitle,verified,lrc,True,,,subrip,"{""subtitle_codec"": ""subrip""}",lrc,88,0.007,probed+decoded,
-mlp,audio,verified,mlp,True,mlp,,,"{""audio_codec"": ""mlp"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",mlp,13866,0.018,probed+decoded,
-mpeg2video,video,verified,m2v,True,,mpeg2video,,"{""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpegvideo,66043,0.023,"probed, written as mpegvideo+decoded",
-mpeg2video,subtitle,failed,m2v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/mpeg2video @ 0x560320e64800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-nut,audio,verified,nut,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",nut,4677,0.018,probed+decoded,
-nut,video,verified,nut,True,libvorbis,mpeg4,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg4"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",nut,25852,0.02,probed+decoded,
+mlp,audio,verified,mlp,True,mlp,,,"{""audio_codec"": ""mlp"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",mlp,13866,0.02,probed+decoded,
+mpeg2video,video,verified,m2v,True,,mpeg2video,,"{""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpegvideo,66043,0.021,"probed, written as mpegvideo+decoded",
+mpeg2video,subtitle,failed,m2v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/mpeg2video @ 0x55e4de038800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+nut,audio,verified,nut,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",nut,4677,0.017,probed+decoded,
+nut,video,verified,nut,True,libvorbis,mpeg4,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg4"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",nut,25852,0.021,probed+decoded,
 nut,subtitle,verified,nut,False,,,ass,"{""subtitle_codec"": ""ass""}",nut,924,0.007,probed+decoded,
-rawvideo,video,written_unreadable,rgb,True,,rawvideo,,"{""video_codec"": ""rawvideo"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,1520640,0.011,,written file does not probe: [rawvideo @ 0x56554ab02380] [IMGUTILS @ 0x7ffd79eeb1a0] Picture size 0x0 is invalid | work/probe-rawvideo-video.rgb: Invalid argument
-rawvideo,subtitle,written_unreadable,rgb,False,,,srt,"{""subtitle_codec"": ""srt""}",,31,0.007,,written file does not probe: [rawvideo @ 0x55d8ef9c3380] [IMGUTILS @ 0x7ffc4cb40ae0] Picture size 0x0 is invalid | work/probe-rawvideo-subtitle.rgb: Invalid argument
-s16be,audio,verified,s16be,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",s16be,35280,0.008,probed with format hint+decoded,
-sbc,audio,verified,sbc,True,sbc,,,"{""audio_codec"": ""sbc"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",sbc,6450,0.009,probed+decoded,
-srt,subtitle,verified,srt,True,,,subrip,"{""subtitle_codec"": ""subrip""}",srt,99,0.006,probed+decoded,
+rawvideo,video,written_unreadable,rgb,True,,rawvideo,,"{""video_codec"": ""rawvideo"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,1520640,0.012,,written file does not probe: [rawvideo @ 0x56006b22c380] [IMGUTILS @ 0x7ffc28e12820] Picture size 0x0 is invalid | work/probe-rawvideo-video.rgb: Invalid argument
+rawvideo,subtitle,written_unreadable,rgb,False,,,srt,"{""subtitle_codec"": ""srt""}",,31,0.007,,written file does not probe: [rawvideo @ 0x564f87216380] [IMGUTILS @ 0x7fff095929c0] Picture size 0x0 is invalid | work/probe-rawvideo-subtitle.rgb: Invalid argument
+s16be,audio,verified,s16be,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",s16be,35280,0.007,probed with format hint+decoded,
+sbc,audio,verified,sbc,True,sbc,,,"{""audio_codec"": ""sbc"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",sbc,6450,0.01,probed+decoded,
+srt,subtitle,verified,srt,True,,,subrip,"{""subtitle_codec"": ""subrip""}",srt,99,0.007,probed+decoded,
 tta,audio,verified,tta,True,tta,,,"{""audio_codec"": ""tta"", ""audio_opts"": [""-ac"", ""1""]}",tta,6233,0.008,probed+decoded,
 u8,audio,verified,ub,True,pcm_u8,,,"{""audio_codec"": ""pcm_u8"", ""audio_opts"": [""-ac"", ""1""]}",u8,17640,0.007,probed+decoded,
-vvc,video,failed,266,True,,vvc,,"{""video_codec"": ""vvc"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.007,,[vost#0:0 @ 0x5560b3b54680] Error selecting an encoder | Error opening output file work/probe-vvc-video.266. | Error opening output files: Encoder not found
-vvc,subtitle,failed,266,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.009,,"[out#0/vvc @ 0x5614de7d4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+vvc,video,failed,266,True,,vvc,,"{""video_codec"": ""vvc"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x5584afdc7680] Error selecting an encoder | Error opening output file work/probe-vvc-video.266. | Error opening output files: Encoder not found
+vvc,subtitle,failed,266,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/vvc @ 0x55e3b0d9c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 whip,audio,excluded,,True,,,,{},,0,0.0,,network ingest endpoint
 whip,video,excluded,,True,,,,{},,0,0.0,,network ingest endpoint
 whip,subtitle,excluded,,True,,,,{},,0,0.0,,network ingest endpoint
-a64,video,written_unreadable,a64,True,,a64multi,,"{""video_codec"": ""a64multi"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,16194,0.055,,written file does not probe: work/probe-a64-video.a64: Invalid data found when processing input
-a64,subtitle,failed,a64,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/a64 @ 0x557f968a9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+a64,video,written_unreadable,a64,True,,a64multi,,"{""video_codec"": ""a64multi"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,16194,0.054,,written file does not probe: work/probe-a64-video.a64: Invalid data found when processing input
+a64,subtitle,failed,a64,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/a64 @ 0x5591379b7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 alp,audio,verified,pcm,True,adpcm_ima_alp,,,"{""audio_codec"": ""adpcm_ima_alp"", ""audio_opts"": [""-ac"", ""1""]}",alp,8840,0.008,probed+decoded,
-argo_asf,audio,verified,bin,True,adpcm_argo,,,"{""audio_codec"": ""adpcm_argo"", ""audio_opts"": [""-ac"", ""1""]}",argo_asf,9428,0.02,probed+decoded,
-avif,video,verified,avif,True,,libaom-av1,,"{""video_codec"": ""libaom-av1"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",1389,0.729,probed+decoded,
-avif,subtitle,failed,avif,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/avif @ 0x56468c37b800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-codec2raw,audio,failed,codec2raw,True,codec2,,,"{""audio_codec"": ""codec2"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x560acabfa540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found
-dts,audio,verified,dts,True,dca,,,"{""audio_codec"": ""dca"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",dts,71592,0.015,probed+decoded,
-f64be,audio,verified,f64be,True,pcm_f64be,,,"{""audio_codec"": ""pcm_f64be"", ""audio_opts"": [""-ac"", ""1""]}",f64be,141120,0.007,probed with format hint+decoded,
-flv,audio,verified,flv,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",flv,4045,0.009,probed+decoded,
+argo_asf,audio,verified,bin,True,adpcm_argo,,,"{""audio_codec"": ""adpcm_argo"", ""audio_opts"": [""-ac"", ""1""]}",argo_asf,9428,0.021,probed+decoded,
+avif,video,verified,avif,True,,libaom-av1,,"{""video_codec"": ""libaom-av1"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",1389,0.758,probed+decoded,
+avif,subtitle,failed,avif,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/avif @ 0x55ba347dd800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+codec2raw,audio,failed,codec2raw,True,codec2,,,"{""audio_codec"": ""codec2"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.008,,[aost#0:0 @ 0x562c3d9f1540] Error selecting an encoder | Error opening output file work/probe-codec2raw-audio.codec2raw. | Error opening output files: Encoder not found
+dts,audio,verified,dts,True,dca,,,"{""audio_codec"": ""dca"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",dts,71592,0.012,probed+decoded,
+f64be,audio,verified,f64be,True,pcm_f64be,,,"{""audio_codec"": ""pcm_f64be"", ""audio_opts"": [""-ac"", ""1""]}",f64be,141120,0.008,probed with format hint+decoded,
+flv,audio,verified,flv,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",flv,4045,0.01,probed+decoded,
 flv,video,verified,flv,True,libmp3lame,flv,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""flv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",flv,27857,0.014,probed+decoded,
-flv,subtitle,failed,flv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/flv @ 0x5566d7149800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-gif,video,verified,gif,True,,gif,,"{""video_codec"": ""gif"", ""video_opts"": []}",gif,62638,0.019,probed+decoded,
-gif,subtitle,failed,gif,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/gif @ 0x55a68f17c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-hevc,video,verified,265,True,,libx265,,"{""video_codec"": ""libx265"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",hevc,5649,0.058,probed+decoded,
-hevc,subtitle,failed,265,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/hevc @ 0x55d9af693800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+flv,subtitle,failed,flv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/flv @ 0x556d80377800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+gif,video,verified,gif,True,,gif,,"{""video_codec"": ""gif"", ""video_opts"": []}",gif,62638,0.018,probed+decoded,
+gif,subtitle,failed,gif,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/gif @ 0x55f91f0f9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+hevc,video,verified,265,True,,libx265,,"{""video_codec"": ""libx265"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",hevc,5649,0.056,probed+decoded,
+hevc,subtitle,failed,265,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/hevc @ 0x55b4ae775800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 ircam,audio,verified,sf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",ircam,36304,0.007,probed+decoded,
 m4v,video,verified,m4v,True,,mpeg4,,"{""video_codec"": ""mpeg4"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",m4v,21010,0.014,probed+decoded,
-m4v,subtitle,failed,m4v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/m4v @ 0x56335e0e2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-mmf,audio,verified,mmf,True,adpcm_yamaha,,,"{""audio_codec"": ""adpcm_yamaha"", ""audio_opts"": [""-ac"", ""1""]}",mmf,9308,0.008,probed+decoded,
+m4v,subtitle,failed,m4v,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/m4v @ 0x56299101b800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mmf,audio,verified,mmf,True,adpcm_yamaha,,,"{""audio_codec"": ""adpcm_yamaha"", ""audio_opts"": [""-ac"", ""1""]}",mmf,9308,0.007,probed+decoded,
 mpegts,audio,verified,ts,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpegts,22748,0.007,probed+decoded,
-mpegts,video,verified,ts,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpegts,91556,0.025,probed+decoded,
-mpegts,subtitle,written_unreadable,ts,False,,,srt,"{""subtitle_codec"": ""srt""}",mpegts,1316,0.006,,written file has streams ['data']
-obu,video,verified,obu,True,,libaom-av1,,"{""video_codec"": ""libaom-av1"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",obu,2628,1.43,probed+decoded,
-obu,subtitle,failed,obu,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/obu @ 0x558eb6fca800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-rcwt,subtitle,failed,rcwt,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.007,,[sost#0:0 @ 0x5603e00fd300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found
+mpegts,video,verified,ts,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpegts,91556,0.022,probed+decoded,
+mpegts,subtitle,written_unreadable,ts,False,,,srt,"{""subtitle_codec"": ""srt""}",mpegts,1316,0.007,,written file has streams ['data']
+obu,video,verified,obu,True,,libaom-av1,,"{""video_codec"": ""libaom-av1"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",obu,2628,1.409,probed+decoded,
+obu,subtitle,failed,obu,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/obu @ 0x55acdd8a7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+rcwt,subtitle,failed,rcwt,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.007,,[sost#0:0 @ 0x55798a23d300] Error selecting an encoder | Error opening output file work/probe-rcwt-subtitle.rcwt. | Error opening output files: Encoder not found
 s16le,audio,verified,sw,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",s16le,35280,0.008,probed+decoded,
-scc,subtitle,failed,scc,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.006,,[sost#0:0 @ 0x560cdb0054c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found
+scc,subtitle,failed,scc,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.006,,[sost#0:0 @ 0x55b301a1f4c0] Error selecting an encoder | Error opening output file work/probe-scc-subtitle.scc. | Error opening output files: Encoder not found
 stream_segment,audio,excluded,,True,,,,{},,0,0.0,,"segmenter, writes a tree of files"
 stream_segment,video,excluded,,True,,,,{},,0,0.0,,"segmenter, writes a tree of files"
 stream_segment,subtitle,excluded,,True,,,,{},,0,0.0,,"segmenter, writes a tree of files"
@@ -125,23 +125,23 @@ uncodedframecrc,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media f
 uncodedframecrc,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 w64,audio,verified,w64,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",w64,35384,0.007,probed+decoded,
 wsaud,audio,written_unreadable,aud,True,adpcm_ima_ws,,,"{""audio_codec"": ""adpcm_ima_ws"", ""audio_opts"": [""-ac"", ""1""]}",wsaud,8904,0.008,,written file does not decode
-ac3,audio,verified,ac3,True,ac3,,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ac3,4992,0.009,probed+decoded,
-amr,audio,failed,amr,True,amr_nb,,,"{""audio_codec"": ""amr_nb"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x55584a413400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found
-argo_cvg,audio,failed,cvg,True,adpcm_psx,,,"{""audio_codec"": ""adpcm_psx"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x559ef99c65c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found
-avm2,audio,verified,avm2,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",swf,3792,0.01,"probed, written as swf+decoded",
-avm2,video,verified,avm2,True,libmp3lame,flv,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""flv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",swf,27040,0.019,"probed, written as swf+decoded",
-avm2,subtitle,failed,avm2,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/avm2 @ 0x55cc203b0800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+ac3,audio,verified,ac3,True,ac3,,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ac3,4992,0.008,probed+decoded,
+amr,audio,failed,amr,True,amr_nb,,,"{""audio_codec"": ""amr_nb"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x55b2a5f49400] Error selecting an encoder | Error opening output file work/probe-amr-audio.amr. | Error opening output files: Encoder not found
+argo_cvg,audio,failed,cvg,True,adpcm_psx,,,"{""audio_codec"": ""adpcm_psx"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.007,,[aost#0:0 @ 0x55853581d5c0] Error selecting an encoder | Error opening output file work/probe-argo_cvg-audio.cvg. | Error opening output files: Encoder not found
+avm2,audio,verified,avm2,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",swf,3792,0.009,"probed, written as swf+decoded",
+avm2,video,verified,avm2,True,libmp3lame,flv,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""flv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",swf,27040,0.015,"probed, written as swf+decoded",
+avm2,subtitle,failed,avm2,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/avm2 @ 0x56074c063800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 crc,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 crc,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 crc,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
-dv,audio,failed,dv,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",,0,0.009,,"[out#0/dv @ 0x558bf6e15800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-dv,video,verified,dv,True,pcm_s16le,dvvideo,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""], ""video_codec"": ""dvvideo"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv420p"", ""-r"", ""25""]}",dv,1440000,0.024,probed+decoded,
-dv,subtitle,failed,dv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/dv @ 0x55856b865800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+dv,audio,failed,dv,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",,0,0.008,,"[out#0/dv @ 0x55575fff2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+dv,video,verified,dv,True,pcm_s16le,dvvideo,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""], ""video_codec"": ""dvvideo"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv420p"", ""-r"", ""25""]}",dv,1440000,0.023,probed+decoded,
+dv,subtitle,failed,dv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/dv @ 0x560c86334800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 f64le,audio,verified,f64le,True,pcm_f64le,,,"{""audio_codec"": ""pcm_f64le"", ""audio_opts"": [""-ac"", ""1""]}",f64le,141120,0.008,probed with format hint+decoded,
 framecrc,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 framecrc,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 framecrc,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
-gsm,audio,failed,gsm,True,gsm,,,"{""audio_codec"": ""gsm"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x563723ee9540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found
+gsm,audio,failed,gsm,True,gsm,,,"{""audio_codec"": ""gsm"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x55a1ae3ab540] Error selecting an encoder | Error opening output file work/probe-gsm-audio.gsm. | Error opening output files: Encoder not found
 hls,audio,excluded,,True,,,,{},,0,0.0,,"network playlist, needs a segment tree and a server path"
 hls,video,excluded,,True,,,,{},,0,0.0,,"network playlist, needs a segment tree and a server path"
 hls,subtitle,excluded,,True,,,,{},,0,0.0,,"network playlist, needs a segment tree and a server path"
@@ -149,18 +149,18 @@ ismv,audio,verified,isma,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": 
 ismv,video,verified,isma,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10928,0.03,probed+decoded,
 ismv,subtitle,verified,isma,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",966,0.007,probed+decoded,
 matroska,audio,verified,mkv,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}","matroska,webm",5052,0.017,probed+decoded,
-matroska,video,verified,mkv,True,libvorbis,libx264,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","matroska,webm",10611,0.029,probed+decoded,
+matroska,video,verified,mkv,True,libvorbis,libx264,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","matroska,webm",10611,0.03,probed+decoded,
 matroska,subtitle,verified,mkv,True,,,ass,"{""subtitle_codec"": ""ass""}","matroska,webm",1241,0.007,probed+decoded,
-mov,audio,verified,mov,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4689,0.015,probed+decoded,
-mov,video,verified,mov,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10827,0.033,probed+decoded,
+mov,audio,verified,mov,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4689,0.016,probed+decoded,
+mov,video,verified,mov,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10827,0.029,probed+decoded,
 mov,subtitle,verified,mov,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",810,0.007,probed+decoded,
-mpjpeg,video,written_unreadable,mjpg,True,,mjpeg,,"{""video_codec"": ""mjpeg"", ""video_opts"": []}",mpjpeg,110470,0.014,,written file does not decode
-mpjpeg,subtitle,failed,mjpg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/mpjpeg @ 0x5579272a7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-oga,audio,verified,oga,True,flac,,,"{""audio_codec"": ""flac"", ""audio_opts"": [""-ac"", ""1""]}",ogg,4993,0.012,"probed, written as ogg+decoded",
+mpjpeg,video,written_unreadable,mjpg,True,,mjpeg,,"{""video_codec"": ""mjpeg"", ""video_opts"": []}",mpjpeg,110470,0.018,,written file does not decode
+mpjpeg,subtitle,failed,mjpg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/mpjpeg @ 0x5570119a4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+oga,audio,verified,oga,True,flac,,,"{""audio_codec"": ""flac"", ""audio_opts"": [""-ac"", ""1""]}",ogg,4993,0.011,"probed, written as ogg+decoded",
 rm,audio,verified,ra,True,ac3,,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",rm,5415,0.008,probed+decoded,
 rm,video,verified,ra,True,ac3,rv10,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""rv10"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",rm,29234,0.014,probed+decoded,
-rm,subtitle,failed,ra,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/rm @ 0x559847bab800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-s24be,audio,verified,s24be,True,pcm_s24be,,,"{""audio_codec"": ""pcm_s24be"", ""audio_opts"": [""-ac"", ""1""]}",s24be,52920,0.008,probed with format hint+decoded,
+rm,subtitle,failed,ra,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/rm @ 0x5556acea6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+s24be,audio,verified,s24be,True,pcm_s24be,,,"{""audio_codec"": ""pcm_s24be"", ""audio_opts"": [""-ac"", ""1""]}",s24be,52920,0.007,probed with format hint+decoded,
 segment,audio,excluded,,True,,,,{},,0,0.0,,"segmenter, writes a tree of files"
 segment,video,excluded,,True,,,,{},,0,0.0,,"segmenter, writes a tree of files"
 segment,subtitle,excluded,,True,,,,{},,0,0.0,,"segmenter, writes a tree of files"
@@ -168,67 +168,67 @@ streamhash,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 streamhash,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 streamhash,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 u16be,audio,verified,u16be,True,pcm_u16be,,,"{""audio_codec"": ""pcm_u16be"", ""audio_opts"": [""-ac"", ""1""]}",u16be,35280,0.007,probed with format hint+decoded,
-vc1,video,failed,vc1,True,,vc1,,"{""video_codec"": ""vc1"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.007,,[vost#0:0 @ 0x563c461b5680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found
-vc1,subtitle,failed,vc1,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/vc1 @ 0x55b8f4af6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+vc1,video,failed,vc1,True,,vc1,,"{""video_codec"": ""vc1"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x55911aac1680] Error selecting an encoder | Error opening output file work/probe-vc1-video.vc1. | Error opening output files: Encoder not found
+vc1,subtitle,failed,vc1,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/vc1 @ 0x55dac4c26800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 wav,audio,verified,wav,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",wav,35358,0.008,probed+decoded,
 wtv,audio,verified,wtv,True,ac3,,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",wtv,36864,0.008,probed+decoded,
-wtv,video,verified,wtv,True,ac3,mpeg2video,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",wtv,106496,0.025,probed+decoded,
-wtv,subtitle,failed,wtv,False,,,srt,"{""subtitle_codec"": ""srt""}",,4148,0.007,,"[out#0/wtv @ 0x55a377753800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-ac4,audio,failed,ac4,True,ac4,,,"{""audio_codec"": ""ac4"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.008,,[aost#0:0 @ 0x55c938ad5580] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found
-amv,audio,failed,amv,True,adpcm_ima_amv,,,"{""audio_codec"": ""adpcm_ima_amv"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.009,,"[out#0/amv @ 0x55625d25f980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-amv,video,failed,amv,True,,amv,,"{""video_codec"": ""amv"", ""video_opts"": [""-s"", ""176x144""]}",,0,0.008,,"[out#0/amv @ 0x55b447140a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-amv,subtitle,failed,amv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/amv @ 0x558a61928800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+wtv,video,verified,wtv,True,ac3,mpeg2video,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",wtv,106496,0.023,probed+decoded,
+wtv,subtitle,failed,wtv,False,,,srt,"{""subtitle_codec"": ""srt""}",,4148,0.006,,"[out#0/wtv @ 0x55cb2a214800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+ac4,audio,failed,ac4,True,ac4,,,"{""audio_codec"": ""ac4"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.007,,[aost#0:0 @ 0x55a1d6e44580] Error selecting an encoder | Error opening output file work/probe-ac4-audio.ac4. | Error opening output files: Encoder not found
+amv,audio,failed,amv,True,adpcm_ima_amv,,,"{""audio_codec"": ""adpcm_ima_amv"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.008,,"[out#0/amv @ 0x560aa38e7980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+amv,video,failed,amv,True,,amv,,"{""video_codec"": ""amv"", ""video_opts"": [""-s"", ""176x144""]}",,0,0.012,,"[out#0/amv @ 0x564ad38e7a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+amv,subtitle,failed,amv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/amv @ 0x560619a11800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 asf,audio,verified,asf,True,wmav2,,,"{""audio_codec"": ""wmav2"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""44100""]}",asf,10144,0.008,probed+decoded,
 asf,video,verified,asf,True,wmav2,msmpeg4,,"{""audio_codec"": ""wmav2"", ""audio_opts"": [""-ar"", ""44100""], ""video_codec"": ""msmpeg4"", ""video_opts"": [""-s"", ""176x144""]}",asf,23301,0.014,probed+decoded,
-asf,subtitle,failed,asf,False,,,srt,"{""subtitle_codec"": ""srt""}",,479,0.006,,"[out#0/asf @ 0x555668a08800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-avs2,video,failed,avs,True,,avs2,,"{""video_codec"": ""avs2"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.007,,[vost#0:0 @ 0x55a2a8cb0680] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found
-avs2,subtitle,failed,avs,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/avs2 @ 0x55e486667800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+asf,subtitle,failed,asf,False,,,srt,"{""subtitle_codec"": ""srt""}",,479,0.007,,"[out#0/asf @ 0x55c97e54f800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+avs2,video,failed,avs,True,,avs2,,"{""video_codec"": ""avs2"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.008,,[vost#0:0 @ 0x562673a26680] Error selecting an encoder | Error opening output file work/probe-avs2-video.avs. | Error opening output files: Encoder not found
+avs2,subtitle,failed,avs,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.009,,"[out#0/avs2 @ 0x5600c52b1800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 dash,audio,excluded,,True,,,,{},,0,0.0,,"network playlist, needs a segment tree and a server path"
 dash,video,excluded,,True,,,,{},,0,0.0,,"network playlist, needs a segment tree and a server path"
 dash,subtitle,excluded,,True,,,,{},,0,0.0,,"network playlist, needs a segment tree and a server path"
-dvd,audio,verified,dvd,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,22528,0.009,"probed, written as mpeg+decoded",
-dvd,video,verified,dvd,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpeg,90112,0.025,"probed, written as mpeg+decoded",
-dvd,subtitle,written_unreadable,dvd,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,6144,0.008,,written file does not decode
+dvd,audio,verified,dvd,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,22528,0.008,"probed, written as mpeg+decoded",
+dvd,video,verified,dvd,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpeg,90112,0.023,"probed, written as mpeg+decoded",
+dvd,subtitle,written_unreadable,dvd,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,6144,0.007,,written file does not decode
 ffmetadata,audio,excluded,,True,,,,{},,0,0.0,,"metadata file, not a media container"
 ffmetadata,video,excluded,,True,,,,{},,0,0.0,,"metadata file, not a media container"
 ffmetadata,subtitle,excluded,,True,,,,{},,0,0.0,,"metadata file, not a media container"
 framehash,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 framehash,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 framehash,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
-gxf,audio,verified,gxf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",gxf,70284,0.008,probed+decoded,
-gxf,video,verified,gxf,True,pcm_s16le,mpeg2video,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",gxf,136968,0.024,probed+decoded,
+gxf,audio,verified,gxf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",gxf,70284,0.007,probed+decoded,
+gxf,video,verified,gxf,True,pcm_s16le,mpeg2video,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",gxf,136968,0.025,probed+decoded,
 gxf,subtitle,written_unreadable,gxf,False,,,srt,"{""subtitle_codec"": ""srt""}",gxf,4780,0.007,,written file has streams []
-iamf,audio,failed,iamf,True,opus,,,"{""audio_codec"": ""opus"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.011,,[opus @ 0x55e3d2c8a200] Average Intensity Stereo band: 20.0 | [opus @ 0x55e3d2c8a200] Dual Stereo used: -nan% | Conversion failed!
+iamf,audio,failed,iamf,True,opus,,,"{""audio_codec"": ""opus"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.009,,[opus @ 0x556246317200] Average Intensity Stereo band: 20.0 | [opus @ 0x556246317200] Dual Stereo used: -nan% | Conversion failed!
 ivf,video,verified,ivf,True,,libvpx,,"{""video_codec"": ""libvpx"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",ivf,8587,0.035,probed+decoded,
-ivf,subtitle,failed,ivf,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/ivf @ 0x55f167dc2800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-mcc,subtitle,failed,mcc,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.006,,[sost#0:0 @ 0x55ac87e1b540] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found
-mp2,audio,verified,m2a,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mp3,20062,0.008,probed+decoded,
-mulaw,audio,verified,ul,True,pcm_mulaw,,,"{""audio_codec"": ""pcm_mulaw"", ""audio_opts"": [""-ac"", ""1""]}",mulaw,17640,0.008,probed+decoded,
-ogg,audio,verified,ogg,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ogg,4431,0.018,probed+decoded,
-ogg,video,verified,ogg,True,libvorbis,libvpx,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""libvpx"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",ogg,13100,0.047,probed+decoded,
-ogg,subtitle,failed,ogg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/ogg @ 0x55ef9cf54800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+ivf,subtitle,failed,ivf,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/ivf @ 0x56043ef08800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mcc,subtitle,failed,mcc,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.007,,[sost#0:0 @ 0x564bebeb0540] Error selecting an encoder | Error opening output file work/probe-mcc-subtitle.mcc. | Error opening output files: Encoder not found
+mp2,audio,verified,m2a,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mp3,20062,0.007,probed+decoded,
+mulaw,audio,verified,ul,True,pcm_mulaw,,,"{""audio_codec"": ""pcm_mulaw"", ""audio_opts"": [""-ac"", ""1""]}",mulaw,17640,0.007,probed+decoded,
+ogg,audio,verified,ogg,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ogg,4431,0.017,probed+decoded,
+ogg,video,verified,ogg,True,libvorbis,libvpx,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""libvpx"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",ogg,13100,0.045,probed+decoded,
+ogg,subtitle,failed,ogg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/ogg @ 0x5622182df800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 roq,audio,excluded,,True,,,,{},,0,0.0,,"the container's duration field is not the duration of its audio (an intact 10 s file reports 5.05 s), so a truncated file cannot be told from a complete one by either the tail or the decode; it is not published as verified when it cannot be shown to be complete"
-roq,video,verified,roq,True,roq_dpcm,roqvideo,,"{""audio_codec"": ""roq_dpcm"", ""audio_opts"": [""-ar"", ""22050"", ""-ac"", ""1""], ""video_codec"": ""roqvideo"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",roq,37208,0.873,probed+decoded,
-roq,subtitle,failed,roq,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/roq @ 0x562dd192e800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-s24le,audio,verified,s24le,True,pcm_s24le,,,"{""audio_codec"": ""pcm_s24le"", ""audio_opts"": [""-ac"", ""1""]}",s24le,52920,0.008,probed with format hint+decoded,
+roq,video,verified,roq,True,roq_dpcm,roqvideo,,"{""audio_codec"": ""roq_dpcm"", ""audio_opts"": [""-ar"", ""22050"", ""-ac"", ""1""], ""video_codec"": ""roqvideo"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",roq,37208,0.87,probed+decoded,
+roq,subtitle,failed,roq,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/roq @ 0x55836011c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+s24le,audio,verified,s24le,True,pcm_s24le,,,"{""audio_codec"": ""pcm_s24le"", ""audio_opts"": [""-ac"", ""1""]}",s24le,52920,0.007,probed with format hint+decoded,
 smjpeg,video,excluded,,True,,,,{},,0,0.0,,"declared video codec is a cover image, not a video stream"
-smjpeg,audio,verified,smjpeg,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",smjpeg,35567,0.008,probed+decoded,
-smjpeg,subtitle,failed,smjpeg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/smjpeg @ 0x55b27ee61800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-sup,subtitle,failed,sup,True,,,hdmv_pgs_subtitle,"{""subtitle_codec"": ""hdmv_pgs_subtitle""}",,0,0.008,,[sost#0:0 @ 0x55657cedb480] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found
-u16le,audio,verified,uw,True,pcm_u16le,,,"{""audio_codec"": ""pcm_u16le"", ""audio_opts"": [""-ac"", ""1""]}",u16le,35280,0.008,probed+decoded,
-vc1test,video,failed,rcv,True,,wmv3,,"{""video_codec"": ""wmv3"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.009,,[vost#0:0 @ 0x55d6668b5740] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found
-vc1test,subtitle,failed,rcv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/vc1test @ 0x560aa0590800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+smjpeg,audio,verified,smjpeg,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1""]}",smjpeg,35567,0.007,probed+decoded,
+smjpeg,subtitle,failed,smjpeg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/smjpeg @ 0x5642667f6800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+sup,subtitle,failed,sup,True,,,hdmv_pgs_subtitle,"{""subtitle_codec"": ""hdmv_pgs_subtitle""}",,0,0.006,,[sost#0:0 @ 0x564fe8fc1480] Error selecting an encoder | Error opening output file work/probe-sup-subtitle.sup. | Error opening output files: Encoder not found
+u16le,audio,verified,uw,True,pcm_u16le,,,"{""audio_codec"": ""pcm_u16le"", ""audio_opts"": [""-ac"", ""1""]}",u16le,35280,0.007,probed+decoded,
+vc1test,video,failed,rcv,True,,wmv3,,"{""video_codec"": ""wmv3"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x5594ae975740] Error selecting an encoder | Error opening output file work/probe-vc1test-video.rcv. | Error opening output files: Encoder not found
+vc1test,subtitle,failed,rcv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.009,,"[out#0/vc1test @ 0x557a9c740800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 webm,audio,verified,webm,True,opus,,,"{""audio_codec"": ""opus"", ""audio_opts"": [""-ac"", ""1""]}","matroska,webm",3208,0.01,probed+decoded,
-webm,video,verified,webm,True,opus,libvpx-vp9,,"{""audio_codec"": ""opus"", ""audio_opts"": [], ""video_codec"": ""libvpx-vp9"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","matroska,webm",8627,0.112,probed+decoded,
-webm,subtitle,verified,webm,True,,,webvtt,"{""subtitle_codec"": ""webvtt""}","matroska,webm",572,0.008,probed+decoded,
-wv,audio,verified,wv,True,wavpack,,,"{""audio_codec"": ""wavpack"", ""audio_opts"": [""-ac"", ""1""]}",wv,8171,0.009,probed+decoded,
-adts,audio,verified,aac,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}",aac,3888,0.016,probed+decoded,
-apm,audio,verified,apm,True,adpcm_ima_apm,,,"{""audio_codec"": ""adpcm_ima_apm"", ""audio_opts"": [""-ac"", ""1""]}",apm,8920,0.007,probed+decoded,
+webm,video,verified,webm,True,opus,libvpx-vp9,,"{""audio_codec"": ""opus"", ""audio_opts"": [], ""video_codec"": ""libvpx-vp9"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","matroska,webm",8627,0.11,probed+decoded,
+webm,subtitle,verified,webm,True,,,webvtt,"{""subtitle_codec"": ""webvtt""}","matroska,webm",572,0.007,probed+decoded,
+wv,audio,verified,wv,True,wavpack,,,"{""audio_codec"": ""wavpack"", ""audio_opts"": [""-ac"", ""1""]}",wv,8171,0.008,probed+decoded,
+adts,audio,verified,aac,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}",aac,3888,0.017,probed+decoded,
+apm,audio,verified,apm,True,adpcm_ima_apm,,,"{""audio_codec"": ""adpcm_ima_apm"", ""audio_opts"": [""-ac"", ""1""]}",apm,8920,0.008,probed+decoded,
 asf_stream,audio,written_unreadable,asf,True,wmav2,,,"{""audio_codec"": ""wmav2"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""44100""]}",,10204,0.008,,written file does not probe: work/probe-asf_stream-audio.asf: Invalid data found when processing input
-asf_stream,video,written_unreadable,asf,True,,msmpeg4,,"{""video_codec"": ""msmpeg4"", ""video_opts"": [""-s"", ""176x144""]}",,16729,0.013,,written file does not probe: work/probe-asf_stream-video.asf: Invalid data found when processing input
-asf_stream,subtitle,failed,asf,False,,,srt,"{""subtitle_codec"": ""srt""}",,491,0.007,,"[out#0/asf_stream @ 0x55f93465b800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-avs3,video,failed,avs3,True,,avs3,,"{""video_codec"": ""avs3"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.007,,[vost#0:0 @ 0x55c8600ba680] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found
-avs3,subtitle,failed,avs3,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/avs3 @ 0x559ca816d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+asf_stream,video,written_unreadable,asf,True,,msmpeg4,,"{""video_codec"": ""msmpeg4"", ""video_opts"": [""-s"", ""176x144""]}",,16729,0.012,,written file does not probe: work/probe-asf_stream-video.asf: Invalid data found when processing input
+asf_stream,subtitle,failed,asf,False,,,srt,"{""subtitle_codec"": ""srt""}",,491,0.007,,"[out#0/asf_stream @ 0x55754280c800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+avs3,video,failed,avs3,True,,avs3,,"{""video_codec"": ""avs3"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x558f25818680] Error selecting an encoder | Error opening output file work/probe-avs3-video.avs3. | Error opening output files: Encoder not found
+avs3,subtitle,failed,avs3,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/avs3 @ 0x561f54d73800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 data,audio,excluded,,True,,,,{},,0,0.0,,raw data sink
 data,video,excluded,,True,,,,{},,0,0.0,,raw data sink
 data,subtitle,excluded,,True,,,,{},,0,0.0,,raw data sink
@@ -240,110 +240,110 @@ framemd5,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 framemd5,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 framemd5,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 h261,video,verified,h261,True,,h261,,"{""video_codec"": ""h261"", ""video_opts"": [""-s"", ""176x144""]}",h261,12832,0.012,probed+decoded,
-h261,subtitle,failed,h261,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/h261 @ 0x562d47e59800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-ico,video,verified,ico,True,,bmp,,"{""video_codec"": ""bmp"", ""video_opts"": [""-s"", ""256x256""]}",ico,205086,0.01,probed+decoded,
-ico,subtitle,failed,ico,False,,,srt,"{""subtitle_codec"": ""srt""}",,4,0.006,,"[out#0/ico @ 0x5562de6d1800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-jacosub,subtitle,failed,js,True,,,jacosub,"{""subtitle_codec"": ""jacosub""}",,0,0.005,,[sost#0:0 @ 0x55ab8de52480] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.js. | Error opening output files: Encoder not found
+h261,subtitle,failed,h261,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/h261 @ 0x5582619d7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+ico,video,verified,ico,True,,bmp,,"{""video_codec"": ""bmp"", ""video_opts"": [""-s"", ""256x256""]}",ico,205086,0.012,probed+decoded,
+ico,subtitle,failed,ico,False,,,srt,"{""subtitle_codec"": ""srt""}",,4,0.007,,"[out#0/ico @ 0x5607adefa800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+jacosub,subtitle,failed,js,True,,,jacosub,"{""subtitle_codec"": ""jacosub""}",,0,0.007,,[sost#0:0 @ 0x55d9bc912480] Error selecting an encoder | Error opening output file work/probe-jacosub-subtitle.js. | Error opening output files: Encoder not found
 md5,audio,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 md5,video,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 md5,subtitle,excluded,,True,,,,{},,0,0.0,,"checksum sink, not a media file"
 mp3,video,excluded,,True,,,,{},,0,0.0,,"declared video codec is a cover image, not a video stream"
-mp3,audio,verified,mp3,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",mp3,3779,0.011,probed+decoded,
-mp3,subtitle,failed,mp3,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/mp3 @ 0x55b770c5b800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-mxf,audio,failed,mxf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",,0,0.007,,"[out#0/mxf @ 0x55c03d7d4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mp3,audio,verified,mp3,True,libmp3lame,,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [""-ac"", ""1""]}",mp3,3779,0.01,probed+decoded,
+mp3,subtitle,failed,mp3,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/mp3 @ 0x555fc8e23800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mxf,audio,failed,mxf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",,0,0.01,,"[out#0/mxf @ 0x564746104800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 mxf,video,verified,mxf,True,pcm_s16le,mpeg2video,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mxf,123449,0.022,probed+decoded,
-mxf,subtitle,failed,mxf,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.005,,[sost#0:0 @ 0x55abd70e7700] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found
-ogv,audio,verified,ogv,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ogg,4431,0.017,"probed, written as ogg+decoded",
+mxf,subtitle,failed,mxf,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.006,,[sost#0:0 @ 0x55cdba9fd700] Error selecting an encoder | Error opening output file work/probe-mxf-subtitle.mxf. | Error opening output files: Encoder not found
+ogv,audio,verified,ogv,True,libvorbis,,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",ogg,4431,0.018,"probed, written as ogg+decoded",
 ogv,video,verified,ogv,True,libvorbis,libvpx,,"{""audio_codec"": ""libvorbis"", ""audio_opts"": [""-ar"", ""48000""], ""video_codec"": ""libvpx"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",ogg,13100,0.045,"probed, written as ogg+decoded",
-ogv,subtitle,failed,ogv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/ogv @ 0x55c1eabe4800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-rso,audio,verified,rso,True,pcm_u8,,,"{""audio_codec"": ""pcm_u8"", ""audio_opts"": [""-ac"", ""1""]}",rso,17648,0.007,probed+decoded,
+ogv,subtitle,failed,ogv,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/ogv @ 0x55aa5a9d5800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+rso,audio,verified,rso,True,pcm_u8,,,"{""audio_codec"": ""pcm_u8"", ""audio_opts"": [""-ac"", ""1""]}",rso,17648,0.008,probed+decoded,
 s32be,audio,verified,s32be,True,pcm_s32be,,,"{""audio_codec"": ""pcm_s32be"", ""audio_opts"": [""-ac"", ""1""]}",s32be,70560,0.007,probed with format hint+decoded,
 smoothstreaming,audio,excluded,,True,,,,{},,0,0.0,,network playlist
 smoothstreaming,video,excluded,,True,,,,{},,0,0.0,,network playlist
 smoothstreaming,subtitle,excluded,,True,,,,{},,0,0.0,,network playlist
 svcd,audio,verified,vob,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,22528,0.007,"probed, written as mpeg+decoded",
-svcd,video,verified,vob,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpeg,90112,0.021,"probed, written as mpeg+decoded",
-svcd,subtitle,written_unreadable,vob,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,6144,0.006,,written file does not decode
+svcd,video,verified,vob,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpeg,90112,0.023,"probed, written as mpeg+decoded",
+svcd,subtitle,written_unreadable,vob,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,6144,0.007,,written file does not decode
 u24be,audio,verified,u24be,True,pcm_u24be,,,"{""audio_codec"": ""pcm_u24be"", ""audio_opts"": [""-ac"", ""1""]}",u24be,52920,0.007,probed with format hint+decoded,
 vcd,audio,verified,vcd,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,131072,0.008,"probed, written as mpeg+decoded",
 vcd,video,verified,vcd,True,mp2,mpeg1video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg1video"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",mpeg,53248,0.014,"probed, written as mpeg+decoded",
-vcd,subtitle,written_unreadable,vcd,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,6144,0.006,,written file does not decode
+vcd,subtitle,written_unreadable,vcd,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,6144,0.007,,written file does not decode
 webm_chunk,audio,excluded,,True,,,,{},,0,0.0,,chunked stream output
 webm_chunk,video,excluded,,True,,,,{},,0,0.0,,chunked stream output
 webm_chunk,subtitle,excluded,,True,,,,{},,0,0.0,,chunked stream output
 yuv4mpegpipe,video,verified,y4m,True,,wrapped_avframe,,"{""video_codec"": ""wrapped_avframe"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",yuv4mpegpipe,1520758,0.012,probed+decoded,
-yuv4mpegpipe,subtitle,failed,y4m,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/yuv4mpegpipe @ 0x5614f3e0a800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-adx,audio,verified,adx,True,adpcm_adx,,,"{""audio_codec"": ""adpcm_adx"", ""audio_opts"": [""-ac"", ""1""]}",adx,9990,0.015,probed+decoded,
+yuv4mpegpipe,subtitle,failed,y4m,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/yuv4mpegpipe @ 0x563226d52800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+adx,audio,verified,adx,True,adpcm_adx,,,"{""audio_codec"": ""adpcm_adx"", ""audio_opts"": [""-ac"", ""1""]}",adx,9990,0.013,probed+decoded,
 apng,video,verified,apng,True,,apng,,"{""video_codec"": ""apng"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",png_pipe,2151,0.009,probed+decoded,
-apng,subtitle,failed,apng,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/apng @ 0x56244a196800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+apng,subtitle,failed,apng,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/apng @ 0x563d451cf800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 ass,subtitle,verified,ass,True,,,ass,"{""subtitle_codec"": ""ass""}",ass,714,0.007,probed+decoded,
-bit,audio,failed,bit,True,g729,,,"{""audio_codec"": ""g729"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x55862a3de540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found
-daud,audio,failed,302,True,pcm_s24daud,,,"{""audio_codec"": ""pcm_s24daud"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.007,,"[out#0/daud @ 0x55c562749980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-evc,video,failed,evc,True,,evc,,"{""video_codec"": ""evc"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x5610965ac680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found
-evc,subtitle,failed,evc,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/evc @ 0x560e01364800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-film_cpk,audio,failed,cpk,True,pcm_s16be_planar,,,"{""audio_codec"": ""pcm_s16be_planar"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.007,,"[out#0/film_cpk @ 0x5617a3e8c980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-film_cpk,video,verified,cpk,True,pcm_s16be_planar,cinepak,,"{""audio_codec"": ""pcm_s16be_planar"", ""audio_opts"": [], ""video_codec"": ""cinepak"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",film_cpk,83042,1.58,probed+decoded,
-film_cpk,subtitle,failed,cpk,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/film_cpk @ 0x556fa0689800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+bit,audio,failed,bit,True,g729,,,"{""audio_codec"": ""g729"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.005,,[aost#0:0 @ 0x55a875456540] Error selecting an encoder | Error opening output file work/probe-bit-audio.bit. | Error opening output files: Encoder not found
+daud,audio,failed,302,True,pcm_s24daud,,,"{""audio_codec"": ""pcm_s24daud"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.008,,"[out#0/daud @ 0x556ced667980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+evc,video,failed,evc,True,,evc,,"{""video_codec"": ""evc"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.006,,[vost#0:0 @ 0x55d7ee834680] Error selecting an encoder | Error opening output file work/probe-evc-video.evc. | Error opening output files: Encoder not found
+evc,subtitle,failed,evc,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/evc @ 0x55bc8ed9d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+film_cpk,audio,failed,cpk,True,pcm_s16be_planar,,,"{""audio_codec"": ""pcm_s16be_planar"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.007,,"[out#0/film_cpk @ 0x556a5eddb980] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+film_cpk,video,verified,cpk,True,pcm_s16be_planar,cinepak,,"{""audio_codec"": ""pcm_s16be_planar"", ""audio_opts"": [], ""video_codec"": ""cinepak"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",film_cpk,83042,1.549,probed+decoded,
+film_cpk,subtitle,failed,cpk,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/film_cpk @ 0x55b9658f9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 g722,audio,verified,g722,True,g722,,,"{""audio_codec"": ""g722"", ""audio_opts"": [""-ar"", ""16000"", ""-ac"", ""1""]}",g722,3200,0.008,probed+decoded,
 h263,video,verified,h263,True,,h263,,"{""video_codec"": ""h263"", ""video_opts"": [""-s"", ""176x144""]}",h263,14001,0.011,probed+decoded,
-h263,subtitle,failed,h263,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/h263 @ 0x55ccd734d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-ilbc,audio,failed,lbc,True,ilbc,,,"{""audio_codec"": ""ilbc"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x563691441400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found
-kvag,audio,verified,vag,True,adpcm_ima_ssi,,,"{""audio_codec"": ""adpcm_ima_ssi"", ""audio_opts"": [""-ac"", ""1""]}",kvag,8834,0.008,probed+decoded,
-microdvd,subtitle,failed,sub,True,,,microdvd,"{""subtitle_codec"": ""microdvd""}",,0,0.005,,[sost#0:0 @ 0x55807f0cd480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found
-mp4,audio,verified,mp4,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4658,0.016,probed+decoded,
-mp4,video,verified,mp4,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10776,0.03,probed+decoded,
-mp4,subtitle,verified,mp4,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",795,0.008,probed+decoded,
-mxf_d10,audio,failed,bin,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",,0,0.007,,"[out#0/mxf_d10 @ 0x555ddd2af800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-mxf_d10,video,failed,bin,True,,mpeg2video,,"{""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",,0,0.024,,[out#0/mxf_d10 @ 0x562535286c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!
-mxf_d10,subtitle,failed,bin,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/mxf_d10 @ 0x55d7c45dc800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-oma,audio,failed,oma,True,atrac3,,,"{""audio_codec"": ""atrac3"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.007,,[aost#0:0 @ 0x55c02e992540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found
+h263,subtitle,failed,h263,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/h263 @ 0x56361116d800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+ilbc,audio,failed,lbc,True,ilbc,,,"{""audio_codec"": ""ilbc"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x56143e4d2400] Error selecting an encoder | Error opening output file work/probe-ilbc-audio.lbc. | Error opening output files: Encoder not found
+kvag,audio,verified,vag,True,adpcm_ima_ssi,,,"{""audio_codec"": ""adpcm_ima_ssi"", ""audio_opts"": [""-ac"", ""1""]}",kvag,8834,0.007,probed+decoded,
+microdvd,subtitle,failed,sub,True,,,microdvd,"{""subtitle_codec"": ""microdvd""}",,0,0.005,,[sost#0:0 @ 0x5594cd1b6480] Error selecting an encoder | Error opening output file work/probe-microdvd-subtitle.sub. | Error opening output files: Encoder not found
+mp4,audio,verified,mp4,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}","mov,mp4,m4a,3gp,3g2,mj2",4658,0.015,probed+decoded,
+mp4,video,verified,mp4,True,aac,libx264,,"{""audio_codec"": ""aac"", ""audio_opts"": [], ""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}","mov,mp4,m4a,3gp,3g2,mj2",10776,0.027,probed+decoded,
+mp4,subtitle,verified,mp4,False,,,mov_text,"{""subtitle_codec"": ""mov_text""}","mov,mp4,m4a,3gp,3g2,mj2",795,0.007,probed+decoded,
+mxf_d10,audio,failed,bin,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",,0,0.007,,"[out#0/mxf_d10 @ 0x5572766e7800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mxf_d10,video,failed,bin,True,,mpeg2video,,"{""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",,0,0.023,,[out#0/mxf_d10 @ 0x561350cc4c00] video:33KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | frame=    1 fps=0.0 q=2.0 Lsize=       0KiB time=00:00:00.00 bitrate=N/A speed=   0x elapsed=0:00:00.01     | Conversion failed!
+mxf_d10,subtitle,failed,bin,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/mxf_d10 @ 0x55f787735800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+oma,audio,failed,oma,True,atrac3,,,"{""audio_codec"": ""atrac3"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x55de71cb8540] Error selecting an encoder | Error opening output file work/probe-oma-audio.oma. | Error opening output files: Encoder not found
 rtp,audio,excluded,,True,,,,{},,0,0.0,,network endpoint
 rtp,video,excluded,,True,,,,{},,0,0.0,,network endpoint
 rtp,subtitle,excluded,,True,,,,{},,0,0.0,,network endpoint
-s32le,audio,verified,s32le,True,pcm_s32le,,,"{""audio_codec"": ""pcm_s32le"", ""audio_opts"": [""-ac"", ""1""]}",s32le,70560,0.008,probed with format hint+decoded,
+s32le,audio,verified,s32le,True,pcm_s32le,,,"{""audio_codec"": ""pcm_s32le"", ""audio_opts"": [""-ac"", ""1""]}",s32le,70560,0.007,probed with format hint+decoded,
 sox,audio,verified,sox,True,pcm_s32le,,,"{""audio_codec"": ""pcm_s32le"", ""audio_opts"": [""-ac"", ""1""]}",sox,70592,0.007,probed+decoded,
 swf,audio,excluded,,True,,,,{},,0,0.0,,"the container's duration field is not the duration of its audio (an intact 10 s file reports 10.61 s and a 60% cut reports 6.36 s), so a truncated file cannot be told from a complete one; it is not published as verified when it cannot be shown to be complete"
-swf,video,verified,swf,True,libmp3lame,flv,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""flv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",swf,27034,0.016,probed+decoded,
-swf,subtitle,failed,swf,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/swf @ 0x55d5b1853800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+swf,video,verified,swf,True,libmp3lame,flv,,"{""audio_codec"": ""libmp3lame"", ""audio_opts"": [], ""video_codec"": ""flv"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",swf,27034,0.015,probed+decoded,
+swf,subtitle,failed,swf,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/swf @ 0x55582bac9800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 u24le,audio,verified,u24le,True,pcm_u24le,,,"{""audio_codec"": ""pcm_u24le"", ""audio_opts"": [""-ac"", ""1""]}",u24le,52920,0.008,probed with format hint+decoded,
 vidc,audio,verified,vidc,True,pcm_vidc,,,"{""audio_codec"": ""pcm_vidc"", ""audio_opts"": [""-ac"", ""1""]}",vidc,17640,0.007,probed with format hint+decoded,
 webm_dash_manifest,audio,excluded,,True,,,,{},,0,0.0,,stream manifest
 webm_dash_manifest,video,excluded,,True,,,,{},,0,0.0,,stream manifest
 webm_dash_manifest,subtitle,excluded,,True,,,,{},,0,0.0,,stream manifest
-aea,audio,failed,aea,True,atrac1,,,"{""audio_codec"": ""atrac1"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x55a76e414540] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found
-aptx,audio,verified,aptx,True,aptx,,,"{""audio_codec"": ""aptx"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",aptx,19200,0.011,probed+decoded,
-ast,audio,verified,ast,True,pcm_s16be_planar,,,"{""audio_codec"": ""pcm_s16be_planar"", ""audio_opts"": [""-ac"", ""1""]}",ast,35920,0.007,probed+decoded,
-caf,audio,verified,caf,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",caf,35410,0.007,probed+decoded,
+aea,audio,failed,aea,True,atrac1,,,"{""audio_codec"": ""atrac1"", ""audio_opts"": [""-ac"", ""1""]}",,0,0.006,,[aost#0:0 @ 0x55df79a68540] Error selecting an encoder | Error opening output file work/probe-aea-audio.aea. | Error opening output files: Encoder not found
+aptx,audio,verified,aptx,True,aptx,,,"{""audio_codec"": ""aptx"", ""audio_opts"": [""-ar"", ""48000"", ""-ac"", ""2""]}",aptx,19200,0.01,probed+decoded,
+ast,audio,verified,ast,True,pcm_s16be_planar,,,"{""audio_codec"": ""pcm_s16be_planar"", ""audio_opts"": [""-ac"", ""1""]}",ast,35920,0.008,probed+decoded,
+caf,audio,verified,caf,True,pcm_s16be,,,"{""audio_codec"": ""pcm_s16be"", ""audio_opts"": [""-ac"", ""1""]}",caf,35410,0.008,probed+decoded,
 dfpwm,audio,verified,dfpwm,True,dfpwm,,,"{""audio_codec"": ""dfpwm"", ""audio_opts"": [""-ac"", ""1""]}",dfpwm,2205,0.007,probed+decoded,
 f32be,audio,verified,f32be,True,pcm_f32be,,,"{""audio_codec"": ""pcm_f32be"", ""audio_opts"": [""-ac"", ""1""]}",f32be,70560,0.007,probed with format hint+decoded,
-filmstrip,video,failed,flm,True,,rawvideo,,"{""video_codec"": ""rawvideo"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.009,,"[out#0/filmstrip @ 0x55af92a34a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-filmstrip,subtitle,failed,flm,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/filmstrip @ 0x564788c39800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+filmstrip,video,failed,flm,True,,rawvideo,,"{""video_codec"": ""rawvideo"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",,0,0.011,,"[out#0/filmstrip @ 0x55ed62024a40] Nothing was written into output file, because at least one of its streams received no packets. | frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+filmstrip,subtitle,failed,flm,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.009,,"[out#0/filmstrip @ 0x555f54feb800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 g723_1,audio,verified,rco,True,g723_1,,,"{""audio_codec"": ""g723_1"", ""audio_opts"": [""-ar"", ""8000"", ""-ac"", ""1""]}",g723_1,336,0.011,probed+decoded,
-h264,video,verified,264,True,,libx264,,"{""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",h264,5294,0.024,probed+decoded,
-h264,subtitle,failed,264,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/h264 @ 0x5606c7199800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+h264,video,verified,264,True,,libx264,,"{""video_codec"": ""libx264"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",h264,5294,0.023,probed+decoded,
+h264,subtitle,failed,264,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/h264 @ 0x56403dfbd800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
 image2,video,verified,png,True,,mjpeg,,"{""video_codec"": ""mjpeg"", ""video_opts"": []}",image2,11540,0.01,probed+decoded,
-image2,subtitle,failed,png,False,,,srt,"{""subtitle_codec"": ""srt""}",,20,0.006,,[out#0/image2 @ 0x556c03bf9800] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | size=N/A time=00:00:00.60 bitrate=N/A speed= 628x elapsed=0:00:00.00     | Conversion failed!
-latm,audio,verified,latm,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}",loas,3858,0.016,"probed, written as loas+decoded",
+image2,subtitle,failed,png,False,,,srt,"{""subtitle_codec"": ""srt""}",,20,0.007,,[out#0/image2 @ 0x56033bd4c800] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown | size=N/A time=00:00:00.60 bitrate=N/A speed= 622x elapsed=0:00:00.00     | Conversion failed!
+latm,audio,verified,latm,True,aac,,,"{""audio_codec"": ""aac"", ""audio_opts"": [""-ac"", ""1""]}",loas,3858,0.015,"probed, written as loas+decoded",
 mjpeg,video,verified,mjpeg,True,,mjpeg,,"{""video_codec"": ""mjpeg"", ""video_opts"": []}",jpeg_pipe,11540,0.01,probed+decoded,
-mjpeg,subtitle,failed,mjpeg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.006,,"[out#0/mjpeg @ 0x55d2e9dcc800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
-mpeg,audio,verified,mpg,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,20480,0.007,probed+decoded,
+mjpeg,subtitle,failed,mjpeg,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/mjpeg @ 0x55bfadd84800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+mpeg,audio,verified,mpg,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,20480,0.008,probed+decoded,
 mpeg,video,verified,mpg,True,mp2,mpeg1video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg1video"", ""video_opts"": [""-pix_fmt"", ""yuv420p""]}",mpeg,47104,0.014,probed+decoded,
-mpeg,subtitle,written_unreadable,mpg,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,4096,0.006,,written file does not decode
-mxf_opatom,audio,verified,mxf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",mxf,45625,0.009,probed+decoded,
-mxf_opatom,video,verified,mxf,True,,dnxhd,,"{""video_codec"": ""dnxhd"", ""video_opts"": [""-s"", ""1920x1080"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""90M""]}",mxf,1891385,0.164,probed+decoded,
-mxf_opatom,subtitle,failed,mxf,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.007,,[sost#0:0 @ 0x55c1fb08d700] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found
-opus,audio,verified,opus,True,opus,,,"{""audio_codec"": ""opus"", ""audio_opts"": [""-ac"", ""1""]}",ogg,2723,0.01,"probed, written as ogg+decoded",
+mpeg,subtitle,written_unreadable,mpg,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,4096,0.007,,written file does not decode
+mxf_opatom,audio,verified,mxf,True,pcm_s16le,,,"{""audio_codec"": ""pcm_s16le"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",mxf,45625,0.008,probed+decoded,
+mxf_opatom,video,verified,mxf,True,,dnxhd,,"{""video_codec"": ""dnxhd"", ""video_opts"": [""-s"", ""1920x1080"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""90M""]}",mxf,1891385,0.165,probed+decoded,
+mxf_opatom,subtitle,failed,mxf,True,,,eia_608,"{""subtitle_codec"": ""eia_608""}",,0,0.006,,[sost#0:0 @ 0x5652037ef700] Error selecting an encoder | Error opening output file work/probe-mxf_opatom-subtitle.mxf. | Error opening output files: Encoder not found
+opus,audio,verified,opus,True,opus,,,"{""audio_codec"": ""opus"", ""audio_opts"": [""-ac"", ""1""]}",ogg,2723,0.009,"probed, written as ogg+decoded",
 rtp_mpegts,audio,excluded,,True,,,,{},,0,0.0,,network endpoint
 rtp_mpegts,video,excluded,,True,,,,{},,0,0.0,,network endpoint
 rtp_mpegts,subtitle,excluded,,True,,,,{},,0,0.0,,network endpoint
 s8,audio,verified,sb,True,pcm_s8,,,"{""audio_codec"": ""pcm_s8"", ""audio_opts"": [""-ac"", ""1""]}",s8,17640,0.007,probed+decoded,
-spdif,audio,verified,spdif,True,ac3,,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",spdif,79872,0.008,probed+decoded,
+spdif,audio,verified,spdif,True,ac3,,,"{""audio_codec"": ""ac3"", ""audio_opts"": [""-ac"", ""1"", ""-ar"", ""48000""]}",spdif,79872,0.007,probed+decoded,
 tee,audio,excluded,,True,,,,{},,0,0.0,,fan-out to other outputs
 tee,video,excluded,,True,,,,{},,0,0.0,,fan-out to other outputs
 tee,subtitle,excluded,,True,,,,{},,0,0.0,,fan-out to other outputs
 u32be,audio,verified,u32be,True,pcm_u32be,,,"{""audio_codec"": ""pcm_u32be"", ""audio_opts"": [""-ac"", ""1""]}",u32be,70560,0.007,probed with format hint+decoded,
-vob,audio,verified,vob,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,20480,0.007,"probed, written as mpeg+decoded",
-vob,video,verified,vob,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpeg,88064,0.022,"probed, written as mpeg+decoded",
-vob,subtitle,written_unreadable,vob,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,4096,0.006,,written file does not decode
+vob,audio,verified,vob,True,mp2,,,"{""audio_codec"": ""mp2"", ""audio_opts"": [""-ac"", ""1""]}",mpeg,20480,0.008,"probed, written as mpeg+decoded",
+vob,video,verified,vob,True,mp2,mpeg2video,,"{""audio_codec"": ""mp2"", ""audio_opts"": [], ""video_codec"": ""mpeg2video"", ""video_opts"": [""-s"", ""720x576"", ""-pix_fmt"", ""yuv422p"", ""-b:v"", ""50M""]}",mpeg,88064,0.023,"probed, written as mpeg+decoded",
+vob,subtitle,written_unreadable,vob,False,,,srt,"{""subtitle_codec"": ""srt""}",mpeg,4096,0.007,,written file does not decode
 webp,video,verified,webp,True,,libwebp_anim,,"{""video_codec"": ""libwebp_anim"", ""video_opts"": []}",webp_pipe,3498,0.016,probed+decoded,
-webp,subtitle,failed,webp,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.007,,"[out#0/webp @ 0x55dd23162800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
+webp,subtitle,failed,webp,False,,,srt,"{""subtitle_codec"": ""srt""}",,0,0.008,,"[out#0/webp @ 0x55751db44800] Nothing was written into output file, because at least one of its streams received no packets. | size=       0KiB time=N/A bitrate=N/A speed=N/A elapsed=0:00:00.00     | Conversion failed!"
