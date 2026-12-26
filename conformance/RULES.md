@@ -86,7 +86,8 @@ once per field with the count.
 two integers, and must be the same value and type on every engine in the run: a
 dispatcher comparing versions cannot compare `1` with `"1.3"`. The set is resolved,
 never assumed: `--contract-versions` first, then the integration layer
-(`link.supported_contract_versions`), and with neither the run is a gate error. The
+named by `--layer` (`engine_link.link`, imported as a package, with
+`--layer-root` when it is not installed), and with neither the run is a gate error. The
 gate has no set of its own to fall back on. An engine below the version the layer
 implements is refused by name, because a version the runtime still serves but these
 checks no longer describe would pass a gate that has stopped describing it: 1.1

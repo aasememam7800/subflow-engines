@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from . import runner, spec
@@ -33,8 +34,22 @@ def main(argv=None) -> int:
     run.add_argument("--contract-versions", default=None,
                      help="comma-separated contract versions this run judges against, "
                           "the last one being the implemented version. Without it the "
-                          "integration layer is asked; if that fails the gate reports a "
-                          "gate error and exits 2 rather than judging against its own set")
+                          "layer named by --layer is asked; with neither the gate "
+                          "reports a gate error and exits 2 rather than judging "
+                          "against a set of its own")
+    run.add_argument("--layer", default=os.environ.get("CONFORMANCE_LAYER", ""),
+                     help="the integration layer to ask for the contract set, as a "
+                          "dotted module (engine_link.link) or the path of its package "
+                          "directory. It is imported as a package, so a layer with "
+                          "relative imports works; a single .py file is refused")
+    run.add_argument("--implemented-version", default="",
+                     help="the contract version the runtime implements, when it is not "
+                          "the only version in the set. Required when --contract-versions "
+                          "names more than one version: the order of a list is not a "
+                          "statement about the runtime")
+    run.add_argument("--layer-root", default=os.environ.get("CONFORMANCE_LAYER_ROOT", ""),
+                     help="a directory to put on sys.path before importing --layer, "
+                          "for a layer that is not installed")
     run.add_argument("--input-shape", choices=("list", "mapping"), default="list",
                      help="the shape the harness builds a job's inputs in. 'mapping' "
                           "is the 1.0 shape and the fault injection for check 14: "

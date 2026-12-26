@@ -174,9 +174,14 @@ def test_the_contract_set_is_resolved_and_names_its_source():
     resolved = contract.resolve(list(spec.SUPPORTED_CONTRACT_VERSIONS))
     assert resolved["available"] is True and (1, 3) in resolved["versions"]
     assert "NOT consulted" in resolved["source"]
-    asked = contract.resolve(["1.3", "1.4"])
+    asked = contract.resolve(["1.3", "1.4"], implemented="1.4")
     assert asked["versions"] == [(1, 3), (1, 4)]
+    assert asked["implemented"] == (1, 4)
     assert "NOT consulted" in asked["source"]
+    # the order of a flag is not a statement about the runtime
+    unordered = contract.resolve(["1.3", "1.4"])
+    assert unordered["available"] is False
+    assert "not the order of a list" in unordered["source"]
     assert contract.below("1.2", asked) is True
     assert contract.below("1.4", asked) is False
 
@@ -190,7 +195,7 @@ def test_versions_compare_as_two_integers():
 
 def test_contract_and_gate_versions_moved_together():
     assert spec.CONTRACT_VERSION == "1.3"
-    assert spec.GATE_VERSION == "1.3.5"
+    assert spec.GATE_VERSION == "1.3.6"
 
 
 def _job_manifest():

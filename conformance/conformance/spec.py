@@ -27,7 +27,7 @@ is a cost nobody can act on.
 # error (conformance/contract.py).
 SUPPORTED_CONTRACT_VERSIONS = ("1.3",)
 CONTRACT_VERSION = SUPPORTED_CONTRACT_VERSIONS[-1]
-GATE_VERSION = "1.3.5"
+GATE_VERSION = "1.3.6"
 
 # --- manifest --------------------------------------------------------------
 MANIFEST_REQUIRED = (

@@ -27,13 +27,14 @@ def _nested_shape(destination: str, name: str, mutation: dict) -> None:
 
 
 def _run(engine, router_mode, allow_basis=None, input_shape="list",
-         contract_versions=None):
+         contract_versions=None, implemented_version=""):
     return runner.run_gate([{"id": engine["id"], "path": engine["path"]}],
                            absent=[], allow_network=False,
                            router_mode=router_mode, probe_timeout=300,
                            allowed_basis=allow_basis, input_shape=input_shape,
                            contract_versions=contract_versions
-                           or list(spec.SUPPORTED_CONTRACT_VERSIONS))
+                           or list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                           implemented_version=implemented_version)
 
 
 def _from_dict(data):
@@ -74,18 +75,20 @@ def _set_cases(destination, ok_all):
     print("")
     print("the contract set and the layer:")
     cases = []
+    ref = [{"id": "reference", "path": fixtures.REFERENCE}]
 
     report = runner.run_gate([], absent=[], allow_network=False, probe_timeout=60,
                              contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS))
     cases.append(("no-engine-no-layer-is-not-a-pass",
-                  report.to_dict()["summary"]["verdict"] != "pass" and bool(report.gate_error),
+                  verdict_of(report) != "pass" and bool(report.gate_error),
                   f"verdict {verdict_of(report)}, gate_error "
                   f"{report.gate_error!r}"))
 
     report = runner.run_gate([], absent=[], allow_network=False, probe_timeout=60,
                              contract_versions="1.3,nonsense")
     cases.append(("unreadable-contract-versions-is-refused",
-                  report.to_dict()["summary"]["verdict"] != "pass" and bool(report.gate_error),
+                  verdict_of(report) != "pass"
+                  and "not a dotted two-integer version" in (report.gate_error or ""),
                   f"verdict {verdict_of(report)}, gate_error "
                   f"{report.gate_error!r}"))
 
@@ -96,16 +99,29 @@ def _set_cases(destination, ok_all):
     sys.path.insert(0, decoy)
     sys.modules.pop("link", None)
     try:
-        report = runner.run_gate([{"id": "reference", "path": fixtures.REFERENCE}],
-                                 absent=[], allow_network=False, probe_timeout=300)
+        report = runner.run_gate(ref, absent=[], allow_network=False,
+                                 probe_timeout=300)
     finally:
         sys.path.remove(decoy)
         sys.modules.pop("link", None)
-    cases.append(("a-module-called-link-is-not-the-layer",
-                  report.to_dict()["summary"]["verdict"] != "pass" and bool(report.gate_error)
-                  and "not the integration layer" in (report.gate_error or ""),
+    cases.append(("a-stray-module-called-link-is-never-consulted",
+                  verdict_of(report) != "pass" and bool(report.gate_error)
+                  and "no --layer was named" in (report.gate_error or ""),
                   f"verdict {verdict_of(report)}, gate_error "
-                  f"{(report.gate_error or '')[:120]!r}"))
+                  f"{(report.gate_error or '')[:110]!r}"))
+
+    sys.path.insert(0, decoy)
+    try:
+        report = runner.run_gate(ref, absent=[], allow_network=False,
+                                 probe_timeout=300, layer="link")
+    finally:
+        sys.path.remove(decoy)
+        sys.modules.pop("link", None)
+    cases.append(("a-named-module-that-is-not-the-layer-is-refused",
+                  verdict_of(report) != "pass" and bool(report.gate_error)
+                  and "is not the integration layer" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:110]!r}"))
 
     ahead = os.path.join(destination, "ahead-layer")
     os.makedirs(ahead, exist_ok=True)
@@ -114,25 +130,87 @@ def _set_cases(destination, ok_all):
                      "implemented_contract_version = '1.5'\n"
                      "def below_implemented_contract(*a, **k):\n    return []\n")
     sys.path.insert(0, ahead)
-    sys.modules.pop("link", None)
     try:
-        report = runner.run_gate([{"id": "reference", "path": fixtures.REFERENCE}],
-                                 absent=[], allow_network=False, probe_timeout=300)
+        report = runner.run_gate(ref, absent=[], allow_network=False,
+                                 probe_timeout=300, layer="link")
     finally:
         sys.path.remove(ahead)
         sys.modules.pop("link", None)
     cases.append(("a-runtime-ahead-of-the-gate-is-a-gate-error",
-                  report.to_dict()["summary"]["verdict"] != "pass" and bool(report.gate_error)
+                  verdict_of(report) != "pass" and bool(report.gate_error)
                   and "ahead of the gate" in (report.gate_error or ""),
                   f"verdict {verdict_of(report)}, gate_error "
-                  f"{(report.gate_error or '')[:120]!r}"))
+                  f"{(report.gate_error or '')[:110]!r}"))
 
-    # an engine on a version the runtime still implements but the gate's checks no
-    # longer describe: the below-implemented rule, wired per engine
+    # a layer shaped like the real one: a package, relative imports, so it can only
+    # be imported as a package. This is the case the runner found missing.
+    repo = os.path.join(destination, "layer-repo")
+    package = os.path.join(repo, "engine_link")
+    os.makedirs(package, exist_ok=True)
+    with open(os.path.join(package, "__init__.py"), "w", encoding="utf-8") as handle:
+        handle.write("from . import link  # noqa: F401\n")
+    with open(os.path.join(package, "versions.py"), "w", encoding="utf-8") as handle:
+        handle.write("SUPPORTED = ('1.3',)\nIMPLEMENTED = '1.3'\n")
+    with open(os.path.join(package, "link.py"), "w", encoding="utf-8") as handle:
+        handle.write("from .versions import IMPLEMENTED, SUPPORTED\n\n"
+                     "supported_contract_versions = list(SUPPORTED)\n"
+                     "implemented_contract_version = IMPLEMENTED\n\n\n"
+                     "def below_implemented_contract(handles=None):\n"
+                     "    return []\n")
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer="engine_link.link", layer_root=repo)
+    source = (report.to_dict().get("contract") or {}).get("source", "")
+    cases.append(("a-package-layer-with-relative-imports-is-consulted",
+                  verdict_of(report) == "pass"
+                  and "asked the integration layer" in source,
+                  f"verdict {verdict_of(report)}, source {source!r}"))
+
+    # the shape engine-link 1.3.10 has today: the numbers are the uppercase constants
+    # in its contract module and properties on EngineLink, not module attributes of
+    # link. The gate does not read that surface; it says which names it looked for.
+    constants = os.path.join(destination, "constants-repo")
+    cpackage = os.path.join(constants, "layer_consts")
+    os.makedirs(cpackage, exist_ok=True)
+    with open(os.path.join(cpackage, "__init__.py"), "w", encoding="utf-8") as handle:
+        handle.write("")
+    with open(os.path.join(cpackage, "contract.py"), "w", encoding="utf-8") as handle:
+        handle.write('SUPPORTED_CONTRACT_VERSIONS = ("1.3",)\n'
+                     'IMPLEMENTED_CONTRACT_VERSION = "1.3"\n')
+    with open(os.path.join(cpackage, "link.py"), "w", encoding="utf-8") as handle:
+        handle.write("from . import contract\n")
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer="layer_consts.link", layer_root=constants)
+    error = report.gate_error or ""
+    cases.append(("a-layer-without-the-lowercase-pair-is-refused-by-name",
+                  verdict_of(report) != "pass"
+                  and "missing supported_contract_versions, "
+                      "implemented_contract_version" in error
+                  and "does carry contract" in error,
+                  f"gate_error {error[:150]!r}"))
+
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer=package)
+    source = (report.to_dict().get("contract") or {}).get("source", "")
+    cases.append(("a-package-directory-names-the-same-layer",
+                  verdict_of(report) == "pass"
+                  and "asked the integration layer" in source,
+                  f"verdict {verdict_of(report)}, source {source!r}"))
+
+    with open(os.path.join(package, "single.py"), "w", encoding="utf-8") as handle:
+        handle.write("supported_contract_versions = ['1.3']\n")
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer=os.path.join(package, "single.py"))
+    cases.append(("a-single-file-layer-is-refused-by-name",
+                  verdict_of(report) != "pass"
+                  and "has to be imported as a package" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:110]!r}"))
+
     old = os.path.join(destination, "c02b-old-contract-version")
     report = runner.run_gate([{"id": "old", "path": old}], absent=[],
                              allow_network=False, probe_timeout=300,
-                             contract_versions=["1.0", "1.3"])
+                             contract_versions=["1.0", "1.3"],
+                             implemented_version="1.3")
     named = [f.field for check in report.engines[0].checks
              for f in check.findings if check.id == "c02_required_fields"]
     below = [f.expected for check in report.engines[0].checks
@@ -143,8 +221,116 @@ def _set_cases(destination, ok_all):
                   f"verdict {verdict_of(report)}, c02 named {named}, "
                   f"below-implemented findings {len(below)}"))
 
+    # 2: the implemented version is stated, never the order of a flag
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             contract_versions="1.3,1.2")
+    cases.append(("two-versions-with-no-implemented-version-is-refused",
+                  verdict_of(report) != "pass"
+                  and "not the order of a list" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:110]!r}"))
+
+    # the last element is 1.2, so a gate that read the order would call the runtime
+    # behind itself and refuse; the stated 1.3 is what must be used
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             contract_versions="1.3,1.2", implemented_version="1.3")
+    contract = report.to_dict().get("contract") or {}
+    cases.append(("a-stated-implemented-version-is-used",
+                  verdict_of(report) == "pass"
+                  and tuple(contract.get("implemented") or ()) == (1, 3),
+                  f"verdict {verdict_of(report)}, implemented "
+                  f"{contract.get('implemented')!r}"))
+
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             contract_versions="1.3", implemented_version="1.2")
+    cases.append(("an-implemented-version-outside-the-set-is-refused",
+                  verdict_of(report) != "pass"
+                  and "is not one of the versions" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:110]!r}"))
+
+    # 4: the mirror of the ahead case
+    behind = os.path.join(destination, "behind-layer")
+    os.makedirs(behind, exist_ok=True)
+    with open(os.path.join(behind, "link.py"), "w", encoding="utf-8") as handle:
+        handle.write("supported_contract_versions = ['1.2', '1.3']\n"
+                     "implemented_contract_version = '1.2'\n")
+    sys.path.insert(0, behind)
+    try:
+        report = runner.run_gate(ref, absent=[], allow_network=False,
+                                 probe_timeout=300, layer="link")
+    finally:
+        sys.path.remove(behind)
+        sys.modules.pop("link", None)
+    cases.append(("a-runtime-behind-the-gate-is-a-gate-error",
+                  verdict_of(report) != "pass" and bool(report.gate_error)
+                  and "behind the gate" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:110]!r}"))
+
+    # 3: what the run was told, who told it, and what it refused, in every report
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             contract_versions="1.0")
+    text_out = render.text(report)
+    cases.append(("an-older-set-is-a-gate-error-that-says-so",
+                  verdict_of(report) != "pass"
+                  and "behind the gate" in (report.gate_error or "")
+                  and "contract set:" in text_out,
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:100]!r}"))
+
+    # 1: the run result's version is compared, on the field, per engine
+    lie = os.path.join(destination, "c02c-run-result-version")
+    report = runner.run_gate([{"id": "lie", "path": lie}], absent=[],
+                             allow_network=False, probe_timeout=300,
+                             contract_versions=["1.3"])
+    named = [f.field for check in report.engines[0].checks
+             for f in check.findings if check.id == "c02_required_fields"]
+    cases.append(("a-run-result-version-differing-from-the-manifest-fails-c02",
+                  verdict_of(report) == "fail"
+                  and any("run.contract_version" in (f or "") for f in named),
+                  f"verdict {verdict_of(report)}, c02 named {named}"))
+
+    # the four review fixes of 1.3.6
+    os.environ["CONFORMANCE_CONTRACT_VERSIONS"] = "1.3"
+    try:
+        report = runner.run_gate(ref, absent=[], allow_network=False,
+                                 probe_timeout=300)
+    finally:
+        os.environ.pop("CONFORMANCE_CONTRACT_VERSIONS", None)
+    source = (report.to_dict().get("contract") or {}).get("source", "")
+    cases.append(("an-environment-set-names-the-environment",
+                  verdict_of(report) == "pass"
+                  and "told by CONFORMANCE_CONTRACT_VERSIONS" in source,
+                  f"source {source[:100]!r}"))
+
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer="engine_link.link", layer_root=repo,
+                             implemented_version="1.2")
+    cases.append(("a-stated-implemented-version-that-disagrees-with-the-layer-is-refused",
+                  verdict_of(report) != "pass"
+                  and "cannot both be right" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:100]!r}"))
+
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer="engine_link.link", layer_root=repo,
+                             implemented_version="nonsense")
+    cases.append(("an-unreadable-implemented-version-with-a-layer-is-refused",
+                  verdict_of(report) != "pass"
+                  and "not a dotted two-integer version" in (report.gate_error or ""),
+                  f"verdict {verdict_of(report)}, gate_error "
+                  f"{(report.gate_error or '')[:100]!r}"))
+
+    report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
+                             layer="engine_link.link", layer_root=repo)
+    source = (report.to_dict().get("contract") or {}).get("source", "")
+    cases.append(("the-layer-line-names-its-file",
+                  "link.py" in source,
+                  f"source {source[:120]!r}"))
+
     for name, ok, detail in cases:
-        print(f"  {name:<46}{'yes' if ok else 'NO'}   {detail}")
+        print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
     return ok_all
 
@@ -331,7 +517,8 @@ def main(args) -> int:
     for case in cases:
         report = _run(case, case.get("router_mode", "correct"),
                       case.get("allow_basis"), case.get("input_shape", "list"),
-                      case.get("contract_versions"))
+                      case.get("contract_versions"),
+                      case.get("implemented_version", ""))
         statuses = _statuses(report)
         failing = sorted(name for name, status in statuses.items() if status == FAIL)
         expected = case["check"]

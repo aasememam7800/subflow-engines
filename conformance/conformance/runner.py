@@ -103,12 +103,26 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
              router_mode: str = "correct", routing_pair_path: str | None = None,
              job_overrides: dict | None = None, evidence: dict | None = None,
              probe_timeout: int = 600, allowed_basis: list | None = None,
-             input_shape: str = "list", contract_versions: list | None = None) -> Report:
+             input_shape: str = "list", contract_versions: list | None = None,
+             layer: str = "", layer_root: str = "",
+             implemented_version: str = "") -> Report:
     """`engines` is a list of {id, path}. `evidence` skips the probing when the
     caller already has it (the self-test does)."""
     report = Report(gate_version=spec.GATE_VERSION)
     evidence = dict(evidence or {})
     job_overrides = job_overrides or {}
+    # the environment names the same things as the flags, for a caller that cannot
+    # pass them (a test harness that calls run_gate directly); the guard is identical
+    layer = layer or os.environ.get("CONFORMANCE_LAYER", "")
+    layer_root = layer_root or os.environ.get("CONFORMANCE_LAYER_ROOT", "")
+    implemented_version = (implemented_version
+                           or os.environ.get("CONFORMANCE_IMPLEMENTED_VERSION", ""))
+    channel = "--contract-versions"
+    if not contract_versions:
+        from_env = os.environ.get("CONFORMANCE_CONTRACT_VERSIONS", "")
+        if from_env:
+            contract_versions = from_env
+            channel = "CONFORMANCE_CONTRACT_VERSIONS"
     for engine in engines:
         if engine["id"] not in evidence:
             evidence[engine["id"]] = probe(engine["path"], engine["id"],
@@ -119,7 +133,10 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                  for name, ev in evidence.items()}
     fleet_versions = {name: (doc or {}).get("contract_version")
                       for name, doc in manifests.items()}
-    resolved = contract_mod.resolve(contract_versions)
+    resolved = contract_mod.resolve(contract_versions, layer=layer or "",
+                                    layer_root=layer_root or "",
+                                    implemented=implemented_version or "",
+                                    channel=channel)
     behind = contract_mod.behind_the_gate(resolved) if resolved.get("available") else ""
     if behind:
         resolved = dict(resolved, available=False, source=behind)
@@ -127,7 +144,8 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
         # no set, no judgement: the gate cannot judge without being told, and a
         # silent fallback would be green on a machine without the layer
         report = Report(gate_version=spec.GATE_VERSION)
-        report.contract = resolved
+        report.contract = dict(resolved,
+                           older_than_the_gate=contract_mod.older_than_the_gate(resolved))
         report.gate_error = resolved["source"]
         for engine in engines:
             entry = EngineReport(id=engine["id"], status=ERROR, source=engine["path"])
@@ -142,10 +160,11 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
     context_contract = dict(resolved,
                             implemented_text=(f"{implemented[0]}.{implemented[1]}"
                                               if implemented else ""))
-    report.contract = resolved
-    run_versions = {name: ((ev.get("calls", {}).get("run") or {}).get("value") or {})
-                    .get("contract_version")
-                    for name, ev in evidence.items()}
+    report.contract = dict(resolved,
+                           older_than_the_gate=contract_mod.older_than_the_gate(resolved))
+    run_versions = {name: (ev.get("run") or {}).get("result", {}).get("contract_version")
+                    for name, ev in evidence.items()
+                    if isinstance((ev.get("run") or {}).get("result"), dict)}
     context = {"contract": context_contract, "fleet_versions": fleet_versions,
                "run_versions": {k: v for k, v in run_versions.items() if v},
                "allowed_basis": allowed_basis_set(allowed_basis),
@@ -202,7 +221,10 @@ def main_run(args) -> int:
                       args.routing_pair, jobs, probe_timeout=args.probe_timeout,
                       allowed_basis=args.allow_basis,
                       input_shape=getattr(args, "input_shape", "list"),
-                      contract_versions=args.contract_versions)
+                      contract_versions=args.contract_versions,
+                      implemented_version=getattr(args, "implemented_version", ""),
+                      layer=getattr(args, "layer", ""),
+                      layer_root=getattr(args, "layer_root", ""))
     print(text(report), end="")
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:

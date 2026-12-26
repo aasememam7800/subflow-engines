@@ -716,6 +716,17 @@ def _engine_class():
                     readback=_readback(target))
                 return result
         return Engine
+    if behaviour == "run_contract_version":
+        # the run result calls itself a different contract from the manifest's: the
+        # comparison is per engine and names the field, so only c02 can refuse it
+        class Engine(_Engine):
+            def run(self, job, progress=None, cancel=None) -> dict:
+                result = super().run(job, progress, cancel)
+                if result.get("status") != "ok":
+                    return result
+                result["contract_version"] = "1.2"
+                return result
+        return Engine
     if behaviour == "output_directory":
         # a directory at the path, reported with the size the OS reports for it and
         # verified false: nothing read it back as a file, and a directory's size is 0

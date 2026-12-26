@@ -1,5 +1,51 @@
 # Changes an engine has to make
 
+## 1.3.6 — the gate says what it was told, who told it, and what it refused
+
+1.3.5 could not consult the layer in the repository where it runs, and three of its
+new rules could be turned off. Every item here closes one of those, and nothing was
+loosened to make a case pass.
+
+- **The layer is named with `--layer`** (or `CONFORMANCE_LAYER`), as a dotted module
+  (`engine_link.link`) or the path of its package directory, with `--layer-root` /
+  `CONFORMANCE_LAYER_ROOT` for a directory that has to go on `sys.path`. It is
+  imported as a package, so the real layer's relative imports work. There is no
+  implicit `link` import left: a module that happens to be called `link` is never
+  consulted, and a run that names no layer and no set is a gate error saying so.
+- **The implemented version is stated, never inferred from ordering.**
+  `--contract-versions` naming more than one version without `--implemented-version`
+  is a gate error; an implemented version outside the set is a gate error. The last
+  element of a list is not a statement about the runtime.
+- **The interface is two declarations.** The layer publishes
+  `supported_contract_versions` and `implemented_contract_version`; the gate owns the
+  comparison. `below_implemented_contract()` is no longer required or consulted, so
+  what the changelog calls policy and what the code does now agree: any module the
+  run names and that carries those two declarations is treated as the layer.
+- **The run result's version is compared at the path it is actually read from**
+  (`evidence[engine]["run"]["result"]`), so the comparison can fire; the finding names
+  `run.contract_version`.
+- **A runtime behind the gate is a gate error**, the mirror of the ahead case: the
+  gate's checks describe a contract the runtime does not serve, so neither a pass nor
+  a fail there is about the app.
+- **Every report says what the run was judged against**: the set, the implemented
+  version, and who said so, in both the text and the markdown report, on every run.
+- **A single `.py` layer is refused by name**, because a layer with relative imports
+  cannot be imported that way and pretending otherwise hides the failure.
+
+The layer publishes two module attributes on the module the run names, and that is
+the only surface the gate reads:
+
+    supported_contract_versions: tuple[str, ...]
+    implemented_contract_version: str
+
+Uppercase constants in the layer's own `contract` module and properties on its
+`EngineLink` are the layer's business; the gate neither reads them nor constructs an
+`EngineLink` to ask, because constructing one prepares a state directory. When the
+names are absent the refusal lists the ones it looked for and did not find, and what
+the module does carry.
+
+Nothing else about the layer is assumed.
+
 ## 1.3.5 — the three findings that made the gate green when it should not have been
 
 Nothing here changes what a correct 1.3 engine must do. Every item closes a way the

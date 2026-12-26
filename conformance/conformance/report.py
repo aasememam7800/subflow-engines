@@ -9,9 +9,15 @@ MARKS = {PASS: "PASS", FAIL: "FAIL", SKIP: "SKIP", ABSENT: "ABSENT", ERROR: "ERR
 def text(report) -> str:
     data = report.to_dict()
     lines = [f"conformance gate {data['gate_version']}   {data['generated_at']}"]
-    if data.get("contract"):
-        lines.append("contract set: " + ", ".join(data["contract"].get("declared") or [])
-                     + "   source: " + str(data["contract"].get("source")))
+    contract = data.get("contract") or {}
+    implemented = contract.get("implemented")
+    implemented_text = (f"{implemented[0]}.{implemented[1]}"
+                        if isinstance(implemented, (list, tuple)) else "unknown")
+    lines.append("contract set: " + (", ".join(contract.get("declared") or []) or "none")
+                 + "   implemented: " + implemented_text
+                 + "   source: " + str(contract.get("source") or "not told"))
+    if contract.get("older_than_the_gate"):
+        lines.append("note: " + str(contract["older_than_the_gate"]))
     if data.get("gate_error"):
         lines.append("GATE ERROR: " + str(data["gate_error"]))
     engines = ", ".join(
@@ -65,9 +71,15 @@ def markdown(report) -> str:
            f"{summary.get('not_applicable', 0)} not applicable: "
            f"{summary.get('engine_checks', summary['pass'])} checks against the engine, "
            f"{summary.get('not_applicable', 0)} against the gate's own router)."]
-    if data.get("contract"):
-        out.append(f"Contract set: {', '.join(data['contract'].get('declared') or [])} "
-                   f"— source: {data['contract'].get('source')}.")
+    contract = data.get("contract") or {}
+    implemented = contract.get("implemented")
+    implemented_text = (f"{implemented[0]}.{implemented[1]}"
+                        if isinstance(implemented, (list, tuple)) else "unknown")
+    out.append(f"Contract set: {', '.join(contract.get('declared') or []) or 'none'} "
+               f"(implemented {implemented_text}) — source: "
+               f"{contract.get('source') or 'not told'}.")
+    if contract.get("older_than_the_gate"):
+        out.append(f"**Note:** {contract['older_than_the_gate']}.")
     if data.get("gate_error"):
         out.append(f"**GATE ERROR:** {data['gate_error']}")
     if summary.get("suppressed_findings"):

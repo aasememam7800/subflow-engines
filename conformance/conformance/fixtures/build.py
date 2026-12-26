@@ -410,6 +410,13 @@ MUTATIONS = [
         "note": "a real file, the right size, written outside the job's outputs_dir",
     },
     {
+        "name": "c02c-run-result-version",
+        "check": "c02_required_fields",
+        "behaviour": "run_contract_version",
+        "note": "the run result says 1.2 while the manifest says 1.3: the comparison "
+                "is the manifest's version against the run's, named on the field",
+    },
+    {
         "name": "c16-output-directory",
         "check": "c16_output_slots",
         "behaviour": "output_directory",
@@ -529,6 +536,7 @@ EXPECTED_FIELDS = {
     "c16-undeclared-kind": "run.outputs[0].kind",
     "c16-output-outside": "run.outputs[0].path",
     "c16-output-directory": "run.outputs[0].path",
+    "c02c-run-result-version": "run.contract_version",
     "c17-non-file-kind": "run.outputs[0].kind",
     "c10-unregistered-schema": "schema",
     "c12-fabricated-file-ref": "sample_ref",

@@ -8,7 +8,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -25,10 +25,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:30+00:00",
+    "generated_at": "2026-12-26T07:55:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -245,7 +246,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -262,10 +263,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:30+00:00",
+    "generated_at": "2026-12-26T07:55:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -282,7 +284,7 @@
      {
       "id": "c01-run-without-progress",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c01-run-without-progress",
+      "source": "/tmp/gate-fixtures-il2709qv/c01-run-without-progress",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -516,7 +518,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -533,10 +535,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:30+00:00",
+    "generated_at": "2026-12-26T07:55:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -553,7 +556,7 @@
      {
       "id": "c02-missing-licence",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02-missing-licence",
+      "source": "/tmp/gate-fixtures-il2709qv/c02-missing-licence",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -783,10 +786,18 @@
      "path": "",
      "expected": "a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)",
      "found": "'1.0'"
+    },
+    {
+     "check": "c02_required_fields",
+     "engine": "c02b-old-contract-version",
+     "field": "run.contract_version",
+     "path": "",
+     "expected": "the manifest's contract_version '1.0'",
+     "found": "'1.3'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -803,10 +814,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:31+00:00",
+    "generated_at": "2026-12-26T07:55:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -823,7 +835,7 @@
      {
       "id": "c02b-old-contract-version",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02b-old-contract-version",
+      "source": "/tmp/gate-fixtures-il2709qv/c02b-old-contract-version",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -847,6 +859,14 @@
           "field": "contract_version",
           "expected": "a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)",
           "found": "'1.0'",
+          "path": "",
+          "check": "c02_required_fields"
+         },
+         {
+          "engine": "c02b-old-contract-version",
+          "field": "run.contract_version",
+          "expected": "the manifest's contract_version '1.0'",
+          "found": "'1.3'",
           "path": "",
           "check": "c02_required_fields"
          }
@@ -1032,7 +1052,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -1049,10 +1069,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:31+00:00",
+    "generated_at": "2026-12-26T07:55:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -1069,7 +1090,7 @@
      {
       "id": "c03-bare-number",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c03-bare-number",
+      "source": "/tmp/gate-fixtures-il2709qv/c03-bare-number",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1278,7 +1299,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -1295,10 +1316,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:31+00:00",
+    "generated_at": "2026-12-26T07:55:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -1315,7 +1337,7 @@
      {
       "id": "c03b-unknown-basis",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c03b-unknown-basis",
+      "source": "/tmp/gate-fixtures-il2709qv/c03b-unknown-basis",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1524,7 +1546,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -1541,10 +1563,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:31+00:00",
+    "generated_at": "2026-12-26T07:55:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -1561,7 +1584,7 @@
      {
       "id": "c04-null-without-entry",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c04-null-without-entry",
+      "source": "/tmp/gate-fixtures-il2709qv/c04-null-without-entry",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -1778,7 +1801,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -1795,10 +1818,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:32+00:00",
+    "generated_at": "2026-12-26T07:55:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -1815,7 +1839,7 @@
      {
       "id": "c04b-scope-in-not-applicable",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c04b-scope-in-not-applicable",
+      "source": "/tmp/gate-fixtures-il2709qv/c04b-scope-in-not-applicable",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2032,7 +2056,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -2049,10 +2073,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:32+00:00",
+    "generated_at": "2026-12-26T07:55:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -2069,7 +2094,7 @@
      {
       "id": "c06c-no-sample-values",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06c-no-sample-values",
+      "source": "/tmp/gate-fixtures-il2709qv/c06c-no-sample-values",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2278,7 +2303,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -2295,10 +2320,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:32+00:00",
+    "generated_at": "2026-12-26T07:55:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -2315,7 +2341,7 @@
      {
       "id": "c05-static-manifest",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c05-static-manifest",
+      "source": "/tmp/gate-fixtures-il2709qv/c05-static-manifest",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2524,7 +2550,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -2541,10 +2567,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:32+00:00",
+    "generated_at": "2026-12-26T07:55:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -2561,7 +2588,7 @@
      {
       "id": "c06-wrong-median",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06-wrong-median",
+      "source": "/tmp/gate-fixtures-il2709qv/c06-wrong-median",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -2770,7 +2797,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -2787,10 +2814,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:33+00:00",
+    "generated_at": "2026-12-26T07:55:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -2807,7 +2835,7 @@
      {
       "id": "c07-streaming-not-boolean",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c07-streaming-not-boolean",
+      "source": "/tmp/gate-fixtures-il2709qv/c07-streaming-not-boolean",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3016,7 +3044,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -3033,10 +3061,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:33+00:00",
+    "generated_at": "2026-12-26T07:55:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -3053,7 +3082,7 @@
      {
       "id": "c08-writes-beside-code",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c08-writes-beside-code",
+      "source": "/tmp/gate-fixtures-il2709qv/c08-writes-beside-code",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3266,11 +3295,11 @@
      "field": "outputs[].verified",
      "path": "",
      "expected": "verified false for a file that was damaged after it was written",
-     "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-bn0zr8vr/out-corrupt/out.txt"
+     "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-95_4f1qz/out-corrupt/out.txt"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -3287,10 +3316,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:33+00:00",
+    "generated_at": "2026-12-26T07:55:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -3307,7 +3337,7 @@
      {
       "id": "c09-lying-verify",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09-lying-verify",
+      "source": "/tmp/gate-fixtures-il2709qv/c09-lying-verify",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3401,7 +3431,7 @@
           "engine": "c09-lying-verify",
           "field": "outputs[].verified",
           "expected": "verified false for a file that was damaged after it was written",
-          "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-bn0zr8vr/out-corrupt/out.txt",
+          "found": "verified true with 0 bytes at /tmp/gate-c09-lying-verify-95_4f1qz/out-corrupt/out.txt",
           "path": "",
           "check": "c09_run_result"
          }
@@ -3522,7 +3552,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -3539,10 +3569,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:33+00:00",
+    "generated_at": "2026-12-26T07:55:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -3559,7 +3590,7 @@
      {
       "id": "c06b-secondary-range",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06b-secondary-range",
+      "source": "/tmp/gate-fixtures-il2709qv/c06b-secondary-range",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -3768,7 +3799,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -3785,10 +3816,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:34+00:00",
+    "generated_at": "2026-12-26T07:55:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -3805,7 +3837,7 @@
      {
       "id": "c09b-second-input-kind",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09b-second-input-kind",
+      "source": "/tmp/gate-fixtures-il2709qv/c09b-second-input-kind",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4016,7 +4048,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -4033,10 +4065,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:34+00:00",
+    "generated_at": "2026-12-26T07:55:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -4053,7 +4086,7 @@
      {
       "id": "c02b-old-encodings-field",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02b-old-encodings-field",
+      "source": "/tmp/gate-fixtures-il2709qv/c02b-old-encodings-field",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4262,7 +4295,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -4279,10 +4312,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:34+00:00",
+    "generated_at": "2026-12-26T07:55:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 14,
@@ -4299,7 +4333,7 @@
      {
       "id": "c06d-no-min-samples",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06d-no-min-samples",
+      "source": "/tmp/gate-fixtures-il2709qv/c06d-no-min-samples",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4508,7 +4542,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -4525,10 +4559,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:34+00:00",
+    "generated_at": "2026-12-26T07:55:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -4545,7 +4580,7 @@
      {
       "id": "c14-job-inputs-mapping",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c14-job-inputs-mapping",
+      "source": "/tmp/gate-fixtures-il2709qv/c14-job-inputs-mapping",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -4760,7 +4795,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -4777,10 +4812,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:35+00:00",
+    "generated_at": "2026-12-26T07:55:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -4797,7 +4833,7 @@
      {
       "id": "c15-single-sample-cost",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c15-single-sample-cost",
+      "source": "/tmp/gate-fixtures-il2709qv/c15-single-sample-cost",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5009,10 +5045,18 @@
      "path": "",
      "expected": "a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)",
      "found": "'1.2'"
+    },
+    {
+     "check": "c02_required_fields",
+     "engine": "c02c-previous-contract-version",
+     "field": "run.contract_version",
+     "path": "",
+     "expected": "the manifest's contract_version '1.2'",
+     "found": "'1.3'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -5029,10 +5073,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:35+00:00",
+    "generated_at": "2026-12-26T07:55:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -5049,7 +5094,7 @@
      {
       "id": "c02c-previous-contract-version",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02c-previous-contract-version",
+      "source": "/tmp/gate-fixtures-il2709qv/c02c-previous-contract-version",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5073,6 +5118,14 @@
           "field": "contract_version",
           "expected": "a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)",
           "found": "'1.2'",
+          "path": "",
+          "check": "c02_required_fields"
+         },
+         {
+          "engine": "c02c-previous-contract-version",
+          "field": "run.contract_version",
+          "expected": "the manifest's contract_version '1.2'",
+          "found": "'1.3'",
           "path": "",
           "check": "c02_required_fields"
          }
@@ -5258,7 +5311,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -5275,10 +5328,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:35+00:00",
+    "generated_at": "2026-12-26T07:55:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 14,
@@ -5295,7 +5349,7 @@
      {
       "id": "c06e-no-costs",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06e-no-costs",
+      "source": "/tmp/gate-fixtures-il2709qv/c06e-no-costs",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5504,7 +5558,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -5521,10 +5575,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:36+00:00",
+    "generated_at": "2026-12-26T07:55:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -5541,7 +5596,7 @@
      {
       "id": "c15b-low-min-samples",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c15b-low-min-samples",
+      "source": "/tmp/gate-fixtures-il2709qv/c15b-low-min-samples",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5748,7 +5803,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -5765,10 +5820,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:36+00:00",
+    "generated_at": "2026-12-26T07:55:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -5785,7 +5841,7 @@
      {
       "id": "c10c-root-schema",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c10c-root-schema",
+      "source": "/tmp/gate-fixtures-il2709qv/c10c-root-schema",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -5994,7 +6050,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -6011,10 +6067,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:36+00:00",
+    "generated_at": "2026-12-26T07:55:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -6031,7 +6088,7 @@
      {
       "id": "c09c-readback-without-digest",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09c-readback-without-digest",
+      "source": "/tmp/gate-fixtures-il2709qv/c09c-readback-without-digest",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6240,7 +6297,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -6257,10 +6314,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:36+00:00",
+    "generated_at": "2026-12-26T07:55:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -6277,7 +6335,7 @@
      {
       "id": "c09d-readback-wrong-digest",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09d-readback-wrong-digest",
+      "source": "/tmp/gate-fixtures-il2709qv/c09d-readback-wrong-digest",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6494,7 +6552,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -6511,10 +6569,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:37+00:00",
+    "generated_at": "2026-12-26T07:55:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -6531,7 +6590,7 @@
      {
       "id": "c09e-no-checks",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09e-no-checks",
+      "source": "/tmp/gate-fixtures-il2709qv/c09e-no-checks",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -6756,7 +6815,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -6773,10 +6832,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:37+00:00",
+    "generated_at": "2026-12-26T07:55:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -6793,7 +6853,7 @@
      {
       "id": "c02e-no-does-not-establish",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02e-no-does-not-establish",
+      "source": "/tmp/gate-fixtures-il2709qv/c02e-no-does-not-establish",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -7022,7 +7082,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -7039,10 +7099,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:37+00:00",
+    "generated_at": "2026-12-26T07:55:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 14,
@@ -7059,7 +7120,7 @@
      {
       "id": "c16-path-not-a-string",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-path-not-a-string",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-path-not-a-string",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -7275,7 +7336,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -7292,10 +7353,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:37+00:00",
+    "generated_at": "2026-12-26T07:55:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -7312,7 +7374,7 @@
      {
       "id": "c16-primary-null",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-primary-null",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-primary-null",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -7531,7 +7593,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -7548,10 +7610,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:38+00:00",
+    "generated_at": "2026-12-26T07:55:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 14,
@@ -7568,7 +7631,7 @@
      {
       "id": "c16-size-mismatch",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-size-mismatch",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-size-mismatch",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -7784,7 +7847,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -7801,10 +7864,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:38+00:00",
+    "generated_at": "2026-12-26T07:55:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -7821,7 +7885,7 @@
      {
       "id": "c16-one-file-two-kinds",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-one-file-two-kinds",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-one-file-two-kinds",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -8028,7 +8092,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -8045,10 +8109,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:38+00:00",
+    "generated_at": "2026-12-26T07:55:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -8065,7 +8130,7 @@
      {
       "id": "c08-writes-at-import",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c08-writes-at-import",
+      "source": "/tmp/gate-fixtures-il2709qv/c08-writes-at-import",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -8274,7 +8339,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -8291,10 +8356,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:38+00:00",
+    "generated_at": "2026-12-26T07:55:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -8311,7 +8377,7 @@
      {
       "id": "c08b-state-files-as-list",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c08b-state-files-as-list",
+      "source": "/tmp/gate-fixtures-il2709qv/c08b-state-files-as-list",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -8520,7 +8586,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -8537,10 +8603,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:39+00:00",
+    "generated_at": "2026-12-26T07:55:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -8557,7 +8624,7 @@
      {
       "id": "c01b-run-without-cancel",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c01b-run-without-cancel",
+      "source": "/tmp/gate-fixtures-il2709qv/c01b-run-without-cancel",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -8766,7 +8833,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -8783,10 +8850,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:39+00:00",
+    "generated_at": "2026-12-26T07:55:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -8803,7 +8871,7 @@
      {
       "id": "c02f-row-not-an-object",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02f-row-not-an-object",
+      "source": "/tmp/gate-fixtures-il2709qv/c02f-row-not-an-object",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -9012,7 +9080,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -9029,10 +9097,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:39+00:00",
+    "generated_at": "2026-12-26T07:55:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -9049,7 +9118,7 @@
      {
       "id": "c17-produces-report-no-document",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c17-produces-report-no-document",
+      "source": "/tmp/gate-fixtures-il2709qv/c17-produces-report-no-document",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -9253,11 +9322,11 @@
      "field": "sample_ref",
      "path": "capabilities.costs[0].cost",
      "expected": "a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)",
-     "found": "'file:measurements.json': /tmp/gate-fixtures-qjyk96ts/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one"
+     "found": "'file:measurements.json': /tmp/gate-fixtures-il2709qv/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -9274,10 +9343,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:39+00:00",
+    "generated_at": "2026-12-26T07:55:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -9294,7 +9364,7 @@
      {
       "id": "c12-file-ref-without-record",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c12-file-ref-without-record",
+      "source": "/tmp/gate-fixtures-il2709qv/c12-file-ref-without-record",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -9413,7 +9483,7 @@
           "engine": "c12-file-ref-without-record",
           "field": "sample_ref",
           "expected": "a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)",
-          "found": "'file:measurements.json': /tmp/gate-fixtures-qjyk96ts/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one",
+          "found": "'file:measurements.json': /tmp/gate-fixtures-il2709qv/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one",
           "path": "capabilities.costs[0].cost",
           "check": "c12_sample_provenance"
          }
@@ -9501,7 +9571,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -9518,10 +9588,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:40+00:00",
+    "generated_at": "2026-12-26T07:55:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -9538,7 +9609,7 @@
      {
       "id": "c12c-state-ref-by-leaf-name",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c12c-state-ref-by-leaf-name",
+      "source": "/tmp/gate-fixtures-il2709qv/c12c-state-ref-by-leaf-name",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -9745,7 +9816,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -9762,10 +9833,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:40+00:00",
+    "generated_at": "2026-12-26T07:55:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -9782,7 +9854,7 @@
      {
       "id": "c02g-licence-path-is-a-directory",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02g-licence-path-is-a-directory",
+      "source": "/tmp/gate-fixtures-il2709qv/c02g-licence-path-is-a-directory",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -9991,7 +10063,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -10008,10 +10080,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:40+00:00",
+    "generated_at": "2026-12-26T07:55:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -10028,7 +10101,7 @@
      {
       "id": "c09f-readback-wrong-count",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09f-readback-wrong-count",
+      "source": "/tmp/gate-fixtures-il2709qv/c09f-readback-wrong-count",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -10237,7 +10310,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -10254,10 +10327,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:40+00:00",
+    "generated_at": "2026-12-26T07:55:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -10274,7 +10348,7 @@
      {
       "id": "c09g-zero-byte-output",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c09g-zero-byte-output",
+      "source": "/tmp/gate-fixtures-il2709qv/c09g-zero-byte-output",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -10483,7 +10557,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -10500,10 +10574,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:41+00:00",
+    "generated_at": "2026-12-26T07:55:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -10520,7 +10595,7 @@
      {
       "id": "c06f-unpriced-operation-substring",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06f-unpriced-operation-substring",
+      "source": "/tmp/gate-fixtures-il2709qv/c06f-unpriced-operation-substring",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -10730,7 +10805,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -10747,10 +10822,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:41+00:00",
+    "generated_at": "2026-12-26T07:55:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -10767,7 +10843,7 @@
      {
       "id": "c06g-tolerance-below-half-spread",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06g-tolerance-below-half-spread",
+      "source": "/tmp/gate-fixtures-il2709qv/c06g-tolerance-below-half-spread",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -10976,7 +11052,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -10993,10 +11069,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:41+00:00",
+    "generated_at": "2026-12-26T07:55:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -11013,7 +11090,7 @@
      {
       "id": "c06h-tolerance-above-without-rule",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06h-tolerance-above-without-rule",
+      "source": "/tmp/gate-fixtures-il2709qv/c06h-tolerance-above-without-rule",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -11222,7 +11299,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -11239,10 +11316,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:42+00:00",
+    "generated_at": "2026-12-26T07:55:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -11259,7 +11337,7 @@
      {
       "id": "c06i-tolerance-over-cap",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06i-tolerance-over-cap",
+      "source": "/tmp/gate-fixtures-il2709qv/c06i-tolerance-over-cap",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -11468,7 +11546,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -11485,10 +11563,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:42+00:00",
+    "generated_at": "2026-12-26T07:55:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -11505,7 +11584,7 @@
      {
       "id": "c06k-zero-spread-zero-tolerance",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06k-zero-spread-zero-tolerance",
+      "source": "/tmp/gate-fixtures-il2709qv/c06k-zero-spread-zero-tolerance",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -11802,7 +11881,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -11819,10 +11898,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:42+00:00",
+    "generated_at": "2026-12-26T07:55:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -11839,7 +11919,7 @@
      {
       "id": "c06j-many-bad-costs",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c06j-many-bad-costs",
+      "source": "/tmp/gate-fixtures-il2709qv/c06j-many-bad-costs",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -12136,7 +12216,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -12153,10 +12233,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:42+00:00",
+    "generated_at": "2026-12-26T07:55:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -12173,7 +12254,7 @@
      {
       "id": "c16-two-primaries",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-two-primaries",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-two-primaries",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -12380,7 +12461,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -12397,10 +12478,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:43+00:00",
+    "generated_at": "2026-12-26T07:55:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -12417,7 +12499,7 @@
      {
       "id": "c16-slot-without-primary",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-slot-without-primary",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-slot-without-primary",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -12624,7 +12706,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -12641,10 +12723,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:43+00:00",
+    "generated_at": "2026-12-26T07:55:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -12661,7 +12744,7 @@
      {
       "id": "c16-secondary-same-format",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-secondary-same-format",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-secondary-same-format",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -12868,7 +12951,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -12885,10 +12968,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:43+00:00",
+    "generated_at": "2026-12-26T07:55:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -12905,7 +12989,7 @@
      {
       "id": "c16-two-alternates-same-format",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-two-alternates-same-format",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-two-alternates-same-format",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -13108,11 +13192,11 @@
      "field": "run.outputs[2].alternate_of",
      "path": "run.outputs[2].alternate_of",
      "expected": "the path of its slot's primary, so an app holding the alternate can find the file to read",
-     "found": "'/tmp/gate-c16-alt-names-non-primary-y0ou_f_j/out-transform-text/out.mp3', outputs[1], not the slot's primary"
+     "found": "'/tmp/gate-c16-alt-names-non-primary-v8yqench/out-transform-text/out.mp3', outputs[1], not the slot's primary"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -13129,10 +13213,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:43+00:00",
+    "generated_at": "2026-12-26T07:55:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -13149,7 +13234,7 @@
      {
       "id": "c16-alt-names-non-primary",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-alt-names-non-primary",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-alt-names-non-primary",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -13312,7 +13397,7 @@
           "engine": "c16-alt-names-non-primary",
           "field": "run.outputs[2].alternate_of",
           "expected": "the path of its slot's primary, so an app holding the alternate can find the file to read",
-          "found": "'/tmp/gate-c16-alt-names-non-primary-y0ou_f_j/out-transform-text/out.mp3', outputs[1], not the slot's primary",
+          "found": "'/tmp/gate-c16-alt-names-non-primary-v8yqench/out-transform-text/out.mp3', outputs[1], not the slot's primary",
           "path": "run.outputs[2].alternate_of",
           "check": "c16_output_slots"
          }
@@ -13352,11 +13437,11 @@
      "field": "run.outputs[1].alternate_of",
      "path": "run.outputs[1].alternate_of",
      "expected": "the path of its slot's primary, so an app holding the alternate can find the file to read",
-     "found": "'/tmp/gate-c16-alt-names-itself-uj87lsht/out-transform-text/out.mp3', its own path"
+     "found": "'/tmp/gate-c16-alt-names-itself-fjfoy2ra/out-transform-text/out.mp3', its own path"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -13373,10 +13458,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:44+00:00",
+    "generated_at": "2026-12-26T07:55:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -13393,7 +13479,7 @@
      {
       "id": "c16-alt-names-itself",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-alt-names-itself",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-alt-names-itself",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -13556,7 +13642,7 @@
           "engine": "c16-alt-names-itself",
           "field": "run.outputs[1].alternate_of",
           "expected": "the path of its slot's primary, so an app holding the alternate can find the file to read",
-          "found": "'/tmp/gate-c16-alt-names-itself-uj87lsht/out-transform-text/out.mp3', its own path",
+          "found": "'/tmp/gate-c16-alt-names-itself-fjfoy2ra/out-transform-text/out.mp3', its own path",
           "path": "run.outputs[1].alternate_of",
           "check": "c16_output_slots"
          }
@@ -13596,11 +13682,11 @@
      "field": "run.outputs[1].alternate_of",
      "path": "run.outputs[1].alternate_of",
      "expected": "the path of its slot's primary, so an app holding the alternate can find the file to read",
-     "found": "'/tmp/gate-c16-alt-names-other-slot-sxnydl0b/out-transform-text/out-ar.wav', outputs[2], not the slot's primary"
+     "found": "'/tmp/gate-c16-alt-names-other-slot-ir7uopfy/out-transform-text/out-ar.wav', outputs[2], not the slot's primary"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -13617,10 +13703,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:44+00:00",
+    "generated_at": "2026-12-26T07:55:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -13637,7 +13724,7 @@
      {
       "id": "c16-alt-names-other-slot",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-alt-names-other-slot",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-alt-names-other-slot",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -13800,7 +13887,7 @@
           "engine": "c16-alt-names-other-slot",
           "field": "run.outputs[1].alternate_of",
           "expected": "the path of its slot's primary, so an app holding the alternate can find the file to read",
-          "found": "'/tmp/gate-c16-alt-names-other-slot-sxnydl0b/out-transform-text/out-ar.wav', outputs[2], not the slot's primary",
+          "found": "'/tmp/gate-c16-alt-names-other-slot-ir7uopfy/out-transform-text/out-ar.wav', outputs[2], not the slot's primary",
           "path": "run.outputs[1].alternate_of",
           "check": "c16_output_slots"
          }
@@ -13840,11 +13927,11 @@
      "field": "run.outputs[0].alternate_of",
      "path": "run.outputs[0].alternate_of",
      "expected": "absent on a primary: the primary is the file the alternates point at",
-     "found": "'/tmp/gate-c16-alt-on-primary-wx__nxde/out-transform-text/out.mp3'"
+     "found": "'/tmp/gate-c16-alt-on-primary-7fmc8vt6/out-transform-text/out.mp3'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -13861,10 +13948,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:44+00:00",
+    "generated_at": "2026-12-26T07:55:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -13881,7 +13969,7 @@
      {
       "id": "c16-alt-on-primary",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-alt-on-primary",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-alt-on-primary",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -14044,7 +14132,7 @@
           "engine": "c16-alt-on-primary",
           "field": "run.outputs[0].alternate_of",
           "expected": "absent on a primary: the primary is the file the alternates point at",
-          "found": "'/tmp/gate-c16-alt-on-primary-wx__nxde/out-transform-text/out.mp3'",
+          "found": "'/tmp/gate-c16-alt-on-primary-7fmc8vt6/out-transform-text/out.mp3'",
           "path": "run.outputs[0].alternate_of",
           "check": "c16_output_slots"
          }
@@ -14084,11 +14172,11 @@
      "field": "run.outputs[1].alternate_of",
      "path": "run.outputs[1].alternate_of",
      "expected": "the path of an output the same run carries, because a reference that resolves to nothing is not a reference",
-     "found": "'/tmp/gate-c16-alt-dangling-q87262jr/out-transform-text/missing.flac' names no output this run carries"
+     "found": "'/tmp/gate-c16-alt-dangling-uiorp0xs/out-transform-text/missing.flac' names no output this run carries"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -14105,10 +14193,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:44+00:00",
+    "generated_at": "2026-12-26T07:55:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -14125,7 +14214,7 @@
      {
       "id": "c16-alt-dangling",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-alt-dangling",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-alt-dangling",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -14288,7 +14377,7 @@
           "engine": "c16-alt-dangling",
           "field": "run.outputs[1].alternate_of",
           "expected": "the path of an output the same run carries, because a reference that resolves to nothing is not a reference",
-          "found": "'/tmp/gate-c16-alt-dangling-q87262jr/out-transform-text/missing.flac' names no output this run carries",
+          "found": "'/tmp/gate-c16-alt-dangling-uiorp0xs/out-transform-text/missing.flac' names no output this run carries",
           "path": "run.outputs[1].alternate_of",
           "check": "c16_output_slots"
          }
@@ -14327,12 +14416,12 @@
      "engine": "c16-relative-output-escape",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-gsv8c65p/out-transform-text)",
-     "found": "output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-gsv8c65p/escaped.txt'"
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-64ey4v39/out-transform-text)",
+     "found": "output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-64ey4v39/escaped.txt'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -14349,10 +14438,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:45+00:00",
+    "generated_at": "2026-12-26T07:55:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -14369,7 +14459,7 @@
      {
       "id": "c16-relative-output-escape",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-relative-output-escape",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-relative-output-escape",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -14531,8 +14621,8 @@
          {
           "engine": "c16-relative-output-escape",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-gsv8c65p/out-transform-text)",
-          "found": "output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-gsv8c65p/escaped.txt'",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-64ey4v39/out-transform-text)",
+          "found": "output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-64ey4v39/escaped.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
          }
@@ -14576,7 +14666,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -14593,10 +14683,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:45+00:00",
+    "generated_at": "2026-12-26T07:55:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -14613,7 +14704,7 @@
      {
       "id": "c16-undeclared-kind",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-undeclared-kind",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-undeclared-kind",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -14815,12 +14906,12 @@
      "engine": "c16-output-outside",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-m7w8ms2y/out-transform-text)",
-     "found": "output_outside_workspace: '/tmp/gate-c16-output-outside-m7w8ms2y/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-m7w8ms2y/escape/out.txt'"
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-3c2j3sii/out-transform-text)",
+     "found": "output_outside_workspace: '/tmp/gate-c16-output-outside-3c2j3sii/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-3c2j3sii/escape/out.txt'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -14837,10 +14928,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:45+00:00",
+    "generated_at": "2026-12-26T07:55:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -14857,7 +14949,7 @@
      {
       "id": "c16-output-outside",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-output-outside",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-output-outside",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -15019,14 +15111,261 @@
          {
           "engine": "c16-output-outside",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-m7w8ms2y/out-transform-text)",
-          "found": "output_outside_workspace: '/tmp/gate-c16-output-outside-m7w8ms2y/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-m7w8ms2y/escape/out.txt'",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-3c2j3sii/out-transform-text)",
+          "found": "output_outside_workspace: '/tmp/gate-c16-output-outside-3c2j3sii/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-3c2j3sii/escape/out.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
          }
         ],
         "suppressed_findings": 0,
         "notes": []
+       },
+       {
+        "id": "c17_output_file_kind",
+        "title": "a file output's kind is a kind the contract renders",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every one of 1 output(s) is of a file kind the contract names"
+        ]
+       }
+      ]
+     }
+    ],
+    "absent": []
+   }
+  },
+  {
+   "case": "c02c-run-result-version",
+   "expected": "c02_required_fields",
+   "expect_failing": [],
+   "failing": [
+    "c02_required_fields"
+   ],
+   "ok": true,
+   "findings": [
+    {
+     "check": "c02_required_fields",
+     "engine": "c02c-run-result-version",
+     "field": "run.contract_version",
+     "path": "",
+     "expected": "the manifest's contract_version '1.3'",
+     "found": "'1.2'"
+    }
+   ],
+   "report": {
+    "gate_version": "1.3.6",
+    "contract": {
+     "available": true,
+     "versions": [
+      [
+       1,
+       3
+      ]
+     ],
+     "implemented": [
+      1,
+      3
+     ],
+     "source": "told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees",
+     "asked_layer": false,
+     "declared": [
+      "1.3"
+     ],
+     "older_than_the_gate": ""
+    },
+    "gate_error": "",
+    "generated_at": "2026-12-26T07:55:17+00:00",
+    "summary": {
+     "engines": 1,
+     "pass": 15,
+     "fail": 1,
+     "skip": 0,
+     "absent": 0,
+     "not_applicable": 1,
+     "engine_checks": 16,
+     "suppressed_findings": 0,
+     "gate_errors": 0,
+     "verdict": "fail"
+    },
+    "engines": [
+     {
+      "id": "c02c-run-result-version",
+      "status": "fail",
+      "source": "/tmp/gate-fixtures-il2709qv/c02c-run-result-version",
+      "version": "1.0.0",
+      "absent_reason": "",
+      "checks": [
+       {
+        "id": "c01_calls_exist",
+        "title": "the three calls exist and answer",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c02_required_fields",
+        "title": "required field names are present",
+        "status": "fail",
+        "applicable": true,
+        "findings": [
+         {
+          "engine": "c02c-run-result-version",
+          "field": "run.contract_version",
+          "expected": "the manifest's contract_version '1.3'",
+          "found": "'1.2'",
+          "path": "",
+          "check": "c02_required_fields"
+         }
+        ],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c03_numbers_enveloped",
+        "title": "every number is an envelope",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c04_not_applicable",
+        "title": "a field that does not apply is null and explained",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c05_manifest_from_code",
+        "title": "the manifest is generated from code",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c06_cost_arithmetic",
+        "title": "cost envelopes obey the arithmetic",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c07_declared_flags",
+        "title": "streaming, translates and cancellation are declared",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c08_state_isolation",
+        "title": "state lives in the given store, not beside the code",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": []
+       },
+       {
+        "id": "c09_run_result",
+        "title": "the run result is well formed and its verification is real",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)"
+        ]
+       },
+       {
+        "id": "c10_schema_exemption",
+        "title": "a nested schema is exempt only through the registry",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "run result.report: exempt from the envelope walk as registered schema 'conformance-fixture/decision/1' and validated against it (3 required keys)"
+        ]
+       },
+       {
+        "id": "c11_routing",
+        "title": "the dispatcher routes on capability and usable cost",
+        "status": "pass",
+        "applicable": false,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: the surfaces of the engines in this run are disjoint by design (c02c-run-result-version takes text and produces text), so no request can reach two of them: no two of them declare the same operation, input kind and format. It stays in place for the day an engine gains an overlapping operation, input kind and format; until then it is exercised on the gate's own pair"
+        ]
+       },
+       {
+        "id": "c12_sample_provenance",
+        "title": "every measured number names an artefact that resolves",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "all 7 measured envelopes name an artefact that resolves"
+        ]
+       },
+       {
+        "id": "c13_state_location",
+        "title": "with no state location the engine refuses",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "with no state location it refused: LoadError: could not construct fixture_engine:Engine: StateLocationMissing: no state location was given: the app must pass state_path, and this engine does not read a default from the user's home"
+        ]
+       },
+       {
+        "id": "c14_job_inputs",
+        "title": "the harness sends the declared input list and a mapping is refused by name",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "a mapping-shaped inputs was refused by name: invalid_inputs job.inputs must be a list of {kind, path} objects; a mapping of kind to path is not the shape contract v1.3 declares, so this engine refuses it rather than guess which entry the caller "
+        ]
+       },
+       {
+        "id": "c15_cost_sample_count",
+        "title": "a measured cost carries the engine's declared min_samples",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every measured cost envelope in 1 cost entry carries at least 3 samples, the engine's own min_samples; an envelope that says it is not measured is not asked for samples"
+        ]
+       },
+       {
+        "id": "c16_output_slots",
+        "title": "one primary per slot, declared kinds, files inside the job's outputs_dir",
+        "status": "pass",
+        "applicable": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "every slot in 1 run result(s) has exactly one primary, every kind is one its operation declares, every path is a regular file inside the job's outputs_dir, and every size matches the file"
+        ]
        },
        {
         "id": "c17_output_file_kind",
@@ -15064,7 +15403,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -15081,10 +15420,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:45+00:00",
+    "generated_at": "2026-12-26T07:55:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -15101,7 +15441,7 @@
      {
       "id": "c16-output-directory",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c16-output-directory",
+      "source": "/tmp/gate-fixtures-il2709qv/c16-output-directory",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -15308,7 +15648,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -15325,10 +15665,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:46+00:00",
+    "generated_at": "2026-12-26T07:55:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -15345,7 +15686,7 @@
      {
       "id": "c17-non-file-kind",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c17-non-file-kind",
+      "source": "/tmp/gate-fixtures-il2709qv/c17-non-file-kind",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -15552,7 +15893,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -15569,10 +15910,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:46+00:00",
+    "generated_at": "2026-12-26T07:55:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -15589,7 +15931,7 @@
      {
       "id": "c10-unregistered-schema",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c10-unregistered-schema",
+      "source": "/tmp/gate-fixtures-il2709qv/c10-unregistered-schema",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -15792,11 +16134,11 @@
      "field": "sample_ref",
      "path": "capabilities.costs[0].cost",
      "expected": "a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)",
-     "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-qjyk96ts/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'"
+     "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-il2709qv/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -15813,10 +16155,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:46+00:00",
+    "generated_at": "2026-12-26T07:55:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -15833,7 +16176,7 @@
      {
       "id": "c12-fabricated-file-ref",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c12-fabricated-file-ref",
+      "source": "/tmp/gate-fixtures-il2709qv/c12-fabricated-file-ref",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -15952,7 +16295,7 @@
           "engine": "c12-fabricated-file-ref",
           "field": "sample_ref",
           "expected": "a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)",
-          "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-qjyk96ts/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'",
+          "found": "'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-il2709qv/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'",
           "path": "capabilities.costs[0].cost",
           "check": "c12_sample_provenance"
          }
@@ -16040,7 +16383,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -16057,10 +16400,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:46+00:00",
+    "generated_at": "2026-12-26T07:55:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -16077,7 +16421,7 @@
      {
       "id": "c12b-state-ref-with-no-row",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c12b-state-ref-with-no-row",
+      "source": "/tmp/gate-fixtures-il2709qv/c12b-state-ref-with-no-row",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -16292,7 +16636,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -16309,10 +16653,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:47+00:00",
+    "generated_at": "2026-12-26T07:55:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -16329,7 +16674,7 @@
      {
       "id": "c13-default-state-in-home",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c13-default-state-in-home",
+      "source": "/tmp/gate-fixtures-il2709qv/c13-default-state-in-home",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -16544,7 +16889,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -16561,10 +16906,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:47+00:00",
+    "generated_at": "2026-12-26T07:55:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -16581,7 +16927,7 @@
      {
       "id": "c10b-registered-but-invalid",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c10b-registered-but-invalid",
+      "source": "/tmp/gate-fixtures-il2709qv/c10b-registered-but-invalid",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -16812,7 +17158,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -16829,10 +17175,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:47+00:00",
+    "generated_at": "2026-12-26T07:55:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -17078,7 +17425,7 @@
      "field": "run.inputs",
      "path": "run.inputs",
      "expected": "the declared shape, list of {kind, path}",
-     "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-4vxpvzuw/input.txt'})"
+     "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-o7xji2c_/input.txt'})"
     },
     {
      "check": "c14_job_inputs",
@@ -17090,7 +17437,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -17107,10 +17454,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:48+00:00",
+    "generated_at": "2026-12-26T07:55:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -17127,7 +17475,7 @@
      {
       "id": "c14b-harness-sends-mapping",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c14-job-inputs-mapping",
+      "source": "/tmp/gate-fixtures-il2709qv/c14-job-inputs-mapping",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -17268,7 +17616,7 @@
           "engine": "c14b-harness-sends-mapping",
           "field": "run.inputs",
           "expected": "the declared shape, list of {kind, path}",
-          "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-4vxpvzuw/input.txt'})",
+          "found": "a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-o7xji2c_/input.txt'})",
           "path": "run.inputs",
           "check": "c14_job_inputs"
          },
@@ -17331,7 +17679,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -17348,10 +17696,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:48+00:00",
+    "generated_at": "2026-12-26T07:55:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -17368,7 +17717,7 @@
      {
       "id": "reference-schema-inside-decision",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/schema-inside-decision",
+      "source": "/tmp/gate-fixtures-il2709qv/schema-inside-decision",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -17557,7 +17906,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -17574,10 +17923,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:48+00:00",
+    "generated_at": "2026-12-26T07:55:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -17594,7 +17944,7 @@
      {
       "id": "reference-image-only-engine",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/image-only",
+      "source": "/tmp/gate-fixtures-il2709qv/image-only",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -17783,7 +18133,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -17800,10 +18150,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:48+00:00",
+    "generated_at": "2026-12-26T07:55:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -17820,7 +18171,7 @@
      {
       "id": "reference-windows-state-path",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/windows-state-path",
+      "source": "/tmp/gate-fixtures-il2709qv/windows-state-path",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -18011,7 +18362,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -18028,10 +18379,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:49+00:00",
+    "generated_at": "2026-12-26T07:55:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -18048,7 +18400,7 @@
      {
       "id": "reference-probe-operation",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/probe-operation",
+      "source": "/tmp/gate-fixtures-il2709qv/probe-operation",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -18239,7 +18591,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -18256,10 +18608,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:49+00:00",
+    "generated_at": "2026-12-26T07:55:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -18276,7 +18629,7 @@
      {
       "id": "reference-decision-only",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/decision-only",
+      "source": "/tmp/gate-fixtures-il2709qv/decision-only",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -18466,7 +18819,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -18483,10 +18836,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:49+00:00",
+    "generated_at": "2026-12-26T07:55:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -18503,7 +18857,7 @@
      {
       "id": "reference-populated-codecs",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/populated-codecs",
+      "source": "/tmp/gate-fixtures-il2709qv/populated-codecs",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -18692,7 +19046,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -18709,10 +19063,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:50+00:00",
+    "generated_at": "2026-12-26T07:55:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -18729,7 +19084,7 @@
      {
       "id": "reference-envelope-scalars",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/scalar-envelope",
+      "source": "/tmp/gate-fixtures-il2709qv/scalar-envelope",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -18918,7 +19273,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -18935,10 +19290,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:50+00:00",
+    "generated_at": "2026-12-26T07:55:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -18955,7 +19311,7 @@
      {
       "id": "reference-unmeasured-cost",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/unmeasured-cost",
+      "source": "/tmp/gate-fixtures-il2709qv/unmeasured-cost",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -19152,10 +19508,18 @@
      "path": "",
      "expected": "a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)",
      "found": "'1.0'"
+    },
+    {
+     "check": "c02_required_fields",
+     "engine": "c02b-old-contract-version-against-a-layer",
+     "field": "run.contract_version",
+     "path": "",
+     "expected": "the manifest's contract_version '1.0'",
+     "found": "'1.3'"
     }
    ],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -19172,10 +19536,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:50+00:00",
+    "generated_at": "2026-12-26T07:55:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 15,
@@ -19192,7 +19557,7 @@
      {
       "id": "c02b-old-contract-version-against-a-layer",
       "status": "fail",
-      "source": "/tmp/gate-fixtures-qjyk96ts/c02b-old-contract-version",
+      "source": "/tmp/gate-fixtures-il2709qv/c02b-old-contract-version",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -19216,6 +19581,14 @@
           "field": "contract_version",
           "expected": "a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)",
           "found": "'1.0'",
+          "path": "",
+          "check": "c02_required_fields"
+         },
+         {
+          "engine": "c02b-old-contract-version-against-a-layer",
+          "field": "run.contract_version",
+          "expected": "the manifest's contract_version '1.0'",
+          "found": "'1.3'",
           "path": "",
           "check": "c02_required_fields"
          }
@@ -19390,7 +19763,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -19407,10 +19780,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:50+00:00",
+    "generated_at": "2026-12-26T07:55:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -19427,7 +19801,7 @@
      {
       "id": "reference-two-alternates",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/two-alternates",
+      "source": "/tmp/gate-fixtures-il2709qv/two-alternates",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -19616,7 +19990,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -19633,10 +20007,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:51+00:00",
+    "generated_at": "2026-12-26T07:55:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -19653,7 +20028,7 @@
      {
       "id": "reference-tolerance-25-no-rule",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/tolerance-25-no-rule",
+      "source": "/tmp/gate-fixtures-il2709qv/tolerance-25-no-rule",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -19842,7 +20217,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -19859,10 +20234,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:51+00:00",
+    "generated_at": "2026-12-26T07:55:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -19879,7 +20255,7 @@
      {
       "id": "reference-tolerance-26-rule",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/tolerance-26-rule",
+      "source": "/tmp/gate-fixtures-il2709qv/tolerance-26-rule",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -20068,7 +20444,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -20085,10 +20461,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:51+00:00",
+    "generated_at": "2026-12-26T07:55:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -20105,7 +20482,7 @@
      {
       "id": "reference-tolerance-40-rule",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/tolerance-40-rule",
+      "source": "/tmp/gate-fixtures-il2709qv/tolerance-40-rule",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -20294,7 +20671,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -20311,10 +20688,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:51+00:00",
+    "generated_at": "2026-12-26T07:55:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -20331,7 +20709,7 @@
      {
       "id": "reference-tolerance-floor",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/tolerance-floor",
+      "source": "/tmp/gate-fixtures-il2709qv/tolerance-floor",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -20520,7 +20898,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -20537,10 +20915,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:52+00:00",
+    "generated_at": "2026-12-26T07:55:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -20557,7 +20936,7 @@
      {
       "id": "reference-alternate-of",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/alternate-of",
+      "source": "/tmp/gate-fixtures-il2709qv/alternate-of",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -20746,7 +21125,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -20763,10 +21142,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:52+00:00",
+    "generated_at": "2026-12-26T07:55:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -20783,7 +21163,7 @@
      {
       "id": "reference-relative-output",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/relative-output",
+      "source": "/tmp/gate-fixtures-il2709qv/relative-output",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -20972,7 +21352,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -20989,10 +21369,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:52+00:00",
+    "generated_at": "2026-12-26T07:55:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -21009,7 +21390,7 @@
      {
       "id": "reference-two-kinds",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/two-kinds",
+      "source": "/tmp/gate-fixtures-il2709qv/two-kinds",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -21198,7 +21579,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -21215,10 +21596,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:52+00:00",
+    "generated_at": "2026-12-26T07:55:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -21235,7 +21617,7 @@
      {
       "id": "reference-two-languages",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/two-languages",
+      "source": "/tmp/gate-fixtures-il2709qv/two-languages",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -21424,7 +21806,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -21441,10 +21823,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:53+00:00",
+    "generated_at": "2026-12-26T07:55:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,
@@ -21461,7 +21844,7 @@
      {
       "id": "reference-primary-and-alternate",
       "status": "pass",
-      "source": "/tmp/gate-fixtures-qjyk96ts/primary-and-alternate",
+      "source": "/tmp/gate-fixtures-il2709qv/primary-and-alternate",
       "version": "1.0.0",
       "absent_reason": "",
       "checks": [
@@ -21650,7 +22033,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.3.5",
+    "gate_version": "1.3.6",
     "contract": {
      "available": true,
      "versions": [
@@ -21667,10 +22050,11 @@
      "asked_layer": false,
      "declared": [
       "1.3"
-     ]
+     ],
+     "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-26T07:36:53+00:00",
+    "generated_at": "2026-12-26T07:55:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 16,

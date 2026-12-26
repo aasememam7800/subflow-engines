@@ -15,8 +15,19 @@ python -m conformance run \
   --engine /path/to/tts_engine:tts \
   --engine /path/to/formats-engine:formats-engine \
   --absent "ocr=design only: no code exists yet" \
+  --layer engine_link.link --layer-root /path/to/engine-link \
   --json-out report.json --md-out report.md
 ```
+
+- `--layer MODULE_OR_PATH` — the integration layer the run asks for the contract set,
+  as a dotted module or the path of its package directory. It is imported as a
+  package, so a layer whose modules use relative imports (`engine_link.link`) works.
+  `--layer-root DIR` puts `DIR` on `sys.path` first. `CONFORMANCE_LAYER`,
+  `CONFORMANCE_LAYER_ROOT`, `CONFORMANCE_IMPLEMENTED_VERSION` and
+  `CONFORMANCE_CONTRACT_VERSIONS` set the same values for a caller that cannot pass
+  flags, including one that calls `run_gate` directly (a test harness, say); they are
+  guarded exactly like the flags. Without `--layer` (or
+  `--contract-versions`) the run is a gate error: the gate has no set of its own.
 
 - `--engine PATH[:ID]` — an engine package directory (the directory that holds the
   importable package), repeatable. The id defaults to the directory name.
@@ -82,7 +93,8 @@ The JSON report is the same information for a machine: `summary.verdict` is
 
 ```bash
 python -m conformance run --engine "$TTS_DIR:tts" --engine "$FORMATS_DIR:formats-engine" \
-    --absent "ocr=design only" --json-out conformance.json
+    --absent "ocr=design only" --layer engine_link.link --layer-root "$REPO" \
+    --json-out conformance.json
 test $? -eq 0 || exit 1
 ```
 
