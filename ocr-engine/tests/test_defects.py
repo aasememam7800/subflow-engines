@@ -5,6 +5,7 @@ that fails on the old code is a fix nobody can keep.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import tempfile
@@ -1665,3 +1666,83 @@ def test_a_superscript_device_name_is_refused_too(tmp_path, white_page):
             result = engine.run(job)
             assert result["status"] == "failed", (job_id, result["status"])
             assert [e["code"] for e in result["errors"]] == ["job_id_reserved"], (job_id, result["errors"])
+
+
+def test_the_digit_limit_follows_the_languages_used(tmp_path):
+    """digits_unverified was str(tag) == "ar", so ara+eng and auto - the two modes an
+    app is most likely to use - said digits_unverified false and carried no
+    numerals_unreliable warning while the limit still applied.
+
+    Mutation: restore str(tag) == "ar" and the ara+eng and auto rows go red."""
+    page = Path("/workspace/ocr-engine/.cache/corpus/arabic_0_clean.png")
+    if not page.exists():
+        page = Path(__file__).resolve().parent.parent / ".cache" / "corpus" / "arabic_0_clean.png"
+    if not page.exists():
+        pytest.skip("the corpus page is not in this tree")
+    engine = _engine(tmp_path)
+    for index, lang in enumerate(("ar", "ara+eng", "auto")):
+        result = engine.run({"job_id": f"j{index}", "operation": "read",
+                             "inputs": [{"kind": "image", "path": str(page)}],
+                             "options": {"lang": lang},
+                             "outputs_dir": str(tmp_path / f"o{index}")})
+        reading = result.get("reading") or {}
+        assert reading.get("digits_unverified") is True, (lang, reading.get("digits_unverified"))
+        assert "numerals_unreliable" in [w["code"] for w in result["warnings"]], (lang, result["warnings"])
+
+
+def test_a_requested_duration_bounds_the_read(tmp_path):
+    """duration was ignored: a 10 s clip read with duration=5 returned text that only
+    appears after second 8. The deadline stopped the next window rather than the
+    frames inside the current one, and the expected frame count was the whole clip.
+
+    Mutation: drop the in-window cap or the window-based frames_due and the late text
+    comes back."""
+    from tools.make_video import build
+
+    clip = build(tmp_path / "late.mp4",
+                 [(0.5, 2.0, "EARLY TEXT"), (8.0, 9.5, "LATE TEXT ONLY")],
+                 script="latin", duration=10.0)
+    engine = _engine(tmp_path)
+    seen = {}
+    for index, (tag, duration) in enumerate((("d5", 5), ("full", None))):
+        options = {"lang": "eng", "fps": 2}
+        if duration is not None:
+            options["duration"] = duration
+        result = engine.run({"job_id": tag, "operation": "read",
+                             "inputs": [{"kind": "video", "path": str(clip)}],
+                             "options": options, "outputs_dir": str(tmp_path / tag)})
+        assert result["status"] == "ok", result["errors"]
+        texts = []
+        for output in result["outputs"]:
+            if output["kind"] == "structured":
+                doc = json.loads(Path(output["path"]).read_text())
+                texts = [c.get("text") or "" for c in doc.get("cues") or []]
+        seen[tag] = " ".join(texts).upper()
+    assert "LATE" not in seen["d5"], seen["d5"]
+    assert "LATE" in seen["full"], seen["full"]
+
+
+def test_an_expired_envelope_says_so(tmp_path):
+    """`expired` was a constant False: nothing compared expires_at with the clock, so a
+    row that expired in March still read current. The rule says an expired envelope is
+    never used as a number.
+
+    Mutation: set expired back to False and this goes red."""
+    import ocr_engine.measurements as measurements
+
+    assert measurements._is_expired("2020-01-01") is True
+    assert measurements._is_expired("2999-01-01") is False
+    assert measurements._is_expired(None) is False
+    # and the row itself, not just the helper: a record that expired reports expired
+    # and stops being usable
+    original = measurements.record
+    try:
+        measurements.record = lambda rid: {**original(rid), "expires_at": "2020-01-01"}
+        row = measurements.cost_row("cost.read.named", operation="read",
+                                    format="image", intent="language_supplied",
+                                    codecs=None, note="expiry check")
+        assert row["expired"] is True, row
+        assert row["usable"] is False, row
+        assert row["cost_state"] == "expired", row
+    finally:
+        measurements.record = original

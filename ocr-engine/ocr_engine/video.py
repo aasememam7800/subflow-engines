@@ -174,8 +174,14 @@ def stream_frames(path: str | Path, *, fps: float, out_dir: str | Path,
         remaining = (max_frames - written) if max_frames is not None else chunk_frames
         count = min(chunk_frames, remaining)
         window_start = offset + written / fps
-        if max_seconds is not None and window_start >= max_seconds:
-            return
+        if max_seconds is not None:
+            if window_start >= max_seconds:
+                return
+            # the deadline has to cap the frames INSIDE this window: it used to stop
+            # the next window only, so a 10 s clip read with duration=5 still carried
+            # every frame of the first 40-frame window, text after second 5 included
+            left = max_seconds - window_start
+            count = min(count, max(1, int(left * fps)))
         window_dir = out / f"window-{written:07d}"
         window_dir.mkdir(parents=True, exist_ok=True)
         if previous_window is not None:

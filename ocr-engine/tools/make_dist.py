@@ -68,10 +68,34 @@ def _tar(name: str, entries: list[str]) -> Path:
         # .cache is skipped because it is tooling, except the built corpus, which the
         # conformance gate exempts by the same rule: a dev tree that carries the pages
         # under .cache/corpus presents it with nothing it cannot account for
-        if rel.startswith(".cache/corpus/"):
+        if rel.startswith(".cache/corpus/") or rel.startswith(".cache/reports/"):
             return True
         return not (set(path.relative_to(ROOT).parts) & SKIP)
 
+    # the built pages travel at corpus/, where tests/conftest.py looks first: a
+    # checkout whose .cache is ignored still has them, which is why 21 tests skipped
+    # on Windows with "no font for chinese, japanese, korean"
+    if any(entry == "corpus" for entry in entries):
+        source = ROOT / ".cache" / "corpus"
+        target = ROOT / "corpus"
+        if source.is_dir():
+            if target.exists():
+                shutil.rmtree(target)
+            shutil.copytree(source, target)
+            manifest = target / "manifest.json"
+            if manifest.exists():
+                manifest.write_text(manifest.read_text(encoding="utf-8")
+                                    .replace(".cache/corpus", "corpus"), encoding="utf-8")
+        files.extend(p for p in target.rglob("*") if p.is_file())
+    # reports are build products: they travel where the gate exempts them, so a dev
+    # tree does not present the gate with files the package never ships
+    if any(entry == ".cache/reports" for entry in entries):
+        staged = ROOT / ".cache" / "reports"
+        if staged.exists():
+            shutil.rmtree(staged)
+        if (ROOT / "reports").is_dir():
+            shutil.copytree(ROOT / "reports", staged)
+        files.extend(p for p in staged.rglob("*") if p.is_file())
     kept = [p for p in files if _kept(p)]
     # a file the packer drops is a file the identity counted, unless it is outside
     # the declared set anyway: refuse rather than let the archive carry a smaller set
@@ -210,7 +234,7 @@ def main() -> int:
     # the built corpus travels in the dev archive: the tests need pages, not fonts,
     # and a reviewer who has the pages can re-run the matrix without a rendering step
     full = _tar(f"ocr-engine-{VERSION}-dev.tar.gz",
-                ["ocr_engine", *models, "tests", "tools", "reports", ".cache/corpus",
+                ["ocr_engine", *models, "tests", "tools", ".cache/reports", "corpus",
                  "manifest.json", "AUDIT.md", "docs", "requirements.txt",
                  # the dev archive is the shipped set plus the inputs needed to
                  # re-measure it, so it carries every declared shipped path: a dev

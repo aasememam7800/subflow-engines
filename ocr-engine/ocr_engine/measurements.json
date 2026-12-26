@@ -211,7 +211,7 @@
   },
   "quality.read.named.en": {
    "id": "quality.read.named.en",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -274,7 +274,7 @@
   },
   "quality.read.named.ar": {
    "id": "quality.read.named.ar",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0317,
@@ -337,7 +337,7 @@
   },
   "quality.read.named.fr": {
    "id": "quality.read.named.fr",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -400,7 +400,7 @@
   },
   "quality.read.named.de": {
    "id": "quality.read.named.de",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -463,7 +463,7 @@
   },
   "quality.read.named.tr": {
    "id": "quality.read.named.tr",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -526,7 +526,7 @@
   },
   "quality.read.named.es": {
    "id": "quality.read.named.es",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -589,7 +589,7 @@
   },
   "quality.read.named.ja": {
    "id": "quality.read.named.ja",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -652,7 +652,7 @@
   },
   "quality.read.named.ko": {
    "id": "quality.read.named.ko",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -715,7 +715,7 @@
   },
   "quality.read.named.zh-Hans": {
    "id": "quality.read.named.zh-Hans",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -834,14 +834,18 @@
   },
   "cost.memory": {
    "id": "cost.memory",
-   "recorded_at": "2026-12-26T11:17:21+0200",
+   "recorded_at": "2026-12-26T18:31:44+0200",
    "unit": "mb",
    "values": [
-    109.9
+    110.3,
+    110.3,
+    110.1
    ],
-   "n": 1,
+   "n": 3,
    "evidence": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process",
-   "how_to_reproduce": "python3 tools/measure_memory.py"
+   "how_to_reproduce": "python3 tools/measure_memory.py",
+   "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
+   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3"
   },
   "size.models.core": {
    "id": "size.models.core",
@@ -864,14 +868,18 @@
   },
   "cost.memory.peak": {
    "id": "cost.memory.peak",
-   "recorded_at": "2026-12-26T11:17:21+0200",
+   "recorded_at": "2026-12-26T18:31:44+0200",
    "unit": "mb",
    "values": [
-    109.9
+    110.3,
+    110.3,
+    110.1
    ],
-   "n": 1,
+   "n": 3,
    "evidence": "the peak of the run above, which is the larger of the image and video passes",
-   "how_to_reproduce": "python3 tools/measure_memory.py"
+   "how_to_reproduce": "python3 tools/measure_memory.py",
+   "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
+   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3"
   },
   "cost.read.pdf_page": {
    "id": "cost.read.pdf_page",
@@ -929,7 +937,7 @@
   },
   "quality.numerals.ar": {
    "id": "quality.numerals.ar",
-   "recorded_at": "2026-12-26T11:17:52+0200",
+   "recorded_at": "2026-12-26T18:31:46+0200",
    "unit": "case",
    "values": [
     0.0,

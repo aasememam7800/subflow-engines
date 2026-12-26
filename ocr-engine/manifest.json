@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+72eabf462d87",
+ "build": "1.0.0+95fca650397d",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -481,12 +481,12 @@
    "sample_ref": null
   },
   "ram_mb": {
-   "value": 109.9,
+   "value": 110.3,
    "unit": "mb",
    "basis": "measured",
-   "measured_at": "2026-12-26T11:17:21+0200",
+   "measured_at": "2026-12-26T18:31:44+0200",
    "expires_at": "2027-03-26",
-   "sample": "median of 1 ok runs: the peak of the run above, which is the larger of the image and video passes",
+   "sample": "median of 3 ok runs: the peak of the run above, which is the larger of the image and video passes",
    "source": "measurements.json",
    "derived_from": null,
    "sample_ref": "file:measurements.json#cost.memory.peak"

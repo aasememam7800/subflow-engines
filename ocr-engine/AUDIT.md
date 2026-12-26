@@ -324,3 +324,23 @@ one. `--engine` wants the directory that HOLDS the importable package, not the p
 directory itself; passing the package directory makes every file look undeclared.
 And importing the engine writes `__pycache__` into the extraction, so the run that
 counts has to be on a fresh extraction, not the one a previous run touched.
+## 12. `resources.network` says false, and the engine reaches the network
+
+Recorded here rather than changed, because the value is a claim the app reads and its
+meaning has to be settled before the value moves.
+
+- `manifest.json` `$.resources.network` is `false`, set at `ocr_engine/docs.py:295`.
+- `capabilities(live=True)` opens `socket.create_connection(("1.1.1.1", 53), timeout=0.25)`
+  in `_require_network` (`ocr_engine/docs.py:497`) before it will answer.
+- The capability answer itself carries no network claim: `$.resources` is `null` there.
+
+So the manifest tells a reader that this engine needs no network, and it opens one
+connection whenever live capability data is asked for. The connection is the guard
+described in section 11: it exists because the live rule requires a refusal when the
+network is blocked, and a local probe cannot observe a block any other way.
+
+`false` is defensible for reading - no read, no model and no output needs the network -
+and indefensible as a flat statement about the process, which is what a locked-down
+deployment reads it as. The fix is either a value that says "no network to read, one
+probe to answer live" or a way to switch the probe off, which would make `false` true.
+Both change what an app keys on, so the value stays as it is until that is decided.

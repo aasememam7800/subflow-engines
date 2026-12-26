@@ -402,7 +402,10 @@ class OcrEngine:
                           "recorded and was rebuilt empty: measured costs, settings "
                           "and job history from before it vanished are gone"})
             store.recreated = False
-        if str(tag) == "ar":
+        # the same rule as the reading's own flag: the warning follows the languages
+        # the read used, so ara+eng and auto carry it too. It was str(tag) == "ar",
+        # which meant the two modes an app is most likely to use said nothing.
+        if _arabic_in(_read_language(tag, pages)):
             result["warnings"].append({
                 "code": "numerals_unreliable",
                 "detail": "Arabic-Indic digits are not read reliably by this model: "
@@ -533,6 +536,11 @@ class OcrEngine:
                 result["errors"].append({"code": "readback_failed", "detail": error})
             emit("verify", index, len(payloads), readback)
 
+        # the languages the read actually used, not the caller's string: "ara+eng"
+        # and "auto" both reach Arabic, and the digit limit applies to the text
+        # either way. The old test was str(tag) == "ar", so a combined tag or auto
+        # silenced a limit that still applied.
+        used_languages = _read_language(tag, pages)
         result["reading"] = {
             "verified": all(o.get("verified") for o in result["outputs"])
                         if result["outputs"] else False,
@@ -547,9 +555,9 @@ class OcrEngine:
                                       if str(options.get("lang")
                                              or options.get("language") or "")
                                       not in ("", "auto") else "guessed")},
-            "digits_unverified": str(tag) == "ar",
+            "digits_unverified": _arabic_in(used_languages),
             "digits_record": ("file:measurements.json#quality.numerals.ar"
-                              if str(tag) == "ar" else None),
+                              if _arabic_in(used_languages) else None),
         }
         if result["errors"]:
             result["status"] = "failed"
@@ -691,8 +699,13 @@ class OcrEngine:
                                      or const.FRAME_WINDOW),
                     on_window_done=window_done)
                 # the total is what the duration says it will be, since the frames
-                # are no longer all written before reading starts
-                video_seconds = float(info.get("video_duration") or duration)
+                # are no longer all written before reading starts - and when the
+                # caller asks for a window, the window is what the total is about.
+                # It used to be the whole clip, so a duration=5 read of a 10 s video
+                # was expected to yield 20 frames, read 10, and failed frames_missing.
+                clip_seconds = float(info.get("video_duration") or duration)
+                video_seconds = (min(clip_seconds, float(window))
+                                 if window is not None else clip_seconds)
                 total = int(-(-min(video_seconds, const.MAX_VIDEO_SECONDS) * fps // 1))
                 emit("read", 0, total, f"reading {total} frame(s) of {name} at "
                                        f"{fps:g} fps in {tag}")
@@ -761,11 +774,9 @@ class OcrEngine:
                               # ceil, because the sampler emits a frame at t=0 and
                               # the last partial interval still yields one: this is
                               # the exact count a clip of this length produces
-                              "frames_due": int(-(-min(float(info.get("video_duration")
-                                                             or duration),
+                              "frames_due": int(-(-min(video_seconds,
                                                        const.MAX_VIDEO_SECONDS) * fps // 1)),
-                              "video_seconds": (round(float(info.get("video_duration")
-                                                            or duration), 3)),
+                              "video_seconds": round(video_seconds, 3),
                               "frame_region": region, "workers": workers},
                 list(timestamps_seen))
 
@@ -776,6 +787,12 @@ class OcrEngine:
 
 
 # -- documents -------------------------------------------------------------
+def _arabic_in(languages) -> bool:
+    """True when any of these language tags carries Arabic."""
+    parts = {part.strip().lower() for part in str(languages or "").split("+")}
+    return bool(parts & {"ar", "ara"})
+
+
 MODEL_OF_TAG = {row["tag"].lower(): row["model"] for row in const.LANGUAGES}
 TAG_CANON = {row["tag"].lower(): row["tag"] for row in const.LANGUAGES}
 TAG_OF_MODEL = {}

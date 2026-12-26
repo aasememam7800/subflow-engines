@@ -54,6 +54,23 @@ def measured_envelope(record_id: str, unit: str | None = None, *,
     return env
 
 
+def _is_expired(expires_at) -> bool:
+    """True when an envelope's expires_at is in the past."""
+    if not expires_at:
+        return False
+    import datetime
+
+    text = str(expires_at)
+    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            when = datetime.datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+        now = datetime.datetime.now(when.tzinfo) if when.tzinfo else datetime.datetime.now()
+        return when < now
+    return False
+
+
 def cost_row(record_id: str, *, operation: str, format: str | None, intent: str,
              codecs, note: str, unit: str | None = None) -> dict:
     """One costs[] entry: one envelope, its tolerance, and its sample set."""
@@ -75,9 +92,14 @@ def cost_row(record_id: str, *, operation: str, format: str | None, intent: str,
         "intent": intent,
         "codecs": codecs,
         "cost": cost,
-        "expired": False,
-        "usable": enough,
-        "cost_state": "current" if enough else "unknown",
+        # expiry was a constant False, so a row that expired in March still read
+        # current: the field could never become true because nothing compared it
+        # with the clock. The rule (docs.py) says an expired envelope is never used
+        # as a number.
+        "expired": _is_expired(rec.get("expires_at")),
+        "usable": enough and not _is_expired(rec.get("expires_at")),
+        "cost_state": ("expired" if _is_expired(rec.get("expires_at"))
+                       else ("current" if enough else "unknown")),
         "note": note,
         "tolerance": tolerance,
         "samples": samples,
