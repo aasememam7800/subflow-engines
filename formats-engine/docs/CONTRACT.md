@@ -174,6 +174,12 @@ was writing, and returns `status: "cancelled"` with the error code
 `cancelled`. The bound is real for a process that ignores terminate, and a
 test proves it.
 
+On Windows there is no graceful phase: `terminate()` is `TerminateProcess`,
+which a child cannot ignore, so a cancelled run kills FFmpeg outright and the
+output file can be truncated. That is not a correctness hole, because the
+readback catches it and the job comes back not verified, but it is worth
+knowing on the platform the product ships to.
+
 ## A cost entry's state
 
 Four fields sit beside the numbers, so a dispatcher never has to read a

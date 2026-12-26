@@ -624,7 +624,11 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
                 "the run loop sends terminate, waits up to "
                 f"{CANCEL_GRACE_SECONDS:g} s for the process to exit, then kills "
                 "it and reaps it, so this is the longest a cancellation can "
-                "take before the process is dead",
+                "take before the process is dead. On Windows terminate is "
+                "TerminateProcess, which a child cannot ignore, so the graceful "
+                "phase does not exist there: the process is killed outright, "
+                "the output file can be truncated, and the readback reports the "
+                "job not verified",
                 generated_at or _now(), "one cancelled job", "run loop",
             ),
         },

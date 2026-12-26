@@ -1726,8 +1726,12 @@ class CancellationBoundTests(unittest.TestCase):
         elapsed = time.monotonic() - started
         self.assertLess(elapsed, bound + 1.5,
                         f"stopping took {elapsed:.1f}s, bound is {bound}s")
-        self.assertGreaterEqual(elapsed, bound - 0.5,
-                                "the stop did not wait for the grace at all")
+        # On Windows terminate is TerminateProcess, which a child cannot
+        # ignore: there is no graceful phase, so the stop is immediate and the
+        # bound is satisfied trivially. The bound is an upper bound.
+        if os.name != "nt":
+            self.assertGreaterEqual(elapsed, bound - 0.5,
+                                    "the stop did not wait for the grace at all")
         self.assertIsNotNone(process.poll(), "the process was left running")
 
     def test_the_cancel_branch_stops_the_process_through_the_bound(self):
@@ -2168,7 +2172,9 @@ class SharedContractTests(unittest.TestCase):
     def test_a_state_dir_holds_this_engines_tables_under_its_id(self):
         # Built with os.path.join, the way the engine builds it, so the test
         # holds on Windows as well as on POSIX.
-        store = os.path.join(os.sep, "store")
+        # abspath, because state_paths runs abspath itself and on Windows that
+        # prefixes the current drive, so a bare "\store" would not match.
+        store = os.path.abspath(os.path.join(os.sep, "store"))
         paths = contract.state_paths(store)
         self.assertEqual(paths["capability"],
                          os.path.join(store, "formats-engine", "capability.json"))
