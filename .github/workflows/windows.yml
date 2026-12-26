@@ -1058,12 +1058,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # -rs so the log names every skip. The shipped archive carries the
-          # models and not the tests, so when there is no tests directory this
-          # step says so instead of reporting a suite that never ran.
+          # -rs so the log names every skip. A tree with no tests directory
+          # cannot answer the question this step asks, so it fails and says
+          # which question went unanswered. This used to exit 0 with a sentence
+          # in the log, which made the job green while no test ran: a reader of
+          # the run page sees the job, not the sentence.
           if (-not (Test-Path tests)) {
-            Write-Output 'the shipped archive carries no tests directory: no suite was run here'
-            exit 0
+            Write-Error 'there is no ocr-engine/tests directory, so the ocr engine suite cannot be run: this step cannot pass without one'
+            exit 1
           }
           python -m pytest tests -q -rs
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
