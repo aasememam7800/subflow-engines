@@ -35,7 +35,10 @@ class StubEngine:
     def manifest(self) -> dict:
         spec = self.spec
         manifest = {
-            "contract_version": "1.0",
+            # The version the layer implements: the stub is built to be readable
+            # by it. A test that wants the older-contract path sets
+            # manifest_extra={"contract_version": "1.0"}.
+            "contract_version": "1.3",
             "id": spec.get("id", "stub"),
             "name": spec.get("name", "Stub engine"),
             "version": spec.get("version", "1.0.0"),
@@ -85,7 +88,7 @@ class StubEngine:
         for row in spec.get("costs", []):
             costs.append(row)
         answer = {
-            "contract_version": "1.0",
+            "contract_version": "1.3",
             "engine": spec.get("capability_id") or spec.get("id", "stub"),
             "version": spec.get("capability_version") or spec.get("version", "1.0.0"),
             "generated_at": "2026-12-26T00:00:00+00:00",

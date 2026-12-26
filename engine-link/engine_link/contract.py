@@ -28,12 +28,41 @@ from .model import (Accept, Capability, Cost, EngineInfo, LanguageInfo, Language
                     Unmeasured, Voice, envelope_dict, envelope_value, is_expired,
                     now_utc, parse_time)
 
-# The document version the engines emit today. The layer *also* checks the 1.2
-# rules below (output slots, the six file kinds); those are checks on top of the
-# documents, not a different document version, so this stays where the engines
-# are until their manifests move.
-CONTRACT_VERSION = "1.0"
+# Two statements, deliberately not one constant.
+#
+# `IMPLEMENTED_CONTRACT_VERSION` is the contract this build implements: the rules
+# in this file and in CONTRACT.md are that version's rules.
+#
+# `SUPPORTED_CONTRACT_VERSIONS` is what this build can read. An engine declares
+# the one version it follows; the layer checks membership, never equality.
+# Equality would refuse an older engine the layer can still read, and it would
+# make the string hand-maintained on both sides, so it would drift again by
+# construction — which is exactly what happened when this was a single constant
+# compared with `!=`.
+#
+# One entry, because one entry is what is measured: every engine in the repo and
+# the gate declare 1.3 (measured at 7b73f77, in each manifest and in each
+# package's const/contract module). Claiming to read 1.0, 1.1 or 1.2 would be
+# claiming three contracts this build has never been run against, which is the
+# same shape as a test that passes because it allowed two answers. A version is
+# added here when an engine that declares it loads and the layer reports the
+# rules it satisfies — not by intention.
+IMPLEMENTED_CONTRACT_VERSION = "1.3"
+SUPPORTED_CONTRACT_VERSIONS = ("1.3",)
 DEFAULT_MIN_SAMPLES = 3
+
+
+def version_supported(version: str) -> bool:
+    """Whether this build can read that contract version."""
+
+    return str(version) in SUPPORTED_CONTRACT_VERSIONS
+
+
+def version_is_older(version: str) -> bool:
+    """Whether that version predates the contract this build implements."""
+
+    return str(version) in SUPPORTED_CONTRACT_VERSIONS \
+        and str(version) != IMPLEMENTED_CONTRACT_VERSION
 
 # Contract 1.2: the kinds a *file* output may have, and the only place they are
 # written down. `run` imports this tuple rather than keeping its own copy,

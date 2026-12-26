@@ -550,6 +550,14 @@ jobs:
           Write-Output "engines under the layer: $env:ENGINE_LINK_ENGINES"
           Push-Location (Join-Path $root 'engine-link')
           try {
+            # The suite pins real input files at POSIX paths (/tmp/in.txt and
+            # friends) because the layer validates that inputs exist. On Windows
+            # those are not paths at all, so the fixture base is pointed at a
+            # Windows directory and the files are created there. That adaptation
+            # is this runner's, not the package's, and the log says so before the
+            # suite runs, so a red suite here is never read as the layer's own.
+            python ../../.github/scripts/engine_link_windows_fixture.py
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the fixture adaptation failed'; exit 1 }
             python -m pytest tests -q -rs
             if ($LASTEXITCODE -ne 0) { Write-Error 'the engine-link suite failed'; exit 1 }
           } finally { Pop-Location }

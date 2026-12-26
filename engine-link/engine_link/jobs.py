@@ -3,12 +3,11 @@
 The job is the contract's: `{job_id, engine, operation, inputs, options,
 outputs_dir}`. Two things need care.
 
-**`inputs`.** The contract does not settle this field's shape. One engine reads
-`inputs` as a mapping keyed by input kind (`{"subtitles": path}`), another as a
-list of `{"kind", "path"}`, and the third reads either. Rather than branch on the
-engine, the layer passes one object that answers both: a mapping keyed by kind
-(plus `path` when there is a single input) that iterates as the contract's list
-of pairs. Each engine then reads the shape it expects, and a test asserts it.
+**`inputs`.** A list of `{"kind", "path"}`, which is the shape the contract
+settled and the shape all three engines now require: each of them refuses
+anything else by name, including a mapping. This used to be a dict subclass that
+answered both readings because the field was unsettled; that tolerance became the
+defect the engines reject, so it is gone.
 
 **`outputs_dir`.** Every job gets a directory that has never been used, created
 by `state.workspace`, so two jobs cannot write over each other's files even when
@@ -23,33 +22,6 @@ from typing import Iterable, Mapping
 from .model import Plan, Progress, envelope_value
 
 
-class EngineInputs(dict):
-    """The job's `inputs`: a mapping keyed by kind that also iterates as pairs.
-
-    `dict` gives `{"kind": path}` and `.get("subtitles")`; `__iter__` gives
-    `[{"kind": kind, "path": path}]`, which is what `list(inputs)` in the
-    formats engine and `isinstance(inputs, list)` in no engine needs. `path` is
-    present only when there is one input, because a single `path` key for two
-    inputs would be a lie.
-    """
-
-    def __init__(self, pairs: Iterable[tuple[str, str]]):
-        rows = [(str(kind), str(path)) for kind, path in pairs]
-        super().__init__(rows)
-        self._pairs = rows
-        if len(rows) == 1:
-            super().__setitem__("path", rows[0][1])
-
-    def __iter__(self):
-        return iter([{"kind": kind, "path": path} for kind, path in self._pairs])
-
-    def __len__(self) -> int:
-        return len(self._pairs)
-
-    def pairs(self) -> list[tuple[str, str]]:
-        return list(self._pairs)
-
-
 def build_job(plan: Plan, outputs_dir: str) -> dict:
     """The job document for one plan."""
 
@@ -57,7 +29,13 @@ def build_job(plan: Plan, outputs_dir: str) -> dict:
         "job_id": plan.job_id,
         "engine": plan.engine_id,
         "operation": plan.operation,
-        "inputs": EngineInputs(list(plan.inputs.items())),
+        # A plain list of {kind, path}. This used to be a dict subclass that
+        # answered both the mapping and the list reading, because the contract
+        # did not settle the field; the engines settled it, all three now refuse
+        # anything that is not a list, and the tolerant object became the thing
+        # they refuse. One shape, the contract's.
+        "inputs": [{"kind": str(kind), "path": str(path)}
+                   for kind, path in plan.inputs.items()],
         "options": dict(plan.options),
         "outputs_dir": outputs_dir,
     }

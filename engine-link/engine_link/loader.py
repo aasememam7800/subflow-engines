@@ -71,6 +71,21 @@ class EngineHandle:
     def directory(self) -> str:
         return self.info.directory
 
+    @property
+    def contract_version(self) -> str:
+        return self.info.contract_version
+
+    @property
+    def below_implemented_contract(self) -> bool:
+        """Whether this engine follows a contract older than the layer implements.
+
+        A checker reads this instead of parsing the note: an engine below the
+        implemented version is a finding to report, not a pass, unless each
+        missing rule is explicitly recorded as not required for that engine.
+        """
+
+        return contract.version_is_older(self.info.contract_version)
+
     # -- capability -------------------------------------------------------
     def capability(self, live: bool = False) -> Capability:
         """What this engine can do right now, and what each answer costs.
@@ -196,11 +211,32 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
         engine_state = state.engine_dir(state_root, info.engine_id, path)
         engine, parameter = _construct(info, entry, path, engine_state, notes)
 
-    if info.contract_version and info.contract_version != contract.CONTRACT_VERSION:
+    if not contract.version_supported(info.contract_version):
+        # The message says what this layer does read, so the person hitting it
+        # knows whether to move the engine or the layer instead of guessing.
         raise EngineLinkError(
-            f"the engine follows contract version {info.contract_version!r} and this "
-            f"layer speaks {contract.CONTRACT_VERSION!r}",
-            errors.CONTRACT_VERSION, version=info.contract_version)
+            f"the engine follows contract version {info.contract_version!r}; this "
+            f"layer implements {contract.IMPLEMENTED_CONTRACT_VERSION} and reads "
+            f"{', '.join(contract.SUPPORTED_CONTRACT_VERSIONS)} — move the engine to "
+            f"a version this layer reads, or move the layer",
+            errors.CONTRACT_VERSION, version=info.contract_version,
+            supported=list(contract.SUPPORTED_CONTRACT_VERSIONS),
+            implemented=contract.IMPLEMENTED_CONTRACT_VERSION)
+    if contract.version_is_older(info.contract_version):
+        # Reachable only when the supported set holds a version older than the
+        # implemented one. With one measured version it never runs, and that is
+        # honest dead code: it is the mechanism a second entry activates, not a
+        # path any shipped engine takes. It is kept because the alternative is a
+        # refusal for every engine the layer can still read.
+        #
+        # Loaded, not refused: a layer that refuses to load cannot report. The
+        # note is not a pass — `EngineHandle.below_implemented_contract` carries
+        # the fact for a checker, and the rules the engine does not meet come out
+        # as conformance findings on every run.
+        notes.append(
+            f"the engine follows contract {info.contract_version} and this layer "
+            f"implements {contract.IMPLEMENTED_CONTRACT_VERSION}: it was loaded, and "
+            f"the rules it does not satisfy are reported")
     handle = EngineHandle(info, engine, entry, engine_state, notes,
                           state_parameter=parameter, fingerprint=digest_before)
     if verify:

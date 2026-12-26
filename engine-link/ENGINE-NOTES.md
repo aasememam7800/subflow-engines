@@ -166,3 +166,33 @@ Recorded before it becomes a surprise at packaging time.
   declares and contract 1.2 does not allow: a file output is `audio`, `video` or
   `subtitles` by intent. Both checks run, so it passes the manifest check and
   fails the file-kind one, which is exactly why the two are kept apart.
+
+
+## Found against the engines at cb1c290 (the first run on packages newer than the archives)
+
+- **`inputs` is settled: a list of `{kind, path}`, and all three engines refuse
+  anything else by name.** OCR: "inputs must be a list of {kind, path}, not
+  EngineInputs". TTS: "inputs is a mapping with [...]; contract v1.1 sends a list
+  of {kind, path}, and this engine reads that list only". Formats: "inputs must
+  be a list of {kind, path}, not a mapping". The layer's tolerant object, which
+  answered both readings while the field was unsettled, became the thing they
+  reject; it is gone and `build_job` sends the plain list.
+- **formats-engine's output kind moved and its manifest did not.** Its conversion
+  now returns kind `video` while `produces` still declares `media`, so the
+  layer's declared-kind check refuses the job with `output_kind_unknown`. The
+  output is right and the manifest is stale; the engine should declare `audio`,
+  `video` and `subtitles` by intent.
+- **The OCR video read is racy with two workers.** On one clip it raised
+  `FileNotFoundError` on a frame it had written itself
+  (`ocr-video-*/window-0000000/frame_000008.png`) and on the next run it
+  succeeded. The layer reports what came back either way; the race is the
+  engine's.
+- **The 13 conformance findings are gone.** Every slot in every job now has a
+  primary and no file output uses `report` or `media` as its kind, so
+  `conforming` is true for every job that completes. The report/enforce switch
+  can be flipped when the two engine defects above are fixed, because a job that
+  fails structurally never reaches the switch.
+- **OCR ships a `manifest.json` now**, so the no-file discovery path is exercised
+  only by the stub package.
+- **formats-engine has current costs now** (three audit passes), so the layer
+  routes on measured numbers there instead of on capability alone.

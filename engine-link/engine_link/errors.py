@@ -60,6 +60,10 @@ NO_ENGINE = "no_engine"
 ENGINE_INELIGIBLE = "engine_ineligible"
 
 # -- jobs ------------------------------------------------------------------
+PLAN_INVALID = "plan_invalid"
+# A request-level problem, not a malformed Plan: two inputs that resolve to one
+# kind, which the contract cannot name.
+INPUTS_COLLIDE = "inputs_collide"
 WORKSPACE_EXISTS = "workspace_exists"
 RUN_RAISED = "run_raised"
 RUN_TIMED_OUT = "run_timed_out"

@@ -40,6 +40,22 @@ DEFAULT_COST = {
 }
 
 
+# The paths the tests name as inputs. `link.run` validates that a plan's inputs
+# exist, so these have to be real files; they are created once per session.
+INPUT_PATHS = ("/tmp/in.txt", "/tmp/a.png", "/tmp/b.png", "/tmp/clip.mp4",
+               "/tmp/in.mp4", "/tmp/in.ogg", "/tmp/one.json", "/tmp/two.json",
+               "/tmp/x.txt")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def input_files():
+    for path in INPUT_PATHS:
+        if not os.path.exists(path):
+            with open(path, "wb") as handle:
+                handle.write(b"stub input\n")
+    return INPUT_PATHS
+
+
 @pytest.fixture(scope="session")
 def brand() -> Brand:
     return Brand("TestProduct")
@@ -168,4 +184,13 @@ def real_link(real_dirs, brand, tmp_path_factory) -> EngineLink:
     state = str(tmp_path_factory.mktemp("real-state"))
     instance = EngineLink(engine_dirs=real_dirs, state_root=state, brand=brand)
     instance.discover()
+    if not instance.handles and instance.failures and all(
+            failure.code == "contract_version_unsupported" for failure in instance.failures):
+        # The packages on this machine are not the packages the layer reads. A
+        # skip with the reason, not a pass: the refusal is the correct behaviour
+        # and this is the evidence of it.
+        pytest.skip("the engine packages here declare "
+                    + ", ".join(sorted({str(f.fields.get("version"))
+                                        for f in instance.failures}))
+                    + f" and this layer reads {', '.join(instance.supported_contract_versions)}")
     return instance

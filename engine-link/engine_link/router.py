@@ -75,6 +75,7 @@ class RouteRefused(EngineLinkError):
 class _Candidate:
     handle: EngineHandle
     capability: Capability
+    inputs: dict
     options: dict
     decisions: list[Decision]
     alternatives: list[Alternative]
@@ -110,18 +111,22 @@ def route(handles: Sequence[EngineHandle], request: Request, brand: Brand) -> Pl
             rejected.append(Alternative(handle.engine_id, None, None, reason, False))
             continue
         try:
+            # The kinds the manifest accepts, resolved once and used for both the
+            # job and the cost match. A collision is refused rather than resolved
+            # by dropping one: a caller who hands the layer two inputs must never
+            # get a job that ran with one of them.
+            inputs = _resolved_inputs(handle, request)
             options, decisions, option_alternatives, notes = decide_options(
                 handle, capability, request, brand)
         except EngineLinkError as exc:
             rejected.append(Alternative(handle.engine_id, None, None, exc.detail, False))
             continue
-        resolved_kind = next((resolve_kind(handle.info, handle.info.operation(
-            request.operation), kind, path)
-            for kind, path in request.inputs.items()), None)
+        resolved_kind = next(iter(inputs), None)
+
         cost, cost_reason = match_cost(capability, request.operation, options,
                                        resolved_kind)
         estimate = cost.estimate_ms(request.quantity or Quantity()) if cost else None
-        candidates.append(_Candidate(handle, capability, options, decisions,
+        candidates.append(_Candidate(handle, capability, inputs, options, decisions,
                                      option_alternatives, cost, estimate, cost_reason,
                                      notes, request.quantity or Quantity()))
 
@@ -142,7 +147,7 @@ def route(handles: Sequence[EngineHandle], request: Request, brand: Brand) -> Pl
         engine_id=chosen.handle.engine_id,
         engine_kind=chosen.handle.kind,
         operation=request.operation,
-        inputs=dict(request.inputs),
+        inputs=dict(chosen.inputs),
         options=chosen.options,
         output_base=request.output_base,
         reason=why["reason"],
@@ -160,6 +165,30 @@ def route(handles: Sequence[EngineHandle], request: Request, brand: Brand) -> Pl
 # ---------------------------------------------------------------------------
 # eligibility
 # ---------------------------------------------------------------------------
+
+def _resolved_inputs(handle: EngineHandle, request: Request) -> dict:
+    """The job's inputs, with each kind resolved to one the manifest accepts.
+
+    Eligibility resolves a kind by extension when the caller named one the
+    manifest does not; the job has to carry the same kind, or the layer hands an
+    engine a job its own manifest says it cannot read. Two inputs that resolve to
+    one kind are refused by name: the contract has no way to name two inputs of
+    one kind, and dropping one would run the job with half the caller's input.
+    """
+
+    inputs: dict = {}
+    for kind, path in request.inputs.items():
+        resolved = resolve_kind(handle.info, handle.info.operation(
+            request.operation), kind, path) or kind
+        if resolved in inputs:
+            raise EngineLinkError(
+                f"two inputs resolve to the same kind {resolved!r} "
+                f"({inputs[resolved]!r} and {path!r}); the contract has no way to "
+                f"name two inputs of one kind, so this job is refused rather than "
+                f"run with one of them", errors.INPUTS_COLLIDE)
+        inputs[resolved] = path
+    return inputs
+
 
 def eligibility(handle: EngineHandle, capability: Capability, request: Request,
                 brand: Brand) -> tuple[bool, str]:
@@ -292,6 +321,18 @@ def decide_options(handle: EngineHandle, capability: Capability, request: Reques
     elif operation.produces:
         main_kind = operation.produces[0]
         formats = info.formats_for(main_kind)
+        if options.get("format"):
+            # A value the app supplied is checked, not passed through: an
+            # engine that produces only mp3 must not be handed "flac".
+            asked = str(options["format"]).lower()
+            if formats and asked not in [str(fmt).lower() for fmt in formats]:
+                raise EngineLinkError(
+                    brand.say("route.refused",
+                              reason=f"this engine produces {', '.join(formats)} for "
+                                     f"{main_kind}, not {asked}"),
+                    errors.ENGINE_INELIGIBLE)
+            options["format"] = asked
+            decisions.append(Decision("format", asked, brand.say("option.reason.asked")))
         if len(formats) > 1 and not options.get("format"):
             chosen, decision = _choose_format(capability, request.operation, formats, brand)
             options["format"] = chosen
@@ -313,7 +354,33 @@ def decide_options(handle: EngineHandle, capability: Capability, request: Reques
     is_video = any(resolve_kind(info, operation, kind, path) == "video"
                    for kind, path in request.inputs.items())
     region_block = capability.raw.get("frame_region") or {}
-    if is_video and region_block.get("values") and not options.get("frame_region"):
+    declared_regions = [str(row.get("id")) for row in region_block.get("values") or []]
+    if options.get("frame_region"):
+        # The app's choice, in the engine's own vocabulary, recorded as a
+        # decision like every other dimension and checked against what the engine
+        # declares.
+        if not is_video:
+            raise EngineLinkError(
+                brand.say("route.refused",
+                          reason="a frame region only means something for video"),
+                errors.ENGINE_INELIGIBLE)
+        if not declared_regions:
+            raise EngineLinkError(
+                brand.say("route.refused",
+                          reason=f"this engine declares no frame regions, so "
+                                 f"{options['frame_region']!r} is not a choice it "
+                                 f"offers"),
+                errors.ENGINE_INELIGIBLE)
+        if str(options["frame_region"]) not in declared_regions:
+            raise EngineLinkError(
+                brand.say("route.refused",
+                          reason=f"this engine has no frame region "
+                                 f"{options['frame_region']!r}; it offers "
+                                 f"{', '.join(declared_regions)}"),
+                errors.ENGINE_INELIGIBLE)
+        decisions.append(Decision("frame_region", options["frame_region"],
+                                  brand.say("option.reason.asked")))
+    elif is_video and region_block.get("values") and not options.get("frame_region"):
         default = region_block.get("default")
         options["frame_region"] = default
         decision = Decision("frame_region", default,
@@ -335,6 +402,18 @@ def decide_options(handle: EngineHandle, capability: Capability, request: Reques
 
     # -- workers ----------------------------------------------------------
     workers = options.get("workers")
+    if workers is not None:
+        cores = os.cpu_count() or 1
+        if workers not in (1, 2) or int(workers) > cores:
+            raise EngineLinkError(
+                brand.say("route.refused",
+                          reason=f"workers {workers!r} is not a worker count this "
+                                 f"machine can run; it is 1 or 2, and it has {cores} "
+                                 f"cores"),
+                errors.ENGINE_INELIGIBLE)
+        options["workers"] = int(workers)
+        decisions.append(Decision("workers", int(workers),
+                                  brand.say("option.reason.asked")))
     if workers is None and is_video and region_block.get("values"):
         parallel = [c for c in capability.costs
                     if c.operation == request.operation and c.usable

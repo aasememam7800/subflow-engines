@@ -125,6 +125,16 @@ A second run path is not to be added back under any name.
   own stage name, alongside the stages engines report, and an app that shows
   progress should treat it as "queued, nothing to show yet" rather than as
   silence.
+
+**A value the app supplies is checked, and one of those checks is a policy.**
+`frame_region`, `format` and `workers` are validated against what the engine
+declares: an unknown region, a format the engine does not produce, or a region on
+a non-video job is refused by name, and an engine that declares no frame regions
+accepts no region at all rather than silently receiving one it never offered.
+`workers` is additionally limited to 1 or 2 and to the machine's core count — that
+part is the layer's policy, not the engine's declaration, and it is stated here so
+an app knows the limit is the layer's and cannot be overridden by naming a bigger
+number.
 - **A malformed result is a failure, not a traceback.** The result is validated
   before anything reads it, and the whole interpretation is guarded.
 - **State where the app put it.** `<state_root>/<engine id>/`, with the id
@@ -147,6 +157,67 @@ A second run path is not to be added back under any name.
   row, or the exception it raised), and the app's failure sentence says "the
   engine said" for the second. The same rule as `readback`: an engine's sentence
   is never presented as the product's finding.
+
+## Choices the app makes, in the engine's own words
+
+`Request.options` passes to the engine untouched: the layer does not rename, filter
+or override an option the app set, and a value the app chose is recorded as "you
+asked for this" rather than being re-decided. Where an engine declares a choice
+the app must make, the capability answer carries it with each value's cost, the
+layer offers every value in `choices()` under its own dimension, and the app picks.
+
+`frame_region` is the case that matters today. OCR reads either the whole frame
+(`full`) or the subtitle band only (`subtitle_band`), and both are correct for
+different products: the full frame also reads titles, signs and on-screen text, at
+the cost of merging a title into the cues around it; the band gives clean
+subtitle cues and reads nothing else. The engine cannot know which the app wants,
+so the app says it:
+
+    Request("read", {"video": path}, {"frame_region": "subtitle_band"})
+
+The layer does not choose a default for this dimension beyond reporting the
+engine's declared one, and it never silently substitutes the other. The costs of
+both are in the capability answer and in `choices()`, so the choice is made with
+the price in front of it.
+
+## The contract version: what the layer reads, and what it implements
+
+Two statements, not one constant:
+
+- `contract.IMPLEMENTED_CONTRACT_VERSION` — the contract this build implements.
+  The rules in this file are that version's rules. It is `1.3`, measured against
+  the engines and the gate (every manifest and every package's const/contract
+  module declares `1.3`).
+- `contract.SUPPORTED_CONTRACT_VERSIONS` — what this build can read. It is
+  `("1.3",)`: one entry, because one entry is what has been measured. Adding a
+  version is done by an engine that declares it loading and the layer reporting
+  the rules it satisfies, not by adding a string.
+
+An engine declares the one version it follows; the layer checks membership, never
+equality. Equality refuses an older engine the layer can still read and makes the
+string hand-maintained on both sides, which is how the drift that cost a run
+happened.
+
+A version outside the set is refused with `contract_version_unsupported`, and the
+message names both numbers, so the person reading it knows whether to move the
+engine or the layer:
+
+> the engine follows contract version '1.0'; this layer implements 1.3 and reads
+> 1.3 — move the engine to a version this layer reads, or move the layer
+
+A version inside the set and older than the implemented one loads with a note
+saying which rules it does not satisfy, and `EngineHandle.below_implemented_contract`
+is true for it. **That note is not a pass:** a checker treats an engine below the
+implemented version as a finding unless each missing rule is explicitly recorded
+as not required for that engine. The layer loads it because a layer that refuses
+to load cannot report. With one version in the supported set the branch is
+unreachable today, and it is labelled as such in the code and in the test that
+covers it: it is the mechanism a second entry activates.
+
+The layer exposes both numbers (`link.implemented_contract_version`,
+`link.supported_contract_versions`) and the engines below the implemented version
+(`link.below_implemented_contract()`), so a gate reads the layer's answer instead
+of scraping a constant out of a file.
 
 ## Engine text in the app's voice
 
@@ -258,6 +329,15 @@ to be excluded, which hid exactly the contract violation they represent: an
 engine that writes state beside its own code. TTS still keeps a `.cache` inside
 its package; if it writes there during a run, the next run is refused with
 `engine_changed`. That refusal is the forcing function, not a regression.
+
+## The test suite's own limits
+
+- **Its input files live at fixed POSIX paths.** `tests/conftest.py` creates
+  `/tmp/in.txt`, `/tmp/a.png` and the rest once per session, because `link.run`
+  validates that a plan's inputs exist. The suite therefore runs as-is on POSIX
+  and needs that base directory changed before it runs on Windows. This is a
+  limit of the tests, not of the layer: nothing in `engine_link/` contains a fixed
+  path.
 
 ## What the layer does not promise
 

@@ -18,6 +18,7 @@ that, and every sentence a person reads comes from `brand.py`.
 """
 
 from .brand import Brand, DEFAULT_SENTENCES
+from .contract import IMPLEMENTED_CONTRACT_VERSION, SUPPORTED_CONTRACT_VERSIONS
 from .errors import EngineLinkError
 from .link import EngineLink
 from .loader import EngineHandle
@@ -27,9 +28,9 @@ from .router import Request, RouteRefused
 
 __all__ = [
     "Brand", "DEFAULT_SENTENCES", "EngineLink", "EngineHandle", "EngineLinkError",
+    "IMPLEMENTED_CONTRACT_VERSION", "SUPPORTED_CONTRACT_VERSIONS",
     "Request", "RouteRefused", "Plan", "RunOutcome", "Capability", "Cost",
     "Quantity", "Decision", "Alternative",
 ]
 
-__version__ = "1.3.2"
-CONTRACT_VERSION = "1.0"
+__version__ = "1.3.8"

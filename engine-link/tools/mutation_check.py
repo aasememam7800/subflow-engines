@@ -16,6 +16,11 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV = dict(os.environ)
 
+# Not listed, and why: "the contract version is compared for equality again"
+# (`in SUPPORTED_CONTRACT_VERSIONS` -> `== IMPLEMENTED_CONTRACT_VERSION`). With one
+# measured version in the tuple the two predicates are the same function, so no
+# test can tell them apart. It becomes testable the moment a second version is
+# added, and that is the point at which it belongs here.
 MUTATIONS = [
     ("the engine's own verified claim is believed",
      'engine_link/run.py',

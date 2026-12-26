@@ -10,12 +10,13 @@ worse than no field at all.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from dataclasses import replace
 
 import pytest
 
-from conftest import DEFAULT_COST, make_engine
+from conftest import DEFAULT_COST, make_engine, write_manifest
 from engine_link import EngineLink, Request, errors, loader, state
 from engine_link.errors import EngineLinkError
 
@@ -687,3 +688,229 @@ def test_engine_readback_text_cannot_pass_as_the_products_own_check(stub_dir, st
     assert "TestProduct verified this file itself" not in layer_line
     attributed = [row for row in sentences if "TestProduct verified this file itself" in row]
     assert attributed and "in its own words" in attributed[0]
+
+
+# ---------------------------------------------------------------------------
+# the contract version: membership, not equality
+# ---------------------------------------------------------------------------
+
+def test_a_synthetic_engine_on_an_older_contract_is_refused(stub_dir, state_root):
+    """SYNTHETIC: no shipped engine declares an older contract today.
+
+    With one measured version in the supported set, an older manifest is not
+    readable and is refused with the set named. The `below_implemented_contract`
+    note path exists for the day a second, older version is added on evidence;
+    today it is unreachable by construction, and this test says so rather than
+    pretending a note is what happens.
+    """
+
+    directory = make_engine(stub_dir, "older", id="older")
+    with open(os.path.join(directory, "spec.json"), "r+", encoding="utf-8") as handle:
+        document = json.load(handle)
+        document["manifest_extra"] = {"contract_version": "1.0"}
+        document["capability_extra"] = {"contract_version": "1.0"}
+        handle.seek(0)
+        handle.truncate()
+        json.dump(document, handle)
+    write_manifest(directory, contract_version="1.0")
+    with pytest.raises(EngineLinkError) as caught:
+        loader.load(directory, state_root)
+    assert caught.value.code == errors.CONTRACT_VERSION
+    assert "1.0" in caught.value.detail
+    assert "reads 1.3" in caught.value.detail
+
+
+def test_an_engine_on_the_implemented_contract_is_not_flagged(stub_dir, state_root, brand):
+    link = link_for(stub_dir, state_root, brand, id="current")
+    handle = link.handle("current")
+    assert handle.contract_version == "1.3"
+    assert handle.below_implemented_contract is False
+    assert not any("implements 1.3" in note for note in handle.notes)
+    assert link.below_implemented_contract() == []
+
+
+def test_the_layer_says_what_it_reads_and_what_it_implements(state_root, brand):
+    link = EngineLink([], state_root, brand)
+    assert link.implemented_contract_version == "1.3"
+    assert link.supported_contract_versions == ("1.3",)
+
+
+def test_a_version_the_layer_cannot_read_is_refused_naming_what_it_reads(stub_dir,
+                                                                        state_root):
+    directory = make_engine(stub_dir, "future",
+                            manifest_extra={"contract_version": "9.9"})
+    with pytest.raises(EngineLinkError) as caught:
+        loader.load(directory, state_root)
+    assert caught.value.code == errors.CONTRACT_VERSION
+    assert "9.9" in caught.value.detail
+    assert "implements 1.3" in caught.value.detail
+    assert "reads 1.3" in caught.value.detail
+    assert caught.value.fields["supported"] == ["1.3"]
+
+
+# ---------------------------------------------------------------------------
+# the plan the layer is handed, and the values the app supplies
+# ---------------------------------------------------------------------------
+
+def test_a_plan_built_by_hand_with_a_list_of_inputs_fails_by_name(state_root, brand):
+    from engine_link.model import Plan
+
+    link = EngineLink([], state_root, brand)
+    plan = Plan(engine_id="e", operation="echo", inputs=[("text", "/tmp/in.txt")],
+                options={}, output_base=None, reason="", decisions=[],
+                alternatives=[], cost=None, estimate_ms=None, cost_reason="",
+                engine_kind="stub", job_id="job-1")
+    with pytest.raises(EngineLinkError) as caught:
+        link.run(plan)
+    assert caught.value.code == errors.PLAN_INVALID
+    assert "mapping of kind to path" in caught.value.detail
+
+
+@pytest.mark.parametrize("inputs,reason", [
+    ({}, "empty"),
+    ({"text": None}, "none"),
+    ({"text": "None"}, "the string"),
+    ({"text": "/tmp/does-not-exist.txt"}, "does not exist"),
+    ({"": "/tmp/in.txt"}, "empty string"),
+])
+def test_a_plan_with_a_bad_input_is_refused_by_name(state_root, brand, inputs, reason):
+    from engine_link.model import Plan
+
+    link = EngineLink([], state_root, brand)
+    plan = Plan(engine_id="e", operation="echo", inputs=inputs, options={},
+                output_base=None, reason="", decisions=[], alternatives=[], cost=None,
+                estimate_ms=None, cost_reason="", engine_kind="stub", job_id="job-1")
+    with pytest.raises(EngineLinkError) as caught:
+        link.run(plan)
+    assert caught.value.code == errors.PLAN_INVALID
+
+
+def test_the_job_carries_the_kind_the_manifest_accepts(stub_dir, state_root, brand):
+    """Eligibility resolves the kind by extension; the job must use it too."""
+
+    link = link_for(stub_dir, state_root, brand, id="resolver",
+                    accepts_kind="text", accepts_formats=["txt"])
+    # The caller names a kind the manifest does not declare; the extension says
+    # it is text.
+    plan = link.route(Request("echo", {"document": "/tmp/in.txt"}))
+    assert plan.inputs == {"text": "/tmp/in.txt"}
+
+
+def test_a_supplied_frame_region_is_recorded_as_the_apps_choice(stub_dir, state_root,
+                                                               brand):
+    link = link_for(stub_dir, state_root, brand, id="region",
+                    accepts_kind="video", accepts_formats=["mp4"], operation="read",
+                    frame_region={"default": "full", "values": [
+                        {"id": "full", "purpose": "the whole frame",
+                         "cost": {"value": 100.0, "unit": "ms per 10 s clip"}},
+                        {"id": "subtitle_band", "purpose": "the bottom quarter",
+                         "cost": {"value": 40.0, "unit": "ms per 10 s clip"}}]})
+    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"},
+                              {"frame_region": "subtitle_band"}))
+    assert plan.options["frame_region"] == "subtitle_band"
+    decision = [d for d in plan.decisions if d.dimension == "frame_region"][0]
+    assert decision.chosen == "subtitle_band"
+    assert "you asked" in decision.reason
+
+
+def test_a_frame_region_the_engine_does_not_declare_is_refused(stub_dir, state_root,
+                                                              brand):
+    link = link_for(stub_dir, state_root, brand, id="region-bad",
+                    accepts_kind="video", accepts_formats=["mp4"], operation="read",
+                    frame_region={"default": "full", "values": [
+                        {"id": "full", "purpose": "the whole frame",
+                         "cost": {"value": 100.0, "unit": "ms per 10 s clip"}}]})
+    with pytest.raises(Exception) as caught:
+        link.route(Request("read", {"video": "/tmp/clip.mp4"},
+                           {"frame_region": "somewhere"}))
+    assert "no frame region" in " ".join(row.reason for row in caught.value.reasons)
+
+
+def test_a_supplied_format_the_engine_does_not_produce_is_refused(stub_dir, state_root,
+                                                                 brand):
+    link = link_for(stub_dir, state_root, brand, id="format-bad",
+                    produces=[{"kind": "text", "formats": ["txt"]},
+                              {"kind": "report", "formats": ["json"]}])
+    with pytest.raises(Exception) as caught:
+        link.route(Request("echo", {"text": "/tmp/in.txt"}, {"format": "flac"}))
+    assert "produces txt" in " ".join(row.reason for row in caught.value.reasons)
+
+
+def test_a_supplied_worker_count_the_machine_cannot_run_is_refused(stub_dir, state_root,
+                                                                  brand):
+    link = link_for(stub_dir, state_root, brand, id="workers-bad")
+    with pytest.raises(Exception) as caught:
+        link.route(Request("echo", {"text": "/tmp/in.txt"}, {"workers": 7}))
+    assert "workers" in " ".join(row.reason for row in caught.value.reasons)
+
+
+def test_a_kind_the_manifest_does_not_declare_is_resolved_for_the_job(stub_dir,
+                                                                     state_root, brand):
+    """The caller's kind is resolved to the one the manifest accepts."""
+
+    link = link_for(stub_dir, state_root, brand, id="resolver2",
+                    accepts_kind="text", accepts_formats=["txt"])
+    plan = link.route(Request("echo", {"document": "/tmp/in.txt"}))
+    assert plan.inputs == {"text": "/tmp/in.txt"}
+
+
+def test_two_inputs_that_resolve_to_one_kind_are_refused_not_dropped(stub_dir,
+                                                                     state_root, brand):
+    """Dropping one would run the job with half the caller's input."""
+
+    link = link_for(stub_dir, state_root, brand, id="collision",
+                    accepts_kind="text", accepts_formats=["txt"])
+    with pytest.raises(Exception) as caught:
+        link.route(Request("echo", {"document": "/tmp/in.txt",
+                                    "notes": "/tmp/x.txt"}))
+    reasons = " ".join(row.reason for row in caught.value.reasons)
+    assert "two inputs resolve to the same kind" in reasons
+    assert "/tmp/in.txt" in reasons and "/tmp/x.txt" in reasons
+
+    # The code, checked where it is raised: a request-level problem, not a
+    # malformed Plan.
+    from engine_link.router import _resolved_inputs
+
+    with pytest.raises(EngineLinkError) as direct:
+        _resolved_inputs(link.handle("collision"),
+                         Request("echo", {"document": "/tmp/in.txt",
+                                          "notes": "/tmp/x.txt"}))
+    assert direct.value.code == errors.INPUTS_COLLIDE
+
+
+def test_a_region_on_an_engine_that_declares_none_is_refused(stub_dir, state_root, brand):
+    link = link_for(stub_dir, state_root, brand, id="no-region",
+                    accepts_kind="video", accepts_formats=["mp4"], operation="read")
+    with pytest.raises(Exception) as caught:
+        link.route(Request("read", {"video": "/tmp/clip.mp4"},
+                           {"frame_region": "full"}))
+    assert "declares no frame regions" in " ".join(row.reason
+                                                   for row in caught.value.reasons)
+
+
+def test_the_video_path_is_proven_in_the_ordinary_suite(stub_dir, state_root, brand,
+                                                       tmp_path):
+    """The stub sibling of the real-engine video tripwire.
+
+    The real-engine test skips wherever the packages are absent, so it cannot be
+    the proof that the video path works: a test that never runs looks exactly like
+    one that passes. This one runs everywhere, pins one worker, and asserts one
+    outcome.
+    """
+
+    link = link_for(stub_dir, state_root, brand, id="video-path",
+                    accepts_kind="video", accepts_formats=["mp4"], operation="read",
+                    frame_region={"default": "full", "values": [
+                        {"id": "full", "purpose": "the whole frame",
+                         "cost": {"value": 100.0, "unit": "ms per 10 s clip"}},
+                        {"id": "subtitle_band", "purpose": "the bottom quarter",
+                         "cost": {"value": 40.0, "unit": "ms per 10 s clip"}}]})
+    plan = link.route(Request("read", {"video": "/tmp/clip.mp4"},
+                              {"workers": 1, "frame_region": "subtitle_band"},
+                              output_base=str(tmp_path / "video")))
+    assert plan.options["workers"] == 1
+    assert plan.options["frame_region"] == "subtitle_band"
+    outcome = link.run(plan)
+    assert outcome.status == "ok", outcome.errors
+    assert outcome.outputs
+    assert all(row.verification == "layer" for row in outcome.outputs)

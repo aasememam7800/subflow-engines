@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from . import choices as choices_module
-from . import errors, jobs, loader, run as run_module, state
+from . import contract, errors, jobs, loader, run as run_module, state
 from .brand import Brand
 from .errors import EngineLinkError
 from .loader import EngineHandle, load
@@ -47,6 +47,24 @@ class EngineLink:
             self._state_outside_the_engines(state_root))
         self.handles: list[EngineHandle] = []
         self.failures: list[EngineLinkError] = []
+
+    @property
+    def implemented_contract_version(self) -> str:
+        """The contract this build implements, for a checker to compare against."""
+
+        return contract.IMPLEMENTED_CONTRACT_VERSION
+
+    @property
+    def supported_contract_versions(self) -> tuple:
+        """The contract versions this build can read."""
+
+        return contract.SUPPORTED_CONTRACT_VERSIONS
+
+    def below_implemented_contract(self) -> list[EngineHandle]:
+        """Loaded engines that follow an older contract than this layer implements."""
+
+        return [handle for handle in self.handles
+                if handle.below_implemented_contract]
 
     def _state_outside_the_engines(self, state_root: str) -> str:
         """Refuse a state directory that overlaps an engine package, before writing.
@@ -164,6 +182,7 @@ class EngineLink:
         against a manifest that no longer describes the code.
         """
 
+        self._validate(plan)
         handle = self.handle(plan.engine_id)
         if handle.fingerprint and handle.fingerprint != loader.fingerprint(handle.directory):
             raise EngineLinkError(
@@ -202,6 +221,38 @@ class EngineLink:
         outcome.lock_wait_ms = lock_wait_ms
         outcome.elapsed_ms = round((time.monotonic() - started) * 1000, 1)
         return outcome
+
+    def _validate(self, plan: Plan) -> None:
+        """A plan built by hand is a supported use, so it fails by name.
+
+        `Plan` is exported and the README shows `link.run(plan)`, which means a
+        caller can build one. The layer validates an engine's document; it has to
+        validate its own input the same way instead of raising AttributeError out
+        of a job build, sending the string 'None' to an engine, or running a job
+        whose input does not exist.
+        """
+
+        if not isinstance(plan.inputs, Mapping) or not plan.inputs:
+            raise EngineLinkError(
+                "a plan must carry inputs as a mapping of kind to path, and this one "
+                f"has {plan.inputs!r}", errors.PLAN_INVALID)
+        for kind, path in plan.inputs.items():
+            if not isinstance(kind, str) or not kind.strip():
+                raise EngineLinkError(
+                    f"an input kind must be a non-empty string, not {kind!r}",
+                    errors.PLAN_INVALID)
+            if not isinstance(path, str) or not path.strip() or path.strip() == "None":
+                raise EngineLinkError(
+                    f"the input for {kind!r} is not a path: {path!r}",
+                    errors.PLAN_INVALID)
+            if not os.path.isfile(path):
+                raise EngineLinkError(
+                    f"the input for {kind!r} does not exist: {path!r}",
+                    errors.PLAN_INVALID, path=path)
+        if not isinstance(plan.operation, str) or not plan.operation.strip():
+            raise EngineLinkError(
+                f"a plan must name an operation, not {plan.operation!r}",
+                errors.PLAN_INVALID)
 
     def cleanup(self, outcome: RunOutcome) -> bool:
         """Throw away a failed or cancelled job's working directory.
