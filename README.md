@@ -125,6 +125,25 @@ What this does **not** establish:
   over those bytes is consistency, not a signature; `packages/EXPECTED.json` says so on
   every run.
 
+## What is actually known, as of 26 December 2026
+
+Every line is a measurement on this repository's Windows runner, with the run that made it.
+Nothing here is inferred from a green elsewhere.
+
+| what | result | build / subject | run |
+| --- | --- | --- | --- |
+| gate 1.4.6 over the three shipped archives | **56 pass, 1 fail, 3 skip, 3 n/a** - formats PASS, ocr PASS, tts FAIL `c19_live_volatile` | formats `1.3.2+8293e07ada59`, tts `0.4.0+c14acfd5e2e9`, ocr `1.0.0+92bad1e6c018` | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239), reproduced in [51998776815](https://github.com/aasememam7800/subflow-engines/actions/runs/51998776815) and [52004055706](https://github.com/aasememam7800/subflow-engines/actions/runs/52004055706) |
+| gate 1.4.5 over the same archives | 55 pass, 2 fail, 3 skip, 3 n/a - tts `c19`, formats `c06` (a check written before the `not_measured_here` shape existed) | same three | [52002089274](https://github.com/aasememam7800/subflow-engines/actions/runs/52002089274), reproduced in [52004055706](https://github.com/aasememam7800/subflow-engines/actions/runs/52004055706) |
+| formats engine's own suite | **222 ran, 2 failed, 2 skipped** - same two failures and same two skips by name on every run | `1.3.2+8293e07ada59` (r46) | [51984630469](https://github.com/aasememam7800/subflow-engines/actions/runs/51984630469), [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239) |
+| the layer against the three packages | 1 failed, 243 passed, 4 skipped - the corpus dev-tree red is gone | formats/tts/ocr shipped archives | [51991042641](https://github.com/aasememam7800/subflow-engines/actions/runs/51991042641), [51998776815](https://github.com/aasememam7800/subflow-engines/actions/runs/51998776815) |
+| the run summary | names every required job and every failure | - | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239) |
+| gate 1.4.6 self-test | green in every run that reached it | 1.4.6 | 51993016239, 51998776815 |
+| gate 1.4.5 self-test | **unreliable**: red, green, red, green across runs - its `c19d` case reads a wall clock | 1.4.5, frozen | 51984630469, 51993016239, 51998776815, 52002089274, 52004055706 |
+
+Not this repository's to fix, and named so nobody waits for them here: the TTS engine's
+`c19_live_volatile` finding, the `c19d` case in the frozen 1.4.5 cut, and the missing
+`not_measured_here` description in the formats contract document.
+
 ## Rules this workflow follows
 
 Written down because each one was learned by getting it wrong first, and the next
