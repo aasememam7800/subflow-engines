@@ -18,16 +18,36 @@ from typing import Dict, List, Optional
 
 from . import audio
 from .subtitles import SubtitleFormatError
-from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, DubOptions, NoUsableAudio,
-                  OutputBusy, RunCancelled, VideoTooShort, dub_targets)
+from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, DubOptions, NoSpeakableText,
+                  NoUsableAudio, OutputBusy, RunCancelled, VideoTooShort, dub_targets)
 from .providers import get_provider
 from .mux import mux_dub
 from .state import StateStore
 from .sync import SyncOptions
 from .targets import Target, VoiceLanguageError
-from .verify import readback, verify_dir
+from . import subtitles as subtitles_mod
+from .verify import fingerprints_match, readback, track_fingerprint, verify_dir
 
 CONTRACT_VERSION = "1.3"
+VERIFICATION_RULE = (
+    "each output was read back from disk and compared with what this run wrote: audio "
+    "decoded and its length compared with the report within 250 ms, subtitles parsed and "
+    "their timeline checked against the cue count the report claims, the JSON report parsed "
+    "with its required keys present, the rendered report read and non-empty, the video "
+    "decoded and its length compared with the dub within 1000 ms. outputs[].checks names "
+    "which of those held for that file, and outputs[].verified is true only when they all "
+    "did.")
+
+DOES_NOT_ESTABLISH = [
+    "that the audio matches the text it was given, or that any word was spoken correctly",
+    "that a provider's voice stayed the same across a run, or is the voice the caller asked for",
+    "that a number in the report was measured rather than derived: the basis field says which",
+    "that the picture was not edited: a padded video says so in the result's warnings",
+    "that the timing is right for a listener: placement is measured in the report, not judged",
+    "that any file outside the outputs directory is intact, or that the state store was written",
+    "that a language the catalogue covers was pronounced as a native speaker would say it",
+]
+
 # The engine's own rule for a cancel, used only when no measurement is shipped.
 # Contract 1.2: the one primary format per kind. Another format of the same kind
 # in the same language is an alternate of it, never a second answer.
@@ -36,6 +56,9 @@ PRIMARY_FORMAT = {"audio": None, "subtitles": "srt", "structured": "json",
 # The report key that carries each kind's primary file, so an alternate can name
 # the primary's path rather than its format (contract 1.3).
 PRIMARY_KEY = {"subtitles": "srt", "structured": "report_json", "text": "report_md"}
+# The delivered track is a WAV, which is sample-exact: the source check needs
+# rounding slack, not an encoder's frame.
+AUDIO_TOLERANCE_MS = 5
 CANCEL_POLL_MS = 50
 CANCEL_UNWIND_MS = 150
 
@@ -189,7 +212,7 @@ def disk_basis() -> dict:
                 "spoken text of each cue"),
             "measured": False,
         }
-    ref = "file:measurements.json#disk-basis"
+    ref = "file:measurements.json#artefacts.disk-basis"
     with_clips = round(published + per_cue * density / 1000.0, 2) if density else None
     published_envelope = dict(
         measured(published, "MB/min",
@@ -267,7 +290,7 @@ def cancellation_answer() -> dict:
             "measured": False,
             "note": "run tools/measure_cancel.py to measure both cases and ship them",
         }
-    ref = "file:measurements.json#cancel-bounds"
+    ref = "file:measurements.json#artefacts.cancel-bounds"
     trials = values.get("trials")
     return {
         "granularity": "mid_unit",
@@ -543,7 +566,7 @@ class Engine:
         provider_name = catalogue["provider"]
         counts = dict(catalogue["by_language"])
         genders = dict(catalogue["by_gender"])
-        catalogue_ref = (f"file:measurements.json#catalogue-{provider_name}-"
+        catalogue_ref = (f"file:measurements.json#artefacts.catalogue-{provider_name}-"
                          f"{catalogue['fetched_at']}")
         languages = []
         for tag, name in PROVEN_LANGUAGES:
@@ -559,7 +582,7 @@ class Engine:
         ram = (measured(resources["ram_mb"], "MB",
                         "20-minute track (300 cues), peak RSS with verify",
                         at=resources["ram_at"],
-                        ref=f"file:measurements.json#resources-ram_mb-{resources['ram_at']}")
+                        ref=f"file:measurements.json#artefacts.resources-ram_mb-{resources['ram_at']}")
                if resources.get("ram_mb") is not None and resources.get("ram_at") else
                policy(70.7, "MB", "ceiling from the 20-minute peak RSS measured on "
                                   "26 December 2026; not re-measured here"))
@@ -625,6 +648,20 @@ class Engine:
             "not_applicable": not_applicable(codecs=True),
             "scope_excluded": SCOPE_EXCLUDED,
             "cache": cache_answer(),
+            "verification_rule": VERIFICATION_RULE,
+            "audio_length_tolerance": {
+                "mp3_ms": derived(48, "ms", ["an mp3 frame carries 1152 samples, which is "
+                                              "48 ms at 24 kHz: the smallest length "
+                                              "difference an encoder can add or lose"]),
+                "wav_ms": derived(1, "ms", ["a wav is sample-exact: the only slack is "
+                                            "rounding"]),
+                "why": ("each format's own granularity: an mp3 frame carries 1152 samples, "
+                        "48 ms at 24 kHz, the smallest length difference an encoder can add "
+                        "or lose, while a wav is sample-exact and is held to 1 ms. One number "
+                        "for both would apply the looser of the two to the tighter one, "
+                        "which is how a 200 ms clipped word passes a check."),
+            },
+            "does_not_establish": DOES_NOT_ESTABLISH,
             "entry": {"module": "tts_engine.contract", "factory": "engine"},
         }
 
@@ -1019,6 +1056,19 @@ class Engine:
             warnings.append(f"the voice catalogue could not be recorded in the state store: "
                             f"{type(exc).__name__}: {exc}")
 
+        source_end_ms = 0
+        try:
+            with open(subtitles, "r", encoding="utf-8", errors="replace") as fh:
+                parsed = subtitles_mod.parse_subtitles(fh.read())
+            # The reference is the timeline of the cues that will actually be
+            # spoken: a bracket-only description is dropped before synthesis, so a
+            # file whose last cue is one must not be judged against it. This
+            # timeline is independent of anything the run writes afterwards.
+            spoken_cues, _notes = subtitles_mod.sanitize_cues(parsed)
+            source_end_ms = max((c.end_ms for c in spoken_cues), default=0)
+        except Exception:
+            source_end_ms = 0
+
         try:
             reports = asyncio.run(dub_targets(subtitles, targets, opts, provider,
                                               cancel=cancel, progress=progress))
@@ -1027,6 +1077,8 @@ class Engine:
             return result(job_id, operation, "cancelled", outputs=partial,
                           warnings=warnings + [f"cancelled: {exc}"],
                           errors=[error("cancelled", str(exc))], routing=routing)
+        except NoSpeakableText as exc:
+            return failed([error("no_speakable_text", str(exc))])
         except VideoTooShort as exc:
             return failed([error("video_too_short", exc.detail)])
         except NoUsableAudio as exc:
@@ -1108,13 +1160,36 @@ class Engine:
                                 **({"alternate_of": primary_path}
                                    if fmt != primary_fmt and primary_path else {}),
                                 "language": language, "voice": report["voice"],
-                                "verified": back["ok"], "readback": back["detail"]})
+                                "verified": back["ok"], "readback": back["detail"],
+                                # exactly what was established, and nothing more
+                                "checks": list(back.get("checks") or [])})
             if not check["ok"]:
                 errors.append(error("verify", f"{language}: " + "; ".join(check["reasons"])))
+            # A second reference the run cannot edit: the subtitle timeline it was
+            # given. A track shorter than its own last cue is missing speech,
+            # whatever the report says about itself.
+            delivered = os.path.join(report["out_dir"], report["files"]["wav"])
+            try:
+                delivered_ms = audio.probe_duration_ms(delivered)
+            except Exception:
+                delivered_ms = 0
+            if source_end_ms and delivered_ms and delivered_ms + AUDIO_TOLERANCE_MS < source_end_ms:
+                errors.append(error(
+                    "track_shorter_than_source",
+                    f"{language}: the track is {delivered_ms} ms and the subtitles it was "
+                    f"given run to {source_end_ms} ms, so at least one cue's speech is not in "
+                    f"the file"))
+            if check.get("srt_text_matches"):
+                for output in outputs:
+                    if (output.get("language") == language
+                            and output.get("kind") == "subtitles"
+                            and output.get("format") == "srt"
+                            and "text_matches_report" not in output["checks"]):
+                        output["checks"].append("text_matches_report")
             if report_path is None:
                 report_path = os.path.join(report["out_dir"], report["files"]["report_json"])
             if video_source:
-                emit("writing", position, len(reports), f"{language}: carrying the dub onto the video")
+                emit("muxing", position, len(reports), f"{language}: carrying the dub onto the video")
                 stem = os.path.splitext(os.path.basename(report["files"]["wav"]))[0]
                 video_out = os.path.join(report["out_dir"], f"{stem}.mp4")
                 pad_ms = 0
@@ -1146,12 +1221,30 @@ class Engine:
                     continue
                 if not back["ok"]:
                     errors.append(error("readback", f"{language} video: {back['detail']}"))
+                # Length says nothing about whose voice is in the file: a video
+                # carrying the original audio has the right duration and the wrong
+                # language. Compare the track itself with the dub that was muxed.
+                dub_audio = report["files"].get("mp3") or report["files"]["wav"]
+                try:
+                    match = fingerprints_match(
+                        track_fingerprint(os.path.join(report["out_dir"], dub_audio)),
+                        track_fingerprint(video_out))
+                except Exception as exc:
+                    match = {"match": False,
+                             "detail": f"the tracks could not be compared: {exc}"}
+                if not match["match"]:
+                    errors.append(error(
+                        "video_audio_mismatch",
+                        f"{language}: the audio inside the video is not the dub that was "
+                        f"muxed ({match['detail']})"))
                 outputs.append({"kind": "video", "path": video_out,
                                 "size_bytes": (os.path.getsize(video_out)
                                                if os.path.exists(video_out) else 0),
                                 "format": "mp4", "primary": True,
                                 "language": language, "voice": report["voice"],
-                                "verified": back["ok"], "readback": back["detail"]})
+                                "verified": back["ok"], "readback": back["detail"],
+                                # exactly what was established, and nothing more
+                                "checks": list(back.get("checks") or [])})
         wall_ms = int((time.monotonic() - started) * 1000)
         day = measured_at[:10]
         metrics = {
@@ -1303,7 +1396,7 @@ class Engine:
                              "wall": wall, "size": size,
                              "at": artefact.get("recorded_at"),
                              "version": artefact.get("version", VERSION),
-                             "ref": f"file:measurements.json#{artefact_id}"})
+                             "ref": f"file:measurements.json#artefacts.{artefact_id}"})
         return rows
 
     def _costs_not_measured(self, stored: dict, languages: List[dict]) -> List[dict]:
@@ -1467,6 +1560,8 @@ def resolve_sample_ref(stored: dict, ref: Optional[str]) -> str:
         except (OSError, ValueError) as exc:
             return f"{ref} cannot be read: {exc}"
         artefact = (record.get("artefacts") or {}).get(artefact_id)
+        if artefact is None and artefact_id.startswith("artefacts."):
+            artefact = (record.get("artefacts") or {}).get(artefact_id.split(".", 1)[1])
         if not artefact:
             return f"{ref} names no artefact in {name}"
         for key in ("recorded_at", "evidence", "how_to_reproduce"):
@@ -1567,9 +1662,11 @@ def error(code: str, detail: str) -> dict:
 
 
 def result(job_id: str, operation: str, status: str, outputs=None, metrics=None,
-           warnings=None, errors=None, report=None, routing=None) -> dict:
+           warnings=None, errors=None, report=None, routing=None,
+           verification_rule: str = None) -> dict:
     """The one shape every run returns, including the early refusals (R7)."""
     return {"contract_version": CONTRACT_VERSION,
+            "verification_rule": verification_rule or VERIFICATION_RULE,
             "job_id": job_id, "engine": ID, "operation": operation, "status": status,
             "outputs": outputs or [], "metrics": metrics or {},
             "warnings": warnings or [], "errors": errors or [], "report": report,

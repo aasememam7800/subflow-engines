@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -242,3 +243,160 @@ def test_every_emitted_error_code_is_documented():
     assert not missing, f"codes the code emits and the contract does not list: {missing}"
     assert "mux" in emitted and "mux" in documented
     assert "video_too_short" in emitted and "video_shorter_than_dub" in emitted
+
+
+def test_verification_says_what_it_proves_and_what_it_does_not(tmp_path):
+    """The flag keeps its name; the evidence and the negative become required."""
+    src = _srt(tmp_path)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    result = engine.run(_job(src, tmp_path / "out"))
+    assert result["status"] == "ok", result["errors"]
+    assert result["verification_rule"].strip(), "a result must state what its checks prove"
+    for output in result["outputs"]:
+        assert isinstance(output["checks"], list) and output["checks"], output
+        assert output["verified"] is True
+    manifest = engine.build_manifest()
+    assert manifest["verification_rule"].strip()
+    negative = manifest["does_not_establish"]
+    assert isinstance(negative, list) and len(negative) >= 3, negative
+    joined = " ".join(negative).lower()
+    assert "matches the text" in joined, joined
+    assert "spoken correctly" in joined, joined
+    assert "voice" in joined, joined
+
+
+class Drifting(ToneProvider):
+    """Answers with a voice the catalogue did not promise."""
+
+    async def synthesize(self, text, voice, out_path):
+        result = await super().synthesize(text, voice, out_path)
+        result.voice = "tone-ar" if voice != "tone-ar" else "tone-en"
+        return result
+
+
+def test_a_provider_that_answers_in_another_voice_fails_the_cue(tmp_path):
+    """The audio is fine and the voice is not the one the app asked for."""
+    src = _srt(tmp_path)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    original = engine._provider
+    engine._provider = lambda name=None: Drifting()
+    try:
+        result = engine.run(_job(src, tmp_path / "out"))
+    finally:
+        engine._provider = original
+    assert result["status"] == "failed", result["status"]
+    joined = " ".join(result["warnings"]) + " " + " ".join(
+        e["detail"] for e in result["errors"])
+    assert "not the requested" in joined, joined
+    assert "tone-en" in joined and "tone-ar" in joined, joined
+
+
+def test_a_duration_gap_just_under_the_old_tolerance_is_caught(tmp_path):
+    """250 ms was a round number; the tolerance is now the encoder's own frame."""
+    from tts_engine.verify import readback
+
+    wav = tmp_path / "a.wav"
+    pcm = (0.1 * np.sin(2 * np.pi * 220.0 * np.arange(audio.SR) / audio.SR) * 32767).astype("int16")
+    audio.write_wav(str(wav), pcm, audio.SR)          # exactly 1000 ms
+    assert readback(str(wav), "audio", {"total_ms": 1000})["ok"] is True
+    # 200 ms of disagreement used to pass under the 250 ms tolerance
+    late = readback(str(wav), "audio", {"total_ms": 1200})
+    assert late["ok"] is False, late
+    assert "tolerance" in late["detail"], late
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg is needed to make a video")
+def test_a_video_carrying_the_original_audio_is_caught(tmp_path):
+    """Right length, wrong language: duration is the wrong instrument."""
+    video = _video(tmp_path, 4.0)
+    src = _srt(tmp_path, FITS)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    job = _job(src, tmp_path / "out", pad_video=True)
+    job["inputs"].append({"kind": "video", "path": video})
+    good = engine.run(job)
+    assert good["status"] == "ok", good["errors"]
+    made = [o for o in good["outputs"] if o["kind"] == "video"][0]["path"]
+    swapped = str(tmp_path / "swapped.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", made, "-i", video,
+                    "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-shortest", swapped],
+                   check=True)
+    from tts_engine.verify import fingerprints_match, track_fingerprint
+    dub_audio = [o for o in good["outputs"] if o["kind"] == "audio" and o["primary"]][0]["path"]
+    verdict = fingerprints_match(track_fingerprint(dub_audio), track_fingerprint(swapped))
+    assert verdict["match"] is False, verdict
+    assert audio.probe_duration_ms(swapped) > 3000   # the length was never the problem
+
+
+def test_a_track_cut_short_with_the_report_edited_to_match_is_caught(tmp_path):
+    """The report is the run's own word; the subtitle timeline is not."""
+    from tts_engine import verify as verify_mod
+    from tts_engine import subtitles as subs
+
+    text = ("1\n00:00:00,300 --> 00:00:03,000\nfirst line here\n\n"
+            "2\n00:00:03,200 --> 00:00:06,000\nsecond line here\n\n"
+            "3\n00:00:06,200 --> 00:00:09,000\nthird line here\n")
+    src = _srt(tmp_path, text)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    result = engine.run(_job(src, tmp_path / "out"))
+    assert result["status"] == "ok", result["errors"]
+    wav = [o for o in result["outputs"] if o["kind"] == "audio" and o["format"] == "wav"][0]["path"]
+    report_path = [o for o in result["outputs"] if o["kind"] == "structured"][0]["path"]
+    pcm = audio.decode_pcm(wav)
+    cut = int(len(pcm) * 0.77)
+    audio.write_wav(wav, pcm[:cut])
+    with open(report_path, encoding="utf-8") as fh:
+        report = json.load(fh)
+    report["totals"]["total_ms"] = int(round(cut * 1000 / audio.SR))
+    with open(report_path, "w", encoding="utf-8") as fh:
+        json.dump(report, fh)
+    source_end = max(c.end_ms for c in subs.parse_subtitles(text))
+    assert audio.probe_duration_ms(wav) < source_end
+    verdict = verify_mod.verify_dir(os.path.dirname(wav))
+    assert verdict["ok"] is False, verdict["reasons"]
+
+
+def test_every_output_is_opened_not_only_the_wav(tmp_path):
+    src = _srt(tmp_path)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    result = engine.run(_job(src, tmp_path / "out"))
+    assert result["status"] == "ok", result["errors"]
+    mp3 = [o for o in result["outputs"] if o["format"] == "mp3"][0]["path"]
+    vtt = [o for o in result["outputs"] if o["format"] == "vtt"][0]["path"]
+    from tts_engine import verify as verify_mod
+    with open(mp3, "rb") as fh:
+        data = fh.read()
+    with open(mp3, "wb") as fh:
+        fh.write(data[: len(data) // 2])
+    assert verify_mod.verify_dir(os.path.dirname(mp3))["ok"] is False
+
+
+def test_a_corrupt_report_is_a_verdict_not_a_crash(tmp_path):
+    src = _srt(tmp_path)
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    result = engine.run(_job(src, tmp_path / "out"))
+    report_path = [o for o in result["outputs"] if o["kind"] == "structured"][0]["path"]
+    with open(report_path, "w", encoding="utf-8") as fh:
+        fh.write("{not json at all")
+    from tts_engine import verify as verify_mod
+    verdict = verify_mod.verify_dir(os.path.dirname(report_path))
+    assert verdict["ok"] is False
+    assert any("could not be read" in r for r in verdict["reasons"]), verdict["reasons"]
+
+
+def test_a_file_of_sound_descriptions_says_so(tmp_path):
+    src = _srt(tmp_path, "1\n00:00:00,300 --> 00:00:02,000\n[موسيقى]\n")
+    result = contract.Engine(state_path=str(tmp_path / "state.json")).run(
+        _job(src, tmp_path / "out"))
+    assert result["status"] == "failed"
+    assert result["errors"][0]["code"] == "no_speakable_text", result["errors"]
+    detail = result["errors"][0]["detail"]
+    assert "sound description" in detail and "1 cue" in detail, detail
+    assert "0 of" not in detail, detail
+
+
+def test_the_estimate_does_not_refuse_a_picture_the_engine_can_fit(tmp_path):
+    """The reviewer's case: 432 characters, a 16 s picture, max_speed 1.6."""
+    from tts_engine.dub import MEASURED_FASTEST_CPS
+    chars = 432
+    planning = MEASURED_FASTEST_CPS * 1.6
+    assert chars * 1000.0 / planning < 16000, chars * 1000.0 / planning

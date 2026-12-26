@@ -166,7 +166,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -185,7 +185,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -204,7 +204,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -223,7 +223,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -242,7 +242,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -261,7 +261,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -280,7 +280,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -299,7 +299,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -318,7 +318,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "edge catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -335,7 +335,7 @@
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
       "sample": "edge catalogue",
-      "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+      "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
       "source": "edge",
       "derived_from": null
     },
@@ -348,7 +348,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -360,7 +360,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -372,7 +372,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -384,7 +384,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -396,7 +396,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -408,7 +408,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -420,7 +420,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -432,7 +432,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -444,7 +444,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -456,7 +456,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -468,7 +468,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -480,7 +480,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -492,7 +492,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -504,7 +504,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -516,7 +516,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -528,7 +528,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -540,7 +540,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -552,7 +552,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -564,7 +564,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -576,7 +576,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -588,7 +588,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -600,7 +600,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -612,7 +612,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -624,7 +624,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -636,7 +636,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -648,7 +648,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -660,7 +660,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -672,7 +672,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -684,7 +684,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -696,7 +696,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -708,7 +708,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -720,7 +720,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -732,7 +732,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -744,7 +744,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -756,7 +756,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -768,7 +768,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -780,7 +780,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -792,7 +792,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -804,7 +804,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -816,7 +816,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -828,7 +828,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -840,7 +840,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -852,7 +852,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -864,7 +864,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -876,7 +876,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -888,7 +888,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -900,7 +900,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -912,7 +912,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -924,7 +924,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -936,7 +936,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -948,7 +948,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -960,7 +960,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -972,7 +972,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -984,7 +984,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -996,7 +996,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1008,7 +1008,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1020,7 +1020,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1032,7 +1032,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1044,7 +1044,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1056,7 +1056,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1068,7 +1068,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1080,7 +1080,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1092,7 +1092,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1104,7 +1104,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1116,7 +1116,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1128,7 +1128,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1140,7 +1140,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1152,7 +1152,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1164,7 +1164,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1176,7 +1176,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1188,7 +1188,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1200,7 +1200,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1212,7 +1212,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1224,7 +1224,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1236,7 +1236,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1248,7 +1248,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       }
@@ -1262,7 +1262,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       },
@@ -1274,7 +1274,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "catalogue",
-        "sample_ref": "file:measurements.json#catalogue-edge-2026-12-26",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
         "source": "edge",
         "derived_from": null
       }
@@ -1315,7 +1315,7 @@
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
       "sample": "20-minute track (300 cues), peak RSS with verify",
-      "sample_ref": "file:measurements.json#resources-ram_mb-2026-12-26",
+      "sample_ref": "file:measurements.json#artefacts.resources-ram_mb-2026-12-26",
       "source": "linux-ci",
       "derived_from": null
     },
@@ -1328,7 +1328,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
-        "sample_ref": "file:measurements.json#disk-basis",
+        "sample_ref": "file:measurements.json#artefacts.disk-basis",
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 0.61,
@@ -1342,7 +1342,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
-        "sample_ref": "file:measurements.json#disk-basis",
+        "sample_ref": "file:measurements.json#artefacts.disk-basis",
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 0.61,
@@ -1356,7 +1356,7 @@
         "expires_at": "2027-03-26",
         "measured_version": "0.4.0",
         "sample": "the per-cue clips, which follow the spoken text of each cue",
-        "sample_ref": "file:measurements.json#disk-basis",
+        "sample_ref": "file:measurements.json#artefacts.disk-basis",
         "source": "linux-ci",
         "derived_from": null,
         "tolerance": 44.6,
@@ -1388,7 +1388,7 @@
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
       "sample": "published files only (wav, mp3, srt, words.vtt, two reports), mp3 192k, clips dropped, flat from 10 to 40 minutes",
-      "sample_ref": "file:measurements.json#disk-basis",
+      "sample_ref": "file:measurements.json#artefacts.disk-basis",
       "source": "linux-ci",
       "derived_from": null,
       "tolerance": 0.61,
@@ -1446,7 +1446,7 @@
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
       "sample": "slowest of 10 trials per case: a cancel during a provider request and a cancel during an ffmpeg step",
-      "sample_ref": "file:measurements.json#cancel-bounds",
+      "sample_ref": "file:measurements.json#artefacts.cancel-bounds",
       "source": "linux-ci",
       "derived_from": null,
       "values": [
@@ -1462,7 +1462,7 @@
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
       "sample": "cancel to return while a provider request is in flight, 10 trials",
-      "sample_ref": "file:measurements.json#cancel-bounds",
+      "sample_ref": "file:measurements.json#artefacts.cancel-bounds",
       "source": "linux-ci",
       "derived_from": null
     },
@@ -1474,7 +1474,7 @@
       "expires_at": "2027-03-26",
       "measured_version": "0.4.0",
       "sample": "cancel to return while ffmpeg is encoding, 10 trials",
-      "sample_ref": "file:measurements.json#cancel-bounds",
+      "sample_ref": "file:measurements.json#artefacts.cancel-bounds",
       "source": "linux-ci",
       "derived_from": null
     },
@@ -1532,6 +1532,47 @@
     "safe_to_delete": "at any time, including during a run: a run that finds no catalogue queries the service and rewrites it",
     "rebuilt_by": "the next live capability query or run"
   },
+  "verification_rule": "each output was read back from disk and compared with what this run wrote: audio decoded and its length compared with the report within 250 ms, subtitles parsed and their timeline checked against the cue count the report claims, the JSON report parsed with its required keys present, the rendered report read and non-empty, the video decoded and its length compared with the dub within 1000 ms. outputs[].checks names which of those held for that file, and outputs[].verified is true only when they all did.",
+  "audio_length_tolerance": {
+    "mp3_ms": {
+      "value": 48,
+      "unit": "ms",
+      "basis": "derived",
+      "measured_at": null,
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "an mp3 frame carries 1152 samples, which is 48 ms at 24 kHz: the smallest length difference an encoder can add or lose"
+      ]
+    },
+    "wav_ms": {
+      "value": 1,
+      "unit": "ms",
+      "basis": "derived",
+      "measured_at": null,
+      "expires_at": "2027-03-26",
+      "measured_version": "0.4.0",
+      "sample": null,
+      "sample_ref": null,
+      "source": null,
+      "derived_from": [
+        "a wav is sample-exact: the only slack is rounding"
+      ]
+    },
+    "why": "each format's own granularity: an mp3 frame carries 1152 samples, 48 ms at 24 kHz, the smallest length difference an encoder can add or lose, while a wav is sample-exact and is held to 1 ms. One number for both would apply the looser of the two to the tighter one, which is how a 200 ms clipped word passes a check."
+  },
+  "does_not_establish": [
+    "that the audio matches the text it was given, or that any word was spoken correctly",
+    "that a provider's voice stayed the same across a run, or is the voice the caller asked for",
+    "that a number in the report was measured rather than derived: the basis field says which",
+    "that the picture was not edited: a padded video says so in the result's warnings",
+    "that the timing is right for a listener: placement is measured in the report, not judged",
+    "that any file outside the outputs directory is intact, or that the state store was written",
+    "that a language the catalogue covers was pronounced as a native speaker would say it"
+  ],
   "entry": {
     "module": "tts_engine.contract",
     "factory": "engine"

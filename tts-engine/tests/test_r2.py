@@ -262,8 +262,8 @@ def test_progress_events_follow_the_documented_shape(tmp_path):
     # the documented stage names, in the order the run goes through them
     documented = list(dub.PROGRESS_STAGES)
     assert set(stages) <= set(documented), sorted(set(stages) - set(documented))
-    assert documented == ["starting", "language", "synthesizing", "writing", "verifying",
-                          "done"], documented
+    assert documented == ["starting", "language", "synthesizing", "writing", "muxing",
+                          "verifying", "done"], documented
     # fraction never goes backwards within one language's run
     by_stage = {}
     for event in events:

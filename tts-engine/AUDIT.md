@@ -705,15 +705,24 @@ r2. Each is a target, and each has a test.
 | G8 | `starting` was emitted twice | a progress bar reset to 0% after the language was known | one `starting`, from the entry point that owns the job | `test_one_starting_event_per_run` |
 | G9 | the disk figure was one track's number published as the engine's | 3.9 MB/min published, flat at 10 and 40 minutes; clips vary with cue density | a basis: published MB per minute (4.1 measured, flat 10-40 min), clip KB per cue (297.5 measured), and a derived figure at a stated cue density, each with a tolerance and a condition | `test_the_disk_cost_is_published_as_a_basis_with_its_conditions` |
 
-The estimate behind the pre-synthesis refusal is a **lower bound**, not a guess at
-the middle: it is the larger of the subtitle timeline and the text at 24 characters
-per second, the fastest rate this engine will ever speak. That is the whole reason
-the refusal is safe. A lower bound can refuse a picture that is genuinely too short,
-and it can never refuse one that fits: if the bound clears the picture, the speech
-may still overflow it, and that case is caught after synthesis with its own code.
-The next person to touch this number will be tempted to raise it to an average rate
-because it "looks too pessimistic". Raising it turns a safe refusal into a false
-one, and the failure lands on someone whose clip was long enough.
+The estimate behind the pre-synthesis refusal is **not a lower bound**, and the
+first version of this paragraph said it was. The reviewer showed why: a 22
+characters-per-second voice reading 432 characters in a dense 5 s slot against a
+16 s picture was refused at 18.0 s, while the real track ran 15.2 s and ended at
+14.98 s with no padding needed. The number that made it wrong was 24 characters
+per second, taken as a nominal cap. It is not the fastest the engine speaks: the
+sync engine may compress by `max_speed`, so a voice faster than 15 characters per
+second lands at up to 38 characters per second, and the fastest delivery this
+build has measured on real voices is 18.0. The estimate now uses that measured
+rate times the run's own `max_speed` (18 x 1.6 = 28.8 characters per second by
+default), and the detail string names the rate and where it came from.
+
+That makes the estimate a planning number rather than a proof. It refuses a
+picture when even the fastest rate this engine has measured, fully compressed,
+cannot fit the text, which is the right direction, and it can still be wrong if a
+provider speaks faster than anything measured here. That is why the post-synthesis
+check exists with its own code: an estimate can be wrong in both directions, and
+the late catch is what keeps a wrong estimate from becoming a wrong delivery.
 
 Contract 1.2 changed the output shape in the same round: a slot is
 `(kind, language)` with exactly one `primary` file, other files in the slot are
@@ -727,3 +736,22 @@ raises `NoUsableAudio` and publishes nothing, because the silent track replaced
 the last good dub in that directory. And a cue that is only a sound description
 is no longer spoken: the line is dropped the way a styling-only cue already was,
 so a listener no longer hears the voice say "music" over the music.
+
+## 6. What `verified` does and does not mean
+
+The flag keeps its name, and it now comes with its evidence and its limits:
+`outputs[].checks` lists what was established for each file (decoded,
+samples_present, duration_matches_report_within_250ms for audio; parsed,
+timeline_ok, cue_count_matches_report for subtitles; json_parsed and
+required_keys_present for the structured report; read and non_empty for the
+rendered one; decoded and duration_matches_report_within_1000ms for video), the
+result and the manifest carry `verification_rule`, and the manifest carries a
+seven-line `does_not_establish`.
+
+The first line of that negative is the one that matters: this flag can be true
+for a dub whose text is wrong. It reads the file back and compares it with what
+the run itself wrote, so a recognition or synthesis error appears on both sides
+and the comparison cannot see it. What it catches is a delivery that does not
+match its own claims: truncated audio, a report that will not parse, a subtitle
+count that moved. The external review of the OCR engine found the same shape in
+that codebase, which is why the negative is written down rather than assumed.

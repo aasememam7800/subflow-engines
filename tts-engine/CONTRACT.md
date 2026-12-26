@@ -249,17 +249,33 @@ until the gate is rebuilt for 1.1, which is the correct outcome.
   `text_language_uncovered`, `run_failed`, `no_language`,
   `unsupported_operation`, `provider_unavailable`, `catalogue_unavailable`,
   `voice_language_mismatch`, `provider_failed`, `cancelled`, `bad_timestamp`,
-  `bad_encoding`, `output_busy`, `no_usable_audio`, `mux`, `video_unreadable`,
+  `bad_encoding`, `output_busy`, `no_usable_audio`, `no_speakable_text`, `mux`,
+  `video_audio_mismatch`, `track_shorter_than_source`, `video_unreadable`,
   `video_too_short`, `video_shorter_than_dub`, `output_slot_duplicate`) and a
   readable detail. A state store that cannot be written does not produce an
   error: the delivery is complete, and the code appears as a warning instead
   (`state_lock_timeout`, `state_unreadable`, `state_write`).
+- Verification is three things, and all three are required (contract 1.3):
+  `outputs[].checks` enumerates exactly what was established for that file and
+  nothing more; `verification_rule` on the result and on the manifest states what
+  those checks prove; and the manifest carries `does_not_establish`, a non-empty
+  list in plain words naming what `verified` does not prove. This engine's
+  negative says the flag does not establish that the audio matches the text, that
+  any word was spoken correctly, that a provider's voice stayed the same or is
+  the voice asked for, that a reported number was measured rather than derived,
+  that the picture was not edited, that the timing suits a listener, that files
+  outside the outputs directory are intact, or that a covered language sounds
+  native. The flag keeps its name across the fleet; the evidence and the negative
+  are what make one name honest.
 - `outputs[].verified` is set only after that file has been read back and
   parsed: audio is decoded again and its length compared with the report,
   subtitles are parsed and their timeline checked, the report is parsed as JSON.
-  `outputs[].readback` carries the sentence from that check ("decoded 8000 ms of
-  audio", "parsed 2 cues"). A file that cannot be read back is not a delivery:
-  it is `verified: false` and the job carries the reason in `errors`.
+  `outputs[].readback` carries the sentence from that check **and** the evidence
+  that makes it checkable: "decoded 8000 ms of audio; sha256:<64 hex> of 192044
+  bytes". The digest and the byte count are of the bytes on disk, so an app or a
+  conformance gate can recompute both from the file rather than believe the
+  sentence. A file that cannot be read back is not a delivery: it is
+  `verified: false` and the job carries the reason in `errors`.
 - The run refuses to start when a declared external binary is missing, naming
   the binary, the version and what to install (`resources.external_binaries[].install`),
   before any provider call.
@@ -273,8 +289,8 @@ until the gate is rebuilt for 1.1, which is the correct outcome.
 - `status` is `ok`, `failed` or `cancelled`. A job with any failed unit is
   `failed` even when other units succeeded; the outputs that exist are listed.
 - `progress(event)` receives `{"job_id", "stage", "done", "total", "fraction", "detail"}`
-  with stages `starting`, `language`, `synthesizing`, `writing`, `verifying`,
-  `done`. Those names are stable: the app branches on them, so a new stage is a
+  with stages `starting`, `language`, `synthesizing`, `writing`, `muxing`,
+  `verifying`, `done`. Those names are stable: the app branches on them, so a new stage is a
   contract change, not an implementation detail. `done` is emitted once, by the
   entry point that owns the whole job, after verification; one language of a
   multi-language job is not `done`. `job_id` is the job's own id, `done`/`total`
@@ -305,7 +321,7 @@ Every number is an envelope, never a bare figure:
 - A `measured` envelope also carries `sample_ref`: the artefact the number came
   from, and it has to resolve. Two forms: `state/<key>` for rows in the state
   store (`state/cost_samples/dub/mp3`, `state/catalog/edge`) and
-  `file:measurements.json#<artefact>` for build-time measurements shipped with
+  `file:measurements.json#artefacts.<artefact>` for build-time measurements shipped with
   the engine. `measurements.json` lists each artefact with `recorded_at`,
   `evidence`, `how_to_reproduce` and `values`. A measured envelope whose ref does
   not resolve is not a measurement, and a conformance check fails on it. A sample

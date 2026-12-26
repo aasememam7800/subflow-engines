@@ -45,6 +45,10 @@ class NoUsableAudio(RuntimeError):
     """No cue produced speech a person could hear, so nothing is published."""
 
 
+class NoSpeakableText(RuntimeError):
+    """Nothing in the subtitle file is speech, so there is nothing to dub."""
+
+
 class VideoTooShort(RuntimeError):
     """The picture cannot hold the dub, so the run stops before it speaks.
 
@@ -78,6 +82,11 @@ MIN_CPS_CHARS = 20
 # spoken text (the shortfall is the final full stop), while a line truncated at
 # 60 of 125 characters covers 48%. Three quarters is the floor.
 MIN_SPOKEN_COVERAGE = 0.75
+# The fastest delivery measured across this build's 52 live cues, in characters
+# per second. The planning estimate multiplies it by the sync engine's maximum
+# compression: that is the fastest a run can actually be, and an estimate that
+# understates the duration refuses pictures that fit.
+MEASURED_FASTEST_CPS = 18.0
 
 # What one run will accept. A subtitle file that is damaged, hostile or simply
 # enormous is refused by name instead of being parsed and scheduled.
@@ -90,7 +99,8 @@ MAX_TRACK_MS = 4 * 3600 * 1000
 # `done` is emitted once, by the entry point that owns the whole job (the
 # contract's run() and api.dub_async), after verification. One language of a
 # multi-language job is not "done".
-PROGRESS_STAGES = ("starting", "language", "synthesizing", "writing", "verifying", "done")
+PROGRESS_STAGES = ("starting", "language", "synthesizing", "writing", "muxing",
+                   "verifying", "done")
 STAGING_DIR = ".staging"
 LOCK_NAME = ".lock"
 STALE_LOCK_S = 6 * 3600
@@ -330,6 +340,22 @@ def _level_match(pcm: np.ndarray, opts: DubOptions) -> np.ndarray:
     return out
 
 
+def voice_mismatch(requested: str, returned: str) -> str:
+    """Why a provider's answer is not the voice the catalogue promised, or ''.
+
+    A provider can answer with a fallback voice when the requested one is
+    unavailable, or when a service changes its catalogue underneath a run. The
+    audio is then fine and the voice is not the one the app asked for, which is
+    exactly the kind of thing that reaches a listener unnoticed.
+    """
+    if not requested or not returned:
+        return ""
+    if returned.strip().lower() == requested.strip().lower():
+        return ""
+    return (f"the provider returned voice {returned!r}, not the requested {requested!r}; "
+            f"the audio was not used for this cue")
+
+
 async def _speak(provider, text: str, voice: str, path: str):
     """One cue through the provider's own adapter contract.
 
@@ -380,7 +406,11 @@ async def _synthesize_all(provider: TTSProvider, voice: str, jobs: List[tuple],
         try:
             if cancel is not None and cancel():
                 raise RunCancelled("cancelled before cue %d" % index)
-            results[index] = await _speak(provider, text, voice, path)
+            spoken = await _speak(provider, text, voice, path)
+            drift = voice_mismatch(voice, getattr(spoken, "voice", ""))
+            if drift:
+                raise ValueError(drift)
+            results[index] = spoken
         except RunCancelled:
             raise
         except Cancelled as exc:
@@ -539,6 +569,11 @@ async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
     source_format = subtitles.detect_format(raw)
     cues, sanitize_warnings = subtitles.sanitize_cues(subtitles.parse_subtitles(raw))
     if not cues:
+        described = [w for w in sanitize_warnings if "sound description" in w]
+        if described:
+            raise NoSpeakableText(
+                f"every cue in {srt_path} was a sound description and was dropped "
+                f"({len(described)} cue(s)); there is nothing to speak")
         raise ValueError(f"no cues parsed from {srt_path}")
     if len(cues) > opts.max_cues:
         raise ValueError(f"{len(cues)} cues, over the {opts.max_cues} cue limit for one run")
@@ -565,15 +600,22 @@ async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
         # an estimate that looks too big never refuses a picture that fits.
         speakable = "".join(c.text for c in cues if c.text.strip())
         chars = len("".join(speakable.split()))
-        fastest_ms = int(round(chars * 1000.0 / MAX_CPS))
+        # The rate the engine can actually reach: the fastest delivery measured
+        # on this build's own cues (18.0 characters per second), sped up by the
+        # compression the sync engine is allowed to apply. Using a nominal cap
+        # instead overstates the duration and refuses pictures that fit.
+        planning_cps = MEASURED_FASTEST_CPS * max(1.0, opts.sync.max_speed)
+        fastest_ms = int(round(chars * 1000.0 / planning_cps))
         estimate = max(subtitle_end, fastest_ms)
         if estimate > opts.video_ms:
             raise VideoTooShort(
                 opts.video_ms, estimate,
                 f"the video is {opts.video_ms / 1000:.1f} s and the dub cannot be shorter "
                 f"than about {estimate / 1000:.1f} s (an estimate, not a measurement: the "
-                f"subtitle timeline, or {chars} characters at the fastest rate this engine "
-                f"will speak, {MAX_CPS:g} characters per second). Nothing was synthesized. "
+                f"subtitle timeline, or {chars} characters at {planning_cps:.1f} characters "
+                f"per second, which is the fastest delivery measured on this build "
+                f"({MEASURED_FASTEST_CPS:g}) times the maximum compression "
+                f"({opts.sync.max_speed:g}x)). Nothing was synthesized. "
                 f"Supply a longer picture, or ask for the last frame to be held "
                 f"(options.pad_video), which edits the picture and says so in the result")
 

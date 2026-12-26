@@ -182,7 +182,10 @@ def test_the_measurement_record_ships_and_covers_the_manifest():
     for ref in refs:
         name, _, artefact_id = ref[len("file:"):].partition("#")
         assert name == "measurements.json"
-        assert artefact_id in record["artefacts"], artefact_id
+        # a reference names its record by its dotted path in the document, which
+        # is what a resolver needs to find it unambiguously
+        assert artefact_id.startswith("artefacts."), artefact_id
+        assert artefact_id.split(".", 1)[1] in record["artefacts"], artefact_id
 
 
 def test_no_bundled_path_fallback_for_ffmpeg(monkeypatch):

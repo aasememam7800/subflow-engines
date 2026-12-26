@@ -317,7 +317,11 @@ def test_verify_tolerates_a_small_shift_and_rejects_a_large_one(tmp_path):
     wav = os.path.join(report["out_dir"], report["files"]["wav"])
     clean = audio.decode_pcm(wav)
     for shift_ms, expected_ok in ((40, True), (200, False)):
-        shifted = np.concatenate([np.zeros(int(audio.SR * shift_ms / 1000), dtype=np.int16), clean])
+        # Shift the speech inside the same length: a wav is sample-exact, so a file
+        # that grew would fail on length rather than on placement, and this test is
+        # about the placement tolerance.
+        pad = int(audio.SR * shift_ms / 1000)
+        shifted = np.concatenate([np.zeros(pad, dtype=np.int16), clean])[:len(clean)]
         audio.write_wav(wav, shifted)
         result = verify_dir(report["out_dir"])
         assert result["ok"] is expected_ok, (shift_ms, result["reasons"])

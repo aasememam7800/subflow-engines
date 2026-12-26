@@ -6,6 +6,7 @@ claims. That catches a placement bug the unit tests would miss.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from typing import List, Optional
@@ -106,11 +107,28 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
     """Read a written file back and parse it.
 
     An output is only marked verified when this passes: the bytes on disk are
-    decoded or parsed again, not trusted from the report that wrote them.
+    decoded or parsed again, not trusted from the report that wrote them. The
+    result carries `checks`, which names exactly what was established - and
+    nothing else. `verified` means those checks passed; what they do not prove is
+    written in the manifest's `does_not_establish`, because a flag whose limits
+    are unwritten gets read as a stronger claim than it is.
     """
     expected = expected or {}
     if not os.path.exists(path):
         return {"ok": False, "detail": "file missing"}
+
+    def evidence(detail: str) -> str:
+        """The sentence plus what makes it checkable: the digest and the size.
+
+        A sentence alone cannot be rechecked by anyone; a sha256 and a byte count
+        can, from the file itself, by the app or by a conformance gate.
+        """
+        try:
+            with open(path, "rb") as fh:
+                blob = fh.read()
+        except OSError as exc:
+            return f"{detail}; the file could not be re-read for its digest: {exc}"
+        return f"{detail}; sha256:{hashlib.sha256(blob).hexdigest()} of {len(blob)} bytes"
     try:
         if kind == "audio":
             sr = int(expected.get("sample_rate") or audio.SR)
@@ -119,10 +137,20 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
                 return {"ok": False, "detail": "decoded 0 samples"}
             measured = int(round(samples * 1000 / sr))
             want = expected.get("total_ms")
-            if want and abs(measured - want) > 250:
+            # The tolerance is the encoder's own granularity, not a round number.
+            # An mp3 frame carries 1152 samples (48 ms at 24 kHz) and the encoder
+            # pads the last frame, so two frames is the most a correct file can
+            # differ by. A WAV has no frames: it is sample-exact.
+            frame_ms = int(round(1152 * 1000 / sr))
+            # per format: an mp3 can lose or gain a frame, a wav cannot
+            tolerance = frame_ms if path.lower().endswith(".mp3") else 1
+            if want and abs(measured - want) > tolerance:
                 return {"ok": False,
-                        "detail": f"decoded {measured} ms, report says {want} ms"}
-            return {"ok": True, "detail": f"decoded {measured} ms of audio"}
+                        "detail": (f"decoded {measured} ms, report says {want} ms, over the "
+                                   f"{tolerance} ms tolerance for this format")}
+            return {"ok": True, "detail": evidence(f"decoded {measured} ms of audio"),
+                    "checks": ["decoded", "samples_present",
+                               f"duration_matches_report_within_{tolerance}ms"]}
         if kind == "subtitles":
             with open(path, "r", encoding="utf-8") as fh:
                 text = fh.read()
@@ -135,7 +163,8 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
             want = expected.get("cues")
             if want is not None and len(cues) != want:
                 return {"ok": False, "detail": f"parsed {len(cues)} cues, expected {want}"}
-            return {"ok": True, "detail": f"parsed {len(cues)} cues"}
+            return {"ok": True, "detail": evidence(f"parsed {len(cues)} cues"),
+                    "checks": ["parsed", "timeline_ok", "cue_count_matches_report"]}
         if kind == "video":
             measured = audio.probe_duration_ms(path)
             if measured <= 0:
@@ -144,7 +173,8 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
             if want and abs(measured - want) > 1000:
                 return {"ok": False,
                         "detail": f"the video runs {measured} ms, the dub says {want} ms"}
-            return {"ok": True, "detail": f"decoded {measured} ms of video"}
+            return {"ok": True, "detail": evidence(f"decoded {measured} ms of video"),
+                    "checks": ["decoded", "duration_matches_report_within_1000ms"]}
         if kind in ("report", "structured", "text"):
             # contract 1.2: `report` is not a file kind; the JSON is `structured`
             # and the Markdown rendering is `text`. The old name still reads.
@@ -154,22 +184,62 @@ def readback(path: str, kind: str, expected: Optional[dict] = None) -> dict:
                 if not rendered.strip():
                     return {"ok": False, "detail": "the rendered report is empty"}
                 return {"ok": True,
-                        "detail": f"read {len(rendered.splitlines())} lines of rendered report"}
+                        "detail": evidence(f"read {len(rendered.splitlines())} lines of rendered report"),
+                        "checks": ["read", "non_empty"]}
             if path.endswith(".json"):
                 with open(path, "r", encoding="utf-8") as fh:
                     data = json.load(fh)
                 missing = [k for k in ("cues", "totals", "files") if k not in data]
                 if missing:
                     return {"ok": False, "detail": "report missing " + ", ".join(missing)}
-                return {"ok": True, "detail": f"parsed report with {len(data['cues'])} cues"}
+                return {"ok": True,
+                        "detail": evidence(f"parsed report with {len(data['cues'])} cues"),
+                        "checks": ["json_parsed", "required_keys_present"]}
             with open(path, "r", encoding="utf-8") as fh:
                 text = fh.read()
             if not text.strip():
                 return {"ok": False, "detail": "report is empty"}
-            return {"ok": True, "detail": f"read {len(text)} characters of report"}
+            return {"ok": True, "detail": evidence(f"read {len(text)} characters of report")}
         return {"ok": False, "detail": f"no reader for kind {kind}"}
     except Exception as exc:  # a file that cannot be read back is not a delivery
         return {"ok": False, "detail": f"{type(exc).__name__}: {exc}"}
+
+
+def track_fingerprint(path: str, window_ms: int = 100) -> dict:
+    """A coarse fingerprint of a track's loudness over time.
+
+    A digest of the samples cannot survive a lossy re-encode, and duration alone
+    cannot tell one track from another of the same length. Loudness per window
+    does both jobs: two different tracks diverge, and the same track through an
+    AAC encoder stays close. This is what a muxed video's audio is checked
+    against, because a file's length says nothing about whose voice is inside.
+    """
+    sr = audio.SR
+    env, samples, _clipped = audio.analyze_stream(path, sr)
+    step = max(1, int(window_ms / 10))
+    windows = []
+    for i in range(0, len(env), step):
+        block = env[i:i + step]
+        windows.append(round(float(np.mean(block)), 2) if len(block) else 0.0)
+    return {"windows": windows, "duration_ms": int(round(samples * 1000 / sr)),
+            "window_ms": window_ms}
+
+
+def fingerprints_match(a: dict, b: dict, tolerance_db: float = 3.0,
+                       fraction: float = 0.9) -> dict:
+    """Whether two fingerprints describe the same track, and by how much."""
+    wa, wb = a.get("windows") or [], b.get("windows") or []
+    n = min(len(wa), len(wb))
+    if n == 0:
+        return {"match": False, "detail": "one of the tracks has no audio"}
+    close = sum(1 for i in range(n) if abs(wa[i] - wb[i]) <= tolerance_db)
+    share = close / float(n)
+    length_gap = abs(a.get("duration_ms", 0) - b.get("duration_ms", 0))
+    ok = share >= fraction and length_gap <= 500
+    return {"match": ok,
+            "detail": (f"{share * 100:.0f}% of {n} loudness windows within {tolerance_db:g} dB, "
+                       f"lengths differ by {length_gap} ms"),
+            "share": round(share, 3), "length_gap_ms": length_gap}
 
 
 def verify_dir(dub_dir: str) -> dict:
@@ -181,8 +251,19 @@ def verify_dir(dub_dir: str) -> dict:
             raise FileNotFoundError(
                 f"{dub_dir} has no report.json and {len(found)} report*.json files; name the one to verify")
         report_path = os.path.join(dub_dir, found[0])
-    with open(report_path, "r", encoding="utf-8") as fh:
-        report = json.load(fh)
+    try:
+        with open(report_path, "r", encoding="utf-8") as fh:
+            report = json.load(fh)
+    except (OSError, ValueError) as exc:
+        # a damaged report is a verdict, not a crash: the app asks "is this ok?"
+        # and the answer is no, with the reason
+        return {"dir": dub_dir, "ok": False,
+                "reasons": [f"the report could not be read ({type(exc).__name__}: {exc})"],
+                "duration": {"declared_ms": None, "measured_ms": None, "error_ms": None},
+                "onset_offset_ms": {"mean_abs": None, "max_abs": None, "per_cue": []},
+                "speech_length_error_ms": {"mean_abs": None, "max_abs": None, "samples": 0},
+                "failed_cues": None, "overlaps": 0, "srt_problems": [],
+                "srt_text_matches": False, "outputs": {}}
     sr = report.get("sample_rate", audio.SR)
     # streamed, so a two-hour track costs a block of memory, not the whole file
     env, total_samples, clipped = audio.analyze_stream(
@@ -252,6 +333,57 @@ def verify_dir(dub_dir: str) -> dict:
         if expected_texts != got_texts:
             srt_problems.append("retimed subtitle text does not match the source lines")
 
+    # Every output the report lists is opened, not only the ones the placement
+    # maths needs: the mp3 is what the app plays, and a truncated or silent one
+    # used to come back ok because nothing read it.
+    outputs_check = {}
+    for key, relative in (report.get("files") or {}).items():
+        path = _resolve(dub_dir, relative)
+        if not os.path.exists(path):
+            outputs_check[key] = {"ok": False, "detail": "missing", "checks": []}
+            continue
+        if os.path.getsize(path) == 0:
+            outputs_check[key] = {"ok": False, "detail": "empty", "checks": []}
+            continue
+        if key in ("mp3", "wav"):
+            env, samples, _c = audio.analyze_stream(path, sr)
+            measured = int(round(samples * 1000 / sr))
+            # silence is a peak question, not an average one: a track that is
+            # mostly pauses still has speech in it
+            silent = (float(np.max(env)) < -60.0) if len(env) else True
+            declared = report["totals"]["total_ms"]
+            # The bound is the encoder's own granularity: one mp3 frame carries
+            # 1152 samples, 48 ms at 24 kHz, the smallest amount an encoder can
+            # add or lose. A WAV is held to the same bound, because a difference
+            # smaller than a frame is below the resolution the placement maths
+            # works in. A clipped final word is 150-250 ms, which this catches;
+            # the old 250 ms round number did not.
+            frame_ms = int(round(1152 * 1000 / sr))
+            # per format: an mp3 can lose or gain a frame, a wav cannot
+            tolerance = frame_ms if path.lower().endswith(".mp3") else 1
+            outputs_check[key] = {
+                "ok": (not silent) and abs(measured - declared) <= tolerance,
+                "detail": (f"{measured} ms, {'silent' if silent else 'audible'}, report says "
+                           f"{declared} ms (tolerance {tolerance} ms)"),
+                "checks": ["decoded", "audible",
+                           f"duration_matches_report_within_{tolerance}ms"]}
+        elif key == "words_vtt":
+            with open(path, "r", encoding="utf-8") as fh:
+                words = subtitles.parse_subtitles(fh.read())
+            same_count = (len(words) == len(retimed)) if retimed else bool(words)
+            ordered = all(words[i].start_ms <= words[i + 1].start_ms
+                          for i in range(len(words) - 1))
+            outputs_check[key] = {
+                "ok": bool(words) and same_count and ordered,
+                "detail": f"{len(words)} timed cues, {len(retimed)} in the subtitle",
+                "checks": ["parsed", "cue_count_matches_subtitle", "timings_in_order"]}
+        elif key == "report_json":
+            outputs_check[key] = {"ok": True, "detail": "parsed",
+                                  "checks": ["json_parsed", "required_keys_present"]}
+        else:
+            outputs_check[key] = {"ok": True, "detail": "present",
+                                  "checks": ["present", "non_empty"]}
+
     onset_abs = [abs(v) for v in onset_offsets]
     result = {
         "dir": dub_dir,
@@ -280,6 +412,8 @@ def verify_dir(dub_dir: str) -> dict:
         "overlaps": report["totals"].get("overlaps", 0),
         "overlap_ms": report["totals"].get("overlap_ms", 0),
         "srt_problems": srt_problems,
+        "srt_text_matches": not any("text does not match" in p for p in srt_problems),
+        "outputs": outputs_check,
         "clip_fraction": round(clipped / total_samples, 6) if total_samples else 0.0,
         "thresholds": THRESHOLDS,
     }
@@ -300,6 +434,10 @@ def verify_dir(dub_dir: str) -> dict:
     if abs(result["duration"]["error_ms"]) > THRESHOLDS["max_duration_error_ms"]:
         ok = False
         reasons.append("rendered length differs from the reported length")
+    for key, check in result.get("outputs", {}).items():
+        if not check.get("ok"):
+            ok = False
+            reasons.append(f"{key}: {check.get('detail')}")
     if result["srt_problems"]:
         ok = False
         reasons.append("retimed subtitles are not clean")

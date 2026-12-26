@@ -52,6 +52,13 @@ archive can open each one.
 | 43 | 6. State | An unreadable state file is reported, never moved or overwritten | `tts_engine/state.py` `_read` and `update` | agree | `test_an_unreadable_state_file_is_reported_and_never_moved` |
 | 44 | 6. State | A state write that fails is a warning, never an exception after the files are published | `tts_engine/contract.py` state write block | agree | `test_a_busy_state_store_does_not_take_the_delivery_with_it` |
 
+| 45 | 3. Run | The delivered track is checked against the subtitle timeline it was given, and the reference is the cues that are actually spoken | `tts_engine/contract.py` `source_end_ms` (built from `subtitles_mod.sanitize_cues`) and the `track_shorter_than_source` check | agree | `test_a_track_cut_short_with_the_report_edited_to_match_is_caught` |
+| 46 | 3. Run | The audio inside a muxed video is the dub that was muxed, not merely the same length | `tts_engine/verify.py` `track_fingerprint` / `fingerprints_match`, used in `tts_engine/contract.py` as `video_audio_mismatch` | agree | `test_a_video_carrying_the_original_audio_is_caught` |
+| 47 | 3. Run | Every output the report lists is opened and checked | `tts_engine/verify.py` `verify_dir` (`outputs_check`) | agree | `test_every_output_is_opened_not_only_the_wav` |
+| 48 | 3. Run | A damaged report is a verdict, not an exception | `tts_engine/verify.py` `verify_dir` report read | agree | `test_a_corrupt_report_is_a_verdict_not_a_crash` |
+| 49 | 4. Numbers | The audio length tolerance is each format's own granularity, stated in the manifest | `tts_engine/verify.py` per-format tolerance, `tts_engine/contract.py` `audio_length_tolerance` | agree | `test_a_duration_gap_just_under_the_old_tolerance_is_caught` |
+| 50 | 3. Run | A subtitle file with nothing but sound descriptions says so | `tts_engine/dub.py` `NoSpeakableText`, `tts_engine/contract.py` `no_speakable_text` | agree | `test_a_file_of_sound_descriptions_says_so` |
+
 ## What the table found
 
 - Two rows disagreed before r2: the progress stage list was documented and never emitted,
