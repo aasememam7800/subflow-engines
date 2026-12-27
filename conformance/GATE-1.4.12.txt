@@ -1,0 +1,101 @@
+Gate 1.4.12, the record of five checks that were coarser than the claims they tested.
+
+WHERE 1.4.11 ENDS. 1.4.11 is frozen, because a gate version is frozen the moment it
+produces a verdict. Its archive is conformance/gate-archive/
+conformance-gate-1.4.11.tar-273efbba-074569f1.gz, sha256
+273efbba074569f196987fb8cf7e0b7e2a3128f09ed95dfa0a0e333a1924c7c3, 208,463 bytes, 60
+entries. Every verdict this repository cites on formats r50, tts r59, ocr r55 and the
+seven reds of run 52067483447 came from that gate.
+
+1.4.11 CANNOT BE REBUILT FROM ITS TREE, and that is recorded here rather than left as a
+surprise. It was packed by hand over a working tree, so it carries that machine's file
+mtimes (54 distinct ones) and its "sandbox/sandbox" ownership, and git records neither.
+Rebuilding it from its own 53 members with fixed metadata gives 203,292 bytes against its
+208,463 for the same files with the same contents. Nothing about its verdicts is in doubt:
+the bytes are the bytes, and its digest identifies them. What it cannot do is let a reader
+reproduce the packing, and the second digest in its name (074569f1) matches no
+construction over that archive that could be found. Every cut from this one on is built by
+.github/scripts/build_gate_archive.py and can be rebuilt byte for byte.
+
+THIS GATE. Built from this tree by that script, and the authoritative numbers are in
+GATE-ARCHIVE.txt on the branch: this record is a member of the archive, so a record that
+named its own digest would have to contain it. The copy of GATE-ARCHIVE.txt inside the
+archive names the cut before this one, which is the same one-step lag every cut here has,
+and it is why the workflow skips these two files when it compares tree to archive. What the
+cut was asked, by unpacking it into a clean directory: "conformance gate 1.4.12".
+
+WHAT CHANGED IN KIND, not only in content. From this cut forward the archive is the output
+of a named procedure (`.github/scripts/build_gate_archive.py`) on a named tree, and its
+digest means "this procedure on this tree": fixed owner, fixed mtime, sorted names, gzip
+with no name and no timestamp, and a name that carries both the archive's sha256 and a
+digest of the tree, each computed by the script. The previous cut is not that. 1.4.11 was
+packed by hand over a working tree and carries that machine's 54 distinct mtimes and its
+"sandbox/sandbox" ownership, which git records neither of, so its bytes exist in exactly one
+place and no procedure can rebuild them - rebuilding it from its own 53 members with fixed
+metadata gives 204,739 bytes against 208,463 for the same files with the same contents.
+THAT IS WHY 1.4.11 IS KEPT rather than deleted as superseded: it is the only existence proof
+of what was signed, and it is the one cut in this repository that can never be rebuilt from
+the tree.
+
+The second digest in the old name is also unrecoverable, and that is the reason the naming
+changed rather than a coincidence. 074569f1 in
+conformance-gate-1.4.11.tar-273efbba-074569f1.gz matches no construction over that archive:
+not the digest list this script computes, not the concatenated contents, not the member
+names, not the gunzipped tar (a249a3304b863225492a472eb9949ec4a1fb32d48c7382882f21e05801883f53),
+not sha1 or md5 of any of them. The new name's second digest is defined by the script, so
+anyone can recompute it, which is the whole difference.
+
+WHAT CHANGED, and all five are one defect with five field names: a check whose test was
+coarser than the claim it tested, so an honest document was reported as a defect.
+
+c26's row enumeration read only a list found under one of six guessed key names, which is
+the schema guess its own docstring forbids. tts r60's measurements.json serves its table as
+an object keyed by record id, so the check reported "the constructed package served no
+table with rows at measurements.json" - a false statement about the package, and one that
+would have sent a correct cut back. It now enumerates either shape, says "the gate could
+not enumerate rows at <path>" with the document's top-level keys when it finds neither, and
+takes its verdict from the answer rather than from the row count: a published cost with no
+verified row behind it. A table whose entries carry none of the join fields is a limit of
+the enumeration, printed as a note, and it neither reds the cut nor makes the leg
+not-applicable.
+
+c26 counted every row whose (format, intent) key collided with a verified row as
+unattributable and failed it. On formats r50 that was four rows - bin/audio, asf/audio,
+asf/video, mxf/audio - whose own document named the producing muxer in cost.sample_ref, so
+the gate reported the engine's honesty as the engine's defect. The citation is now
+resolved against the constructed package, dated against the cost it explains, and required
+to carry a number the published value is derived from - a member of a number set the record
+carries, or that set's median, because an even-sized set's median need not be a member
+(ocr's cost.read.named is the median of 80 runs and appears nowhere in them). Where the
+record carries status and measured_on they must say verified and this machine; where its
+shape has no place for them, the note says so instead of failing the row for a field it
+cannot carry. The four rows stay visible in the output, because a fix that hides them hides
+why it was needed.
+
+c05 compared the served manifest against a regenerated one and reported build_identity as a
+code difference. Those digests are the machine's own binaries; a regeneration on another
+machine cannot reproduce them, and on tts r58 that was the check's only finding against a
+cut whose manifest its own code regenerates. The block is excluded by name and printed with
+both values, because a check that excludes a field silently will one day exclude the wrong
+field and nobody will see it.
+
+c04 asked only that a reason be non-empty, so a mapping of field to code passed as an
+explanation. It now requires the list shape - a mapping is refused by name - and a reason
+of at least spec.FREE_TEXT_MIN_WORDS words, the same number c20 reads for free text.
+
+c12 asked that a cited artefact resolve. It now also requires it to be a member of the
+shipped set, resolved against the declared shipped_paths expanded over the package rather
+than against the filesystem, because a shipped cut may cite only what it ships and a dev
+tree with the reports lying around would pass a filesystem check by accident. The finding
+names the artefact and says it is cited but not shipped.
+
+CONSEQUENCE FOR THE CUTS WAITING NOW, so nobody reads the next verdict as a regression.
+c12's rule will red formats r51, tts r59 and ocr r55 until each ships the reports its rows
+cite - that is the finding, and it is why the rule lands before the next signature rather
+than after. c04 will red tts r59, whose not_applicable is a mapping of field to code, and
+will pass ocr r55, whose entries are {field, reason} with sentences. c26 will stop red-ing
+formats r51's four shared-key rows and tts r60's artefact table. c05 stops reporting tts
+r58's ffmpeg digest as a code difference.
+
+RULES.md carries c18 to c27, one row per check saying what it asserts and the selftest case
+that was seen to fail for it, plus the five checks above and what each one now tests.

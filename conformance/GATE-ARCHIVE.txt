@@ -1,9 +1,28 @@
 The tree in this directory came from one archive, and this is which one.
 
-  archive  conformance-gate-1.4.11.tar-273efbba-074569f1.gz
-  sha256   273efbba074569f196987fb8cf7e0b7e2a3128f09ed95dfa0a0e333a1924c7c3
-  version  1.4.11  (conformance/conformance/spec.py, GATE_VERSION)
-  size     208,463 bytes, 60 entries
+  archive  conformance-gate-1.4.12.tar-e67de1d9-a98ea9e0.gz
+  sha256   e67de1d9295cd4a2bbb7e7cdef3cddc033a2326ebcaa12d57a2c2fbc27126448
+  version  1.4.12  (conformance/conformance/spec.py, GATE_VERSION)
+  size     218,608 bytes, 61 entries
+  built by .github/scripts/build_gate_archive.py, and it rebuilds byte for byte:
+           `python .github/scripts/build_gate_archive.py --check <this file>` exits 0
+
+THE CUT THIS ONE REPLACES, KEPT ON PURPOSE. 1.4.11's archive,
+conformance-gate-1.4.11.tar-273efbba-074569f1.gz, sha256
+273efbba074569f196987fb8cf7e0b7e2a3128f09ed95dfa0a0e333a1924c7c3, 208,463 bytes, 60
+entries, is NOT deleted even though 1.4.12 supersedes it. It is the one cut in this
+repository that can never be rebuilt: it was packed by hand over a working tree and carries
+that machine's 54 distinct file mtimes and its "sandbox/sandbox" ownership, which git
+records neither of. Rebuilt from its own 53 members with fixed metadata it comes out 204,739
+bytes against 208,463 for the same files with the same contents. Deleting it would destroy
+the only existence proof of what was signed, so it stays, and this paragraph is why its
+absence of a build script is a fact about that cut rather than an oversight here.
+
+The second digest in 1.4.11's name is unrecoverable too, and it is why the naming changed.
+074569f1 matches no construction over that archive: not the digest list the script computes,
+not the concatenated contents, not the member names, not the gunzipped tar
+(a249a3304b863225492a472eb9949ec4a1fb32d48c7382882f21e05801883f53), not sha1 or md5 of any
+of them. From 1.4.12 the second digest is defined by the script and anyone can recompute it.
 
 The tree was unpacked from 1.4.9 until the 1.4.11 motion. This file and the archive
 move in the same commit, because a tree that names an archive it is ahead of is a red

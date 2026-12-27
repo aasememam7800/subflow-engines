@@ -37,7 +37,10 @@ import sys
 import tarfile
 
 EXCLUDED_TOP = ("gate-archive", "gate-1.4.5", "gate-1.4.6")
-EXCLUDED_FILES = ("GATE-ARCHIVE.txt",)
+# GATE-ARCHIVE.txt is NOT excluded: every cut carries it as it stood when the cut was
+# made, which is why a reader who unpacks a cut finds the file naming the cut before
+# it. 1.4.11 carries it for the same reason (53 members, not 52).
+EXCLUDED_FILES = ()
 EXCLUDED_DIR_NAMES = ("__pycache__", ".git", ".cache")
 EXCLUDED_SUFFIXES = (".pyc",)
 # 2000-01-01T00:00:00Z: a date no measurement in any cut can be confused with.
