@@ -613,3 +613,34 @@ rather than against the filesystem - because a shipped cut may cite only what it
 ships, and a dev tree with the reports lying around would pass a filesystem check by
 accident. The archive's own member list is not in this leg's hands when it runs on an
 extracted tree; c21 is where the declared set and the packed set are compared.
+
+## The rendering machine, the row, and the pointer — rules the contract states and the gate follows
+
+R22. An engine that writes measurement records declares `measurement_table` with `path`,
+`kind` and `build_pointer`, and the pointer names the identity of the machine that took
+them **in the same value space the rows use**. A hostname or a date is not that value: a
+comparison between two kinds of value cannot be made, and a pointer that resolves to the
+wrong kind is worse than a null, because the null is honest and the hostname looks like an
+answer. Read by c25 and c26.
+
+R23. An engine that cannot name the machine leaves the pointer's target null, writes a
+machine-readable reason beside it, and publishes no cost row as `current`. Unknown
+withholds. The three cases are checkable and different: null with a reason and nothing
+published is a pass with a note; null with no reason is a finding; null with a reason and a
+current cost published is a finding, and it is the dangerous one.
+
+R24. A published cost is traceable to the row that produced it: `format`, `intent`,
+`status`, and `measured_on` where the engine has an identity. A collection whose entries
+carry none of these lists files rather than work, and no cost may be published from it.
+There is no second join path for artefact collections.
+
+R25. A declared pointer is read, and read first: the gate resolves it against the document
+at the declared `path` and does not fall back to a list of field names it knows, because a
+gate that guesses rewards the engine whose field happens to be called `build_identity` and
+punishes the one that declared. A pointer that lands on null, on an absent field or on the
+wrong document is a finding that names the pointer and the document.
+
+A table is enumerated by what it holds - a list of rows, or an object keyed by record id -
+and enumeration is not judgement. That distinction is why c26 reached six artefacts on tts
+and printed a limit instead of a finding: reading what is there is not the same as deciding
+whether it can be joined to a cost, and R24 is the rule that decides it.
