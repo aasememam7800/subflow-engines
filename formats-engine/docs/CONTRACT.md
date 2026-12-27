@@ -272,6 +272,27 @@ from it. There is no second join path: a cost row that cannot be traced through
 and the shape that makes it untraceable is the engine's to fix rather than the gate's to
 accept.
 
+Two consequences follow, and they are one statement read twice. A published cost must
+name a target the entry point accepts. Where the planner refuses a target - an extension
+no muxer in the build answers to - the row behind it is a measurement of something this
+build cannot do, and such a row is neither verifiable nor publishable: the audit does not
+write it as a verified row, and the capability answer publishes no cost for it. A muxer
+that wrote a file but offers no extension the catalog can route is recorded as a note,
+naming the muxer, the extension the catalog does not offer, and the planner's refusal, so
+that a reader can tell "not offered here" from "not possible here". It follows that a row
+measured on this machine is a row published as a cost for this machine; the converse is
+the traceability rule above.
+
+That pairing is the point rather than a tidy-up. It makes "measured here" and "published
+here" the same statement, which is what any comparison across machines has to assume
+before it can compare anything: a check that reads a document's own header against its
+own rows is only meaningful if a row cannot exist without the machine that produced it.
+It also keeps the audit and the planner asking one question about one word, so the two
+cannot drift into different answers about the same muxer, which is where this went wrong.
+And the note is mandatory because a correction that removes a row and does not record why
+the row existed is a deletion: the next reader rediscovers the muxers and the same refusal
+a month later, with no record that anyone had already decided.
+
 **6.4 What a pointer resolves to.** A declared pointer resolves to a populated string in
 the document at the declared `path`. A pointer that lands on null, on an absent field, or
 on the wrong document is a finding that names the pointer and the document - not a
@@ -285,3 +306,28 @@ of key names: a list of rows and an object keyed by record id are both tables, a
 gate reads either. Enumeration is not judgement. What a row must carry for a cost to be
 attributable is 6.3, and a collection that fails 6.3 is reported as failing it rather
 than being read as an empty table or as no table at all.
+
+## 7. An archive carries what its claims need, or the record does not make the claim
+
+An archive is read by someone who did not build it. Every claim its record makes about the
+bytes has to be checkable by that reader, or the record must not make it. "196 of 197 tests
+passed" and "every mutation entry is still caught" are claims of that kind: from the shipped
+bytes they are neither true nor false, only asserted, and a reader who cannot run them is
+left writing a paragraph about what it could not verify. A claim that reads as a verified
+claim is the same defect as a skip that reads as a pass, one level up.
+
+So an archive takes one of two shapes, and its record says which:
+
+- **The archive ships what the claim needs.** The tests and the mutation table are inside
+  it, and "the tests pass" stops being a claim and becomes a check the reviewer runs. A
+  fixed check whose verdict a record repeats belongs in the same place: a record may repeat
+  a verdict only if the reader can reach the check that produced it.
+- **The record states the claim's provenance and tells the reader not to count it.** Which
+  claims were verified against the dev cut, by whom, and at what digest; and, in the same
+  breath, that the reader of these bytes may not treat them as verified here.
+
+What does not survive is a count of passing tests, or a mutation result, with nothing behind
+it: a number a reader cannot reach is a number the record should not carry. An engine that
+ships neither the tests nor the provenance has not made a weaker claim than the others; it
+has made a claim it cannot support, and the shape that makes it unsupportable is the
+engine's to fix rather than the reviewer's to work around.
