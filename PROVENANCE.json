@@ -1,0 +1,26 @@
+{
+  "contract": {
+    "declared_in": "CONTRACT.md",
+    "implemented": "1.4",
+    "supported": [
+      "1.4",
+      "1.3"
+    ]
+  },
+  "git": {
+    "branch": "master",
+    "commit": "c5c29ce97ba8cf6d4722ec07e6d3c11405dd9819",
+    "commit_date": "2026-12-26T23:37:25+02:00",
+    "dirty": false,
+    "label": "c5c29ce",
+    "repository": "https://github.com/aasememam7800/subflow-engines",
+    "repository_declared": "https://github.com/aasememam7800/subflow-engines",
+    "repository_note": "the checkout has no origin remote; the operator supplied this URL at pack time, so it is an assertion rather than something the packer read",
+    "repository_source": "supplied at pack time"
+  },
+  "package": "engine-link",
+  "packed_at": "2026-12-26T21:37:26Z",
+  "packer": "tools/pack.py",
+  "python": "3.10.12",
+  "version": "1.3.45"
+}
