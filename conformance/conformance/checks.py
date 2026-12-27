@@ -2486,6 +2486,15 @@ def _shipped_manifest_path(package: str) -> str:
     return ""
 
 
+def _leaf_count(node) -> int:
+    """How many declared leaves a document has, whatever its shape."""
+    if isinstance(node, dict):
+        return sum(_leaf_count(value) for value in node.values()) or 0
+    if isinstance(node, list):
+        return sum(_leaf_count(value) for value in node) or 0
+    return 1
+
+
 def _leaf_differences(shipped, answered, path="", out=None):
     """(path, shipped value, answered value) for every leaf the two documents disagree on."""
     if out is None:
@@ -2519,7 +2528,26 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     """
     engine = ev["engine_id"]
     root = (ev.get("load") or {}).get("root") or ""
-    answered = manifest(ev)
+    # THE CLOCK IS PINNED, not the clock-derived leaves excluded. An engine that derives
+    # expires_at from today answers dates for the day it runs, while the manifest it ships
+    # carries the day it was packed - so comparing the shipped file to a live answer reds
+    # every package from the day after packing, hard and forever. That is c05's defect in a
+    # new check. The probe already regenerates the manifest with the clock pinned to the
+    # package's own evidence day; that answer is the one the shipped file can be compared
+    # with. Excluding date-shaped leaves by name was the other way and it would leave the
+    # verdict a function of the calendar for every date-shaped field added later.
+    answered = None
+    perturbation = (ev.get("perturbation") or {})
+    regenerated = (perturbation.get("regenerated") or {})
+    pinned = regenerated.get("value") if isinstance(regenerated, dict) else None
+    pinned_where = ""
+    if isinstance(pinned, dict) and pinned:
+        answered = pinned
+        pinned_where = (f" with the clock pinned to "
+                        f"{perturbation.get('clock_at') or 'the package evidence day'}")
+    if not isinstance(answered, dict) or not answered:
+        answered = manifest(ev)
+        pinned_where = " as answered now, because no pinned regeneration was available"
     if not root or not isinstance(answered, dict) or not answered:
         check.not_applicable("the package's answered manifest is not available, so there is "
                              "nothing to compare its shipped file with")
@@ -2546,9 +2574,13 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
                    f"{left!r} shipped, {right!r} answered")
     if len(differences) > check.limit:
         check.suppressed += len(differences) - check.limit
-    _judged(check, len(_leaf_differences(shipped, answered)) or 1,
-            "declared field(s) compared between the shipped manifest and the answered one",
-            f"{os.path.relpath(path, root)} against manifest()")
+    # how many leaves were compared, and how many differed: the first number is the size of
+    # the question, the second is the answer. A count of differences alone reads as "1" on a
+    # clean run, which looks like a check that compared almost nothing.
+    compared = _leaf_count(shipped)
+    check.note(f"compared {compared} declared leaf/leaves of "
+               f"{os.path.relpath(path, root)} against what the engine answers"
+               f"{pinned_where}; {len(differences)} differed")
     return check
 
 
