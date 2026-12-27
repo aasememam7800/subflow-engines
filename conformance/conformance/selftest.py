@@ -1028,6 +1028,63 @@ def _set_cases(destination, ok_all):
                   idle.status != FAIL,
                   f"c29 {idle.status}, {len(idle.findings)} finding(s)"))
 
+    # the closed list must carry every measure and denominator the grammar accepts. The
+    # grammar and the list were written independently and overlapped partly, so a unit the
+    # grammar accepts could be judged prose by c20 while the row publishing it passed c29.
+    # Containment is asserted here, in the direction that matters, so that adding a
+    # denominator to the grammar without adding its token fails this self-test before any
+    # engine sees the list, and the two cannot drift again.
+    contract = checks._free_text_list()
+    known = {token.lower() for token in contract["tokens"]["values"]}
+    wanted = (list(checks.UNIT_MEASURES) + list(checks.UNIT_DENOMINATORS)
+              + ["clip", "clips"])
+    absent = sorted({token for token in wanted if token.lower() not in known})
+    cases.append(("c29-the-closed-list-carries-every-token-the-grammar-accepts",
+                  not absent,
+                  f"{len(set(wanted)) - len(absent)}/{len(set(wanted))} present, list "
+                  f"version {contract.get('version')}"
+                  + (f", absent: {absent}" if absent else "")))
+
+    # c30: a package's copy of the closed list is the gate's list
+    def _c30(mutate=None, ships=True):
+        root = _tempfile.mkdtemp(dir=destination)
+        gate = checks._free_text_list()
+        copy = json.loads(json.dumps(gate))
+        if mutate:
+            mutate(copy)
+        if ships:
+            os.makedirs(os.path.join(root, "docs"), exist_ok=True)
+            with open(os.path.join(root, "docs", "contract-free-text.json"), "w",
+                      encoding="utf-8") as handle:
+                json.dump(copy, handle)
+        ev = {"engine_id": "ships-a-copy", "load": {"root": root},
+              "calls": {"manifest": {"value": {"contract_version": "1.4"}}}}
+        check = checks.Check("c30_free_text_copy", "a package's copy is the gate's list")
+        checks.free_text_copy(ev, {}, check)
+        return check
+
+    same = _c30()
+    cases.append(("c30-a-copy-that-is-the-gate-s-list-passes-and-says-so",
+                  same.status == PASS
+                  and any("is the gate's list" in note for note in same.notes),
+                  f"c30 {same.status}, {len(same.notes)} note(s)"))
+    dropped = _c30(lambda c: c["tokens"]["values"].remove("image"))
+    cases.append(("c30-a-copy-missing-a-grammar-token-names-it",
+                  dropped.status == FAIL
+                  and any("image" in (f.found or "") for f in dropped.findings),
+                  f"c30 {dropped.status}, "
+                  f"{(dropped.findings[0].found[:60] if dropped.findings else 'no finding')}"))
+    old_version = _c30(lambda c: c.__setitem__("version", "1.1"))
+    cases.append(("c30-a-copy-at-an-older-list-version-fails",
+                  old_version.status == FAIL
+                  and any(f.field.endswith(".version") for f in old_version.findings),
+                  f"c30 {old_version.status}, "
+                  f"{(old_version.findings[0].found if old_version.findings else 'no finding')}"))
+    none = _c30(ships=False)
+    cases.append(("c30-a-package-with-no-copy-is-not-applicable-and-not-a-pass",
+                  none.status == "not_applicable",
+                  f"c30 {none.status}"))
+
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
@@ -1310,8 +1367,9 @@ def main(args) -> int:
         summary = data["summary"]
         for engine in data["engines"]:
             for check in engine["checks"]:
-                want = ("N/A" if check["status"] == "pass"
-                        and not check.get("applicable", True)
+                want = ("N/A" if check["status"] == "not_applicable"
+                        or (check["status"] == "pass"
+                            and not check.get("applicable", True))
                         else check["status"].upper())
                 md_row = [line for line in md_out.splitlines()
                           if line.startswith(f"| {check['id']} |")]

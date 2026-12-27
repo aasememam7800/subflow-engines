@@ -2351,6 +2351,123 @@ def _walk_strings(node, path="$", key=None):
         yield path, key, node
 
 
+COPY_NAME = "contract-free-text.json"
+
+
+def _free_text_copy(ev):
+    """(path, how it was found) for a package's copy of the closed list, or ("", "").
+
+    The package's own declaration comes first: `shipped_paths` is the list of files the
+    package says it ships, and a copy named there is the copy to judge wherever it sits.
+    The paths after that are the four places the fleet has actually put it, so a package
+    that ships a copy without declaring it is still judged rather than passed by default.
+    """
+    root = (ev.get("load") or {}).get("root") or ""
+    if not root or not os.path.isdir(root):
+        return "", ""
+    man = manifest(ev)
+    for rel in man.get("shipped_paths") or []:
+        if isinstance(rel, str) and os.path.basename(rel) == COPY_NAME:
+            path = os.path.join(root, *[p for p in rel.split("/") if p])
+            if os.path.isfile(path):
+                return path, f"declared in shipped_paths as {rel}"
+    for rel in (COPY_NAME, "docs/" + COPY_NAME, "tools/" + COPY_NAME,
+                "conformance/" + COPY_NAME):
+        path = os.path.join(root, *[p for p in rel.split("/") if p])
+        if os.path.isfile(path):
+            return path, f"found at {rel}"
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs
+                         if d not in (".git", "__pycache__", "build", "dist", ".cache"))
+        for name in sorted(files):
+            if name == COPY_NAME:
+                found = os.path.relpath(os.path.join(base, name), root)
+                return os.path.join(base, name), f"found by search at {found}"
+    return "", ""
+
+
+def free_text_copy(ev, ctx, check: Check) -> Check:
+    """1.4 section 3: a package's copy of the closed list is the gate's list.
+
+    The list is separately versioned and the contract cites it by version and sha256, so a
+    package that ships a copy is stating which list it was built against. If the copy and
+    the gate's list differ, the package's own scan and the gate's scan are two rules
+    wearing one name, and the difference is invisible from either side because each reads
+    its own file. That is the same failure as an archive that is not the tree it names,
+    one level out: a document that asserts agreement it never compared.
+
+    A package that ships no copy is not judged here rather than failed: the contract
+    requires the gate to carry the list, and a package with no copy has nothing to
+    disagree with. What it ships is named in the note, so the record says which branch ran.
+    """
+    engine = ev["engine_id"]
+    if not _declares_14(manifest(ev)):
+        check.not_applicable(f"the engine declares {manifest(ev).get('contract_version')!r}, "
+                             f"which does not require this")
+        return check
+    gate = _free_text_list()
+    path, how = _free_text_copy(ev)
+    if not path:
+        check.not_applicable(
+            "this package ships no copy of the closed list (no " + COPY_NAME
+            + " declared in shipped_paths, at the package root, or under docs/, tools/ or "
+              "conformance/), so there is no copy to compare with the gate's")
+        return check
+    rel = os.path.relpath(path, (ev.get("load") or {}).get("root") or path)
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            copy = json.load(handle)
+    except (OSError, ValueError) as exc:
+        check.fail(engine, rel, "a readable copy of the closed list",
+                   f"the file could not be read as json: {type(exc).__name__}: {exc}")
+        return check
+    if not isinstance(copy, dict):
+        check.fail(engine, rel, "a copy of the closed list, as an object",
+                   f"the file carries {type(copy).__name__}")
+        return check
+    differs = 0
+    gate_version, copy_version = gate.get("version"), copy.get("version")
+    if copy_version != gate_version:
+        differs += 1
+        check.fail(engine, rel + ".version",
+                   f"the list version the gate enforces, {gate_version!r}",
+                   f"{copy_version!r}")
+    gate_fields = gate.get("fields") if isinstance(gate.get("fields"), dict) else {}
+    copy_fields = copy.get("fields") if isinstance(copy.get("fields"), dict) else {}
+    if isinstance(copy.get("fields"), list):
+        copy_fields = {name: "" for name in copy["fields"] if isinstance(name, str)}
+    for label, gate_set, copy_set in (
+            ("field", set(gate_fields), set(copy_fields)),
+            ("token", set((gate.get("tokens") or {}).get("values") or []),
+             set((copy.get("tokens") or {}).get("values") or []))):
+        absent = sorted(gate_set - copy_set)
+        extra = sorted(copy_set - gate_set)
+        if absent:
+            differs += 1
+            check.fail(engine, rel,
+                       f"every {label} the gate's list {gate_version} carries",
+                       f"the copy is missing {len(absent)} {label}(s): "
+                       + ", ".join(absent[:12]) + (" ..." if len(absent) > 12 else ""))
+        if extra:
+            differs += 1
+            check.fail(engine, rel,
+                       f"no {label} the gate's list {gate_version} does not carry",
+                       f"the copy carries {len(extra)} extra {label}(s): "
+                       + ", ".join(extra[:12]) + (" ..." if len(extra) > 12 else ""))
+    for name, reason in sorted(gate_fields.items()):
+        if name in copy_fields and copy_fields[name] != reason:
+            differs += 1
+            check.fail(engine, f"{rel}.fields.{name}",
+                       "the gate's reason for the field, verbatim",
+                       repr(str(copy_fields.get(name))[:120]))
+    if differs:
+        return check
+    check.note(f"the copy at {rel} ({how}) is the gate's list, version {gate_version}: "
+               f"{len(gate_fields)} field(s) and "
+               f"{len((gate.get('tokens') or {}).get('values') or [])} token(s)")
+    return check
+
+
 def build_identity(ev, ctx, check: Check) -> Check:
     """1.4 section 4: `build` is <version>+<12 hex> over the tree it packs."""
     engine = ev["engine_id"]
@@ -3947,8 +4064,14 @@ ALL = [
                           "and the fleet is compared", contract_text),
     ("c29_unit_grammar", "a published unit parses into a rate, or the row may not be usable "
                          "or current", unit_grammar),
+    ("c30_free_text_copy", "a package's copy of the closed list is the gate's list",
+     free_text_copy),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract
 # paragraph that states the rule lands; then this set empties in the same change.
-ADVISORY = {"c23_refresh_window", "c27_swallow_handlers", "c28_contract_text"}
+ADVISORY = {"c23_refresh_window", "c27_swallow_handlers", "c28_contract_text",
+            # 1.4.14: the fleet's copies are at list 1.1 and the gate enforces 1.2, so
+            # every package would go red on a cut it cannot yet satisfy. Reported on
+            # every run and not counted, until the engines ship the 1.2 copy.
+            "c30_free_text_copy"}

@@ -34,14 +34,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:05+00:00",
+    "generated_at": "2026-12-27T10:12:28+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -182,7 +182,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -394,7 +394,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -413,6 +413,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -466,14 +478,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:05+00:00",
+    "generated_at": "2026-12-27T10:12:29+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -624,7 +636,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -836,7 +848,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -855,6 +867,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -932,14 +956,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:06+00:00",
+    "generated_at": "2026-12-27T10:12:29+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -1113,7 +1137,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -1325,7 +1349,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -1344,6 +1368,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -1413,14 +1449,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:06+00:00",
+    "generated_at": "2026-12-27T10:12:30+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 6,
+     "not_applicable": 7,
      "engine_checks": 23,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -1586,7 +1622,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -1671,7 +1707,7 @@
        {
         "id": "c18_name_identifier",
         "title": "name is an identifier, not a label the app renders",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -1683,7 +1719,7 @@
        {
         "id": "c19_live_volatile",
         "title": "live_volatile declares what live may change, both ways",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -1695,7 +1731,7 @@
        {
         "id": "c20_free_text",
         "title": "only the closed list may carry free text",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -1707,7 +1743,7 @@
        {
         "id": "c21_build_identity",
         "title": "build names the tree it was packed from",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -1797,7 +1833,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -1816,6 +1852,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: the engine declares '1.0', which does not require this"
         ]
        }
       ]
@@ -1869,14 +1917,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:07+00:00",
+    "generated_at": "2026-12-27T10:12:30+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -2026,7 +2074,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -2238,7 +2286,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -2257,6 +2305,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -2310,14 +2370,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:08+00:00",
+    "generated_at": "2026-12-27T10:12:31+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -2467,7 +2527,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -2679,7 +2739,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -2698,6 +2758,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -2751,14 +2823,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:08+00:00",
+    "generated_at": "2026-12-27T10:12:31+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -2908,7 +2980,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -3120,7 +3192,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -3139,6 +3211,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -3211,14 +3295,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:09+00:00",
+    "generated_at": "2026-12-27T10:12:32+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -3376,7 +3460,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -3597,7 +3681,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -3616,6 +3700,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -3680,14 +3776,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:09+00:00",
+    "generated_at": "2026-12-27T10:12:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -3828,7 +3924,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -4058,7 +4154,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -4077,6 +4173,18 @@
         "suppressed_findings": 0,
         "notes": [
          "2 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -4130,14 +4238,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:10+00:00",
+    "generated_at": "2026-12-27T10:12:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -4278,7 +4386,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -4499,7 +4607,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -4518,6 +4626,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -4598,14 +4718,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:10+00:00",
+    "generated_at": "2026-12-27T10:12:34+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -4746,7 +4866,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -4992,7 +5112,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -5011,6 +5131,18 @@
         "suppressed_findings": 0,
         "notes": [
          "5 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -5075,14 +5207,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:11+00:00",
+    "generated_at": "2026-12-27T10:12:34+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -5223,7 +5355,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -5450,7 +5582,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -5469,6 +5601,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -5522,14 +5666,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:11+00:00",
+    "generated_at": "2026-12-27T10:12:35+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -5670,7 +5814,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -5891,7 +6035,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -5910,6 +6054,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -5990,14 +6146,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:12+00:00",
+    "generated_at": "2026-12-27T10:12:35+00:00",
     "summary": {
      "engines": 1,
      "pass": 22,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 4,
+     "not_applicable": 5,
      "engine_checks": 25,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -6164,7 +6320,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -6335,7 +6491,7 @@
        {
         "id": "c25_published_build",
         "title": "a cost row published as current belongs to the machine rendering the document",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -6383,7 +6539,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -6395,13 +6551,25 @@
        {
         "id": "c29_unit_grammar",
         "title": "a published unit parses into a rate, or the row may not be usable or current",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
          "not applicable: no cost row carries a unit, so the grammar was not exercised"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -6455,14 +6623,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:13+00:00",
+    "generated_at": "2026-12-27T10:12:36+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -6603,7 +6771,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -6824,7 +6992,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -6843,6 +7011,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -6896,14 +7076,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:13+00:00",
+    "generated_at": "2026-12-27T10:12:36+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -7044,7 +7224,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -7265,7 +7445,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -7284,6 +7464,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -7348,14 +7540,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:14+00:00",
+    "generated_at": "2026-12-27T10:12:37+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -7496,7 +7688,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -7722,7 +7914,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -7741,6 +7933,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -7794,14 +7998,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:14+00:00",
+    "generated_at": "2026-12-27T10:12:37+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -7951,7 +8155,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -8163,7 +8367,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -8182,6 +8386,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -8235,14 +8451,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:15+00:00",
+    "generated_at": "2026-12-27T10:12:38+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -8392,7 +8608,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -8604,7 +8820,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -8623,6 +8839,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -8676,14 +8904,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:15+00:00",
+    "generated_at": "2026-12-27T10:12:39+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -8833,7 +9061,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -9045,7 +9273,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -9064,6 +9292,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -9117,14 +9357,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:16+00:00",
+    "generated_at": "2026-12-27T10:12:39+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -9274,7 +9514,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -9486,7 +9726,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -9505,6 +9745,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -9558,14 +9810,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:17+00:00",
+    "generated_at": "2026-12-27T10:12:40+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -9715,7 +9967,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -9927,7 +10179,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -9946,6 +10198,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -10007,14 +10271,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:17+00:00",
+    "generated_at": "2026-12-27T10:12:40+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -10170,7 +10434,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -10382,7 +10646,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -10401,6 +10665,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -10454,14 +10730,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:18+00:00",
+    "generated_at": "2026-12-27T10:12:41+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -10611,7 +10887,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -10823,7 +11099,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -10842,6 +11118,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -10895,14 +11183,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:18+00:00",
+    "generated_at": "2026-12-27T10:12:42+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -11054,7 +11342,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -11266,7 +11554,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -11285,6 +11573,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -11338,14 +11638,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:19+00:00",
+    "generated_at": "2026-12-27T10:12:42+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -11495,7 +11795,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -11707,7 +12007,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -11726,6 +12026,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -11779,14 +12091,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:19+00:00",
+    "generated_at": "2026-12-27T10:12:42+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 1,
      "skip": 2,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -11936,7 +12248,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -12148,7 +12460,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -12167,6 +12479,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -12220,14 +12544,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:20+00:00",
+    "generated_at": "2026-12-27T10:12:43+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -12368,7 +12692,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -12587,7 +12911,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -12606,6 +12930,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -12667,14 +13003,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:21+00:00",
+    "generated_at": "2026-12-27T10:12:44+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 3,
+     "not_applicable": 4,
      "engine_checks": 26,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -12815,7 +13151,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13001,7 +13337,7 @@
        {
         "id": "c25_published_build",
         "title": "a cost row published as current belongs to the machine rendering the document",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13040,7 +13376,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -13059,6 +13395,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -13128,14 +13476,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:21+00:00",
+    "generated_at": "2026-12-27T10:12:44+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 6,
+     "not_applicable": 7,
      "engine_checks": 23,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -13301,7 +13649,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13386,7 +13734,7 @@
        {
         "id": "c18_name_identifier",
         "title": "name is an identifier, not a label the app renders",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13398,7 +13746,7 @@
        {
         "id": "c19_live_volatile",
         "title": "live_volatile declares what live may change, both ways",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13410,7 +13758,7 @@
        {
         "id": "c20_free_text",
         "title": "only the closed list may carry free text",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13422,7 +13770,7 @@
        {
         "id": "c21_build_identity",
         "title": "build names the tree it was packed from",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13512,7 +13860,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -13531,6 +13879,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: the engine declares '1.2', which does not require this"
         ]
        }
       ]
@@ -13595,14 +13955,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:22+00:00",
+    "generated_at": "2026-12-27T10:12:45+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
      "fail": 2,
      "skip": 2,
      "absent": 0,
-     "not_applicable": 4,
+     "not_applicable": 5,
      "engine_checks": 25,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -13751,7 +14111,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13922,7 +14282,7 @@
        {
         "id": "c25_published_build",
         "title": "a cost row published as current belongs to the machine rendering the document",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -13970,7 +14330,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -13982,13 +14342,25 @@
        {
         "id": "c29_unit_grammar",
         "title": "a published unit parses into a rate, or the row may not be usable or current",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
         "suppressed_findings": 0,
         "notes": [
          "not applicable: the capability answer publishes no cost row, so there is no unit to parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -14042,14 +14414,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:22+00:00",
+    "generated_at": "2026-12-27T10:12:46+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -14190,7 +14562,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -14409,7 +14781,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -14428,6 +14800,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -14481,14 +14865,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:23+00:00",
+    "generated_at": "2026-12-27T10:12:46+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -14638,7 +15022,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -14850,7 +15234,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -14869,6 +15253,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -14922,14 +15318,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:23+00:00",
+    "generated_at": "2026-12-27T10:12:47+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -15079,7 +15475,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -15291,7 +15687,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -15310,6 +15706,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -15363,14 +15771,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:24+00:00",
+    "generated_at": "2026-12-27T10:12:47+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -15520,7 +15928,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -15732,7 +16140,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -15751,6 +16159,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -15812,14 +16232,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:25+00:00",
+    "generated_at": "2026-12-27T10:12:48+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -15977,7 +16397,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -16189,7 +16609,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -16208,6 +16628,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -16269,14 +16701,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:25+00:00",
+    "generated_at": "2026-12-27T10:12:49+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -16434,7 +16866,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -16646,7 +17078,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -16665,6 +17097,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -16730,14 +17174,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:26+00:00",
+    "generated_at": "2026-12-27T10:12:49+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -16887,7 +17331,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -17106,7 +17550,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -17125,6 +17569,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -17178,14 +17634,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:26+00:00",
+    "generated_at": "2026-12-27T10:12:50+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -17326,7 +17782,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -17545,7 +18001,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -17564,6 +18020,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -17629,14 +18097,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:27+00:00",
+    "generated_at": "2026-12-27T10:12:50+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -17786,7 +18254,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -18005,7 +18473,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -18024,6 +18492,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -18077,14 +18557,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:27+00:00",
+    "generated_at": "2026-12-27T10:12:51+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -18225,7 +18705,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -18444,7 +18924,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -18463,6 +18943,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -18516,14 +19008,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:28+00:00",
+    "generated_at": "2026-12-27T10:12:52+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -18673,7 +19165,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -18885,7 +19377,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -18904,6 +19396,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -18957,14 +19461,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:29+00:00",
+    "generated_at": "2026-12-27T10:12:52+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -19114,7 +19618,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -19326,7 +19830,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -19345,6 +19849,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -19398,14 +19914,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:29+00:00",
+    "generated_at": "2026-12-27T10:12:53+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -19555,7 +20071,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -19767,7 +20283,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -19786,6 +20302,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -19839,14 +20367,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:30+00:00",
+    "generated_at": "2026-12-27T10:12:53+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -19996,7 +20524,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -20208,7 +20736,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -20227,6 +20755,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -20280,14 +20820,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:30+00:00",
+    "generated_at": "2026-12-27T10:12:54+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -20428,7 +20968,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -20649,7 +21189,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -20668,6 +21208,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -20732,14 +21284,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:31+00:00",
+    "generated_at": "2026-12-27T10:12:55+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -20880,7 +21432,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -21107,7 +21659,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -21126,6 +21678,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -21190,14 +21754,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:32+00:00",
+    "generated_at": "2026-12-27T10:12:55+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -21338,7 +21902,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -21565,7 +22129,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -21584,6 +22148,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -21637,14 +22213,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:32+00:00",
+    "generated_at": "2026-12-27T10:12:56+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -21794,7 +22370,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -22006,7 +22582,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -22025,6 +22601,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -22078,14 +22666,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:33+00:00",
+    "generated_at": "2026-12-27T10:12:56+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -22235,7 +22823,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -22447,7 +23035,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -22466,6 +23054,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -22519,14 +23119,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:33+00:00",
+    "generated_at": "2026-12-27T10:12:57+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -22676,7 +23276,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -22888,7 +23488,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -22907,6 +23507,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -22960,14 +23572,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:34+00:00",
+    "generated_at": "2026-12-27T10:12:58+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -23118,7 +23730,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -23330,7 +23942,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -23349,6 +23961,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -23402,14 +24026,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:35+00:00",
+    "generated_at": "2026-12-27T10:12:58+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -23559,7 +24183,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -23771,7 +24395,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -23790,6 +24414,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -23843,14 +24479,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:35+00:00",
+    "generated_at": "2026-12-27T10:12:59+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -24000,7 +24636,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -24212,7 +24848,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -24231,6 +24867,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -24284,14 +24932,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:36+00:00",
+    "generated_at": "2026-12-27T10:12:59+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -24441,7 +25089,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -24653,7 +25301,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -24672,6 +25320,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -24725,14 +25385,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:36+00:00",
+    "generated_at": "2026-12-27T10:13:00+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -24882,7 +25542,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -25094,7 +25754,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -25113,6 +25773,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -25273,14 +25945,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:37+00:00",
+    "generated_at": "2026-12-27T10:13:00+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 3,
@@ -25518,7 +26190,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -25747,7 +26419,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -25766,6 +26438,18 @@
         "suppressed_findings": 0,
         "notes": [
          "15 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -25819,14 +26503,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:37+00:00",
+    "generated_at": "2026-12-27T10:13:01+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -25967,7 +26651,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -26186,7 +26870,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -26205,6 +26889,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -26258,14 +26954,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:38+00:00",
+    "generated_at": "2026-12-27T10:13:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -26406,7 +27102,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -26625,7 +27321,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -26644,6 +27340,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -26697,14 +27405,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:39+00:00",
+    "generated_at": "2026-12-27T10:13:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -26845,7 +27553,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -27064,7 +27772,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -27083,6 +27791,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -27136,14 +27856,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:39+00:00",
+    "generated_at": "2026-12-27T10:13:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -27284,7 +28004,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -27503,7 +28223,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -27522,6 +28242,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -27575,14 +28307,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:40+00:00",
+    "generated_at": "2026-12-27T10:13:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -27723,7 +28455,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -27942,7 +28674,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -27961,6 +28693,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -28014,14 +28758,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:40+00:00",
+    "generated_at": "2026-12-27T10:13:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -28162,7 +28906,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -28381,7 +29125,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -28400,6 +29144,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -28453,14 +29209,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:41+00:00",
+    "generated_at": "2026-12-27T10:13:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -28601,7 +29357,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -28820,7 +29576,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -28839,6 +29595,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -28892,14 +29660,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:41+00:00",
+    "generated_at": "2026-12-27T10:13:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -29040,7 +29808,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -29259,7 +30027,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -29278,6 +30046,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -29331,14 +30111,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:42+00:00",
+    "generated_at": "2026-12-27T10:13:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -29479,7 +30259,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -29698,7 +30478,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -29717,6 +30497,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -29739,8 +30531,8 @@
      "engine": "c16-relative-output-escape",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-vu8qzel2/out-transform-text)",
-     "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-vu8qzel2/escaped.txt'"
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-xw6k6omi/out-transform-text)",
+     "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-xw6k6omi/escaped.txt'"
     }
    ],
    "report": {
@@ -29770,14 +30562,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:43+00:00",
+    "generated_at": "2026-12-27T10:13:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -29918,7 +30710,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -29986,8 +30778,8 @@
          {
           "engine": "c16-relative-output-escape",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-vu8qzel2/out-transform-text)",
-          "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-vu8qzel2/escaped.txt'",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-xw6k6omi/out-transform-text)",
+          "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-xw6k6omi/escaped.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
          }
@@ -30137,7 +30929,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -30156,6 +30948,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -30209,14 +31013,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:43+00:00",
+    "generated_at": "2026-12-27T10:13:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -30357,7 +31161,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -30576,7 +31380,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -30595,6 +31399,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -30617,7 +31433,7 @@
      "engine": "c16-output-outside",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-_r6jnrvv/out-transform-text)",
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-hmavc2c0/out-transform-text)",
      "found": "output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'"
     }
    ],
@@ -30648,14 +31464,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:44+00:00",
+    "generated_at": "2026-12-27T10:13:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -30796,7 +31612,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -30864,7 +31680,7 @@
          {
           "engine": "c16-output-outside",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-_r6jnrvv/out-transform-text)",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-hmavc2c0/out-transform-text)",
           "found": "output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
@@ -31015,7 +31831,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -31034,6 +31850,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -31103,14 +31931,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:44+00:00",
+    "generated_at": "2026-12-27T10:13:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 6,
+     "not_applicable": 7,
      "engine_checks": 23,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -31276,7 +32104,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -31361,7 +32189,7 @@
        {
         "id": "c18_name_identifier",
         "title": "name is an identifier, not a label the app renders",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -31373,7 +32201,7 @@
        {
         "id": "c19_live_volatile",
         "title": "live_volatile declares what live may change, both ways",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -31385,7 +32213,7 @@
        {
         "id": "c20_free_text",
         "title": "only the closed list may carry free text",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -31397,7 +32225,7 @@
        {
         "id": "c21_build_identity",
         "title": "build names the tree it was packed from",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -31487,7 +32315,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -31506,6 +32334,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: the engine declares '1.3', which does not require this"
         ]
        }
       ]
@@ -31559,14 +32399,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:45+00:00",
+    "generated_at": "2026-12-27T10:13:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -31716,7 +32556,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -31928,7 +32768,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -31947,6 +32787,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -32000,14 +32852,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:46+00:00",
+    "generated_at": "2026-12-27T10:13:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -32148,7 +33000,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -32367,7 +33219,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -32386,6 +33238,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -32439,14 +33303,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:46+00:00",
+    "generated_at": "2026-12-27T10:13:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -32587,7 +33451,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -32806,7 +33670,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -32825,6 +33689,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -32878,14 +33754,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:47+00:00",
+    "generated_at": "2026-12-27T10:13:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -33034,7 +33910,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -33246,7 +34122,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -33265,6 +34141,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -33358,14 +34246,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:47+00:00",
+    "generated_at": "2026-12-27T10:13:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 1,
      "suppressed_findings": 0,
@@ -33506,7 +34394,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -33767,7 +34655,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -33786,6 +34674,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -33850,14 +34750,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:48+00:00",
+    "generated_at": "2026-12-27T10:13:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -33998,7 +34898,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -34225,7 +35125,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -34244,6 +35144,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -34308,14 +35220,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:48+00:00",
+    "generated_at": "2026-12-27T10:13:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
      "fail": 2,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -34456,7 +35368,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -34683,7 +35595,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -34702,6 +35614,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -34771,14 +35695,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:49+00:00",
+    "generated_at": "2026-12-27T10:13:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -34919,7 +35843,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -35154,7 +36078,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -35173,6 +36097,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -35226,14 +36162,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:50+00:00",
+    "generated_at": "2026-12-27T10:13:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -35382,7 +36318,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -35594,7 +36530,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -35613,6 +36549,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -35690,14 +36638,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:50+00:00",
+    "generated_at": "2026-12-27T10:13:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 1,
+     "not_applicable": 2,
      "engine_checks": 28,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -36083,7 +37031,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -36102,6 +37050,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -36125,7 +37085,7 @@
      "field": "run.inputs",
      "path": "run.inputs",
      "expected": "the declared shape, list of {kind, path}",
-     "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-x177s3wp/input.txt'})"
+     "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-hr9cmz8o/input.txt'})"
     },
     {
      "check": "c14_job_inputs",
@@ -36163,14 +37123,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:51+00:00",
+    "generated_at": "2026-12-27T10:13:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -36311,7 +37271,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -36356,7 +37316,7 @@
           "engine": "c14b-harness-sends-mapping",
           "field": "run.inputs",
           "expected": "the declared shape, list of {kind, path}",
-          "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-x177s3wp/input.txt'})",
+          "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-hr9cmz8o/input.txt'})",
           "path": "run.inputs",
           "check": "c14_job_inputs"
          },
@@ -36538,7 +37498,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -36557,6 +37517,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -36599,14 +37571,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:52+00:00",
+    "generated_at": "2026-12-27T10:13:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -36747,7 +37719,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -36959,7 +37931,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -36978,6 +37950,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -37020,14 +38004,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:52+00:00",
+    "generated_at": "2026-12-27T10:13:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -37168,7 +38152,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -37380,7 +38364,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -37399,6 +38383,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -37441,14 +38437,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:53+00:00",
+    "generated_at": "2026-12-27T10:13:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -37591,7 +38587,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -37803,7 +38799,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -37822,6 +38818,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -37864,14 +38872,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:53+00:00",
+    "generated_at": "2026-12-27T10:13:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -38014,7 +39022,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -38226,7 +39234,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -38245,6 +39253,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -38287,14 +39307,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:54+00:00",
+    "generated_at": "2026-12-27T10:13:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 0,
      "skip": 2,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -38436,7 +39456,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -38648,7 +39668,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -38667,6 +39687,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -38709,14 +39741,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:55+00:00",
+    "generated_at": "2026-12-27T10:13:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -38857,7 +39889,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -39069,7 +40101,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -39088,6 +40120,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -39130,14 +40174,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:55+00:00",
+    "generated_at": "2026-12-27T10:13:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -39278,7 +40322,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -39490,7 +40534,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -39509,6 +40553,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -39551,14 +40607,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:56+00:00",
+    "generated_at": "2026-12-27T10:13:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 3,
+     "not_applicable": 4,
      "engine_checks": 26,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -39699,7 +40755,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -39870,7 +40926,7 @@
        {
         "id": "c25_published_build",
         "title": "a cost row published as current belongs to the machine rendering the document",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -39909,7 +40965,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -39928,6 +40984,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -39992,14 +41060,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:56+00:00",
+    "generated_at": "2026-12-27T10:13:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
      "fail": 1,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 6,
+     "not_applicable": 7,
      "engine_checks": 23,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -40165,7 +41233,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -40250,7 +41318,7 @@
        {
         "id": "c18_name_identifier",
         "title": "name is an identifier, not a label the app renders",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -40262,7 +41330,7 @@
        {
         "id": "c19_live_volatile",
         "title": "live_volatile declares what live may change, both ways",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -40274,7 +41342,7 @@
        {
         "id": "c20_free_text",
         "title": "only the closed list may carry free text",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -40286,7 +41354,7 @@
        {
         "id": "c21_build_identity",
         "title": "build names the tree it was packed from",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -40376,7 +41444,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -40395,6 +41463,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: the engine declares '1.0', which does not require this"
         ]
        }
       ]
@@ -40437,14 +41517,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:57+00:00",
+    "generated_at": "2026-12-27T10:13:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -40585,7 +41665,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -40797,7 +41877,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -40816,6 +41896,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -40858,14 +41950,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:57+00:00",
+    "generated_at": "2026-12-27T10:13:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -41006,7 +42098,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -41218,7 +42310,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -41237,6 +42329,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -41279,14 +42383,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:58+00:00",
+    "generated_at": "2026-12-27T10:13:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -41427,7 +42531,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -41639,7 +42743,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -41658,6 +42762,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -41700,14 +42816,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:59+00:00",
+    "generated_at": "2026-12-27T10:13:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -41848,7 +42964,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -42060,7 +43176,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -42079,6 +43195,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -42121,14 +43249,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:04:59+00:00",
+    "generated_at": "2026-12-27T10:13:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -42269,7 +43397,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -42481,7 +43609,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -42500,6 +43628,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -42542,14 +43682,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:00+00:00",
+    "generated_at": "2026-12-27T10:13:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -42690,7 +43830,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -42902,7 +44042,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -42921,6 +44061,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -42963,14 +44115,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:00+00:00",
+    "generated_at": "2026-12-27T10:13:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -43111,7 +44263,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -43323,7 +44475,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -43342,6 +44494,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -43384,14 +44548,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:01+00:00",
+    "generated_at": "2026-12-27T10:13:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -43532,7 +44696,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -43744,7 +44908,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -43763,6 +44927,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -43805,14 +44981,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:01+00:00",
+    "generated_at": "2026-12-27T10:13:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -43953,7 +45129,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -44165,7 +45341,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -44184,6 +45360,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -44226,14 +45414,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:02+00:00",
+    "generated_at": "2026-12-27T10:13:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -44374,7 +45562,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -44586,7 +45774,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -44605,6 +45793,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -44647,14 +45847,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:03+00:00",
+    "generated_at": "2026-12-27T10:13:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 26,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 0,
      "suppressed_findings": 0,
@@ -44795,7 +45995,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -45007,7 +46207,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -45026,6 +46226,18 @@
         "suppressed_findings": 0,
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
+        ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
         ]
        }
       ]
@@ -45119,14 +46331,14 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T10:05:03+00:00",
+    "generated_at": "2026-12-27T10:13:27+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
      "fail": 0,
      "skip": 1,
      "absent": 0,
-     "not_applicable": 2,
+     "not_applicable": 3,
      "engine_checks": 27,
      "advisory_failures": 1,
      "suppressed_findings": 0,
@@ -45267,7 +46479,7 @@
        {
         "id": "c11_routing",
         "title": "the dispatcher routes on capability and usable cost",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": false,
         "findings": [],
@@ -45528,7 +46740,7 @@
        {
         "id": "c28_contract_text",
         "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
-        "status": "pass",
+        "status": "not_applicable",
         "applicable": false,
         "advisory": true,
         "findings": [],
@@ -45548,6 +46760,18 @@
         "notes": [
          "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
         ]
+       },
+       {
+        "id": "c30_free_text_copy",
+        "title": "a package's copy of the closed list is the gate's list",
+        "status": "not_applicable",
+        "applicable": false,
+        "advisory": true,
+        "findings": [],
+        "suppressed_findings": 0,
+        "notes": [
+         "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
+        ]
        }
       ]
      }
@@ -45558,7 +46782,7 @@
  ],
  "all_ok": true,
  "gate_version": "1.4.14",
- "generated_at": "2026-12-27T10:05:26+00:00",
+ "generated_at": "2026-12-27T10:13:50+00:00",
  "cases_not_exercised": [],
  "conditions": "cut on a box with the contract layer, every case exercised"
 }

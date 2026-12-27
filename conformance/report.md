@@ -1,7 +1,7 @@
 # Conformance report
 
-Gate 1.4.14 run at 2026-12-27T10:05:26+00:00.
-Verdict: **PASS** (26 pass, 0 fail, 1 skip, 0 absent, 2 not applicable: 27 checks against the engine, 2 not applicable).
+Gate 1.4.14 run at 2026-12-27T10:13:50+00:00.
+Verdict: **PASS** (26 pass, 0 fail, 1 skip, 0 absent, 3 not applicable: 27 checks against the engine, 3 not applicable).
 Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees.
 
 ## reference-fixture 1.0.0
@@ -37,6 +37,7 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 | c27_swallow_handlers | SKIP | handlers that return or pass on a caught error, counted by the pinned tool |
 | c28_contract_text | N/A | the contract a package ships is identified by its own digest, and the fleet is compared |
 | c29_unit_grammar | PASS | a published unit parses into a rate, or the row may not be usable or current |
+| c30_free_text_copy | N/A | a package's copy of the closed list is the gate's list |
 
 - note (c01_calls_exist): judged 4 call(s) this engine has to answer; manifest(), capabilities(live=False), capabilities(live=False) with no network, run(job, progress, cancel)
 - note (c02_required_fields): judged 39 required field(s) present; 23 in the manifest, 16 in the capabilities
@@ -77,5 +78,6 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 - note (c27_swallow_handlers): not exercised: the handler sweep tool is not wired into this gate: no digest is pinned in conformance/baselines/, so the count of handlers that return or pass on a caught error was not made here. It is reported rather than omitted, because a count nobody made and a count of zero look the same in a report that leaves the row out
 - note (c28_contract_text): not applicable: this package ships no CONTRACT.md at its root, so there is no text to identify
 - note (c29_unit_grammar): 1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse
+- note (c30_free_text_copy): not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's
 
 Judged on a packed copy of conformance/fixtures/reference, not the fixture in place: c21 asks whether the build names the tree the package was packed from.

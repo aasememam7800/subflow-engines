@@ -102,3 +102,55 @@ archive holds no repository and no commit id, so the binding is the branch, the 
 and the digest. It cannot reproduce the rebuild: build_gate_archive.py lives in the repository
 and is not a member of the archive it builds. And it cannot see the builds that were thrown away;
 they exist in the commit messages only.
+
+WHAT THIS CUT ADDED AFTER THE FIRST RECORD WAS WRITTEN, so the record describes the bytes
+rather than an earlier draft of them.
+
+The closed list is derived from the grammar and no longer written beside it. The grammar and
+conformance/free_text.json were written independently and overlapped partly, which is how a
+unit the grammar accepts could be judged prose by c20 while the row publishing it passed c29.
+Nineteen tokens were missing - image(s), frame(s), unit(s), item(s), cue(s), kilobyte(s),
+megabyte(s), sec, secs, second, min, minute - and adding clip alone would have left
+"ms per image" failing against the list while the grammar accepted it. The list is now
+version 1.2, and the self-test asserts containment in the direction that matters: every
+measure and every denominator UNIT_MEASURES and UNIT_DENOMINATORS name, plus the clip form,
+must be in the list, so a denominator added to the grammar without its token fails the
+self-test before any engine sees the list. The case is
+c29-the-closed-list-carries-every-token-the-grammar-accepts, and it reports 40/40 present
+against list version 1.2. The contract cites the list by version and sha256; the copy of that
+line in the engines' CONTRACT.md still names 1.1 and 9ade02b8, so it is now a line the
+contract's own words require to move, and it is not moved here: the contract is the engines'
+document, not the gate's.
+
+c30_free_text_copy is new: a package's copy of the closed list must be the gate's list, field
+for field, token for token, reason for reason, version for version. It reads the copy from the
+package's own declaration (shipped_paths) first, then the four places the fleet has actually
+put it, and it names the file that differs rather than the count. It is ADVISORY in this cut
+and says so in every report, for one measured reason: all four in-repo copies are list 1.1 and
+the gate enforces 1.2, so a hard check would red every package on a cut none of them can yet
+satisfy. On OCR r57 it reports the copy missing 21 tokens and carrying version 1.1.
+
+A check that judged nothing no longer carries the status pass. Check.not_applicable set
+applicable=False and left status at its default, so the report printed N/A from the flag while
+the record carried "pass" - two statements about one check. The status is now
+not_applicable, counted in its own row of the summary, marked N/A in both rendered reports, and
+the report counts records written before this cut by the flag as well, so an old record is
+still read for what it says.
+
+The pack refuses an archive that is not the tree it names. check_against_tree compares every
+member with the tree, file for file, and it runs on the archive just built. It cannot fire
+there - the pack reads the tree it was given - and that is the point of stating it: the class
+it catches is an archive committed beside a change it predates, which is what happened twice on
+this branch, where two archives shipped free_text.json with 68 tokens beside a tree with 70.
+The same function is reachable from outside as --verify-against-tree, which is what a
+committed archive needs. One cut is also one archive: a run of the builder rewrites the records,
+so a second run produces a second archive for the same version, and this cut prunes the
+superseded ones instead of accumulating four digests under one version. GATE-ARCHIVE.txt
+replaces its block for a version rather than prepending it, which is how it came to say 63
+members and then 62 in the same file.
+
+MEASURED ON OCR r57 (contract 1.4) WITH THIS TREE: verdict FAIL, pass 21, fail 5, skip 1,
+not applicable 1, advisory 2, 29 checks against the engine. c29 names six units: costs[0] and
+costs[1] carry 'ms_per_image', an underscore form that is not a token, and costs[3] through
+costs[6] carry 'ms/10s', a number where a token belongs. costs[2] 'ms per page' parses. So the
+change is six units and not four.

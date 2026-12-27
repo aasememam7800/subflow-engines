@@ -6,6 +6,12 @@ import datetime
 import typing
 
 PASS, FAIL, SKIP, ABSENT, ERROR = "pass", "fail", "skip", "absent", "error"
+# a check that had nothing to judge: its subject was absent from the package, so it did
+# not judge anything. That is not a pass - a pass says the check looked and the package
+# was right - and it is not a skip either, which says the check could not run on this
+# machine. The distinction is the whole point of the status: it is the one word that
+# says "this check does not speak about this package", and it is counted as its own row.
+NOT_APPLICABLE = "not_applicable"
 # a package that could not be imported on this machine: nothing about it was
 # judged, which is not the same as judging it and finding it wanting
 UNJUDGED = "unjudged"
@@ -54,8 +60,17 @@ class Check:
         self.notes.append(text)
 
     def not_applicable(self, text: str) -> None:
-        """This check had nothing to judge, and the reason is a fact about the fleet."""
+        """This check had nothing to judge, and the reason is a fact about the fleet.
+
+        The status moves with the flag. Until 1.4.14 this set `applicable = False` and
+        left `status` at its default `pass`, so the report printed N/A from the flag while
+        the record carried "pass" - two statements about one check, and the one a reader
+        or a tool took was whichever it happened to look at. A check that judged nothing
+        does not carry the word for a check that judged and found nothing wrong.
+        """
         self.applicable = False
+        if self.status == PASS:
+            self.status = NOT_APPLICABLE
         self.notes.append("not applicable: " + text)
 
     def skip(self, text: str) -> None:
@@ -100,7 +115,7 @@ class Report:
     gate_error: str = ""
 
     def to_dict(self) -> dict:
-        counts = {PASS: 0, FAIL: 0, SKIP: 0, ABSENT: 0, ERROR: 0}
+        counts = {PASS: 0, FAIL: 0, SKIP: 0, ABSENT: 0, ERROR: 0, NOT_APPLICABLE: 0}
         not_applicable = 0
         suppressed = 0
         unjudged = 0
@@ -113,10 +128,13 @@ class Report:
                 continue
             for check in engine.checks:
                 suppressed += check.suppressed
-                if check.status == PASS and not check.applicable:
+                if check.status == NOT_APPLICABLE or (check.status == PASS
+                                                      and not check.applicable):
+                    # the second leg reads records written before 1.4.14, whose status
+                    # said pass while the flag said the check judged nothing; a record is
+                    # counted by what it says, and both say the same thing
                     not_applicable += 1
-                    continue          # a check against the gate's own router is not
-                                      # a check against the engine
+                    continue
                 if check.advisory and check.status == FAIL:
                     advisory += 1
                     continue      # reported, and not counted in the verdict

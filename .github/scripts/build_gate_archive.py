@@ -164,6 +164,48 @@ def check(archive: str) -> int:
     return 1
 
 
+def check_against_tree(archive: str, root: str) -> int:
+    """Compare the archive's members with the tree it names, byte for byte.
+
+    This is the refusal that answers "the archive is not the tree it names". It cannot
+    fire at the moment the archive is built - the pack reads the tree it was just given -
+    so it is not a substitute for building from the right tree: it is what catches the
+    case where an archive and a change are committed together and the archive predates
+    the change. That case happened on 1.4.14: two archives shipped a free_text.json with
+    68 tokens beside a tree with 70, because the archive was built before the change and
+    committed with it. Run against the committed archive on every push, this names the
+    file that differs instead of leaving it to a reader to notice.
+    """
+    name = os.path.basename(archive)
+    differ, missing, extra = [], [], []
+    with tarfile.open(archive) as tar:
+        inside = {m.name[len("conformance/"):]: tar.extractfile(m).read()
+                  for m in tar.getmembers() if m.isfile()}
+    for rel, path in members(root):
+        data = inside.pop(rel, None)
+        if data is None:
+            missing.append(rel)
+        elif data != open(path, "rb").read():
+            differ.append(rel)
+    extra = sorted(inside)
+    print(f"{name}: {len(members(root))} file(s) in the tree, "
+          f"{len(differ)} differ, {len(missing)} absent from the archive, "
+          f"{len(extra)} in the archive and not in the tree")
+    if differ or missing or extra:
+        for rel in differ[:10]:
+            print(f"  differs: {rel}")
+        for rel in missing[:10]:
+            print(f"  not in the archive: {rel}")
+        for rel in extra[:10]:
+            print(f"  not in the tree: {rel}")
+        print("THE ARCHIVE IS NOT THE TREE IT NAMES, and this is the finding rather than a "
+              "detail: whatever the archive carries, it is not what this commit says the "
+              "gate is, so the bytes a reviewer verifies are not the bytes being released.")
+        return 1
+    print("the archive is the tree it names, file for file")
+    return 0
+
+
 ABSOLUTE = re.compile(r'(?<![\w./-])/(?:tmp|home|workspace|Users|var|private|build|mnt)'
                       r'/[^\s"\',;)\]}]+')
 
@@ -441,12 +483,24 @@ def update_provenance(root: str, version: str, out_dir: str, entries=None) -> di
     block.append("the digest it had before this file was added. This cut's own digest is in the")
     block.append("archive's name, in MANIFEST.txt beside the archives, and in the signature.")
     block.append("")
+    # A block for this version that is already in the file is replaced, not prepended: a
+    # second run of this script rewrote the count and left the old block behind it, so the
+    # file inside the archive said 63 members and then 62. Every standard block ends with
+    # the sentence about where the digest lives, so the tail after the last one is what is
+    # kept - and any number of stale blocks ahead of it goes with it.
     marker = "\n## "
-    rest = body
-    if body.startswith("gate ") and "\n## " in body:
-        rest = body[body.index(marker):]
-    elif body.startswith("gate ") and "\n\n" in body:
-        rest = body[body.index("\n\n") + 2:]
+    tail = "archive's name, in MANIFEST.txt beside the archives, and in the signature."
+    rest = ""
+    if body.startswith("gate "):
+        index = body.rfind(tail)
+        if index != -1:
+            rest = body[index + len(tail):]
+        elif marker in body:
+            rest = body[body.index(marker):]
+        elif "\n\n" in body:
+            rest = body[body.index("\n\n") + 2:]
+    elif body:
+        rest = body
     text = "\n".join(block) + ("\n" + rest.lstrip("\n") if rest else "")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
@@ -500,12 +554,16 @@ def main(argv=None) -> int:
     parser.add_argument("--out", default="conformance/gate-archive")
     parser.add_argument("--version", default="")
     parser.add_argument("--check", default="")
+    parser.add_argument("--verify-against-tree", default="", metavar="ARCHIVE",
+                        help="compare an archive's members with this tree, file for file")
     parser.add_argument("--regenerate-selftest", "--regenerate-records", action="store_true", dest="regenerate_selftest",
                         help="run the self-test from this tree and write selftest.txt and "
                              "selftest.json with a header before packing")
     args = parser.parse_args(argv)
     if args.check:
         return check(args.check)
+    if args.verify_against_tree:
+        return check_against_tree(args.verify_against_tree, args.root)
     version = args.version
     if not version:
         spec = os.path.join(args.root, "conformance", "spec.py")
@@ -548,6 +606,23 @@ def main(argv=None) -> int:
         print("built twice: the first build counted the members, the second ships")
     else:
         built = first
+    # the pack has just read this tree, so this is a self-check rather than a guard: it
+    # refuses if the tree moved under the build, and it states in the run's own output
+    # that the archive and the tree agree, which is what the committed-archive check
+    # repeats later from outside.
+    if check_against_tree(built["path"], args.root):
+        raise SystemExit("the archive just built is not the tree it was built from, so it "
+                         "is not packed as this cut")
+    # one cut is one archive. A run of this script rewrites the records, so the tree moves
+    # and a second run produces a second archive for the same version; left in place they
+    # accumulate, and a reader with three 1.4.14 digests in one file cannot tell which is
+    # the cut. The archive this run ships is the one that stays.
+    same_version = sorted(name for name in os.listdir(args.out)
+                          if name.startswith(f"conformance-gate-{version}.tar-")
+                          and name != built["name"])
+    for name in same_version:
+        os.remove(os.path.join(args.out, name))
+        print(f"removed a superseded archive for {version}: {name}")
     manifest = write_manifest(args.out, built, args.root)
     print(f"manifest: {manifest}")
     print(f"{built['name']}\n  sha256  {built['sha256']}\n  size    {built['size']:,} bytes\n"

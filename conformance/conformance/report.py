@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 
-from .model import ABSENT, ERROR, FAIL, PASS, SKIP
+from .model import ABSENT, ERROR, FAIL, NOT_APPLICABLE, PASS, SKIP
 
 PACKAGE = "<package>"
 
@@ -43,7 +43,8 @@ def record(report) -> dict:
     data = report.to_dict()
     return redact(data, package_roots(data))
 
-MARKS = {PASS: "PASS", FAIL: "FAIL", SKIP: "SKIP", ABSENT: "ABSENT", ERROR: "ERROR"}
+MARKS = {PASS: "PASS", FAIL: "FAIL", SKIP: "SKIP", ABSENT: "ABSENT", ERROR: "ERROR",
+         NOT_APPLICABLE: "N/A"}
 
 
 def text(report) -> str:
@@ -89,7 +90,8 @@ def text(report) -> str:
         lines.append(f"{engine['id']}  {engine['version']}  "
                      f"[{engine['status'].upper()}]  {engine['source']}")
         for check in engine["checks"]:
-            mark = ("N/A" if check["status"] == PASS and not check.get("applicable", True)
+            mark = ("N/A" if check["status"] == NOT_APPLICABLE
+                    or (check["status"] == PASS and not check.get("applicable", True))
                     else MARKS[check["status"]])
             label = f"  {check['id']:<24} {mark:<6} {check['title']}"
             if check.get("advisory"):
@@ -156,7 +158,8 @@ def markdown(report) -> str:
         out.append("| check | status | what it asks |")
         out.append("| --- | --- | --- |")
         for check in engine["checks"]:
-            mark = ("N/A" if check["status"] == PASS and not check.get("applicable", True)
+            mark = ("N/A" if check["status"] == NOT_APPLICABLE
+                    or (check["status"] == PASS and not check.get("applicable", True))
                     else MARKS[check["status"]])
             out.append(f"| {check['id']} | {mark} | {check['title']} |")
         out.append("")
