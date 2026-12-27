@@ -85,6 +85,16 @@ jobs:
     # red was true about the bytes and silent about the cut. This job is the check that
     # makes a stale copy fail as a stale copy. It runs on Linux because it reads archives
     # and hashes them; nothing here is Windows-specific.
+    #
+    # THE SUBJECT IS THE TREE AT THE REF, AND THAT IS WHY THE SIGNING COMMIT CARRIES
+    # packages/. A cut branch whose packages/ is stale tests stale bytes with a current
+    # gate, and nothing in this workflow can tell the difference from the outside: the
+    # gate version is right, the job printed the right commit, and the archive under test
+    # is nine revisions old. The rule is the one GATE-ARCHIVE.txt already applies to
+    # itself - the archive and the tree move in the same commit - extended to the packages
+    # the gate judges. A second ref for packages/ was considered and refused: it buys
+    # nothing the rule does not already give and adds a way to test a gate against packages
+    # from a different commit.
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
