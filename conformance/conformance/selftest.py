@@ -869,6 +869,57 @@ def _set_cases(destination, ok_all):
                   f"{len([f for f in inside.findings if 'shipped set' in (f.found or '')])} "
                   f"shipped-set finding(s)"))
 
+    # The declared pointer is read, and read before any guessed field name. tts r65 declared
+    # build_pointer /provenance/build_identity and carried c38e12ba37806f94 there, and c26
+    # reported "the local document names no rendering machine" - the row finder's defect one
+    # field over, and worse, because the contract provides the mechanism and the check ignored
+    # it.
+    declared_doc = {"provenance": {"build_identity": "c38e12ba37806f94"},
+                    "artefacts": {"a": {"kind": "cost_samples"}}}
+    value, where = checks._machine_of(declared_doc, "/provenance/build_identity")
+    cases.append(("pointer-declared-and-populated-is-read",
+                  value == "c38e12ba37806f94" and where == "/provenance/build_identity",
+                  f"{value!r} at {where!r}"))
+    empty_doc = {"provenance": {"build_identity": None},
+                 "artefacts": {"a": {"kind": "cost_samples"}}}
+    value, where = checks._machine_of(empty_doc, "/provenance/build_identity")
+    cases.append(("pointer-declared-and-null-names-the-pointer",
+                  value is None and "declared" in where
+                  and "/provenance/build_identity" in where,
+                  f"{value!r} at {where!r}"))
+    guessed_doc = {"build": {"identity": "424aaf08a1a1fbff"}}
+    value, where = checks._machine_of(guessed_doc, "")
+    cases.append(("no-declaration-falls-back-to-the-known-names",
+                  value == "424aaf08a1a1fbff" and where == "build.identity",
+                  f"{value!r} at {where!r}"))
+    # and the declared path is read before a state document that also has rows: that was the
+    # second half of the bug, because the pointer belongs to the document the declaration
+    # names and resolving it against a state document is how a correct declaration still read
+    # as empty
+    root = _tempfile.mkdtemp(dir=destination)
+    os.makedirs(os.path.join(root, "data"), exist_ok=True)
+    with open(os.path.join(root, "data", "audit.json"), "w", encoding="utf-8") as h:
+        json.dump({"build": {"identity": "c38e12ba37806f94"},
+                   "rows": [{"format": "mp3", "intent": "dub", "status": "verified",
+                             "measured_on": "c38e12ba37806f94"}]}, h)
+    state_path = os.path.join(root, "state.json")
+    with open(state_path, "w", encoding="utf-8") as h:
+        json.dump({"rows": [{"format": "mp3", "intent": "dub", "status": "verified",
+                             "measured_on": "c38e12ba37806f94"}]}, h)
+    ev = {"engine_id": "declared",
+          "load": {"root": root},
+          "calls": {"manifest": {"value": {"measurement_table": {
+                        "path": "data/audit.json", "kind": "packaged",
+                        "build_pointer": "/build/identity"}}},
+                    "capabilities_live_false": {"value": {
+                        "state": {"files": {"measurements": state_path}}}}},
+          "state": {}}
+    where, host_where, host, rows = checks._measurement_table(ev)
+    cases.append(("the-declared-path-is-read-before-a-state-document",
+                  where == "data/audit.json" and host == "c38e12ba37806f94"
+                  and host_where == "/build/identity" and len(rows) == 1,
+                  f"{where!r} {host!r} at {host_where!r}, {len(rows)} row(s)"))
+
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
