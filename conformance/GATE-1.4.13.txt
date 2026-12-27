@@ -53,14 +53,45 @@ what an engine does when it cannot name its machine (null plus a machine-readabl
 plus nothing published as current), what a row carries so a cost is traceable to it, and
 what a pointer resolves to.
 
-SELFTEST. Run on this cut's own tree, at 0639df3931f35d37e514c4a35d49d291346b11a9, so
-the number belongs to these bytes rather than to the branch they were built on. The full
-run reports 4 NO and 54 yes, and all four NOs are pre-existing contract-layer cases
-that need a contract layer this sandbox does not have (a-package-directory-names-the-same-
-layer, a-stated-implemented-version-is-used, an-environment-set-names-the-environment, the-
-live-flag-differs-and-is-not-counted). Every pointer case, every c25 case and every c26 case
-is yes, including the two new c25 directions and the case where a state document holds rows
-and a correct document read as empty.
+SELFTEST, WITH THE CONDITIONS THAT DECIDE EACH NUMBER. Run on this cut's own tree, so the
+number belongs to these bytes rather than to the branch they were built on. The case table
+carries 54 cases: 50 yes and 4 NO. Which of them a third box sees depends on two things, and
+neither is a property of the cut.
+
+  The four NOs - a-package-directory-names-the-same-layer, a-stated-implemented-version-is-
+  used, an-environment-set-names-the-environment, the-live-flag-differs-and-is-not-counted -
+  exercise the contract layer. They need an importable engine_link.link, and this sandbox has
+  none, so each reports a verdict it could not reach. On a box that has the layer all four
+  pass; a reviewer reported exactly that, and its four were yes while its single NO was
+  c25-no-rendering-identity. A reader who sees these four as NO has learned something about
+  the box, not about the cut.
+
+  c25-no-rendering-identity depends on two things in the reference fixture and on nothing
+  else: that the fixture declares measurement_table.build_pointer, and that the fixture's
+  mutation reaches the document c25 and c26 actually read. It now has both - the pointer was
+  added with the c25 requirement, and a host-read table is resolved among the files the
+  engine declares in state.files rather than at the same path inside the package - so it
+  fails c25 and c26 together, as the case always expected. Before the second, the case passed
+  while its defect was invisible, and before the first it passed because an unrelated failure
+  satisfied its expectation. Both are the same defect: a case satisfied by the wrong failure
+  has not run its defect, and nothing in the output distinguishes it from one that has.
+
+  Every other case is environment-independent by construction: each builds its own package
+  under a temporary directory and reads nothing outside it, so a difference there is a
+  difference in the tree.
+
+So the number to expect on a third box is 4 NO without a contract layer and 0 NO with one,
+and any NO outside those four, or any c25-no-rendering-identity NO on a box with a contract
+layer, is a difference in the bytes rather than in the environment.
+
+WHAT A REVIEWER HOLDING THIS ARCHIVE CANNOT DO, stated because these are facts about what
+the archive carries rather than about the reviewer's diligence. It cannot bind these bytes to
+the branch head that carries them: the archive holds no repository and no commit id, so the
+binding is the branch, the commit message and the digest. It cannot reproduce the rebuild:
+.github/scripts/build_gate_archive.py lives in the repository and is not a member of the
+archive it builds, so --check can be described here and cannot be run from inside. And it
+cannot see the two builds that were thrown away - they exist in no directory, only in this
+record and in the commit that carries the cut.
 
 THE CUT WAS BUILT TWICE, and the reason is structural rather than an accident: the record
 names the archive and the archive carries the record, so the first build is thrown away once
