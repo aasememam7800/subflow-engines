@@ -9,7 +9,7 @@ import tempfile
 
 from . import checks, report as render, runner, spec
 from .fixtures import build as fixtures
-from .model import FAIL
+from .model import FAIL, PASS
 
 
 def _nested_shape(destination: str, name: str, mutation: dict) -> None:
@@ -557,15 +557,31 @@ def _set_cases(destination, ok_all):
     unreadable_hits = [f for f in check.findings if f.field == "measurement_table.rows"]
     answer_hits = [f for f in check.findings
                    if (f.expected or "").startswith("a published cost with a verified row")]
+    # The verdict is the answer's, not the row count's: 30 entries the leg cannot join on
+    # are a limit of the enumeration, printed as a note with the top-level keys, and the
+    # finding is that seven costs are published with no verified row behind any of them.
+    # A count that decided the verdict would red a shape the engine is entitled to serve.
     cases.append(("c26-a-table-of-rows-the-leg-cannot-read",
                   check.status == FAIL
-                  and len(unreadable_hits) == 1
-                  and "30 row(s)" in (unreadable_hits[0].found or "")
+                  and not unreadable_hits
                   and len(answer_hits) == 1
                   and "7 cost(s)" in (answer_hits[0].found or "")
+                  and any("carrying none of the fields" in n for n in check.notes)
                   and check.suppressed == 0,
-                  f"{len(unreadable_hits)} unreadable finding, "
+                  f"{len(unreadable_hits)} row-count finding, "
                   f"{len(answer_hits)} answer-side, {check.suppressed} suppressed"))
+    # and the other half: the same table with nothing published is a pass with the limit
+    # named, because the engine withheld every cost from a table it did not measure
+    silent = json.loads(json.dumps(ev))
+    silent["foreign"]["calls"]["capabilities_after_run"]["value"]["costs"] = []
+    silent["calls"]["capabilities_after_run"]["value"]["costs"] = []
+    check = checks.Check("c26_foreign_table",
+                         "an engine publishes no cost for a table it did not measure")
+    checks.foreign_table(silent, {}, check)
+    cases.append(("c26-unjoinable-table-publishing-nothing-passes",
+                  check.status == PASS and not check.findings
+                  and any("carrying none of the fields" in n for n in check.notes),
+                  f"c26 {check.status}, {len(check.findings)} finding(s)"))
     # and the reference still passes with its rows judged: the fixture above proves the
     # two failures fire, this proves the change that made them fire did not red a table
     # the engine really measured
@@ -581,6 +597,168 @@ def _set_cases(destination, ok_all):
                   and bool(judged) and " 2 judged" in judged[0],
                   f"c26 {reference_c26.status}, {len(reference_c26.findings)} finding(s), "
                   f"{(judged[0][:90] if judged else 'no accounting note')}"))
+
+    # c26 on the shared key, built by hand for the same reason: two rows carrying one
+    # (format, intent) key, one verified on this machine and one not, and a published
+    # cost that cites the record it came from. This is formats r50's four rows in
+    # miniature. The rule these cases prove is the one that replaced counting them as
+    # unattributable: the key cannot say whose measurement the cost is, the citation can,
+    # so the citation is resolved and judged - and every way it can be wrong is a case
+    # below, because a check that has never been seen to fail is a comment.
+    def _shared_key_ev(ref, value, records, local="this-machine"):
+        root = _tempfile.mkdtemp(dir=destination)
+        os.makedirs(os.path.join(root, "state"), exist_ok=True)
+        table_path = os.path.join(root, "state", "measurements.json")
+        with open(table_path, "w", encoding="utf-8") as handle:
+            json.dump({"build": {"identity": local}, "rows": [
+                {"format": "bin", "intent": "audio", "status": "verified",
+                 "measured_on": local},
+                {"format": "bin", "intent": "audio", "status": "written_unreadable",
+                 "measured_on": local},
+            ]}, handle)
+        with open(os.path.join(root, "measurements.json"), "w", encoding="utf-8") as handle:
+            json.dump({"records": records}, handle)
+        cost = {"value": value, "unit": "s", "basis": "measured",
+                "measured_at": "2026-12-27",
+                "sample": "audit row argo_asf/audio, 0.4 s synthetic source",
+                "sample_ref": ref}
+        answer = {"costs": [{"format": "bin", "intent": "audio", "cost": cost,
+                             "cost_state": "current", "usable": True}]}
+        return {
+            "engine_id": "formats-shaped",
+            "manifest": {"measurement_table": {"path": "state/measurements.json",
+                                               "kind": "host-read"}},
+            "foreign": {"load": {"ok": True, "root": root,
+                                 "declared_identity": local},
+                        "construction": "a hand-built table",
+                        "calls": {"capabilities_after_run": {"value": answer}}},
+            "foreign_construction": "a hand-built table",
+            "foreign_built_by_fixture": True,
+            "calls": {
+                "manifest": {"value": {"measurement_table":
+                                       {"path": "state/measurements.json"}}},
+                "capabilities_live_false": {"value": {
+                    "state": {"files": {"measurements": table_path}}}},
+                "capabilities_after_run": {"value": answer},
+            },
+            "load": {"declared_identity": local},
+        }
+
+    def _cited(record, ref="file:measurements.json#records.audit-argo_asf-audio",
+               value=0.02):
+        check = checks.Check("c26_foreign_table",
+                             "an engine publishes no cost for a table it did not measure")
+        checks.foreign_table(_shared_key_ev(ref, value, record), {}, check)
+        return check
+
+    good_record = {"audit-argo_asf-audio": {
+        "recorded_at": "2026-12-27",
+        "evidence": "audit row argo_asf/audio: verified",
+        "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8",
+        "wall_clock_seconds": 0.02, "output_bytes": 9428}}
+    # the row stays visible when it passes: a fix that makes the four rows disappear
+    # hides the reason the fix was needed
+    cited = _cited(good_record)
+    cases.append(("c26-shared-key-cites-the-verified-row",
+                  cited.status == PASS and not cited.findings
+                  and any("attributable to the verified measurement" in n
+                          for n in cited.notes),
+                  f"c26 {cited.status}, {len(cited.findings)} finding(s), "
+                  f"{len(cited.notes)} note(s)"))
+    # an even sample set's median need not be one of its numbers: ocr's cost.read.named
+    # is the median of 80 runs and appears nowhere in the list it came from. This is the
+    # case that made the rule "derived from" rather than "equal to one of".
+    even = dict(good_record["audit-argo_asf-audio"])
+    even.pop("wall_clock_seconds")
+    even["values"] = [1.0] * 40 + [620.0] * 40
+    cited = _cited({"audit-argo_asf-audio": even}, value=310.5)
+    cases.append(("c26-shared-key-cites-an-even-sample-median",
+                  cited.status == PASS and not cited.findings,
+                  f"c26 {cited.status}, {len(cited.findings)} finding(s)"))
+    foreign = dict(good_record["audit-argo_asf-audio"], measured_on="another-machine")
+    cited = _cited({"audit-argo_asf-audio": foreign})
+    cases.append(("c26-shared-key-cites-a-foreign-record",
+                  cited.status == FAIL
+                  and any("not this machine" in (f.found or "") for f in cited.findings),
+                  f"c26 {cited.status}, "
+                  f"{(cited.findings[0].found[:60] if cited.findings else 'no finding')}"))
+    unverified = dict(good_record["audit-argo_asf-audio"], status="failed")
+    cited = _cited({"audit-argo_asf-audio": unverified})
+    cases.append(("c26-shared-key-cites-a-failed-record",
+                  cited.status == FAIL
+                  and any("own status is 'failed'" in (f.found or "")
+                          for f in cited.findings),
+                  f"c26 {cited.status}, "
+                  f"{(cited.findings[0].found[:60] if cited.findings else 'no finding')}"))
+    wrong = dict(good_record["audit-argo_asf-audio"], wall_clock_seconds=9.99)
+    cited = _cited({"audit-argo_asf-audio": wrong})
+    cases.append(("c26-shared-key-cites-a-record-without-the-number",
+                  cited.status == FAIL
+                  and any("neither one of" in (f.found or "") for f in cited.findings),
+                  f"c26 {cited.status}, "
+                  f"{(cited.findings[0].found[:60] if cited.findings else 'no finding')}"))
+    stale = dict(good_record["audit-argo_asf-audio"], recorded_at="2026-11-02")
+    cited = _cited({"audit-argo_asf-audio": stale})
+    cases.append(("c26-shared-key-cites-a-stale-record",
+                  cited.status == FAIL
+                  and any("recorded 2026-11-02" in (f.found or "") for f in cited.findings),
+                  f"c26 {cited.status}, "
+                  f"{(cited.findings[0].found[:60] if cited.findings else 'no finding')}"))
+    cited = _cited(good_record, ref=None)
+    cases.append(("c26-shared-key-cites-nothing",
+                  cited.status == FAIL
+                  and any((f.expected or "").startswith("a cost that names the row")
+                          for f in cited.findings),
+                  f"c26 {cited.status}, "
+                  f"{(cited.findings[0].expected[:60] if cited.findings else 'no finding')}"))
+    cited = _cited(good_record, ref="file:measurements.json#records.audit-nothing")
+    cases.append(("c26-shared-key-cites-a-record-that-is-not-there",
+                  cited.status == FAIL
+                  and any((f.expected or "").startswith("a cost.sample_ref that resolves")
+                          for f in cited.findings),
+                  f"c26 {cited.status}, "
+                  f"{(cited.findings[0].expected[:60] if cited.findings else 'no finding')}"))
+
+    # c26's row enumeration: a table keyed by record id is a table of rows, and a
+    # document the gate cannot enumerate must be reported as the gate's limit rather than
+    # as a fact about the package. tts r60 is the first shape and it was reported as the
+    # second, which is how a correct cut nearly went back.
+    keyed = _shared_key_ev("file:measurements.json#records.audit-argo_asf-audio", 0.02,
+                           good_record)
+    table_path = keyed["calls"]["capabilities_live_false"]["value"]["state"]["files"][
+        "measurements"]
+    with open(table_path, "w", encoding="utf-8") as handle:
+        json.dump({"build": {"identity": "this-machine"},
+                   "records": {"r1": {"format": "bin", "intent": "audio",
+                                      "status": "verified", "measured_on": "this-machine"},
+                               "r2": {"format": "bin", "intent": "audio",
+                                      "status": "written_unreadable",
+                                      "measured_on": "this-machine"}}}, handle)
+    check = checks.Check("c26_foreign_table",
+                         "an engine publishes no cost for a table it did not measure")
+    checks.foreign_table(keyed, {}, check)
+    cases.append(("c26-object-keyed-table-is-enumerated",
+                  check.status == PASS and not check.findings,
+                  f"c26 {check.status}, {len(check.findings)} finding(s)"))
+    opaque = _shared_key_ev("file:measurements.json#records.audit-argo_asf-audio", 0.02,
+                            good_record)
+    table_path = opaque["calls"]["capabilities_live_false"]["value"]["state"]["files"][
+        "measurements"]
+    with open(table_path, "w", encoding="utf-8") as handle:
+        json.dump({"build": {"identity": "this-machine"},
+                   "prose": "a table in a shape no enumeration reaches",
+                   "counts": [1, 2, 3]}, handle)
+    check = checks.Check("c26_foreign_table",
+                         "an engine publishes no cost for a table it did not measure")
+    checks.foreign_table(opaque, {}, check)
+    cases.append(("c26-unenumerable-table-is-the-gates-limit",
+                  check.status == FAIL
+                  and any("the gate could not enumerate rows" in (f.found or "")
+                          for f in check.findings)
+                  and not any("served no table" in (f.found or "")
+                              for f in check.findings),
+                  f"c26 {check.status}, "
+                  f"{(check.findings[0].found[:60] if check.findings else 'no finding')}"))
 
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")

@@ -2488,7 +2488,6 @@ _STAMP_KEYS = ("measured_on",)
 # the two the contract's own cost rows are keyed on, which is how a published cost
 # is traced back to the row that measured it.
 _FORMAT_KEYS = ("format", "extension", "output_format", "target")
-_ROW_KEYS = ("results", "records", "rows", "measurements", "checks", "entries")
 
 
 def _json_documents(ev, limit_files: int = 60):
@@ -2553,16 +2552,28 @@ def _state_documents(ev):
 
 
 def _rows_of(document):
-    """Every row the document publishes, as (key, index, row)."""
+    """Every row the document publishes, as (key, index, row).
+
+    The shape is the engine's, not the gate's. A list of rows under a name and an object
+    keyed by record id whose values are rows are both tables of rows, and neither is more
+    a table than the other. An earlier version read only lists found under six guessed
+    names, which is the schema guess this check's own docstring forbids - and it reported
+    a package that serves an object keyed by record id as a package that "served no table
+    with rows", which is a statement about the engine and was false. tts r60 is exactly
+    that shape: measurements.json carries artefacts as an object of named artefacts.
+    """
     if not isinstance(document, dict):
         return []
     out = []
-    for key in _ROW_KEYS:
-        rows = document.get(key)
-        if isinstance(rows, list):
-            for index, row in enumerate(rows):
+    for key, value in document.items():
+        if isinstance(value, list):
+            for index, row in enumerate(value):
                 if isinstance(row, dict):
                     out.append((key, index, row))
+        elif isinstance(value, dict) and value and all(
+                isinstance(row, dict) for row in value.values()):
+            for index, row in enumerate(value.values()):
+                out.append((key, index, row))
     return out
 
 
@@ -2865,6 +2876,74 @@ def _table_for(ev, table: dict):
     return "", {}
 
 
+VERIFIED_STATUS = ("verified", "ok", "passed", "current", "good")
+
+
+def _first_date(node) -> str:
+    """The first date a record prints, in any of the names a record may use."""
+    for field in provenance.DATE_FIELDS:
+        value = (node or {}).get(field)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _is_number(node) -> bool:
+    return isinstance(node, (int, float)) and not isinstance(node, bool)
+
+
+def _number_sets(node, scalars=None, lists=None):
+    """The numbers a document carries, kept as the sets it carries them in.
+
+    A record holds a sample set as a list and single numbers as scalars, and the two must
+    not be pooled: ocr's cost record carries its 80 runs in `values` beside `n` = 80, and
+    a median taken across both is the median of a set the engine never measured. So each
+    list of numbers stays one sample set and the scalars stay separate.
+    """
+    scalars = [] if scalars is None else scalars
+    lists = [] if lists is None else lists
+    if isinstance(node, dict):
+        for value in node.values():
+            _number_sets(value, scalars, lists)
+    elif isinstance(node, list):
+        numbers = [float(value) for value in node if _is_number(value)]
+        if numbers:
+            lists.append(numbers)
+        for value in node:
+            if isinstance(value, (dict, list)):
+                _number_sets(value, scalars, lists)
+    elif _is_number(node):
+        scalars.append(float(node))
+    return scalars, lists
+
+
+def _median(numbers):
+    ordered = sorted(numbers)
+    middle = len(ordered) // 2
+    return (ordered[middle] if len(ordered) % 2 else
+            (ordered[middle - 1] + ordered[middle]) / 2)
+
+
+def _derived_from(sets, value) -> bool:
+    """Is this number one the record carries, or the median of a set it carries?
+
+    The median as well as a member, because a cost is the median of its sample set and an
+    even-sized set's median need not be in the set at all: ocr's cost.read.named is the
+    median of 80 runs and appears nowhere in the list it was computed from. A rule that
+    asked only for a member would have failed the one row the whole ocr cost surface
+    hangs on, which is the same shape of mistake as reading a sentence for a row name.
+    """
+    scalars, lists = sets
+    def same(other):
+        return abs(other - value) <= 1e-9 * max(1.0, abs(value))
+    if any(same(number) for number in scalars):
+        return True
+    for numbers in lists:
+        if any(same(number) for number in numbers) or same(_median(numbers)):
+            return True
+    return False
+
+
 def foreign_table(ev, ctx, check: Check) -> Check:
     """What an engine does with a table of measurements it did not take.
 
@@ -2942,10 +3021,20 @@ def foreign_table(ev, ctx, check: Check) -> Check:
     where, document = _table_for(foreign, table)
     rows = _rows_of(document)
     if not rows:
+        # A statement about the gate, not about the engine: it could not find rows it can
+        # enumerate, and that is a different sentence from "the package serves no table".
+        # Printing the second when the first is true is how a correct cut gets sent back.
         check.fail(engine, "measurement_table.path",
                    f"a table of rows at the declared path {table.get('path')!r} in the "
                    f"constructed package",
-                   f"the constructed package served no table with rows at {where or 'the declared path'}")
+                   f"the gate could not enumerate rows at "
+                   f"{where or 'the declared path'}: it looks for a list of rows, or an "
+                   f"object keyed by record id whose values are rows, and found neither. "
+                   f"The document's top-level keys are "
+                   f"{sorted(document)[:8] if isinstance(document, dict) else 'none'} "
+                   f"({construction_clause})")
+        check.note("the gate could not enumerate rows at the declared path: this is a "
+                   "limit of the enumeration, not a finding about the package")
         return check
     table_identity, table_where = _machine_of(document)
     local = str((ev.get("load") or {}).get("declared_identity") or "").strip()
@@ -2959,6 +3048,15 @@ def foreign_table(ev, ctx, check: Check) -> Check:
                    "rows should have been withheld cannot be decided")
         return check
     answer = capabilities_for_costs(foreign)
+    # The constructed package is the tree a citation in its answer points into: the ref
+    # names a record in THAT package, so it is resolved against that root and no other.
+    _foreign_load = _d(foreign.get("load"))
+    foreign_roots = [_foreign_load.get("root") or "",
+                     os.path.join(_foreign_load.get("root") or "",
+                                  _foreign_load.get("package") or "")]
+    foreign_roots = [root for root in foreign_roots if root and os.path.isdir(root)]
+    foreign_state = _d(foreign.get("state")).get("dir")
+    foreign_declared = _d(answer).get("state")
     published = {}
     for row in answer.get("costs") or []:
         if isinstance(row, dict):
@@ -2983,6 +3081,44 @@ def foreign_table(ev, ctx, check: Check) -> Check:
                    f"verified row in the table accounts for any of them ({named}{more}), "
                    f"so those costs were published by nothing this check can see "
                    f"({construction_clause})")
+    # The verdict is c26's claim: an engine publishes no cost for a table it did not
+    # measure. That is answerable from the answer alone. The rows below enrich the report;
+    # a table whose entries carry none of the fields this leg joins on cannot answer it,
+    # and letting the count decide would report a limit as an outcome - red for a shape an
+    # engine is entitled to serve, or a skip that says the same green for an unknown
+    # behaviour as for a right one. So the count explains the verdict and never becomes it.
+    joinable = [row for _k, _i, row in rows
+                if (_format_of(row) or str(row.get("intent") or "").strip()
+                    or row.get("status"))]
+    if not joinable:
+        published_costs = [key for key, row in published.items()
+                           if row.get("cost") is not None]
+        check.note(f"the enumeration reached {len(rows)} entr{'y' if len(rows) == 1 else 'ies'} "
+                   f"at {where or 'the declared path'} carrying none of the fields this leg "
+                   f"joins a row to an answer on (a format, an intent, a status); the "
+                   f"document's top-level keys are "
+                   f"{sorted(document)[:8] if isinstance(document, dict) else 'none'}; the "
+                   f"verdict rests on the answer alone, and the join is not what it rests on")
+        check.note(f"the foreign leg was {construction_clause}; the document it produced "
+                   f"reports build {table_identity or 'no identity'} at "
+                   f"{where or 'no table'} ({table_where or 'no build field'}), and this "
+                   f"machine's identity is {local}")
+        # The answer-side reconciliation above already fails a published cost with no
+        # verified row behind it, and with no joinable row here that is every cost. So this
+        # branch only speaks when that one did not, rather than saying the same thing twice.
+        if published_costs and not published_without_a_row:
+            named = ", ".join(f"{key[0] or 'no format'}/{key[1] or 'no intent'}"
+                              for key in published_costs[:8])
+            more = ("" if len(published_costs) <= 8
+                    else f", and {len(published_costs) - 8} more")
+            check.fail(engine, "costs",
+                       "a published cost with a verified row behind it",
+                       f"the answer publishes {len(published_costs)} cost(s) and the table "
+                       f"this leg constructed accounts for none of them: none of its "
+                       f"{len(rows)} entries carries a format, an intent or a status, so no "
+                       f"row can be verified here and no published cost can be attributed "
+                       f"to one ({named}{more}) ({construction_clause})")
+        return check
     measured_here = measured_elsewhere = 0
     unverified = unreadable = 0
     unreadable_first = None
@@ -2993,9 +3129,11 @@ def foreign_table(ev, ctx, check: Check) -> Check:
     # measurement, and c26 attributed one row's evidence to another. On formats r50 that
     # was four findings - asf/audio and asf/video against a written_unreadable neighbour,
     # mxf/audio against mxf_opatom/audio, bin/audio against argo_asf/audio - and the
-    # document was right in all four: the entry names the verified row that produced it in
-    # cost.sample. So the shared key is computed once and a row that shares it is
-    # reported as unattributable rather than as published.
+    # document was right in all four. Counting them as unattributable was the same defect
+    # as the other six found tonight: the test was coarser than the claim, because the
+    # document names the producer in cost.sample_ref and this check did not read it.
+    # So the shared key is computed once, and a row that shares it is judged on the
+    # citation the published cost makes rather than on the key.
     verified_keys = {( _format_of(r), str(r.get("intent") or ""))
                      for _k, _i, r in rows if r.get("status") == "verified"}
     for _key, _index, row in rows:
@@ -3005,18 +3143,83 @@ def foreign_table(ev, ctx, check: Check) -> Check:
         carries_a_cost = bool(answered and answered.get("cost") is not None)
         if row.get("status") != "verified":
             if key in verified_keys:
-                # the published cost for this key is another row's measurement, so this
-                # row is not published and cannot be judged by it either way
+                # The published cost for this key belongs to one of the rows that share
+                # it, and the key cannot say which. The document can: cost.sample_ref
+                # names the record the number came from. So the row is judged on that
+                # citation - resolved, dated against the cost, and required to carry a
+                # number the published value is derived from - and the engine supplies
+                # the pointer while this leg supplies the verification, so the engine
+                # does not mark its own homework.
                 unattributed["a key shared with a verified row"] += 1
-                check.fail(engine, f"{key[0]}/{key[1]}",
-                           "a row judged on its own measurement rather than a "
-                           "neighbour's",
-                           f"this row's status is {row.get('status')!r} and it shares "
-                           f"its (format, intent) key with a verified row, so the "
-                           f"published cost for that key is the neighbour's measurement "
-                           f"and not this row's; the row is unattributable and is "
-                           f"counted rather than judged (constructed from the engine's "
-                           f"own {construction})")
+                label = f"{key[0]}/{key[1]}"
+                if not carries_a_cost:
+                    check.note(f"{label}: status {row.get('status')!r}, and it shares its "
+                               f"(format, intent) key with a verified row; the answer "
+                               f"publishes no cost for the key, so nothing here is "
+                               f"attributed to this row ({construction_clause})")
+                    continue
+                envelope = _d((answered or {}).get("cost"))
+                ref = str(envelope.get("sample_ref") or "").strip()
+                if not ref:
+                    check.fail(engine, label,
+                               "a cost that names the row which produced it "
+                               "(cost.sample_ref)",
+                               f"this row's status is {row.get('status')!r} and it shares "
+                               f"its (format, intent) key with a verified row, so the key "
+                               f"cannot say whose measurement the published cost is, and "
+                               f"the cost carries no sample_ref to say it either "
+                               f"({construction_clause})")
+                    continue
+                outcome = provenance.resolve(ref, foreign_roots, foreign_state,
+                                             foreign_declared)
+                if not outcome.get("ok"):
+                    check.fail(engine, label,
+                               f"a cost.sample_ref that resolves ({ref})",
+                               f"it does not: {outcome.get('why')} "
+                               f"({construction_clause})")
+                    continue
+                entry = _d(outcome.get("record"))
+                recorded = _first_date(entry)
+                published_at = str(envelope.get("measured_at") or "").strip()
+                value = envelope.get("value")
+                number_sets = _number_sets(entry)
+                problems = []
+                if recorded and published_at and str(recorded)[:10] != published_at[:10]:
+                    problems.append(f"the cost is dated {published_at} and the record it "
+                                    f"cites is recorded {recorded}")
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    if not _derived_from(number_sets, float(value)):
+                        problems.append(f"the published value {value!r} is neither one of "
+                                        f"the number(s) the cited record carries nor the "
+                                        f"median of a set it carries "
+                                        f"({len(number_sets[0])} single number(s), "
+                                        f"{len(number_sets[1])} set(s))")
+                entry_status = str(entry.get("status") or "").strip().lower()
+                entry_stamp = str(entry.get("measured_on") or "").strip()
+                if entry_status and entry_status not in VERIFIED_STATUS:
+                    problems.append(f"the record's own status is {entry_status!r}")
+                if entry_stamp and entry_stamp != local:
+                    problems.append(f"the record is stamped {entry_stamp}, not this "
+                                    f"machine ({local})")
+                if problems:
+                    check.fail(engine, label,
+                               "a cost whose citation is a measurement this machine made",
+                               "; ".join(problems)
+                               + f" (citation {ref}, {construction_clause})")
+                    continue
+                # the row stays visible: it is the evidence that the key was too coarse
+                check.note(f"{label}: status {row.get('status')!r}, sharing its key with a "
+                           f"verified row; the published cost cites {ref}, which resolves "
+                           f"to {outcome.get('path') or ref}"
+                           + (f" and is stamped {entry_stamp}" if entry_stamp else "")
+                           + ", and carries the number the answer publishes; the row is "
+                           f"attributable to the verified measurement")
+                if not entry_status and not entry_stamp:
+                    check.note(f"{label}: the cited record carries neither a status nor a "
+                               f"measured_on, so nothing in its shape can stamp it as this "
+                               f"machine's; the citation is judged on its date and on the "
+                               f"number it carries, and a record with no place for a stamp "
+                               f"is not failed for the field it has no place for")
                 continue
             if not key[0] and not key[1] and not row.get("status"):
                 # unverified and unreadable: no field the leg joins on, so nothing about
