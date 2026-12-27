@@ -161,11 +161,24 @@ The report's generated_at (model.py:96) and probe.py's time.time() readings (:21
 :536) are records and durations rather than verdicts, and c23 compares declared windows
 against measured_at/expires_at distances without reading now at all.
 
+WHICH PACKAGES ARE EXPOSED, measured rather than asserted: a package whose anchor is the day
+it was packed is exposed, and a package whose anchor is its own evidence date is immune. OCR
+r57 regenerated with the clock moved a day forward moves zero leaves, because its anchor is
+measurements.newest_recorded_at() - 2026-12-27, the day its evidence ends and, for r57, the
+day it was packed. 275b5a19's evidence ends 2026-12-26 and it was packed a day later, which
+is the one-day gap the finding shows. So the defect is the distance between the evidence's
+last day and the packing day, not the calendar.
+
 The fix is 1.4.14's first item, ahead of the unit grammar: a verdict must be a function of
 the bytes and nothing else. The verdict is judged at a pinned day, and "this envelope is
 expired as of today" becomes a dated advisory that says the day it was computed on - an
 expired cost is a fact about the envelope, whether it is expired right now is a fact about
-the clock, and a verdict may not be the second one. The pin must be the day the manifest was
-generated rather than the last measurement day; where the manifest does not carry that day,
-it comes from the package's own record (the audit table's generated_at, the build stamp's
-day) or the expires_at leaves are excluded with the reason stated.
+the clock, and a verdict may not be the second one. The pin, in order:
+  1. the day the served manifest was generated, where the manifest carries it - the only day
+     at which the document being compared against was true;
+  2. otherwise the package's evidence date, the day the check already names in its note;
+  3. otherwise the expires_at leaves are excluded and the record says which leaves and why:
+     exclusion as a stated fallback, never as the default.
+A known defect in the gate is recorded beside a signed digest, never inside it: the moment a
+signed cut can be rebuilt to say something new, the digest stops meaning "these bytes" and
+starts meaning "these bytes as of the last correction".
