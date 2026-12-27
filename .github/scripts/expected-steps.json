@@ -7,6 +7,7 @@
     "Put a pinned FFmpeg on PATH",
     "Record the Windows environment this run got",
     "Run the engine's own test suite",
+    "Then time one named test after the suite, on the load the suite leaves behind",
     "When the suite fails, measure the containers it names",
     "Measure this runner's FFmpeg, prove every container by round trip, write the report",
     "Which build measured this table, stored beside computed",

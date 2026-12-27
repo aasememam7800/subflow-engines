@@ -38,6 +38,10 @@ on:
         description: 'Dispatch only: how many times to run that one test, so a failure can be timed across attempts'
         type: number
         default: 1
+      formats_after:
+        description: 'Dispatch only: run the whole suite first, then time this one test N times on the load the suite leaves behind'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -232,6 +236,40 @@ jobs:
           }
           if ($code -ne 0) { Write-Error 'the formats engine test suite failed'; exit 1 }
 
+      - name: Then time one named test after the suite, on the load the suite leaves behind
+        # A bound that is missed by 265 ms on a runner that has just spent 38
+        # minutes in the suite is either a bound that does not account for machine
+        # load or a real regression in cancellation, and one sample cannot tell
+        # them apart. formats_test gives the idle set, three runs of one test with
+        # nothing before it; this step gives the loaded set, the same three runs
+        # immediately after the suite. Both sets print their elapsed seconds, and
+        # neither turns the job red on its own: the samples are the result, and the
+        # verdict is decided after they exist rather than by the run that produced
+        # them.
+        if: always() && inputs.formats_after != ''
+        working-directory: .shipped/formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $test = '${{ inputs.formats_after }}'
+          $repeat = 3
+          if ('${{ inputs.formats_repeat }}' -ne '') { $repeat = [int]'${{ inputs.formats_repeat }}' }
+          Write-Output "loaded set: the suite has just run, so this is the load it leaves behind"
+          Write-Output "timing $test $repeat time(s)"
+          for ($i = 1; $i -le $repeat; $i++) {
+            $started = Get-Date
+            $attempt = Join-Path $env:RUNNER_TEMP "formats-after-$i.log"
+            python ../../.github/scripts/run_detached.py python ../../.github/scripts/formats_suite.py $test 2>&1 |
+              Tee-Object -FilePath $attempt
+            $code = $LASTEXITCODE
+            $elapsed = ((Get-Date) - $started).TotalSeconds
+            Write-Output "loaded sample $i of $repeat: exit $code after $([math]::Round($elapsed, 2))s"
+            if (Select-String -Path $attempt -Pattern 'FAIL:|ERROR:|AssertionError' -Quiet) {
+              Select-String -Path $attempt -Pattern 'FAIL:|ERROR:|AssertionError' |
+                ForEach-Object { Write-Output "  $($_.Line.Trim())" }
+            }
+          }
+
       - name: When the suite fails, measure the containers it names
         if: failure()
         working-directory: .shipped/formats-engine
@@ -334,7 +372,19 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (Test-Path data/audit.json) {
+          # What this step reads, named absolutely and checked out loud. On run
+          # 52023752512 the build-identity step read data/audit.json at 00:12:55
+          # (digest 424aaf08a1a1fbff) and this step, 26 seconds later in the same
+          # working directory, reported it absent. One of the two is not reading
+          # the path it names, so the path and its existence are printed here
+          # before the branch is taken, and the same three lines are printed by
+          # the build-identity step. Compare the two, do not reason about them.
+          $here = (Get-Location).Path
+          $audit = Join-Path $here 'data/audit.json'
+          Write-Output "this step's working directory: $here"
+          Write-Output "the audit it reads:            $audit"
+          Write-Output "that file exists right now:    $(Test-Path -LiteralPath $audit)"
+          if (Test-Path -LiteralPath $audit) {
             # The bucket names are this repository's, computed from the audit's
             # own detail text. They are not the engine author's diff tool.
             Write-Output 'buckets below are computed by this harness from the audit detail text, not by the engine author''s tool'
