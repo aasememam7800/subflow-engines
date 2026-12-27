@@ -1,7 +1,7 @@
 # Conformance report
 
-Gate 1.4.14 run at 2026-12-27T10:36:19+00:00.
-Verdict: **PASS** (26 pass, 0 fail, 1 skip, 0 absent, 3 not applicable: 27 checks against the engine, 3 not applicable).
+Gate 1.4.14 run at 2026-12-27T11:05:41+00:00.
+Verdict: **PASS** (25 pass, 0 fail, 2 skip, 0 absent, 4 not applicable: 27 checks against the engine, 4 not applicable).
 Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees.
 
 ## reference-fixture 1.0.0
@@ -28,7 +28,7 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 | c18_name_identifier | PASS | name is an identifier, not a label the app renders |
 | c19_live_volatile | PASS | live_volatile declares what live may change, both ways |
 | c20_free_text | PASS | only the closed list may carry free text |
-| c21_build_identity | PASS | build names the tree it was packed from |
+| c21_build_identity | SKIP | build names the tree it was packed from |
 | c22_measurement_dates | PASS | a measured envelope is dated the day its artefact records |
 | c23_refresh_window | PASS | the window refresh_after declares is the window the engine's own envelopes carry |
 | c24_not_applicable_path | PASS | an entry's field is null in every row its own path names |
@@ -38,6 +38,7 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 | c28_contract_text | N/A | the contract a package ships is identified by its own digest, and the fleet is compared |
 | c29_unit_grammar | PASS | a published unit parses into a rate, or the row may not be usable or current |
 | c30_free_text_copy | N/A | a package's copy of the closed list is the gate's list |
+| c31_shipped_manifest | N/A | the manifest an engine answers is the manifest it ships |
 
 - note (c01_calls_exist): judged 4 call(s) this engine has to answer; manifest(), capabilities(live=False), capabilities(live=False) with no network, run(job, progress, cancel)
 - note (c02_required_fields): judged 39 required field(s) present; 23 in the manifest, 16 in the capabilities
@@ -64,6 +65,7 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 - note (c20_free_text): judged 135 string(s) checked against the closed free-text list; every string outside the 16 exempt field name(s), in the manifest, the capabilities and the run result
 - note (c21_build_identity): exempt from the hash and from coverage: __pycache__, *.pyc, .git (presence is a finding) and .cache (tooling, caught by c08)
 - note (c21_build_identity): recomputed over 9 file(s) from the declared shipped_paths
+- note (c21_build_identity): not exercised: this package ships no manifest.json at its root, so the build it ships was not compared to the tree; the answered manifest was recomputed and compared instead, which is the half that cannot catch a shipped value
 - note (c22_measurement_dates): all 7 measured envelopes carry the day their own artefact records
 - note (c23_refresh_window): 7 of 7 judged, 0 excluded, 0 policy without a measured_at
 - note (c23_refresh_window): all envelopes judged carry the 90-day window refresh_after declares
@@ -79,5 +81,6 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 - note (c28_contract_text): not applicable: this package ships no CONTRACT.md at its root, so there is no text to identify
 - note (c29_unit_grammar): 1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse
 - note (c30_free_text_copy): not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's
+- note (c31_shipped_manifest): not applicable: this package ships no manifest.json at its root, so there is no shipped document to compare the answered one with
 
 Judged on a packed copy of conformance/fixtures/reference, not the fixture in place: c21 asks whether the build names the tree the package was packed from.

@@ -142,3 +142,50 @@ Held by: nothing yet. c28 has reported N/A on every run so far because every run
 package, so the fleet leg has never executed in anger; the first multi-package run will red
 formats for extending the document. That is the gap this line admits, and it is why c28 is
 advisory.
+
+## 10. A check that guards a condition here can fail a cut
+
+NOT HELD IN THE SIGNED 1.4.14. c28_contract_text was an advisory row, and advisory rows do not
+reach the verdict: on a copy with a deliberately wrong `contract_text`, c28 printed FAIL and
+the verdict line still read "PASS (27 pass, 0 fail, 1 advisory)". A check whose FAIL leaves the
+verdict at PASS is worse than no check, because the report shows a FAIL the verdict has already
+forgiven. The check that guards conditions 5 and 9 was structurally unable to fail a cut.
+
+Fixed in the working tree after 1.4.14: c28 is no longer in the ADVISORY set. Not yet in a
+signed cut, so this line stays NOT HELD until the cut that carries it is signed.
+
+## 11. A shipped declaration is compared to something
+
+NOT HELD IN THE SIGNED 1.4.14. c21 compared the manifest the engine ANSWERS to the gate's own
+recomputation of the tree. Two engines answer `manifest()` by recomputing (ocr `docs.py:213`,
+formats `contract.py:694`), so both sides were the code's opinion and the shipped
+`manifest.json`'s `build` was compared to nothing: with the shipped build changed to
+`1.0.0+deadbeefcafe` and the tree untouched, c21 passed and the verdict passed; with a comment
+appended to `ocr_engine/const.py` and the manifest untouched, c21 passed while the tree hashed
+to `0e6366140e72` against a declared `212896dde409`. Neither cut's build is wrong - both
+recompute correctly by hand - but a green c21 was never what proved it.
+
+Fixed in the working tree after 1.4.14, in three parts: c21 reads the shipped `manifest.json`
+and compares its `build` to the value the tree produces; `c31_shipped_manifest` compares every
+declared field of the shipped manifest against what the engine answers, so the family the
+reviewer implied has a check and not only the member that was found; and a package that ships
+no manifest at its root is a skip in c21 and not-applicable in c31, with both rows saying what
+is not covered rather than leaving a green where nothing was compared. Not yet in a signed cut.
+
+## 12. A green engine is one an application calls
+
+NOT HELD. The app at commit 668bdb5d references `formats_engine` nowhere. A green formats
+verdict is a statement about a package, and nothing has exercised that package from the surface
+it exists for. A green engine nobody calls is not a shipped feature.
+
+Closing event: the app names the engine, calls one of its operations in a test, and that test
+passes against the archive in `packages/`.
+
+## Advisory checks that are still unfired, stated so nobody assumes they bite
+
+After 1.4.14's review found three checks that printed FAIL without moving a verdict, the
+ADVISORY set holds only c23_refresh_window and c27_swallow_handlers. c28_contract_text and
+c30_free_text_copy are hard from the next cut. c30's flip has a live consequence: the four
+in-repo copies are still at free-text list 1.1 while the gate enforces 1.3, so every package
+reds c30 until its builder ships the 1.3 copy. That is the condition going live, not a
+surprise.

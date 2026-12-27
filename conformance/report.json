@@ -20,14 +20,14 @@
   "older_than_the_gate": ""
  },
  "gate_error": "",
- "generated_at": "2026-12-27T10:36:19+00:00",
+ "generated_at": "2026-12-27T11:05:41+00:00",
  "summary": {
   "engines": 1,
-  "pass": 26,
+  "pass": 25,
   "fail": 0,
-  "skip": 1,
+  "skip": 2,
   "absent": 0,
-  "not_applicable": 3,
+  "not_applicable": 4,
   "engine_checks": 27,
   "advisory_failures": 0,
   "suppressed_findings": 0,
@@ -289,14 +289,15 @@
     {
      "id": "c21_build_identity",
      "title": "build names the tree it was packed from",
-     "status": "pass",
+     "status": "skip",
      "applicable": true,
      "advisory": false,
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
       "exempt from the hash and from coverage: __pycache__, *.pyc, .git (presence is a finding) and .cache (tooling, caught by c08)",
-      "recomputed over 9 file(s) from the declared shipped_paths"
+      "recomputed over 9 file(s) from the declared shipped_paths",
+      "not exercised: this package ships no manifest.json at its root, so the build it ships was not compared to the tree; the answered manifest was recomputed and compared instead, which is the half that cannot catch a shipped value"
      ]
     },
     {
@@ -382,7 +383,7 @@
      "title": "the contract a package ships is identified by its own digest, and the fleet is compared",
      "status": "not_applicable",
      "applicable": false,
-     "advisory": true,
+     "advisory": false,
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
@@ -406,11 +407,23 @@
      "title": "a package's copy of the closed list is the gate's list",
      "status": "not_applicable",
      "applicable": false,
-     "advisory": true,
+     "advisory": false,
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
       "not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's"
+     ]
+    },
+    {
+     "id": "c31_shipped_manifest",
+     "title": "the manifest an engine answers is the manifest it ships",
+     "status": "not_applicable",
+     "applicable": false,
+     "advisory": false,
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "not applicable: this package ships no manifest.json at its root, so there is no shipped document to compare the answered one with"
      ]
     }
    ]

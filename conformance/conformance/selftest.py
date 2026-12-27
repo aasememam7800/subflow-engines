@@ -1066,18 +1066,70 @@ def _set_cases(destination, ok_all):
                   f"{len(disagree)} not a record"
                   + (f": {disagree[:6]}" if disagree else "")))
 
+    # c21's shipped-build leg and c31: the two defects the reviewer found on 1.4.14 - a
+    # shipped build compared to nothing, and every other shipped field compared to nothing.
+    def _package(shipped_build, answered_build, shipped_extra=None):
+        root = _tempfile.mkdtemp(dir=destination)
+        doc = {"contract_version": "1.4", "version": "1.0.0", "build": shipped_build,
+               "shipped_paths": []}
+        if shipped_extra:
+            doc.update(shipped_extra)
+        with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+            json.dump(doc, handle)
+        answered = {"contract_version": "1.4", "version": "1.0.0", "build": answered_build,
+                    "shipped_paths": []}
+        if shipped_extra:
+            answered.update(shipped_extra)
+        return root, {"engine_id": "ships-a-manifest", "load": {"root": root},
+                      "source": root,
+                      "calls": {"manifest": {"value": answered},
+                                "capabilities_live_false": {"value": {"costs": []}}}}
+
+    empty_build = "1.0.0+e3b0c44298fc"      # the digest of an empty declared set
+    root, ev = _package("1.0.0+deadbeefcafe", empty_build)
+    check = checks.Check("c21_build_identity", "build names the tree it was packed from")
+    checks.build_identity(ev, {}, check)
+    cases.append(("c21-a-shipped-build-that-is-not-the-tree-fails",
+                  check.status == FAIL
+                  and any(f.field == "manifest.json.build" for f in check.findings),
+                  f"c21 {check.status}, "
+                  f"{(check.findings[0].found if check.findings else 'no finding')}"))
+    root, ev = _package(empty_build, empty_build)
+    check = checks.Check("c21_build_identity", "build names the tree it was packed from")
+    checks.build_identity(ev, {}, check)
+    cases.append(("c21-a-shipped-build-that-is-the-tree-passes-and-says-so",
+                  check.status == PASS
+                  and any("produces exactly that" in note for note in check.notes),
+                  f"c21 {check.status}, {len(check.notes)} note(s)"))
+    root, ev = _package(empty_build, empty_build, {"name": "answered-name"})
+    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": [], "name": "shipped-name"}, handle)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(ev, {}, check)
+    cases.append(("c31-a-field-that-differs-between-shipped-and-answered-names-it",
+                  check.status == FAIL
+                  and any(f.field == "manifest.json.name" for f in check.findings),
+                  f"c31 {check.status}, "
+                  f"{(check.findings[0].found[:50] if check.findings else 'no finding')}"))
+    root, ev = _package(empty_build, empty_build)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(ev, {}, check)
+    cases.append(("c31-a-shipped-manifest-that-is-the-answer-passes",
+                  check.status == PASS, f"c31 {check.status}"))
+
     # the c30 flip, machine-checked rather than written: c30 is advisory only while the
     # gate's own list is the version at which it went advisory. The next bump of that
     # version fails this assertion, which forces the question instead of relying on someone
     # rereading the ADVISORY comment. R30 in RULES.md is the prose half of the same rule.
     C30_ADVISORY_LIST_VERSION = "1.3"
     list_version = checks._free_text_list().get("version")
-    cases.append(("c30-advisory-only-while-the-list-is-the-version-that-made-it-advisory",
-                  ("c30_free_text_copy" in checks.ADVISORY)
-                  == (list_version == C30_ADVISORY_LIST_VERSION),
+    # c30 is hard now: the flip was wired by taking it out of ADVISORY, so this asserts the
+    # state rather than a version match. If someone puts it back, this says so.
+    cases.append(("c30-is-hard-not-advisory",
+                  "c30_free_text_copy" not in checks.ADVISORY,
                   f"list {list_version}, c30 advisory "
-                  f"{'c30_free_text_copy' in checks.ADVISORY}, "
-                  f"advisory-stage version {C30_ADVISORY_LIST_VERSION}"))
+                  f"{'c30_free_text_copy' in checks.ADVISORY}"))
 
     # c30: a package's copy of the closed list is the gate's list
     def _c30(mutate=None, ships=True):

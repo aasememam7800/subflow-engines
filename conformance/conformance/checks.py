@@ -2477,6 +2477,81 @@ def free_text_copy(ev, ctx, check: Check) -> Check:
     return check
 
 
+def _shipped_manifest_path(package: str) -> str:
+    """Where the package's manifest file is, or "" when it ships none at its root."""
+    for name in spec.BUILD_EXCLUDED_FILES:
+        candidate = os.path.join(package, name)
+        if os.path.isfile(candidate):
+            return candidate
+    return ""
+
+
+def _leaf_differences(shipped, answered, path="", out=None):
+    """(path, shipped value, answered value) for every leaf the two documents disagree on."""
+    if out is None:
+        out = []
+    if isinstance(shipped, dict) and isinstance(answered, dict):
+        for key in sorted(set(shipped) | set(answered)):
+            if key not in shipped:
+                out.append((f"{path}.{key}", "<absent>", answered[key]))
+            elif key not in answered:
+                out.append((f"{path}.{key}", shipped[key], "<absent>"))
+            else:
+                _leaf_differences(shipped[key], answered[key], f"{path}.{key}", out)
+    elif isinstance(shipped, list) and isinstance(answered, list):
+        if len(shipped) != len(answered):
+            out.append((f"{path}[]", f"{len(shipped)} entries", f"{len(answered)} entries"))
+        for index, (left, right) in enumerate(zip(shipped, answered)):
+            _leaf_differences(left, right, f"{path}[{index}]", out)
+    elif shipped != answered:
+        out.append((path, shipped, answered))
+    return out
+
+
+def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
+    """The manifest the engine ANSWERS is the manifest the package SHIPS.
+
+    c21 asks whether the declared build matches the tree. This asks the larger question the
+    same defect implies: which other declared values are compared to nothing? Every field a
+    package ships in manifest.json is a claim, and the engine's manifest() answer is a second
+    copy of that claim. Where the two differ, one of them is wrong and no check said which -
+    a shipped field nobody reads is a declaration with no subject.
+    """
+    engine = ev["engine_id"]
+    root = (ev.get("load") or {}).get("root") or ""
+    answered = manifest(ev)
+    if not root or not isinstance(answered, dict) or not answered:
+        check.not_applicable("the package's answered manifest is not available, so there is "
+                             "nothing to compare its shipped file with")
+        return check
+    path = _shipped_manifest_path(root)
+    if not path:
+        check.not_applicable("this package ships no manifest.json at its root, so there is no "
+                             "shipped document to compare the answered one with")
+        return check
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            shipped = json.load(handle)
+    except (OSError, ValueError) as exc:
+        check.fail(engine, "manifest.json", "a readable shipped manifest",
+                   f"{type(exc).__name__}: {exc}")
+        return check
+    if not isinstance(shipped, dict):
+        check.fail(engine, "manifest.json", "an object", type(shipped).__name__)
+        return check
+    differences = _leaf_differences(shipped, answered)
+    for where, left, right in differences[:check.limit]:
+        check.fail(engine, f"manifest.json{where}",
+                   "the value the engine answers from manifest()",
+                   f"{left!r} shipped, {right!r} answered")
+    if len(differences) > check.limit:
+        check.suppressed += len(differences) - check.limit
+    _judged(check, len(_leaf_differences(shipped, answered)) or 1,
+            "declared field(s) compared between the shipped manifest and the answered one",
+            f"{os.path.relpath(path, root)} against manifest()")
+    return check
+
+
 def build_identity(ev, ctx, check: Check) -> Check:
     """1.4 section 4: `build` is <version>+<12 hex> over the tree it packs."""
     engine = ev["engine_id"]
@@ -2571,6 +2646,36 @@ def build_identity(ev, ctx, check: Check) -> Check:
     if recomputed != build:
         check.fail(engine, "build", f"a value recomputed from the tree ({recomputed})",
                    repr(build))
+    # THE SHIPPED FILE'S OWN build FIELD. Until 1.4.14 this check compared the answered
+    # manifest to a recomputation, and two engines answer manifest() by recomputing, so both
+    # sides were the code's opinion and the shipped manifest.json's build was compared to
+    # nothing: a package whose shipped build said 1.0.0+deadbeefcafe passed c21 and the
+    # verdict, with the tree untouched. A green c21 must mean the value the package SHIPS is
+    # the value its own tree produces.
+    shipped_path = _shipped_manifest_path(package)
+    shipped_build = None
+    if shipped_path:
+        try:
+            with open(shipped_path, "r", encoding="utf-8") as handle:
+                shipped_doc = json.load(handle)
+            shipped_build = shipped_doc.get("build")
+        except (OSError, ValueError) as exc:
+            check.fail(engine, "manifest.json", "a readable shipped manifest",
+                       f"{type(exc).__name__}: {exc}")
+        else:
+            if shipped_build != recomputed:
+                check.fail(engine, "manifest.json.build",
+                           f"the value this package's own tree produces ({recomputed})",
+                           repr(shipped_build))
+            else:
+                check.note(f"the shipped manifest.json declares build {shipped_build}, and "
+                           f"the tree it packs produces exactly that")
+    else:
+        # a synthetic fixture need not ship one, but a package that does not is not compared
+        # here and the report says so rather than leaving the row looking like a pass
+        check.skip("this package ships no manifest.json at its root, so the build it ships "
+                   "was not compared to the tree; the answered manifest was recomputed and "
+                   "compared instead, which is the half that cannot catch a shipped value")
     return check
 
 
@@ -4075,16 +4180,16 @@ ALL = [
                          "or current", unit_grammar),
     ("c30_free_text_copy", "a package's copy of the closed list is the gate's list",
      free_text_copy),
+    ("c31_shipped_manifest", "the manifest an engine answers is the manifest it ships",
+     shipped_manifest_matches),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract
 # paragraph that states the rule lands; then this set empties in the same change.
-ADVISORY = {"c23_refresh_window", "c27_swallow_handlers", "c28_contract_text",
-            # 1.4.14: the fleet's copies are at list 1.1 and the gate enforces 1.2, so a
-            # hard check would red four of four packages on a condition none of them can
-            # satisfy - which teaches the next reader that c30 is the check that always
-            # fails. Reported on every run and not counted. IT GOES HARD when the four
-            # in-repo copies hash to the gate's list version, and that is the only
-            # condition: advisory with a named flip is a check on its way to hard,
-            # advisory without one is a check nobody finishes.
-            "c30_free_text_copy"}
+# c30 was here, and came out when the reviewer showed that a FAIL from it left the verdict
+# at PASS: a check whose name promises contract agreement and whose failure cannot move a cut
+# is worse than no check, because the report shows a FAIL the verdict has already forgiven.
+# The flip is wired by removing the entry - c30 is hard from this cut. The four in-repo copies
+# are still at list 1.1, so every package reds it until its builder ships the 1.3 copy; that is
+# the condition going live rather than a surprise, and RELEASE-CONDITIONS.md says so.
+ADVISORY = {"c23_refresh_window", "c27_swallow_handlers"}
