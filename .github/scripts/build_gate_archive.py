@@ -126,7 +126,10 @@ def build(root: str, out_dir: str, version: str) -> dict:
         handle.write(packed)
     return {"name": name, "path": target, "sha256": archive_sha,
             "size": len(packed), "files": len(files),
-            "entries": len(files) + len(seen_dirs), "tree": tree_digest(files)}
+            "entries": len(files) + len(seen_dirs), "tree": tree_digest(files),
+            # the tar below the gzip, kept so --check can ask the reproducible question:
+            # the members are a function of the tree, the deflate stream is not
+            "tar": raw}
 
 
 def check(archive: str) -> int:
@@ -154,14 +157,31 @@ def check(archive: str) -> int:
     print(f"rebuilt:  {built['name']} ({built['size']} bytes, {built['entries']} entries)")
     print(f"archive:  {os.path.basename(archive)} ({os.path.getsize(archive)} bytes)")
     print(f"the tree today holds {len(members('conformance'))} file(s) against the archive's {len(inside)}, which is a separate question from this one")
+    if built["tar"] != gzip.decompress(open(archive, "rb").read()):
+        print("THE MEMBERS DO NOT REBUILD THE ARCHIVE'S TAR BYTE FOR BYTE, and this is the "
+              "finding rather than a detail: the tar below the gzip is a function of the "
+              "member names, their contents, their order and fixed metadata, so a "
+              "difference here means the archive is not the tree it was built from or the "
+              "builder stopped being deterministic.")
+        return 1
+    print("the members rebuild the archive's tar byte for byte")
     if built["sha256"] == hashlib.sha256(open(archive, "rb").read()).hexdigest():
-        print("the tree rebuilds this archive byte for byte")
+        print("and the gzip layer reproduces too, so this file is reproducible on this "
+              "machine's zlib as well as in its members")
         return 0
-    print("THE TREE DOES NOT REBUILD THIS ARCHIVE BYTE FOR BYTE, and this is the finding "
-          "rather than a detail: the archive carries the builder's own mtimes and "
-          "ownership, which git does not record, so those bytes cannot be reproduced from "
-          "the repository. Every cut built by this script can be.")
-    return 1
+    # This is not a defect and it is not reproducibility either, so it is said rather than
+    # passed over: deflate output is a function of the zlib build, so the compressed bytes
+    # differ between two machines that compress the same tar. The digest in the archive's
+    # name is a statement about the FILE - verified by hashing it, which is what the
+    # registry and the signature do - and the tree digest beside it is the reproducible
+    # one. A check that failed here would red every cut on every machine but the one that
+    # packed it, which is how a check teaches people to ignore it.
+    print(f"the gzip layer differs ({built['sha256'][:8]} here, "
+          f"{hashlib.sha256(open(archive, 'rb').read()).hexdigest()[:8]} in the file) "
+          f"because deflate output depends on the zlib build: the archive's own digest is "
+          f"verified by hashing the file, the tree digest {built['tree'][:8]} is the "
+          f"reproducible one, and the members above are identical")
+    return 0
 
 
 def check_against_tree(archive: str, root: str) -> int:
