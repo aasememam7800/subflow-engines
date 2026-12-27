@@ -56,6 +56,7 @@ MUTATIONS = [
     {
         "name": "c04b-scope-in-not-applicable",
         "check": "c04_not_applicable",
+        "expect_failing": ["c24_not_applicable_path"],
         "doc": "manifest", "path": "/not_applicable/0",
         "value": {"field": "images", "reason": "this engine has no concept of an image"},
         "note": "a scope declaration sitting in not_applicable, where the field is "
@@ -75,6 +76,39 @@ MUTATIONS = [
         "note": "one cost row publishes a codec and another does not, and an entry "
                 "files not_applicable for the field: the row-level half of the rule "
                 "c04 cannot see, because one null satisfies c04",
+    },
+    {
+        "name": "c24-path-reaches-nothing",
+        "check": "c24_not_applicable_path",
+        "doc": "capabilities", "path": "/not_applicable/0",
+        "value": {"field": "costs[9].codecs",
+                  "reason": "a row that is not there carries no codec"},
+        "note": "the permanent calibration for the vacuity the OCR reviewer found in "
+                "its own resolver: an entry whose path reaches zero values used to "
+                "read as agreement, and it is indistinguishable from a path that "
+                "reaches only nulls unless the check counts what it reached",
+    },
+    {
+        "name": "c24-path-reaches-many-some-published",
+        "check": "c24_not_applicable_path",
+        "expect_failing": ["c26_foreign_table"],
+        "ops": [
+            {"doc": "capabilities", "op": "append_copy", "path": "/costs",
+             "from": 0, "set": {"format": "md", "codecs": {"video": "h264"}}},
+            {"doc": "capabilities", "op": "append_copy", "path": "/costs",
+             "from": 0, "set": {"format": "csv", "codecs": {"video": "h264"}}},
+            {"doc": "capabilities", "op": "append_copy", "path": "/costs",
+             "from": 0, "set": {"format": "srt", "codecs": {"video": "h264"}}},
+            {"doc": "capabilities", "op": "append_copy", "path": "/costs",
+             "from": 0, "set": {"format": "json", "codecs": {"video": "h264"}}},
+            {"doc": "capabilities", "path": "/not_applicable/0",
+             "value": {"field": "costs[].codecs",
+                       "reason": "a text row converts no stream, so it carries no "
+                                 "codec"}},
+        ],
+        "note": "the shape the CI reported on ocr: seven rows reached, four of them "
+                "publishing a codec, so the entry is true of the rows its author had "
+                "in mind and false of four others under the same path",
     },
     {
         "name": "c26-no-declaration",

@@ -2430,6 +2430,7 @@ def not_applicable_path(ev, ctx, check: Check) -> Check:
         return check
     judged = 0
     offending = 0
+    unreached = 0
     for where, field, reason in entries:
         document = man if where == "manifest" else caps
         # the path as the entry wrote it: a concrete index names that row, and only
@@ -2441,8 +2442,20 @@ def not_applicable_path(ev, ctx, check: Check) -> Check:
             continue
         values = list(_values_at(document, _segments(shape)))
         if not values:
-            # the path names no row at all: that is c04's question about a scope
-            # declaration, and this check has nothing to count
+            # a path that reaches nothing and a path that reaches only nulls read the
+            # same from outside: both publish no value, so both would pass. They are
+            # not the same statement, and the difference is the one that hid a broken
+            # resolver behind a green for a whole round: a path that resolves to zero
+            # values is an entry nobody can check, and this check says so instead of
+            # counting it as agreement.
+            unreached += 1
+            check.fail(engine, f"{where}.not_applicable[{field}]",
+                       "a path that reaches at least one value in the document the "
+                       "entry sits in, so the claim that the field does not apply can "
+                       "be checked",
+                       f"not_applicable for {field}, and the path reaches no value at "
+                       f"all: a path that reaches nothing and a path that reaches only "
+                       f"nulls are indistinguishable from outside")
             continue
         judged += 1
         published = [value for value in values if _publishes(value)]
@@ -2455,7 +2468,7 @@ def not_applicable_path(ev, ctx, check: Check) -> Check:
                    f"value for it in {len(published)} of {len(values)} rows")
     check.note(f"{judged} entr{'y' if judged == 1 else 'ies'} judged against the "
                f"document it sits in, {offending} naming a path that document "
-               f"publishes a value at")
+               f"publishes a value at, {unreached} naming a path that reaches nothing")
     return check
 
 
