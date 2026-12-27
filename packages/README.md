@@ -14,11 +14,11 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | 1.3.2+92a23d6acdd9 (r61, signed) | f7c2e5881a5a5ef88af71ae9ed7439027a2deff247b6ef9e1eb97c33a17a9fd7 |
+| formats-engine.tar.gz | 1.3.2+bb0292e9b175 (r62, signed) | 9a1b8117b6d31e1eb8a414fea4bb3676a124b8faad6c5a7ee16d4eed430d92fd |
 | tts-engine.zip | 0.4.0+584dd4320cbe (r75, signed) | 628bb45087d8e969f79abfa911e8c3219eb77609285abfa9647eb4d9a43e5a09 |
 | ocr-engine.tar.gz | 1.0.0+8322c2dc844c (r68, signed) | b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73 |
 
-The subject is the last SIGNED cut, and all three are signed now: formats r61,
+The subject is the last SIGNED cut, and all three are signed now: formats r62,
 ocr r68 and tts r75. A candidate is judged by extracting the delivered archive
 and running the gate on that; it becomes the subject when it is signed, not when
 it is judged. TTS r34 and OCR r37 were the subjects earlier tonight and are kept

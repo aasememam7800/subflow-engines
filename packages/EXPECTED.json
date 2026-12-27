@@ -3,10 +3,10 @@
   "engines": {
     "formats-engine": {
       "file": "formats-engine.tar.gz",
-      "cut": "r61",
-      "build": "1.3.2+92a23d6acdd9",
-      "sha256": "f7c2e5881a5a5ef88af71ae9ed7439027a2deff247b6ef9e1eb97c33a17a9fd7",
-      "status": "signed: formats r61 is signed; its verdict is REVIEWS/formats-r61.md. The Windows leg for this cut has not been run - every formats Windows result before it was a result about r48 - so a green suite here would be the first statement about the cut itself."
+      "cut": "r62",
+      "build": "1.3.2+bb0292e9b175",
+      "sha256": "9a1b8117b6d31e1eb8a414fea4bb3676a124b8faad6c5a7ee16d4eed430d92fd",
+      "status": "signed: formats r62 is signed; its verdict is REVIEWS/formats-r62.md. The Windows leg for this cut has not been run yet: r61's Windows suite ran 254 tests with 1 failure (test_two_unreadable_binaries_have_no_identity, a POSIX permission assumption) and r62 guards it, so the next Windows run is what certifies it."
     },
     "tts-engine": {
       "file": "tts-engine.zip",
