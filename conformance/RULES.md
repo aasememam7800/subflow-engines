@@ -644,4 +644,3 @@ A table is enumerated by what it holds - a list of rows, or an object keyed by r
 and enumeration is not judgement. That distinction is why c26 reached six artefacts on tts
 and printed a limit instead of a finding: reading what is there is not the same as deciding
 whether it can be joined to a cost, and R24 is the rule that decides it.
- 
