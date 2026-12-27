@@ -8,13 +8,17 @@ layer's rules.
     python tools/mutation_check.py
 """
 
+import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(pathlib.Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 ENV = dict(os.environ)
 # A mutated module and the module it replaced can differ by nothing but the
 # text, and Python's cached bytecode is keyed on size and whole-second mtime: a
@@ -22,6 +26,18 @@ ENV = dict(os.environ)
 # leaves a `.pyc` from the previous mutation in place and the run then tests the
 # wrong source. Clearing the caches and not writing new ones removes the guess.
 ENV["PYTHONDONTWRITEBYTECODE"] = "1"
+# Where a run records the files it has changed, so an interrupted run can be undone.
+# The module lives beside this one and keeps the marker outside the package: a marker inside
+# the tree would ship in the next archive.
+from mutation_marker import (forget as _forget_marker, record as _record,
+                             release_lock as _release_lock, restore as _restore,
+                             take_lock as _take_lock)
+
+
+def _restore_stale():
+    """Put back whatever an interrupted run left changed, and say what it would not touch."""
+
+    return _restore()
 
 
 def _forget_bytecode():
@@ -358,6 +374,87 @@ MUTATIONS = [
      '    alias = top if existing is None else (',
      '    alias = top if True else (',
      'tests/test_trust_boundary.py::test_two_packages_with_the_same_module_name_do_not_share_code'),
+    # The 1.3.31 and 1.3.32 rules. The cost-row rule lives in the harness rather than
+    # in the layer, so its mutation is in the harness too: a rule that only exists in a
+    # test is only breakable there.
+    ("a caller's job id is passed to the engine unsanitised",
+     'engine_link/router.py',
+     '        job_id=(check_job_id(request.job_id) if request.job_id else _job_id()),',
+     '        job_id=(request.job_id or _job_id()),',
+     'tests/test_router.py::test_a_caller_supplied_job_id_that_is_not_a_plain_name_is_refused'),
+    ("a format with no row of its own borrows a neighbour's number",
+     'engine_link/router.py',
+     '        elif any(row.format for row in rows):',
+     '        elif False:',
+     'tests/test_router.py::test_a_format_with_no_row_of_its_own_borrows_no_other_rows_number'),
+    ("the coverage check judges a package that arrived with nothing in it",
+     'engine_link/loader.py',
+     '    files_before = files_at_load(path)',
+     '    files_before = ()',
+     'tests/test_real_engines.py::test_a_package_that_ships_under_the_harness_cache_name_is_still_a_finding'),
+    ("the fingerprint skips the harness's cache name again",
+     'engine_link/loader.py',
+     'IGNORED_NAMES = {"__pycache__", ".git"}',
+     'IGNORED_NAMES = {"__pycache__", ".git", ".pytest_cache"}',
+     'tests/test_real_engines.py::test_a_package_that_ships_under_the_harness_cache_name_is_still_a_finding'),
+    ("a cost row that is not usable may carry a number",
+     'tests/test_real_engines.py',
+     '            if cost.unit.value_ms is not None:',
+     '            if False:',
+     'tests/test_real_engines.py::test_the_cost_row_rule_rejects_a_measurement_it_does_not_have'),
+    # The unit a row states beside a null cost is the whole of the 1.3.46 fix: without this
+    # entry the fallback can go back to reading only the envelope and the suite stays green
+    # on every machine whose engines publish one.
+    ("a unit published beside a null cost is invisible again",
+     'engine_link/contract.py',
+     '    unit = Unit.parse(envelope.get("unit") or row.get("unit"), value)',
+     '    unit = Unit.parse(envelope.get("unit"), value)',
+     'tests/test_capability.py::test_a_row_that_publishes_its_unit_beside_a_null_cost_keeps_the_unit'),
+    ("a unit stated at row level is preferred to the envelope's",
+     'engine_link/contract.py',
+     '    unit = Unit.parse(envelope.get("unit") or row.get("unit"), value)',
+     '    unit = Unit.parse(row.get("unit") or envelope.get("unit"), value)',
+     'tests/test_capability.py::test_a_row_that_states_one_unit_and_an_envelope_that_states_another_obeys_the_envelope'),
+    ("a row measured on another build is called never measured",
+     'engine_link/choices.py',
+     '    if cost.engine_state == "not_measured_here":',
+     '    if False:',
+     'tests/test_router.py::test_an_unknown_cost_says_whether_another_build_measured_it'),
+    ("a foreign row's choice line says never measured",
+     'engine_link/choices.py',
+     '                if not cost.usable and cost.engine_state == "not_measured_here" else',
+     '                if False else',
+     'tests/test_router.py::test_every_consumer_of_a_cost_sentence_says_which_unknown_it_is'),
+    ("a two-worker row measured elsewhere is called never measured",
+     'engine_link/router.py',
+     '    if getattr(row, "engine_state", None) == "not_measured_here":',
+     '    if False:',
+     'tests/test_router.py::test_the_worker_choice_says_which_kind_of_unmeasured_it_is'),
+    ("a two-worker row that expired is called never measured",
+     'engine_link/router.py',
+     '    if reason == "expired":',
+     '    if False:',
+     'tests/test_router.py::test_the_worker_choice_says_which_kind_of_unmeasured_it_is'),
+    ("an exported name the contract never mentions",
+     'engine_link/__init__.py',
+     '    "Quantity", "Decision", "Alternative",',
+     '    "Quantity", "Decision", "Alternative", "NotInTheContract",',
+     'tests/test_contract_names.py::test_the_contract_promises_every_type_the_package_exports'),
+    ("the contract dots into a type that does not exist",
+     'CONTRACT.md',
+     '## The types the app holds',
+     'See `GhostType.value` for details.\n\n## The types the app holds',
+     'tests/test_contract_names.py::test_every_type_the_contract_dots_into_is_importable'),
+    ("the contract dots into a type that does not exist, in the preamble",
+     'CONTRACT.md',
+     '## The trust model, first',
+     'See `PreambleGhost.thing` first.\n\n## The trust model, first',
+     'tests/test_contract_names.py::test_every_type_the_contract_dots_into_is_importable'),
+    ("a lock left by a dead run blocks every later table",
+     'tools/mutation_marker.py',
+     '    except OSError:\n        return False\n    return True',
+     '    except OSError:\n        return True\n    return True',
+     'tests/test_mutation_marker.py::test_a_lock_left_by_a_dead_run_is_taken_over'),
 ]
 
 def _collection_pass(targets):
@@ -400,8 +497,13 @@ def _run_one(name, file, old, new, test):
         if before not in originals[path]:
             for restore, text in originals.items():
                 restore.write_text(text)
+            _forget_marker()
             return (name, "PATTERN NOT FOUND", "")
+        # The record lands before the write: a kill between the two leaves a file nobody
+        # has described, which is the window this ordering exists to close.
+        _record(originals)
         path.write_text(path.read_text().replace(before, after, 1))
+    _record(originals, {str(p): p.read_text() for p in originals})
     _forget_bytecode()
     try:
         run = subprocess.run(
@@ -413,6 +515,7 @@ def _run_one(name, file, old, new, test):
     finally:
         for restore, text in originals.items():
             restore.write_text(text)
+        _forget_marker()
 
 
 def main(argv=None) -> int:
@@ -430,6 +533,19 @@ def main(argv=None) -> int:
     if "--root" in argv:
         ROOT = pathlib.Path(argv[argv.index("--root") + 1]).resolve()
 
+    if not _take_lock():
+        print("another mutation run holds the lock: one table at a time, or a second run's "
+              "restore undoes the first run's mutation")
+        return 4
+    restored, left_alone = _restore_stale()
+    for path in restored:
+        print(f"restored {path}, left changed by an interrupted run")
+    if left_alone:
+        for path, why in left_alone:
+            print(f"LEFT ALONE {path}: {why}")
+        print("the table did not run: a file it would measure is not the file it expects")
+        return 3
+
     if not MUTATIONS:
         # No summary line at all: "entries: 0, caught: 0, survived: 0" reads as a
         # clean run to anything that greps stdout instead of reading the exit code.
@@ -443,7 +559,10 @@ def main(argv=None) -> int:
         print(f"the table did not run: {len(missing)} selector(s) name no test")
         return 2
 
-    results = [_run_one(*entry) for entry in MUTATIONS]
+    try:
+        results = [_run_one(*entry) for entry in MUTATIONS]
+    finally:
+        _release_lock()
     for name, verdict, tail in results:
         print(f"{verdict:14s} {name}   | {tail}")
     caught = sum(1 for result in results if result[1] == "caught")

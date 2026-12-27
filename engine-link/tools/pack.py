@@ -49,6 +49,10 @@ import sys
 import tarfile
 import tempfile
 
+if str(pathlib.Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from mutation_marker import restore as restore_interrupted_mutations  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = "engine-link"
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git"}
@@ -58,6 +62,26 @@ SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git"}
 # would otherwise ship happily.
 STATE_FILES = ("capability.json", "audit.json", "measurements.json")
 SKIP_SUFFIXES = {".pyc", ".pyo"}
+
+
+def resolve_interrupted_mutations() -> None:
+    """Undo a killed mutation run, or refuse to pack until someone looks.
+
+    A committed mutation is a clean tree, so the dirty-tree refusal below cannot see it, and
+    the packer would trust bytes a harness wrote by accident. This runs before anything
+    reads the tree: what the marker can resolve is resolved and named, and what it cannot (a
+    file that changed since the mutation was written) stops the pack rather than being
+    guessed at.
+    """
+
+    restored, left_alone = restore_interrupted_mutations()
+    for path in restored:
+        print(f"restored {path}, left changed by an interrupted mutation run")
+    if left_alone:
+        named = "; ".join(f"{path}: {why}" for path, why in left_alone)
+        fail(f"an interrupted mutation run left files changed and this cannot be undone "
+             f"automatically: {named}. Look at each one - `git diff` says what it holds - "
+             f"then pack again.")
 
 
 def fail(message: str) -> None:
@@ -145,6 +169,7 @@ def main(argv=None) -> int:
                         help="pack from a checkout with no origin remote, and say so "
                              "in the archive")
     args = parser.parse_args(argv)
+    resolve_interrupted_mutations()
     out = pathlib.Path(args.out).expanduser().resolve()
 
     version, implemented, supported = version_constants()
