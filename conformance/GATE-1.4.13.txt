@@ -51,7 +51,9 @@ what an engine does when it cannot name its machine (null plus a machine-readabl
 plus nothing published as current), what a row carries so a cost is traceable to it, and
 what a pointer resolves to.
 
-SELFTEST. The full run reports 4 NO, and all four are pre-existing contract-layer cases
+SELFTEST. Run on this cut's own tree, at 0639df3931f35d37e514c4a35d49d291346b11a9, so
+the number belongs to these bytes rather than to the branch they were built on. The full
+run reports 4 NO and 54 yes, and all four NOs are pre-existing contract-layer cases
 that need a contract layer this sandbox does not have (a-package-directory-names-the-same-
 layer, a-stated-implemented-version-is-used, an-environment-set-names-the-environment, the-
 live-flag-differs-and-is-not-counted). Every pointer case, every c25 case and every c26 case
