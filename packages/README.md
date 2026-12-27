@@ -14,12 +14,12 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | 1.3.2+fde38766f0f2 (r48, signed) | ec8298e7c5a403989d423147d013cfd604eff5fbd591c25cd8f5a531ecc1337d |
-| tts-engine.zip | 0.4.0+d12348e01e12 (r45, signed) | 51f183feefbb199866dc21e9ec9aea4a4c1ce81297ea46765e6fbfe3690c25a0 |
-| ocr-engine.tar.gz | 1.0.0+2936eb3af2c4 (r38, signed) | f5b36d130dc7de1bc9f365296f61bfb0d4b4f088138e7f3b487017579e491997 |
+| formats-engine.tar.gz | 1.3.2+92a23d6acdd9 (r61, signed) | f7c2e5881a5a5ef88af71ae9ed7439027a2deff247b6ef9e1eb97c33a17a9fd7 |
+| tts-engine.zip | 0.4.0+584dd4320cbe (r75, signed) | 628bb45087d8e969f79abfa911e8c3219eb77609285abfa9647eb4d9a43e5a09 |
+| ocr-engine.tar.gz | 1.0.0+d7fb909dee53 (r67, signed) | 6645c2c7849016839d1d18c231b1fae9bfac18601d7a938f0830397aee97d3b5 |
 
-The subject is the last SIGNED cut, and all three are signed now: formats r48,
-ocr r38 and tts r45. A candidate is judged by extracting the delivered archive
+The subject is the last SIGNED cut, and all three are signed now: formats r61,
+ocr r67 and tts r75. A candidate is judged by extracting the delivered archive
 and running the gate on that; it becomes the subject when it is signed, not when
 it is judged. TTS r34 and OCR r37 were the subjects earlier tonight and are kept
 in the history of this repository's runs, not here.
