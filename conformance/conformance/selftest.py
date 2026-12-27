@@ -995,8 +995,6 @@ def _set_cases(destination, ok_all):
                   f"c28 {same.status}, "
                   f"{(same.findings[0].found[:60] if same.findings else 'no finding')}"))
 
-<<<<<<< HEAD
-=======
     # c29: a published unit parses into a rate, or the row may not be usable or current
     def _c29(unit, usable=True, state="current"):
         root = _tempfile.mkdtemp(dir=destination)
@@ -1030,7 +1028,6 @@ def _set_cases(destination, ok_all):
                   idle.status != FAIL,
                   f"c29 {idle.status}, {len(idle.findings)} finding(s)"))
 
->>>>>>> wip-c26-1.4.12
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
