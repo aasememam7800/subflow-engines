@@ -1,4 +1,5 @@
 contract_version: 1.4
+contract_text: 0b4aaafbe082
 
 # CONTRACT 1.4 — the four changes
 
@@ -9,6 +10,15 @@ result.** That is the only contract version this document puts into force, and i
 the value a consumer reads for compatibility. The working label for this edit is
 v1.1; it is not a contract version, it appears in no field, and it is retired the
 moment this document lands. There is no separate document version.
+
+**`contract_text` says which text this is.** The second line of this document is
+`contract_text: <12 hex>`: the first twelve hex digits of sha256 over this document's body -
+every byte below the front matter, with trailing whitespace trimmed. It covers the body and
+not the front matter, which is why it can sit in the front matter without chasing itself. A
+reader can then tell whether two packages ship the same contract without diffing them, and a
+package whose `contract_text` differs from another's is carrying a different contract: that
+is a finding rather than a variation. Where a run is given only one package the comparison
+does not run, and the gate says so rather than passing quietly.
 
 **And the package ships this document.** At the package root, named `CONTRACT.md`,
 this text verbatim, with `contract_version: 1.4` as its first line. The manifest's
@@ -440,3 +450,9 @@ it: a number a reader cannot reach is a number the record should not carry. An e
 ships neither the tests nor the provenance has not made a weaker claim than the others; it
 has made a claim it cannot support, and the shape that makes it unsupportable is the
 engine's to fix rather than the reviewer's to work around.
+
+The rule has a checker even where the gate is not one: **a reviewer must refuse an archive
+whose record makes a claim its bytes cannot support, and the reviewer's verdict states which
+claims it counted and which it could not.** The reviewer is the only party holding the bytes
+and the record at the same time, so it is the only party who can make this judgement, and a
+verdict that lists what it could not run is doing the work this clause asks for.

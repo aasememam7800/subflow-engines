@@ -1,4 +1,16 @@
 # The shared engine contract
+contract_text: 6a9b9bd4aff4
+
+**`contract_text` says which text this is.** The second line of this document is
+`contract_text: <12 hex>`: the first twelve hex digits of sha256 over this document's body -
+every byte below the front matter, with trailing whitespace trimmed. It covers the body and
+not the front matter, which is why it can sit in the front matter without chasing itself. A
+reader can then tell whether two packages ship the same contract without diffing them, and a
+package whose `contract_text` differs from another's is carrying a different contract: that
+is a finding rather than a variation. Where a run is given only one package the comparison
+does not run, and the gate says so rather than passing quietly. This file is the working copy
+of the contract that ships at a package root as `CONTRACT.md`; it carries its own digest
+because it is its own text.
 
 Three engines - OCR, TTS and this one - sit behind one interface. These are the
 documents and the field names they share. The names are identical in all three;
@@ -331,3 +343,9 @@ it: a number a reader cannot reach is a number the record should not carry. An e
 ships neither the tests nor the provenance has not made a weaker claim than the others; it
 has made a claim it cannot support, and the shape that makes it unsupportable is the
 engine's to fix rather than the reviewer's to work around.
+
+The rule has a checker even where the gate is not one: **a reviewer must refuse an archive
+whose record makes a claim its bytes cannot support, and the reviewer's verdict states which
+claims it counted and which it could not.** The reviewer is the only party holding the bytes
+and the record at the same time, so it is the only party who can make this judgement, and a
+verdict that lists what it could not run is doing the work this clause asks for.
