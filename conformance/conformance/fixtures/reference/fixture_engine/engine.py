@@ -159,7 +159,8 @@ class _Engine:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as handle:
                 json.dump({"catalog": "written beside the code"}, handle)
-        doc = docs.capabilities(self._read_state(), self.store)
+        doc = docs.capabilities(self._read_state(), self.store,
+                                self._read_audit())
         doc = _apply(doc, self.mutation, "capabilities")
         if self.mutation.get("behaviour") == "nondeterministic_answer":
             doc["limits"]["max_parallel"]["value"] = 1 + getattr(self, "_drift", 0)
@@ -175,6 +176,15 @@ class _Engine:
             doc["costs"] = [row] + list((doc.get("costs") or [])[1:])
             doc["costs_not_measured"] = [{"operation": row.get("operation"),
                                           "reason": "no run has been timed here"}]
+        if self.mutation.get("behaviour") == "publish_foreign_rows":
+            # the defect: a row measured on another machine published as this one's
+            fresh = docs.spec.cost_entry(docs._sample_values(self._read_state()))
+            for row in doc.get("costs") or []:
+                if row.get("cost_state") == "not_measured_here":
+                    row.update({"cost": fresh["cost"], "tolerance": fresh["tolerance"],
+                                "samples": fresh["samples"], "cost_state": "current",
+                                "usable": True})
+                    row.pop("note", None)
         if self.mutation.get("behaviour") == "answer_timestamp_constant":
             # a timestamp in the answer that never changes: no comparison can see it
             doc["generated_at"] = "2026-01-01T00:00:00+00:00"
@@ -218,6 +228,13 @@ class _Engine:
         os.makedirs(os.path.dirname(os.path.abspath(self.state_path)), exist_ok=True)
         with open(self.state_path, "w", encoding="utf-8") as handle:
             json.dump(data, handle, indent=1)
+
+    def _read_audit(self) -> dict:
+        try:
+            with open(self.audit_path(), "r", encoding="utf-8") as handle:
+                return json.load(handle)
+        except (OSError, ValueError):
+            return {}
 
     def audit_path(self) -> str:
         """Where this engine keeps its table of measurements."""
@@ -400,6 +417,12 @@ def _engine_class():
             def capabilities(self, live: bool = False) -> dict:
                 doc = super().capabilities(live)
                 for row in doc.get("costs") or []:
+                    if row.get("cost_state") != "current":
+                        # this variant is about the envelope's shape, not about
+                        # publishing a row measured elsewhere: a cost put on a
+                        # withheld row is the defect c26 reports, and a fixture that
+                        # carries it by accident cannot prove anything about envelopes
+                        continue
                     row["codecs"] = {"video": None, "audio": "aac",
                                      "subtitle": None}
                     row["cost"] = {
@@ -428,6 +451,8 @@ def _engine_class():
             def capabilities(self, live: bool = False) -> dict:
                 doc = super().capabilities(live)
                 for row in doc.get("costs") or []:
+                    if row.get("cost_state") != "current":
+                        continue
                     row["cost"] = {
                         "value": 20.0, "unit": "s", "basis": "measured",
                         "measured_at": docs.spec.today(),

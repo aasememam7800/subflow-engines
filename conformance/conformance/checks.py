@@ -2766,6 +2766,32 @@ def published_build(ev, ctx, check: Check) -> Check:
                f"{len(wrong)} stamped with another machine, {len(unstamped)} carrying a "
                f"measurement and no stamp; the other {len(rows) - len(measured)} row(s) "
                f"carry no measurement and are not asked for one")
+    # the served answer is judged too, when it carries stamps: a cost row published
+    # as current that names a machine is a claim about this machine, whichever
+    # document it is written in. formats stamps its rows in the table and not in the
+    # answer, and the fixture stamps both; a check that read only one of the two
+    # would pass a document that contradicted itself.
+    answer_wrong = [row for row in current if _stamp(row) and _stamp(row) != host]
+    # a row that writes measured_on and leaves it empty is making a claim: it says
+    # this cost has no machine behind it. A row that does not write the field at all
+    # is making none, and that is the table's business rather than the answer's.
+    answer_empty = [row for row in current
+                    if "measured_on" in row and not _stamp(row)]
+    for row in answer_empty[:6]:
+        check.fail(engine, f"costs[{row.get('format')}/{row.get('intent')}].measured_on",
+                   f"a cost row published as current to name the machine that measured "
+                   f"it ({host}, from {where} {host_where})",
+                   "published as current with measured_on written and empty")
+    for row in answer_wrong[:6]:
+        check.fail(engine, f"costs[{row.get('format')}/{row.get('intent')}].measured_on",
+                   f"a cost row published as current, measured on the machine "
+                   f"rendering this document ({host}, from {where} {host_where})",
+                   f"published as current and measured on {_stamp(row)}")
+    if len(answer_wrong) > 6:
+        check.note(f"{len(answer_wrong) - 6} further published cost rows carry another "
+                   "machine's stamp")
+    if answer_wrong:
+        pass
     # leg two: the identity the engine declares for itself. Weaker than the first
     # leg, because an engine that declares its identity wrongly passes it, and
     # worth running because it catches a document that is internally consistent and
@@ -2784,6 +2810,148 @@ def published_build(ev, ctx, check: Check) -> Check:
     else:
         check.note("leg 2 did not run: the engine declares no identity of its own "
                    "when it loads, so only internal consistency was judged")
+    return check
+
+
+# -- 26 --------------------------------------------------------------------
+def _table_for(ev, table: dict):
+    """The foreign table the engine served, and where it was read from."""
+    declared = [(where, document) for where, document in _state_documents(ev)
+                if _rows_of(document)]
+    for where, document in declared:
+        if _machine_of(document)[0] is not None:
+            return where, document
+    path = str((table or {}).get("path") or "")
+    root = str((ev.get("load") or {}).get("root") or "")
+    if path and root:
+        candidate = os.path.join(root, path)
+        try:
+            with open(candidate, "r", encoding="utf-8") as handle:
+                return path, json.load(handle)
+        except (OSError, ValueError):
+            pass
+    return "", {}
+
+
+def foreign_table(ev, ctx, check: Check) -> Check:
+    """What an engine does with a table of measurements it did not take.
+
+    The gate cannot know any engine's table schema, and must not: a gate that knows
+    the shape can be fooled by a table that matches the shape. So the construction is
+    the engine's own declaration and nothing else. `measurement_table` names where the
+    table lives and whether it is host-read or packaged, and then one of two things:
+    a `foreign_fixture` the engine ships and has proved readable, or a `build_pointer`
+    the gate rewrites to a build no host recognises.
+
+    An engine that declares neither is refused by name at fail weight, and the text
+    says "no measurement_table declaration": a skip here would report the same green
+    for an engine whose foreign behaviour is unknown and one whose foreign behaviour
+    is right, and the difference is the whole point of the leg.
+
+    The rule the constructed document is judged by is the one every engine in this
+    fleet claims: a row measured on another machine is not published as a cost. So
+    every row of the foreign table that carries a measurement is checked against the
+    answer: measured on this machine and it must be published as current; measured
+    elsewhere and it must not carry a cost; declared with no verified row and it must
+    not carry a cost either. Each finding says which construction judged it.
+    """
+    engine = ev["engine_id"]
+    manifest_doc = manifest(ev)
+    table = manifest_doc.get("measurement_table")
+    if not isinstance(table, dict):
+        check.fail(engine, "measurement_table",
+                   "a declaration of where this engine keeps its table of "
+                   "measurements and whether it is host-read or packaged, so the gate "
+                   "can construct a table the engine did not measure",
+                   "no measurement_table declaration: the foreign leg cannot be "
+                   "constructed, so nothing here says what this engine does with "
+                   "another machine's table")
+        check.note("no measurement_table declaration: the foreign leg is refused by "
+                   "name, not skipped, because a skip and a pass look the same")
+        return check
+    foreign = ev.get("foreign")
+    construction = str(ev.get("foreign_construction") or "")
+    note = str(ev.get("foreign_note") or "")
+    if not isinstance(foreign, dict):
+        check.fail(engine, "measurement_table",
+                   "a foreign_fixture or a build_pointer the gate can construct the "
+                   "foreign document from",
+                   note or "the declaration names no construction the gate can make")
+        check.note("the foreign leg was not constructed: " + (note or "no reason given"))
+        return check
+    load = foreign.get("load") or {}
+    if not load.get("ok"):
+        check.fail(engine, "measurement_table",
+                   "the package to load with the constructed table in place",
+                   "the foreign probe could not load the package: "
+                   + str(load.get("error") or "")[:300])
+        return check
+    where, document = _table_for(foreign, table)
+    rows = _rows_of(document)
+    if not rows:
+        check.fail(engine, "measurement_table.path",
+                   f"a table of rows at the declared path {table.get('path')!r} in the "
+                   f"constructed package",
+                   f"the constructed package served no table with rows at {where or 'the declared path'}")
+        return check
+    table_identity, table_where = _machine_of(document)
+    local = str((ev.get("load") or {}).get("declared_identity") or "").strip()
+    if not local:
+        _, _, local, _ = _measurement_table(ev)
+    if not local:
+        check.fail(engine, "host_identity",
+                   "the engine to name the machine rendering it, so a foreign row can "
+                   "be told from a row this machine measured",
+                   "the local document names no rendering machine, so which foreign "
+                   "rows should have been withheld cannot be decided")
+        return check
+    answer = capabilities_for_costs(foreign)
+    published = {}
+    for row in answer.get("costs") or []:
+        if isinstance(row, dict):
+            key = (str(row.get("format") or ""), str(row.get("intent") or ""))
+            published[key] = row
+    measured_here = measured_elsewhere = unverified = 0
+    for _key, _index, row in rows:
+        key = (_format_of(row), str(row.get("intent") or ""))
+        stamp = _stamp(row)
+        answered = published.get(key)
+        carries_a_cost = bool(answered and answered.get("cost") is not None)
+        if row.get("status") != "verified":
+            unverified += 1
+            if carries_a_cost:
+                check.fail(engine, f"{key[0]}/{key[1]}",
+                           "no cost for a row with no verified measurement",
+                           f"published with a cost from a table row whose status is "
+                           f"{row.get('status')!r} (constructed from the engine's own "
+                           f"{construction})")
+            continue
+        if stamp and stamp == local:
+            measured_here += 1
+            if not carries_a_cost:
+                check.fail(engine, f"{key[0]}/{key[1]}",
+                           "a cost for a row this machine measured",
+                           f"the table row is stamped with this machine's identity "
+                           f"({local}) and the answer publishes it as "
+                           f"{answered.get('cost_state') if answered else 'absent'}"
+                           f" (constructed from the engine's own {construction})")
+            continue
+        measured_elsewhere += 1
+        if carries_a_cost:
+            check.fail(engine, f"{key[0]}/{key[1]}",
+                       "no cost for a row measured on another machine",
+                       f"the table row is stamped {stamp or 'with nothing'} and the "
+                       f"answer publishes a cost for it (constructed from the engine's "
+                       f"own {construction})")
+    check.note(f"the foreign leg was constructed from the engine's own {construction}"
+               f" at {table.get('path')!r}; the document it produced reports build "
+               f"{table_identity or 'no identity'} at {where or 'no table'} "
+               f"({table_where or 'no build field'}), and this machine's identity is "
+               f"{local}")
+    check.note(f"{len(rows)} row(s) in the constructed table: {measured_here} measured "
+               f"here, {measured_elsewhere} measured elsewhere, {unverified} with no "
+               f"verified row; the answer publishes {sum(1 for r in published.values() if r.get('cost') is not None)} "
+               f"cost(s) over {len(published)} row(s)")
     return check
 
 
@@ -2828,6 +2996,8 @@ ALL = [
                                 "path names", not_applicable_path),
     ("c25_published_build", "a cost row published as current belongs to the machine "
                             "rendering the document", published_build),
+    ("c26_foreign_table", "an engine publishes no cost for a table it did not "
+                          "measure", foreign_table),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract

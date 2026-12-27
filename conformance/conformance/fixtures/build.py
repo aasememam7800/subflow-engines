@@ -77,9 +77,25 @@ MUTATIONS = [
                 "c04 cannot see, because one null satisfies c04",
     },
     {
+        "name": "c26-no-declaration",
+        "check": "c26_foreign_table",
+        "doc": "manifest", "op": "delete", "path": "/measurement_table",
+        "note": "an engine that does not say where its table is leaves the foreign leg "
+                "unconstructible, and the refusal has to say so by name rather than "
+                "skip: a skip and a pass look the same to a reader",
+    },
+    {
+        "name": "c26-foreign-row-published",
+        "check": "c26_foreign_table",
+        "behaviour": "publish_foreign_rows",
+        "note": "the engine publishes the row another machine measured as its own: the "
+                "defect the whole leg exists to catch, and the one that made a "
+                "published cost untraceable to the machine that paid for it",
+    },
+    {
         "name": "c25-row-from-another-machine",
         "check": "c25_published_build",
-        "doc": "audit", "path": "/results/0/measured_on",
+        "doc": "capabilities", "path": "/costs/0/measured_on",
         "value": "0123456789abcdef",
         "note": "a row publishing a current cost is stamped with a machine that is not "
                 "the one the document says rendered it: a row from one machine under "
@@ -88,13 +104,14 @@ MUTATIONS = [
     {
         "name": "c25-row-without-a-stamp",
         "check": "c25_published_build",
-        "doc": "audit", "path": "/results/0/measured_on",
+        "doc": "capabilities", "path": "/costs/0/measured_on",
         "value": "",
         "note": "a row publishing a current cost carries no stamp at all, so a reader "
                 "cannot tell which machine measured it and neither can a check",
     },
     {
         "name": "c25-no-rendering-identity",
+        "expect_failing": ["c26_foreign_table"],
         "check": "c25_published_build",
         "doc": "audit", "op": "delete", "path": "/build/identity",
         "note": "the document publishes costs, stamps its rows, and names no rendering "
@@ -191,6 +208,7 @@ MUTATIONS = [
     },
     {
         "name": "c06e-no-costs",
+        "expect_failing": ["c26_foreign_table"],
         "check": "c06_cost_arithmetic",
         "behaviour": "no_costs",
         "note": "no cost entries at all: a finding, not a skip, and not a pass",
@@ -372,6 +390,7 @@ MUTATIONS = [
     },
     {
         "name": "c06j-many-bad-costs",
+        "expect_failing": ["c26_foreign_table"],
         "check": "c06_cost_arithmetic",
         "behaviour": "many_bad_costs",
         "note": "fifteen wrong rows: twelve printed and three suppressed, so the "

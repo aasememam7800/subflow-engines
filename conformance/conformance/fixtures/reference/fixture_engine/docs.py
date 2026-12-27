@@ -112,6 +112,13 @@ def manifest() -> dict:
                             "reason": "this engine handles text only; it has no "
                                       "concept of an image"}],
         "entry": {"module": "fixture_engine", "factory": "engine"},
+        # where this engine keeps its table of measurements, and the foreign table
+        # it ships so the gate can construct a document it did not measure. An
+        # engine that names neither leaves the foreign leg unconstructible, and the
+        # gate says so by name rather than skipping quietly.
+        "measurement_table": {"path": "audit.json",
+                              "kind": "host-read",
+                              "foreign_fixture": "foreign-audit.json"},
         "verification_rule": ("verified is true when the file read back carries the "
                               "digest and the byte count of the bytes written, "
                               "recomputed from the file on disk"),
@@ -153,8 +160,65 @@ def audit_table(state: dict | None = None) -> dict:
     }
 
 
-def capabilities(state: dict | None = None, store: str | None = None) -> dict:
+def _table_rows(audit: dict) -> list:
+    return [row for row in (audit.get("results") or []) if isinstance(row, dict)]
+
+
+def cost_rows(audit: dict, state: dict) -> tuple:
+    """The cost rows this engine publishes from the table it was given, and why not.
+
+    The rule is the one the formats engine is judged by, in the fixture's words: a
+    row is published as a cost only when it was measured on the machine rendering
+    this document. A row the table stamps with another machine is published as
+    not_measured_here with no cost, and a declared format with no verified row is
+    named in costs_not_measured instead of vanishing. A table that publishes its
+    foreign rows anyway is the defect c26 exists to catch.
+    """
+    # the machine this engine is running on, which is the only identity a row can be
+    # measured on and still be published here. The table's own build.identity says
+    # which machine produced the table, and a table from another machine is exactly
+    # what the gate constructs.
+    identity = const.HOST_IDENTITY
+    rows, withheld = [], []
+    seen = set()
+    for row in _table_rows(audit):
+        entry = spec.cost_entry(_sample_values(state))
+        entry["format"] = str(row.get("format") or entry["format"])
+        entry["intent"] = str(row.get("intent") or entry["intent"])
+        stamp = str(row.get("measured_on") or "")
+        seen.add((entry["format"], entry["intent"]))
+        if row.get("status") != "verified":
+            continue
+        if stamp and stamp == identity:
+            entry["measured_on"] = stamp
+            rows.append(entry)
+            continue
+        entry.update({"cost": None, "tolerance": None, "samples": None,
+                      "cost_state": "not_measured_here", "usable": False,
+                      "measured_on": stamp,
+                      "note": (f"measured on {stamp}, not on this machine"
+                               if stamp else "the table carries no stamp for this row")})
+        rows.append(entry)
+        withheld.append({"operation": entry["operation"],
+                         "format": entry["format"],
+                         "intent": entry["intent"],
+                         "reason": (f"measured on {stamp}" if stamp
+                                    else "the row carries no stamp")})
+    for row in _table_rows(audit):
+        key = (str(row.get("format") or ""), str(row.get("intent") or ""))
+        if key in seen:
+            continue
+        seen.add(key)
+        withheld.append({"operation": "transform", "format": key[0], "intent": key[1],
+                         "reason": "declared in the table and no verified row"})
+    return rows, withheld
+
+
+def capabilities(state: dict | None = None, store: str | None = None,
+                 audit: dict | None = None) -> dict:
     state = state or {}
+    audit = audit if isinstance(audit, dict) else audit_table(state)
+    rows, withheld = cost_rows(audit, state)
     return {
         "contract_version": "1.4",
         "engine": const.ID,
@@ -162,7 +226,8 @@ def capabilities(state: dict | None = None, store: str | None = None) -> dict:
         "live": False,
         "operations": [{"id": "transform", "available": True, "languages": ["en"]}],
         "languages": [{"tag": "en", "name": "English", "proven": True}],
-        "costs": [spec.cost_entry(_sample_values(state))],
+        "costs": rows,
+        "costs_not_measured": withheld,
         "limits": {"max_parallel": spec.measured(1, "concurrent jobs", "one process",
                                                  "file:measurements.json#max-parallel"),
                    "max_minutes": None},

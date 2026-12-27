@@ -1,0 +1,39 @@
+{
+ "schema": "fixture-engine/audit/1",
+ "build": {
+  "identity": "0.0.0+000000000000"
+ },
+ "recorded_at": "2026-12-20T04:05:00+00:00",
+ "results": [
+  {
+   "format": "txt",
+   "intent": "text",
+   "status": "verified",
+   "measured_by": "gate fixture",
+   "measured_on": "6b3f1c9d2e4a5b70",
+   "attempts": 3,
+   "elapsed_s": 0.02,
+   "recorded_at": "2026-12-26T04:05:00+00:00"
+  },
+  {
+   "format": "md",
+   "intent": "text",
+   "status": "verified",
+   "measured_by": "another machine",
+   "measured_on": "0123456789abcdef",
+   "attempts": 4,
+   "elapsed_s": 0.03,
+   "recorded_at": "2026-12-20T04:05:00+00:00"
+  },
+  {
+   "format": "csv",
+   "intent": "text",
+   "status": "excluded",
+   "measured_by": "",
+   "measured_on": "",
+   "attempts": 0,
+   "elapsed_s": 0.0,
+   "recorded_at": "2026-12-20T04:05:00+00:00"
+  }
+ ]
+}
