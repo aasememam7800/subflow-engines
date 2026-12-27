@@ -1,7 +1,7 @@
 # Conformance report
 
-Gate 1.4.13 run at 2026-12-27T09:34:46+00:00.
-Verdict: **PASS** (25 pass, 0 fail, 1 skip, 0 absent, 2 not applicable: 26 checks against the engine, 2 not applicable).
+Gate 1.4.14 run at 2026-12-27T10:05:26+00:00.
+Verdict: **PASS** (26 pass, 0 fail, 1 skip, 0 absent, 2 not applicable: 27 checks against the engine, 2 not applicable).
 Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees.
 
 ## reference-fixture 1.0.0
@@ -36,13 +36,15 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 | c26_foreign_table | PASS | an engine publishes no cost for a table it did not measure |
 | c27_swallow_handlers | SKIP | handlers that return or pass on a caught error, counted by the pinned tool |
 | c28_contract_text | N/A | the contract a package ships is identified by its own digest, and the fleet is compared |
+| c29_unit_grammar | PASS | a published unit parses into a rate, or the row may not be usable or current |
 
 - note (c01_calls_exist): judged 4 call(s) this engine has to answer; manifest(), capabilities(live=False), capabilities(live=False) with no network, run(job, progress, cancel)
 - note (c02_required_fields): judged 39 required field(s) present; 23 in the manifest, 16 in the capabilities
 - note (c03_numbers_enveloped): judged 14 number(s) checked for an envelope; every number the two documents carry
 - note (c04_not_applicable): judged 5 not_applicable entr(ies); each asked for the list shape and a reason of at least 3 words
-- note (c05_manifest_from_code): the engine's own date reads ran at 2026-12-26, the last day its own evidence records, not the runner's date; whether the dates the document claims are true is c22_measurement_dates' question, not this one
+- note (c05_manifest_from_code): the engine's own date reads ran at 2026-12-26 - the last measured_at day, because the document carries no generated_at - and not at the runner's date; whether the dates the document claims are true is c22_measurement_dates' question, not this one
 - note (c06_cost_arithmetic): judged 1 cost row(s); each checked against the sample floor, the arithmetic and the declared operations
+- note (c06_cost_arithmetic): expiry is judged at 2026-12-26, the day this document names, and not at the runner's date: an envelope that expires later is not a defect in these bytes
 - note (c07_declared_flags): judged 4 declaration(s); streaming, translates, cancellation.granularity, cancellation.worst_case_ms
 - note (c08_state_isolation): judged 4 state field(s); store, key, files and the key it writes under
 - note (c09_run_result): corruption test: the engine reported the damaged file as not verified (1 file(s) damaged)
@@ -65,13 +67,15 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 - note (c23_refresh_window): 7 of 7 judged, 0 excluded, 0 policy without a measured_at
 - note (c23_refresh_window): all envelopes judged carry the 90-day window refresh_after declares
 - note (c24_not_applicable_path): 5 entries judged against the document it sits in, 0 naming a path that document publishes a value at, 0 naming a path that reaches nothing
-- note (c25_published_build): the document reports its rendering machine at audit.json <path>/identity: 6b3f1c9d2e4a5b70
-- note (c25_published_build): 1 row(s) in audit.json, 1 carrying a measurement, 1 stamped: 1 agree with that identity, 0 stamped with another machine, 0 carrying a measurement and no stamp; the other 0 row(s) carry no measurement and are not asked for one
+- note (c25_published_build): the document reports its rendering machine at state.files['audit'] <path>/identity: 6b3f1c9d2e4a5b70
+- note (c25_published_build): 1 row(s) in state.files['audit'], 1 carrying a measurement, 1 stamped: 1 agree with that identity, 0 stamped with another machine, 0 carrying a measurement and no stamp; the other 0 row(s) carry no measurement and are not asked for one
 - note (c25_published_build): leg 2 did not run: the engine declares no identity of its own when it loads, so only internal consistency was judged
-- note (c26_foreign_table): the foreign leg was constructed from the engine's own fixture at 'audit.json'; the document it produced reports build 0.0.0+000000000000 at state.files['audit'] (build.identity), and this machine's identity is 6b3f1c9d2e4a5b70
+- note (c26_foreign_table): the local identity was read at the declared build_pointer '<path>/identity'
+- note (c26_foreign_table): the foreign leg was constructed from the engine's own fixture at 'audit.json'; the document it produced reports build 0.0.0+000000000000 at state.files['audit'] (<path>/identity), and this machine's identity is 6b3f1c9d2e4a5b70
 - note (c26_foreign_table): 3 row(s), and these must sum to it: 2 judged on their own measurement (1 here, 1 on the machine the document names), 1 unverified and publishing no cost, 0 unreadable (no field the leg joins on), 0 verified with no machine stamp, 0 sharing a key with a verified row and judged on the citation its cost makes rather than on the key
 - note (c26_foreign_table): the answer publishes 1 cost(s) and every one of them has a verified row behind it - a positive statement about this answer, and not the same statement as the row accounting above being complete
 - note (c27_swallow_handlers): not exercised: the handler sweep tool is not wired into this gate: no digest is pinned in conformance/baselines/, so the count of handlers that return or pass on a caught error was not made here. It is reported rather than omitted, because a count nobody made and a count of zero look the same in a report that leaves the row out
 - note (c28_contract_text): not applicable: this package ships no CONTRACT.md at its root, so there is no text to identify
+- note (c29_unit_grammar): 1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse
 
 Judged on a packed copy of conformance/fixtures/reference, not the fixture in place: c21 asks whether the build names the tree the package was packed from.

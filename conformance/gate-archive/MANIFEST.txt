@@ -1,0 +1,14 @@
+Every gate archive in this directory, with the digest of its own bytes.
+This file is not a member of any archive, which is why it can be right about
+all of them; the signature names a head and one of these digests.
+1.3.6	conformance-gate-1.3.6.tar-3850c5bd-ef9763fd.gz	sha256 3850c5bddc463342ed8f7d1139d978e6fa936ee2d37a4139d7b465a26d96e504	136609 bytes
+1.4.10	conformance-gate-1.4.10.tar-0c07185d-21af8573.gz	sha256 0c07185d21af85739d7b2fc7c3090be1b25f69f7c34e6d4ed5517a3c7b5703a5	182510 bytes
+1.4.11	conformance-gate-1.4.11.tar-273efbba-074569f1.gz	sha256 273efbba074569f196987fb8cf7e0b7e2a3128f09ed95dfa0a0e333a1924c7c3	208463 bytes
+1.4.12	conformance-gate-1.4.12.tar-748589c5-97963443.gz	sha256 748589c549a1f2c3049b3c8f90b7bced0db225e7fc9a58c9762fea6466b98766	219220 bytes
+1.4.13	conformance-gate-1.4.13.tar-9c631bd2-b8ba07df.gz	sha256 9c631bd26b66dc232dfaab9b16d963466ea3c0a8f383c6cb54d870be1716065c	227073 bytes
+1.4.14	conformance-gate-1.4.14.tar-3a94fd10-360dcfda.gz	sha256 3a94fd107aa1f465864ff791c903aa57493af169a24d6b465e97eaaa706bb3cc	254078 bytes
+1.4.14	conformance-gate-1.4.14.tar-475bd7c1-5b6ff04b.gz	sha256 475bd7c1556cfe3f59400fd8f50a3b80bdc52dbc582c9cbeb760be84085b424c	254085 bytes
+1.4.6	conformance-gate-1.4.6.tar-c8ddfd04-318f39f9.gz	sha256 c8ddfd04d78380ed0ca77385ebfaef96d4ec4076703478c6c70c071e7008e4f4	152200 bytes
+1.4.7	conformance-gate-1.4.7.tar-03d79e89-ff145dd3.gz	sha256 03d79e89aff145dd3fc6125d9bb390ed67bacd975e7974e99f3ff9f880990e89	156530 bytes
+1.4.8	conformance-gate-1.4.8.tar-2b8b0bfb-7cd15d55.gz	sha256 2b8b0bfb7cd15d5577aab1089ff1b4c73ea43307f8958dfceb9bab22ab0c6041	159762 bytes
+1.4.9	conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz	sha256 11c1ebde9dcd148793ad5cfc16412a7cf4dd88fbcc2f41c9d921301b396ed11e	169965 bytes

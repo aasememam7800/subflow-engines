@@ -1019,7 +1019,7 @@ def _set_cases(destination, ok_all):
     slash = _c29("ms/10s")
     cases.append(("c29-a-usable-row-with-ms-10s-fails",
                   slash.status == FAIL
-                  and any("does not parse" in (f.found or "") or "not in the grammar" in (f.found or "")
+                  and any("is not a unit token" in (f.found or "")
                           for f in slash.findings),
                   f"c29 {slash.status}, "
                   f"{(slash.findings[0].found[:60] if slash.findings else 'no finding')}"))

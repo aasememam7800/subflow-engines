@@ -454,31 +454,52 @@ def numbers_enveloped(ev, ctx, check: Check) -> Check:
 
 
 # -- 4 ---------------------------------------------------------------------
-UNIT_GRAMMAR = (
-    (re.compile(r"^(?:s|sec|secs|second|seconds)$"), "seconds"),
-    (re.compile(r"^(?:ms|msec|millisecond|milliseconds)$"), "milliseconds"),
-    (re.compile(r"^ms[ _]per[ _](?:image|page|frame|file|unit|run|item)$"), "milliseconds per unit"),
-    (re.compile(r"^ms[ _]per[ _]\d+(?:\.\d+)?[ _]s(?:ec)?(?:ond)?s?[ _]clip$"),
-     "milliseconds per N-second clip"),
-)
+UNIT_MEASURES = ("ms", "s", "us", "kb", "mb", "gb")
+UNIT_DENOMINATORS = ("s", "sec", "secs", "second", "seconds", "min", "mins", "minute",
+                     "minutes", "hour", "hours", "job", "jobs", "image", "images", "page",
+                     "pages", "frame", "frames", "file", "files", "unit", "units", "run",
+                     "runs", "item", "items", "cue", "cues", "megabyte", "megabytes",
+                     "kilobyte", "kilobytes")
 
 
 def unit_parses(unit):
     """Does a published unit parse into a rate under the shared grammar?
 
-    The grammar is the one contract 6.5 states: s, ms, ms per <x>, ms per page or image, and
-    ms per N s clip. A consumer reads value_ms to compare or estimate a row, so a unit that
-    does not parse into a rate is a number nobody can use - and a row that is current with such
-    a unit claims a measurement and offers nothing.
+    A unit is a TOKEN, not a sentence: `<measure>` alone, or `<measure>/<denominator>`, or
+    `<measure> per <denominator>`, where the denominator is one of the words a build prices
+    against - seconds, minutes, pages, images, jobs, cues, megabytes - or the clip form
+    `N s clip`. Slash and word forms are the same token written two ways, because two engines
+    had already chosen one each before the contract said anything, and a grammar that picks a
+    winner retroactively fails correct packages for their spelling.
+
+    What it does not accept is a value glued to its denominator without a separator (`ms/10s`)
+    or a word that is not a measure (`furlongs`): the first is a number where a token belongs,
+    and the second names no quantity at all.
     """
     text = str(unit or "").strip()
     if not text:
         return False, "no unit at all"
-    for pattern, name in UNIT_GRAMMAR:
-        if pattern.match(text):
-            return True, name
-    return False, (f"{text!r} is not in the grammar (s, ms, ms per <x>, ms per page, ms per "
-                   f"image, ms per N s clip)")
+    lowered = text.lower()
+    if lowered in UNIT_MEASURES:
+        return True, "a bare measure"
+    for measure in UNIT_MEASURES:
+        for joiner in ("/", " per "):
+            prefix = measure + joiner
+            if not lowered.startswith(prefix):
+                continue
+            denominator = lowered[len(prefix):].strip()
+            if denominator in UNIT_DENOMINATORS:
+                return True, f"{measure} per {denominator}"
+            # the clip form: "10 s clip", "30 s clips"
+            parts = denominator.split()
+            if (len(parts) == 3 and parts[0].replace(".", "", 1).isdigit()
+                    and parts[1] in ("s", "sec", "secs", "second", "seconds")
+                    and parts[2] in ("clip", "clips")):
+                return True, f"{measure} per {denominator}"
+    return False, (f"{text!r} is not a unit token: <measure> alone, <measure>/<denominator>, "
+                   f"<measure> per <denominator>, or <measure> per N s clip, with the "
+                   f"denominator one of seconds, minutes, hours, pages, images, frames, "
+                   f"files, units, runs, items, cues, jobs or megabytes")
 
 
 def unit_grammar(ev, ctx, check: Check) -> Check:

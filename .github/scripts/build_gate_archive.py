@@ -204,9 +204,21 @@ def regenerate_selftest(root: str, version: str) -> dict:
     """
     package = os.path.dirname(os.path.abspath(root))
     json_out = os.path.join(tempfile.mkdtemp(prefix="selftest-"), "selftest.json")
-    run = subprocess.run([sys.executable, "-m", "conformance", "selftest",
+    # Bytecode is a finding in its own right (c21: a package that ships no bytecode), and the
+    # self-test imports the fixture in place - so a run that writes .pyc into the tree makes
+    # the NEXT run's fixture copies carry it and every case fails c21. That is not a defect in
+    # the gate; it is the gate being asked to judge a tree it has just modified, which is the
+    # thing RULES.md tells the reader not to do. So the run writes no bytecode and any left
+    # from an earlier run is cleared first.
+    for base, dirs, _files in os.walk(root):
+        for name in list(dirs):
+            if name == "__pycache__":
+                shutil.rmtree(os.path.join(base, name), ignore_errors=True)
+                dirs.remove(name)
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    run = subprocess.run([sys.executable, "-B", "-m", "conformance", "selftest",
                           "--json-out", json_out],
-                         cwd=root, capture_output=True, text=True)
+                         cwd=root, capture_output=True, text=True, env=env)
     text = sanitise(run.stdout)
     try:
         with open(json_out, "r", encoding="utf-8") as handle:
@@ -218,6 +230,13 @@ def regenerate_selftest(root: str, version: str) -> dict:
     # text: a path can survive a serialisation it did not survive a variable
     data = json.loads(sanitise(json.dumps(data, ensure_ascii=False)))
     cases = data.get("cases") or []
+    if os.environ.get("GATE_DEBUG_SELFTEST"):
+        bad = [r for r in cases if not r.get("ok")][:3]
+        for row in bad:
+            print("DEBUG case", row.get("case"), "expected", row.get("expected"),
+                  "failing", row.get("failing"))
+        print("DEBUG stdout tail:", (run.stdout or "")[-600:])
+        print("DEBUG stderr tail:", (run.stderr or "")[-600:])
     failed = [row.get("case") for row in cases if not row.get("ok")]
     unexercised = sorted({str(row.get("expected")) for row in cases
                           if not row.get("ok") and row.get("expected") not in (None, "", "none")})
@@ -285,11 +304,12 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
         "__pycache__", "*.pyc", ".git"))
     json_out = os.path.join(packed_root, "report.json")
     md_out = os.path.join(packed_root, "report.md")
-    run = subprocess.run([sys.executable, "-m", "conformance", "run",
+    run = subprocess.run([sys.executable, "-B", "-m", "conformance", "run",
                           "--engine", f"{packed}:reference-fixture",
                           "--contract-versions", "1.4", "--implemented-version", "1.4",
                           "--json-out", json_out, "--md-out", md_out],
-                         cwd=root, capture_output=True, text=True)
+                         cwd=root, capture_output=True, text=True,
+                         env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
     written = {}
     for name, path in (("report.json", json_out), ("report.md", md_out)):
         try:

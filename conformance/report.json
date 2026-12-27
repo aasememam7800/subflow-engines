@@ -1,5 +1,5 @@
 {
- "gate_version": "1.4.13",
+ "gate_version": "1.4.14",
  "contract": {
   "available": true,
   "versions": [
@@ -20,15 +20,15 @@
   "older_than_the_gate": ""
  },
  "gate_error": "",
- "generated_at": "2026-12-27T09:34:46+00:00",
+ "generated_at": "2026-12-27T10:05:26+00:00",
  "summary": {
   "engines": 1,
-  "pass": 25,
+  "pass": 26,
   "fail": 0,
   "skip": 1,
   "absent": 0,
   "not_applicable": 2,
-  "engine_checks": 26,
+  "engine_checks": 27,
   "advisory_failures": 0,
   "suppressed_findings": 0,
   "unjudged": 0,
@@ -100,7 +100,7 @@
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
-      "the engine's own date reads ran at 2026-12-26, the last day its own evidence records, not the runner's date; whether the dates the document claims are true is c22_measurement_dates' question, not this one"
+      "the engine's own date reads ran at 2026-12-26 - the last measured_at day, because the document carries no generated_at - and not at the runner's date; whether the dates the document claims are true is c22_measurement_dates' question, not this one"
      ]
     },
     {
@@ -112,7 +112,8 @@
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
-      "judged 1 cost row(s); each checked against the sample floor, the arithmetic and the declared operations"
+      "judged 1 cost row(s); each checked against the sample floor, the arithmetic and the declared operations",
+      "expiry is judged at 2026-12-26, the day this document names, and not at the runner's date: an envelope that expires later is not a defect in these bytes"
      ]
     },
     {
@@ -344,8 +345,8 @@
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
-      "the document reports its rendering machine at audit.json <path>/identity: 6b3f1c9d2e4a5b70",
-      "1 row(s) in audit.json, 1 carrying a measurement, 1 stamped: 1 agree with that identity, 0 stamped with another machine, 0 carrying a measurement and no stamp; the other 0 row(s) carry no measurement and are not asked for one",
+      "the document reports its rendering machine at state.files['audit'] <path>/identity: 6b3f1c9d2e4a5b70",
+      "1 row(s) in state.files['audit'], 1 carrying a measurement, 1 stamped: 1 agree with that identity, 0 stamped with another machine, 0 carrying a measurement and no stamp; the other 0 row(s) carry no measurement and are not asked for one",
       "leg 2 did not run: the engine declares no identity of its own when it loads, so only internal consistency was judged"
      ]
     },
@@ -358,7 +359,8 @@
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
-      "the foreign leg was constructed from the engine's own fixture at 'audit.json'; the document it produced reports build 0.0.0+000000000000 at state.files['audit'] (build.identity), and this machine's identity is 6b3f1c9d2e4a5b70",
+      "the local identity was read at the declared build_pointer '<path>/identity'",
+      "the foreign leg was constructed from the engine's own fixture at 'audit.json'; the document it produced reports build 0.0.0+000000000000 at state.files['audit'] (<path>/identity), and this machine's identity is 6b3f1c9d2e4a5b70",
       "3 row(s), and these must sum to it: 2 judged on their own measurement (1 here, 1 on the machine the document names), 1 unverified and publishing no cost, 0 unreadable (no field the leg joins on), 0 verified with no machine stamp, 0 sharing a key with a verified row and judged on the citation its cost makes rather than on the key",
       "the answer publishes 1 cost(s) and every one of them has a verified row behind it - a positive statement about this answer, and not the same statement as the row accounting above being complete"
      ]
@@ -385,6 +387,18 @@
      "suppressed_findings": 0,
      "notes": [
       "not applicable: this package ships no CONTRACT.md at its root, so there is no text to identify"
+     ]
+    },
+    {
+     "id": "c29_unit_grammar",
+     "title": "a published unit parses into a rate, or the row may not be usable or current",
+     "status": "pass",
+     "applicable": true,
+     "advisory": false,
+     "findings": [],
+     "suppressed_findings": 0,
+     "notes": [
+      "1 unit(s) judged against the grammar; 0 of them belong to a row that is usable or current and do not parse"
      ]
     }
    ]

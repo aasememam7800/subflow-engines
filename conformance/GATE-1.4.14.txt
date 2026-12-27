@@ -43,8 +43,15 @@ answer publishes 1 cost(s) and no verified row in the table accounts for any of 
 (mp3/dub-one-track)" - because its table lists six artefacts rather than work rows, which is the
 engine's to fix under contract 6.3.
 
-c29_UNIT_GRAMMAR IS THE CHECK CONTRACT 6.5 PROMISED. A published unit parses into a rate under
-the grammar s, ms, ms per <x>, ms per page, ms per image, ms per N s clip; a row that is usable
+c29_UNIT_GRAMMAR IS THE CHECK CONTRACT 6.5 PROMISED. A unit is a TOKEN, not a sentence:
+<measure> alone, <measure>/<denominator>, <measure> per <denominator>, or <measure> per N s clip,
+where the measure is ms, s, us, KB, MB or GB and the denominator is a word a build prices
+against - seconds, minutes, hours, pages, images, frames, files, units, runs, items, cues, jobs,
+megabytes. Slash and word forms are the same token written two ways, because two engines had
+already chosen one each before the contract said anything and a grammar that picks a winner
+retroactively fails correct packages for their spelling: KB/s, ms/s, MB/min and MB per job all
+parse. What does not parse is a value glued to its denominator without a separator (ms/10s) or a
+word that names no quantity (furlongs). A row that is usable
 or published as current with a unit that does not parse is a FINDING, and the same unit on a row
 that publishes nothing is a NOTE with its reason, because a row nobody publishes cannot mislead
 anyone. It earned its place on its first run: OCR r57 fails with four findings, costs[3] through
@@ -77,13 +84,18 @@ every archive the same mtime, and the first version of that rule named 1.4.9 as 
 1.4.13. conformance/gate-archive/MANIFEST.txt, outside every archive, is written after the build
 with one line per archive and the pack refuses if the archive it just built is missing from it.
 
-SELFTEST, WITH THE CONDITIONS THAT DECIDE EACH NUMBER. Run on this cut's own tree. The case table
-carries 55 cases: 51 yes and 4 NO. The four are the contract-layer cases -
-a-package-directory-names-the-same-layer, a-stated-implemented-version-is-used,
-an-environment-set-names-the-environment, the-live-flag-differs-and-is-not-counted - and they
-need an importable engine_link.link, which this box has not. On a box that has the layer all four
-pass. So the number to expect on a third box is 4 NO without a contract layer and 0 with one, and
-any other NO is a difference in the bytes.
+SELFTEST, WITH THE CONDITIONS THAT DECIDE EACH NUMBER. Run on this cut's own tree, with the
+run writing no bytecode, which matters: the self-test imports the fixture in place, and a run
+that leaves .pyc in the tree makes the next run's fixture copies carry it, so every case fails
+c21 on "a package that ships no bytecode" - a gate asked to judge a tree it has just modified.
+The builder now runs the self-test with bytecode writing off and clears any left behind first.
+
+The case table carries 55 named cases and 102 rows in the record: 102 exercised, 0 not
+exercised. An earlier run of this same tree reported 4 NO - the contract-layer cases - and they
+were the stale bytecode rather than a missing layer: with a clean tree all four pass, including
+the ones that consult engine_link.link and the one that names the environment. So the number to
+expect is 0 NO on a clean tree; a NO here is a difference in the bytes or in the tree's hygiene,
+not in the environment.
 
 WHAT A REVIEWER HOLDING THIS ARCHIVE CANNOT DO. It cannot bind these bytes to a branch head: the
 archive holds no repository and no commit id, so the binding is the branch, the commit message
