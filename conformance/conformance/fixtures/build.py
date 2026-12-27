@@ -118,6 +118,11 @@ MUTATIONS = [
     {
         "name": "c26-no-declaration",
         "check": "c26_foreign_table",
+        # c25 comes with it and is not a second defect: an engine that declares no
+        # measurement_table has also failed to declare where the machine is recorded,
+        # so a cost published as current has no pointer to be attributed through.
+        # Declared here rather than left to be discovered as an unexplained companion.
+        "expect_failing": ["c25_published_build"],
         "doc": "manifest", "op": "delete", "path": "/measurement_table",
         "note": "an engine that does not say where its table is leaves the foreign leg "
                 "unconstructible, and the refusal has to say so by name rather than "
