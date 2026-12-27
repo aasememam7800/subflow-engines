@@ -118,6 +118,7 @@ def manifest() -> dict:
         # gate says so by name rather than skipping quietly.
         "measurement_table": {"path": "audit.json",
                               "kind": "host-read",
+                              "build_pointer": "/build/identity",
                               "foreign_fixture": "foreign-audit.json"},
         "verification_rule": ("verified is true when the file read back carries the "
                               "digest and the byte count of the bytes written, "

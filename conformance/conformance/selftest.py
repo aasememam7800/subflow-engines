@@ -920,6 +920,47 @@ def _set_cases(destination, ok_all):
                   and host_where == "/build/identity" and len(rows) == 1,
                   f"{where!r} {host!r} at {host_where!r}, {len(rows)} row(s)"))
 
+    # c25 requires the declaration rather than checking it when present: an engine that
+    # publishes a cost as current claims this machine measured it, and that claim needs a
+    # declared place where the machine is named.
+    def _c25(declaration):
+        root = _tempfile.mkdtemp(dir=destination)
+        table = os.path.join(root, "audit.json")
+        with open(table, "w", encoding="utf-8") as h:
+            json.dump({"build": {"identity": "424aaf08a1a1fbff"},
+                       "rows": [{"format": "mp3", "intent": "dub", "status": "verified",
+                                 "measured_on": "424aaf08a1a1fbff"}]}, h)
+        man = {"measurement_table": declaration} if declaration is not None else {}
+        ev = {"engine_id": "undeclared", "load": {"root": root,
+                                                  "declared_identity": "424aaf08a1a1fbff"},
+              "calls": {"manifest": {"value": man},
+                        "capabilities_live_false": {"value": {
+                            "state": {"files": {"audit": table}},
+                            "costs": [{"format": "mp3", "intent": "dub",
+                                       "cost_state": "current",
+                                       "cost": {"value": 1.0, "basis": "measured"}}]}}},
+              "state": {}}
+        check = checks.Check("c25_published_build", "a cost row published as current "
+                                                    "belongs to the machine rendering it")
+        checks.published_build(ev, {}, check)
+        return check
+
+    without = _c25({"path": "audit.json", "kind": "packaged"})
+    cases.append(("c25-a-current-cost-needs-a-declared-pointer",
+                  without.status == FAIL
+                  and any((f.expected or "").startswith("a declared pointer naming where")
+                          for f in without.findings),
+                  f"c25 {without.status}, "
+                  f"{(without.findings[0].expected[:60] if without.findings else 'no finding')}"))
+    with_pointer = _c25({"path": "audit.json", "kind": "packaged",
+                         "build_pointer": "/build/identity"})
+    cases.append(("c25-a-declared-pointer-satisfies-it",
+                  not any((f.expected or "").startswith("a declared pointer naming where")
+                          for f in with_pointer.findings),
+                  f"c25 {with_pointer.status}, "
+                  f"{len([f for f in with_pointer.findings if 'declared pointer' in (f.expected or '')])} "
+                  f"declaration finding(s)"))
+
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok

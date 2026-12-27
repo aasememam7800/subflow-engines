@@ -2982,6 +2982,19 @@ def published_build(ev, ctx, check: Check) -> Check:
         check.not_applicable(f"none of the {len(costs)} cost rows is published as "
                              "current, so no row claims to describe this machine")
         return check
+    # The declaration is required, not merely checked when present. An engine that publishes
+    # a cost as current claims this machine measured it, and a claim of that kind needs a
+    # declared place where the machine is named - otherwise the gate's comparison has a
+    # subject it was never told how to find, and each engine invents its own place.
+    declaration = manifest(ev).get("measurement_table")
+    if not isinstance(declaration, dict) or not str(declaration.get("build_pointer") or "").strip():
+        check.fail(engine, "measurement_table.build_pointer",
+                   "a declared pointer naming where the rendering machine is recorded, so a "
+                   "row published as current can be attributed to a machine",
+                   f"{len(current)} cost row(s) are published as current and the manifest "
+                   f"declares "
+                   + ("no measurement_table at all" if not isinstance(declaration, dict)
+                      else "no build_pointer in its measurement_table"))
     declared = str((ev.get("load") or {}).get("declared_identity") or "").strip()
     where, host_where, host, rows = _measurement_table(ev)
     if host is None:
