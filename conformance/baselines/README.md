@@ -31,8 +31,10 @@ it, refuses a tool whose digest differs from the pin, and gates on surface and g
 The formats reviewer swept r49 with the same tool against r48 - swallow_sweep-1210430f.py at
 sha256 f2ce4fff..., unchanged between the two rounds:
 
+```
   r48  surface 43 | narrow 30 | gap 13
   r49  surface 43 | narrow 33 | gap 10
+```
 
 Surface did not move. Three handlers moved from gap to narrow - _remove_partial,
 measurement_code_identity and _content_digest, the three that now return explicitly instead
