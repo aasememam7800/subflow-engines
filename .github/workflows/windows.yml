@@ -77,6 +77,35 @@ env:
   FFMPEG_FALLBACK_SHA256: 'c678a19b29bf283f296604f8c0c2a03e948385fa0e1ebfcf7fb1b9d0b458f16f'
 
 jobs:
+  packages_are_the_cuts:
+    name: packages are the cuts their record names (required, offline)
+    runs-on: ubuntu-latest
+    # The engine-link job tested packages/formats-engine.tar.gz and reported a formats
+    # failure. That archive was r48 while the signed cut was nine revisions newer, so the
+    # red was true about the bytes and silent about the cut. This job is the check that
+    # makes a stale copy fail as a stale copy. It runs on Linux because it reads archives
+    # and hashes them; nothing here is Windows-specific.
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Every file in packages/ is the cut EXPECTED.json names
+        run: python .github/scripts/assert_packages_are_the_signed_cuts.py packages
+
   formats_engine:
     name: formats-engine (required, offline)
     runs-on: windows-latest
