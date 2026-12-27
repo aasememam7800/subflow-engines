@@ -1,0 +1,89 @@
+name: Publish a signed cut as a release asset
+
+# The signed archive lives in the repository, and the people who need to run it - the
+# engine builders, the reviewer, any agent - cannot fetch a file out of a branch without a
+# token. A release asset is fetchable by URL, so the bytes a signature cites become
+# reachable by the people the signature is for. Dispatch only: a release is a public
+# statement, so it is cut deliberately rather than on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Gate version to publish, e.g. 1.4.14. The archive is the one the registry names for that version.'
+        type: string
+        required: true
+      head:
+        description: 'The commit this cut was built from, so the release names the tree as well as the archive.'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the archive the registry names for this version
+        id: cut
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, sys
+          version = os.environ["VERSION"]
+          rows = []
+          for line in open("conformance/gate-archive/MANIFEST.txt", encoding="utf-8"):
+              line = line.strip()
+              if not line or line.startswith("#") or "\t" not in line:
+                  continue
+              v, name, digest, size = line.split("\t")
+              if v == version:
+                  rows.append((name, digest.replace("sha256 ", "").strip(), int(size.split()[0])))
+          if len(rows) != 1:
+              sys.exit(f"the registry names {len(rows)} archives for {version}; a release publishes exactly one")
+          name, digest, size = rows[0]
+          path = os.path.join("conformance/gate-archive", name)
+          actual = hashlib.sha256(open(path, "rb").read()).hexdigest()
+          if actual != digest:
+              sys.exit(f"{name} hashes to {actual} and the registry says {digest}")
+          print(f"publishing {name} sha256 {actual} {size} bytes")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"name={name}\npath={path}\ndigest={actual}\nsize={size}\n")
+          PY
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+
+      - name: Cut or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.inputs.version }}
+          HEAD: ${{ github.event.inputs.head }}
+          NAME: ${{ steps.cut.outputs.name }}
+          PATH_: ${{ steps.cut.outputs.path }}
+          DIGEST: ${{ steps.cut.outputs.digest }}
+          SIZE: ${{ steps.cut.outputs.size }}
+        run: |
+          set -euo pipefail
+          tag="gate-${VERSION}"
+          cat > notes.md <<EOF
+          Gate ${VERSION}, signed.
+
+            archive  ${NAME}
+            sha256   ${DIGEST}
+            size     ${SIZE} bytes
+            head     ${HEAD:-(not named)}
+
+          This asset is the bytes the signature cites, not a rebuild: fetch it, hash it, and
+          compare the digest above before running anything. The registry it came from is
+          conformance/gate-archive/MANIFEST.txt in the repository, which is outside every
+          archive and is why it can be right about all of them.
+          EOF
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$PATH_" --clobber
+          else
+            gh release create "$tag" "$PATH_" --title "Gate ${VERSION}" --notes-file notes.md
+          fi
+          gh release view "$tag" --json assets,url -q '.url, (.assets[] | "asset \(.name) \(.size) bytes")'
