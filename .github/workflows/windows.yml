@@ -2085,6 +2085,12 @@ jobs:
       - name: Run the engine's own test suite
         working-directory: ocr-engine
         shell: pwsh
+        # Always, and this is the bound that was missing: on run 52067483447 the twelve
+        # step failed on one timed-out question and this step was skipped, so the run
+        # said nothing at all about whether the engine works. A hung question must not
+        # be able to hide the suite, for the same reason the twelve sit above the suite
+        # rather than after it.
+        if: always()
         # A cancel test kills a recogniser process and waits for it. On Windows
         # that wait can hang rather than fail, and a hang would otherwise eat
         # the job's whole 30 minutes and arrive as "the runner timed out". This
