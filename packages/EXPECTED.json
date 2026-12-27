@@ -23,5 +23,14 @@
       "status": "signed: ocr r38 is signed, and its expiries are anchored to the newest recorded_at instead of the call date, which is what clears c05. No mutation-table row for this cut has been reported to me, so a green gate over these bytes is consistency plus the signature, not a mutation result"
     }
   },
-  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
+  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
+  "layer": {
+    "file": "engine-link-1.3.46.tar-90df8f9f.gz",
+    "cut": "1.3.46",
+    "version": "1.3.46",
+    "sha256": "3594ede33565caf4342574b8849eeb50bd95bf768103a8e64ccaa3440d35853a",
+    "bytes": 225147,
+    "files": 48,
+    "status": "the vendored copy in engine-link/ must be this cut: PROVENANCE.json's version is compared to this entry by the engine-link job, because the package's own INVENTORY.sha256 proves the copy is intact and cannot prove it is current. A copy that verifies against its own inventory while naming an older version is a STALE SUBJECT, and the job fails rather than judging it."
+  }
 }
