@@ -17,10 +17,10 @@
   },
   "ocr-engine": {
    "file": "ocr-engine.tar.gz",
-   "cut": "r62",
-   "build": "1.0.0+212896dde409",
-   "sha256": "b8f6ff39fd37b4b817c71637cdb9243c31077fe8803a0d4f4dbecb2ab49a4b4a",
-   "status": "signed: ocr r62 is signed; its verdict is REVIEWS/ocr-r62.md. The archive ships no tests, so its suite number is a fact about the builder tree rather than about these bytes - r63 adds tests_digest to make the tests attributable."
+   "cut": "r63",
+   "build": "1.0.0+c2cbf19e1b20",
+   "sha256": "0adff21441a948bc468ce6d23c2905d1dd54f89d1936a8d9fa5784b94cb1ecfe",
+   "status": "signed: ocr r63 is signed; its verdict is REVIEWS/ocr-r63.md and it supersedes r62. The archive ships no tests, so its suite number is a fact about the builder tree rather than about these bytes."
   }
  },
  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."

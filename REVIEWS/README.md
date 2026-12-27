@@ -1,19 +1,25 @@
-# Reviews of signed cuts, as their reviewers wrote them
+# REVIEWS/
 
-One file per signed cut: `REVIEWS/<engine>-<cut>.md`. The text is the reviewer's verdict as the
-reviewer wrote it. It is not summarised, not cleaned up, and no verdict is added here: a
-directory that holds only verdicts somebody agreed with is not a record.
+One file per verdict, named REVIEWS-<engine>-<cut>.md. Each file is the reviewer's text as it was
+sent, extracted rather than retyped. This index says which file is current for each engine and what
+the others are; it does not summarise them and does not rank them.
 
-Why this exists: `packages/signed/<engine>.json` needs a durable locator for the signature, and
-a verdict that lives only in an agent conversation is not durable - it cannot be read by someone
-who was not there, which is the only test a locator has to pass. The locator in that file is
-this path plus the commit it landed in.
+| engine | current | digest | superseded or refused |
+| --- | --- | --- | --- |
+| formats-engine | REVIEWS-formats-r61.md | f7c2e5881a5a5ef88af71ae9ed7439027a2deff247b6ef9e1eb97c33a17a9fd7 | - |
+| ocr-engine | REVIEWS-ocr-r63.md | 0adff21441a948bc468ce6d23c2905d1dd54f89d1936a8d9fa5784b94cb1ecfe | REVIEWS-ocr-r62.md (signed, superseded), b8f6ff39fd37b4b817c71637cdb9243c31077fe8803a0d4f4d4dbecb2ab49a4b4a |
+| tts-engine | REVIEWS-tts-r75.md | 628bb45087d8e969f79abfa911e8c3219eb77609285abfa9647eb4d9a43e5a09 | REVIEWS-tts-r73.md (refused on its own bytes, not withdrawn), eff4b1aa3b462b057fc82ef15fa44b496e99bec352eb003872bf7622f959868f |
 
-Files are added when a verdict arrives. Nothing is written here in advance of one.
+Two rules for this directory:
 
-## Refusals are kept here too
+- a superseded file stays. A refusal or an earlier signature is the record of those bytes, and the
+  bytes did not change when a later cut answered them. Supersession is stated at the top of the
+  later file, so a reader who opens either one learns which is current.
+- the digest column is the archive digest the verdict names, not the build string. A file whose
+  digest does not match the archive it is filed against is a filing error, not a verdict.
 
-A refusal sits beside the signatures. If the directory held only signatures, a reader who found
-the r73 refusal would take it for the current state of that engine; with both kept, the record
-shows which cuts failed and why. When a later cut supersedes a refusal, its file carries one
-line naming the refusal it supersedes and that path.
+Open condition that applies to all three, recorded here because it will appear in consecutive
+verdicts until it closes: the three signed cuts carry three different contract texts (formats r61
+9c9a26d8e9a9, ocr r63 cb9d5dec5674, tts r75 ac94e9d540d9), so a multi-engine 1.4.15 run fails c28
+on every engine. It closes when all three carry one text, adopted in a single change, and a
+multi-engine run reports c28 PASS with that digest on every engine.
