@@ -454,6 +454,72 @@ def numbers_enveloped(ev, ctx, check: Check) -> Check:
 
 
 # -- 4 ---------------------------------------------------------------------
+UNIT_GRAMMAR = (
+    (re.compile(r"^(?:s|sec|secs|second|seconds)$"), "seconds"),
+    (re.compile(r"^(?:ms|msec|millisecond|milliseconds)$"), "milliseconds"),
+    (re.compile(r"^ms[ _]per[ _](?:image|page|frame|file|unit|run|item)$"), "milliseconds per unit"),
+    (re.compile(r"^ms[ _]per[ _]\d+(?:\.\d+)?[ _]s(?:ec)?(?:ond)?s?[ _]clip$"),
+     "milliseconds per N-second clip"),
+)
+
+
+def unit_parses(unit):
+    """Does a published unit parse into a rate under the shared grammar?
+
+    The grammar is the one contract 6.5 states: s, ms, ms per <x>, ms per page or image, and
+    ms per N s clip. A consumer reads value_ms to compare or estimate a row, so a unit that
+    does not parse into a rate is a number nobody can use - and a row that is current with such
+    a unit claims a measurement and offers nothing.
+    """
+    text = str(unit or "").strip()
+    if not text:
+        return False, "no unit at all"
+    for pattern, name in UNIT_GRAMMAR:
+        if pattern.match(text):
+            return True, name
+    return False, (f"{text!r} is not in the grammar (s, ms, ms per <x>, ms per page, ms per "
+                   f"image, ms per N s clip)")
+
+
+def unit_grammar(ev, ctx, check: Check) -> Check:
+    """A published unit parses into a rate, or the row may not be usable or current."""
+    engine = ev["engine_id"]
+    caps = capabilities(ev)
+    rows = [row for row in (caps.get("costs") or []) if isinstance(row, dict)]
+    if not rows:
+        check.not_applicable("the capability answer publishes no cost row, so there is no "
+                             "unit to parse")
+        return check
+    judged = 0
+    unparsed_current = []
+    for index, row in enumerate(rows):
+        cost = row.get("cost") if isinstance(row.get("cost"), dict) else {}
+        unit = cost.get("unit") or row.get("unit")
+        if not unit:
+            continue
+        judged += 1
+        ok, why = unit_parses(unit)
+        if ok:
+            continue
+        usable = row.get("usable")
+        state = row.get("cost_state")
+        if usable is True or state == "current":
+            unparsed_current.append((index, row, unit, why))
+            check.fail(engine, f"costs[{index}].cost.unit",
+                       f"a unit that parses into a rate, because this row is "
+                       f"{'usable' if usable is True else 'published as current'}",
+                       why)
+        else:
+            check.note(f"costs[{index}] carries unit {unit!r} and does not parse: {why}; it "
+                       f"is neither usable nor current, so it publishes no number")
+    if not judged:
+        check.not_applicable("no cost row carries a unit, so the grammar was not exercised")
+        return check
+    check.note(f"{judged} unit(s) judged against the grammar; {len(unparsed_current)} of them "
+               f"belong to a row that is usable or current and do not parse")
+    return check
+
+
 def not_applicable(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
     man, caps = manifest(ev), capabilities(ev)
@@ -3397,7 +3463,18 @@ def foreign_table(ev, ctx, check: Check) -> Check:
         check.note("the gate could not enumerate rows at the declared path: this is a "
                    "limit of the enumeration, not a finding about the package")
         return check
-    table_identity, table_where = _machine_of(document)
+    # The declaration says where the machine is recorded; a check that reads the top level
+    # instead fails an engine for its layout rather than its content, and the pointer becomes
+    # decoration. So the declared pointer is used when there is one, and the note says which
+    # of the two was used, so a reader can see whether the pointer decided anything.
+    _decl = manifest(ev).get("measurement_table") or {}
+    _pointer = str((_decl.get("build_pointer") or "")).strip()
+    table_identity, table_where = _machine_of(document, _pointer)
+    check.note(
+        f"the local identity was read at the declared build_pointer {_pointer!r}"
+        if _pointer else
+        "the document declares no build_pointer, so the local identity was read at the top "
+        "level and the gate guessed where it lives")
     local = str((ev.get("load") or {}).get("declared_identity") or "").strip()
     if not local:
         _, host_where, local, _ = _measurement_table(ev)
@@ -3791,6 +3868,8 @@ ALL = [
                              "by the pinned tool", swallow_handlers),
     ("c28_contract_text", "the contract a package ships is identified by its own digest, "
                           "and the fleet is compared", contract_text),
+    ("c29_unit_grammar", "a published unit parses into a rate, or the row may not be usable "
+                         "or current", unit_grammar),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract
