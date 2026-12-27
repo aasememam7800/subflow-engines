@@ -90,6 +90,53 @@ DOES_NOT_ESTABLISH.
    on a published cost. That is a decision, not a hole, and it is written here because
    the same limit left implicit is a hole someone finds in six months.
 
+6. A 1.4.10 pass requires three declarations that no engine yet makes. c26_foreign_table
+   is required at fail weight and the fleet's compliance with it is zero: formats r49's
+   manifest carries 32 keys and no measurement_table, ocr r53's manifest carries 32 keys
+   and none, and tts r58's tree does not contain the string at all. So 1.4.10 as cut
+   cannot pass any engine in the fleet; every one of them fails c26 by name, and the
+   failure is the same sentence three times. The check is not what needs changing: a skip
+   and a pass look the same to a reader, which is why it fails rather than skips, and the
+   refusal text is right. What went wrong is the order - a new required check landed in a
+   gate version before any engine could declare what it requires, so the gate is a wall
+   rather than a measurement until the three declarations land.
+
+   The migration, as three named items rather than a statement about the fleet:
+
+   - formats: r50 is being cut with the declaration in it, measurement_table
+     {path: "data/audit.json", kind: "packaged", build_pointer: "/build/identity"}.
+   - ocr: r53 is cut and under review without one, so the declaration is r54's first item,
+     with its own table path and its own build pointer, reaching a field the engine's own
+     _machine_of equivalent actually reads.
+   - tts: has not been asked yet, and its next round carries the same declaration, again
+     with its own path and its own pointer rather than formats' borrowed ones.
+
+   The ordering lesson is worth more than the migration. When a gate adds a required check,
+   the check and the declarations it requires land together, or the check lands advisory
+   and becomes required in the version after the fleet has caught up. c27 is the other way
+   of doing it: new, advisory, and it says by name that its tool is not wired rather than
+   failing everything. That is the shape a new check should arrive in when the fleet cannot
+   satisfy it yet.
+
+7. The Windows suite carries one test whose premise does not exist on Windows, and it
+   will fail on every Windows run until that is decided. test_defects.py:2283,
+   test_a_read_only_state_directory_is_a_machine_fault_not_an_engine_defect, chmods the
+   state directory to 0555 and expects the next run to be status failed with
+   state_unwritable. On Windows chmod 0555 does not stop the owner writing a directory, so
+   the fault the test is built to cause never happens, the engine correctly returns ok, and
+   the assertion reads "AssertionError: ok / assert 'ok' == 'failed'". The engine is right
+   and the test cannot express its own cause on this platform. A permanently red suite is a
+   permanently unusable signal, so this is a decision rather than a note. Two options: a
+   named skip on nt with the reason in the skip message, which is the pattern the suite
+   already uses for the three sh-script fixtures and for kor and jpn traineddata; or a
+   fault injection that Windows honours - an ACL deny-write on the state directory, an open
+   handle on a file inside the store, or the read-only attribute on the store's files
+   rather than the directory's mode. The pick is the deny-write ACL: it is the same fault
+   the engine declares state_unwritable for, Windows honours it, and item 1 of the twelve
+   already needs exactly that mechanism, so one helper serves both. A skip would be honest
+   but it would leave state_unwritable unexercised on the only platform that has the ACL
+   failure this code exists for.
+
 RESOLVED, and worth keeping as a resolved contradiction rather than an open one. The
 buckets step on the idle run prints the absolute working directory
 (D:\a\subflow-engines\subflow-engines\.shipped\formats-engine), the absolute path it
