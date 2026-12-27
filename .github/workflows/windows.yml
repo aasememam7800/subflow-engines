@@ -82,7 +82,12 @@ jobs:
     # 13m 22s, so the job reached 35 minutes and was cancelled with no result at all.
     # A job that is killed at a ceiling tells nobody anything about the engine, which
     # is the same reason the detach exists. Nothing else about the job changes.
-    timeout-minutes: 50
+    # 90, not 50: the suite itself takes 31-38 minutes on windows-latest (31m55s on
+    # run 52071858367, 38m24s on run 52067483447, both 227 tests), and the FFmpeg
+    # measurement after it needs ~9 more. At 50 the ceiling landed during those
+    # measurement steps on 52067483447 and the job reported nothing. A ceiling that
+    # is shorter than the work it bounds fails by construction.
+    timeout-minutes: 90
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -164,16 +169,19 @@ jobs:
       - name: Run the engine's own test suite
         working-directory: .shipped/formats-engine
         shell: pwsh
-        # Bounded at 25 minutes, the same decision as the ocr suite's 20, and for the
-        # same reason. On run 52067483447 this step was in progress from 06:18:42 and
+        # Bounded, the same decision as the ocr suite's 20, and for the same reason. On run 52067483447 this step was in progress from 06:18:42 and
         # never moved: steps 1-7 finished by 06:18:42, this one sat for 38 minutes, and
-        # the job's 50-minute ceiling killed it with no step named and no last test in
-        # the log. A bound turns that into "the action 'Run the engine's own test suite'
-        # timed out after 25 minutes" plus whatever the suite printed last, which is the
-        # difference between a hang nobody can name and a test name to chase. 25 because
-        # the suite ran to the end in about 20 on 79fb10b, and this is a ceiling on a
-        # hang rather than a target.
-        timeout-minutes: 25
+        # the job's ceiling killed it with no step named and no last test in the log. A
+        # bound turns that into "the action 'Run the engine's own test suite' timed out
+        # after 45 minutes" plus whatever the suite printed last, which is the difference
+        # between a hang nobody can name and a test name to chase.
+        # 45, not 25, and the number is a reading rather than a guess: the suite takes
+        # 31m55s and 38m24s on two different windows-latest runners, 227 tests, measured on
+        # runs 52071858367 and 52067483447. 25 was set from a 20-minute run on 79fb10b and
+        # would have killed every run since - a bound that fails by construction is worse
+        # than no bound, because it teaches a reader to ignore the step. When this number
+        # is raised again, put the run id beside it the way these two are.
+        timeout-minutes: 45
         env:
           FORMATS_TEST: ${{ inputs.formats_test }}
           FORMATS_REPEAT: ${{ inputs.formats_repeat }}
