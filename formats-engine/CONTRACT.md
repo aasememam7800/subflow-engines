@@ -1,5 +1,5 @@
 contract_version: 1.4
-contract_text: 7addf55d464e
+contract_text: 7d6094e28a55
 
 # CONTRACT 1.4 — the four changes
 
@@ -436,6 +436,11 @@ a person reading the plan sentence saw a question mark where the number was, and
 router refused the row for want of `value_ms`, so it could never be chosen. Unreadable and
 current cannot both be true.
 
+That rule has a checker on the day it lands, as section 7's does: **a reviewer must refuse a
+cost row whose unit it cannot parse into a rate, and the reviewer's verdict says which rows
+it could not parse.** The gate will make this a check rather than a reading in the cut after
+this one; until then the sentence is what keeps the clause from being a preference.
+
 **6.6 What `measured_on` is.** `measured_on` is a field on the cost object itself, not a key
 inside `raw`, and it carries the identity of the build that measured the row in the same
 value space the build identity uses - the twelve hex digits over the tree. A provenance that
@@ -474,6 +479,12 @@ whose record makes a claim its bytes cannot support, and the reviewer's verdict 
 claims it counted and which it could not.** The reviewer is the only party holding the bytes
 and the record at the same time, so it is the only party who can make this judgement, and a
 verdict that lists what it could not run is doing the work this clause asks for.
+
+Two clauses in this document - 6.5 and section 7 - are checked by a reviewer rather than by a
+program, and they say so in their own words. That is a pattern rather than an improvisation:
+each of them is a judgement about bytes a person is holding, and each becomes a check in the
+gate at the cut that can make it one. A clause whose checker is named is a rule; a clause
+whose checker is nobody is a sentence somebody wrote.
 
 ## 8. What a green run establishes, and what it does not
 
