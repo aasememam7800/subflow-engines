@@ -4,6 +4,467 @@ One entry per version: what moved and why. A version whose numbers moved without
 an engine change says so in those words, because a jump in the test count reads
 as a fix otherwise.
 
+## 1.3.46
+
+The unit a row publishes beside a cost it could not measure is read, and the line that reads it is
+held by a test that goes red without it.
+
+**A row-level unit was invisible to the layer.** `normalize_cost` read the unit out of the `cost`
+envelope and nowhere else, so an engine that publishes a state instead of a number - `"cost": null`
+with `"unit": "s"` beside it at row level - arrived with an empty unit on every row. That shape is
+not a preference of one engine, it is the only shape the formats engine can publish: gate 1.4.10
+refuses an envelope carrying a null value, and neither way of putting the unit inside an envelope to
+satisfy it works - a path one level inside an envelope is read as a field that does not apply
+(c04), and a `cost` that is a dict is read as "this row carries a cost" (c06). A null cost with the
+unit beside it at row level satisfies the gate, and the layer could not see the unit in it. So a
+Windows runner whose FFmpeg differs from the one that measured the table ended up with an empty
+unit on every row, and `tests/test_real_engines.py` failed on every run since: a row that claims a
+measurement has to carry a unit, and that suite reads exactly that.
+
+**A fallback, not a loosening.** The envelope's unit is read first and wins, so an engine that
+publishes one behaves exactly as it did. The row is consulted only when the envelope states no unit
+at all, which is absent, null and empty alike, because an empty string is not a unit. Nothing else
+moved: a row with no unit in either place still yields an empty unit and still does not raise, a
+row with a null cost is still unknown with `reason: "none"`, and the rule that a row claiming a
+measurement carries a unit and its samples is unchanged. This is the reading a consumer needs for
+an engine that publishes a state instead of a number, and it does not relax the other side of the
+contract to make one engine's shape look normal.
+
+**Five tests and two mutation entries, and the documents are built by hand.** A document built in
+the test file rather than by an engine carries a row-level unit beside a null cost and must yield
+it; one carrying the unit inside the envelope must behave as before, which is the regression guard
+for every engine that already works; and one with no unit anywhere must yield an empty unit rather
+than raise. The fourth drives the same document through `normalize_capability`, because the
+real-engine suite asserts over `capability.costs` and a function-level test would not have covered
+the shape that suite reads. The fifth is the only input where the fallback could quietly disagree
+with the document: a row stating one unit while its envelope states another, where the envelope has
+to win, asserted with both units and both numbers visible (`ms per page` 1353 for a page, not the
+twenty-two minutes the row's `s` would make of it). Run against 1.3.45's own source, the tests that
+assert the fallback fail with `assert '' == 's'` and the no-unit case passes, which is the pair that
+makes them worth having. The mutation table gains two entries - the envelope-only read put back, and
+the row's unit preferred to the envelope's - and each names the test that goes red, so neither the
+fallback nor its precedence can return to being unproven: 78 entries, 78 caught, 0 survived.
+`CONTRACT.md`'s fourth requirement now says a row's unit may sit beside the envelope and which one
+wins: a sentence about where the field may be, not a change to what a cost means.
+
+**The suite.** 261 passed, 14 skipped. 1.3.45 was 256 and 14, and the five new tests are the whole
+difference: no test changed, none was removed, and the fourteen skips are the same ones, which are
+the real-engine tests this machine has no engines for.
+
+**Two documents that named the wrong cut now name this one.** `HANDOVER.md` told the app side to pin
+1.3.41, four cuts stale, in the sentence that decides what gets pinned, and it printed `242 passed,
+13 skipped` for the run a verifier is told to expect. Both are corrected here rather than left for
+a later cut: a shipped document that names a version the archive is not is the same defect as a
+build comment that promises two installer names and produces one, and the reader who acts on it is
+the one who pins it.
+
+## 1.3.45
+
+The record says which cuts were signed, and the lock's takeover branch is held by a test.
+
+**Two unsigned cuts are marked as such.** 1.3.43 and 1.3.44 were each cut and not signed, and
+their entries now say so at the top. A cumulative changelog that lists them in the same voice
+as a signed cut cannot tell a reader which versions ever existed outside this tree - and this
+is the first archive offered for signature that carries both the preamble scan from 1.3.43 and
+the mutation guard from 1.3.44.
+
+**The takeover branch has a test and a mutation entry.** A lock whose pid is gone is taken
+over, so a killed run does not block every later table for ever - and that branch had no test
+at all: mutating the dead-pid case to "alive" left all eight tests green. It now has a test
+that drives it with a pid no process has, and an entry in the table that goes red without it.
+The lock is created with `O_EXCL` rather than decided on `exists()` and then written, which
+closes the race where two runs both see no lock and both take it.
+
+## 1.3.44
+
+**Cut and not signed - superseded by 1.3.45, which is the first archive offered for
+signature that carries it.**
+
+The mutation guard now guards the failure that was observed, and the packer is what notices
+it.
+
+**What was wrong with 1.3.43's guard.** It put files back at the start of the next table run,
+which does nothing for the path that nearly happened: `git add`, `commit`, `pack`. A
+committed mutation is a clean tree, and a clean tree is exactly what the packer trusts - the
+dirty-tree refusal cannot see it. A guard that does not guard the observed failure is worse
+than no guard, because it buys confidence it has not earned.
+
+**The record lands before the write.** 1.3.43 wrote the mutation and then recorded it, so the
+window was narrowed rather than closed. The harness now records each file's original text
+*before* changing it, and records again with the mutated text once the writes are done. A
+test drives the real call order through the harness and asserts the file still held its
+original when the record was taken.
+
+**A restore never eats a person's work.** The marker carries two texts, and the restore
+branches three ways: the file holds the mutated text, so put the original back; the file
+already holds the original, so write nothing at all; the file holds neither, so leave it
+alone and name it - that is a change the harness did not make, and undoing it would be a new
+defect. A fourth case exists because the order creates it: a record with no mutated text at
+all means the run died between recording and writing, and that file is left alone too. Each
+case has its own test, driven through the restore rather than through a table run.
+
+**The packer refuses, and resolves what it can.** `tools/pack.py` resolves the marker before
+it reads anything - a marker it can resolve is undone and named - and refuses to pack when it
+cannot, naming each file and pointing at `git diff`. That is the check that closes
+`git add`/`commit`/`pack`, because it runs after the commit as well as before it. Tested by
+running the packer with an unresolved marker: non-zero exit, the message, and no archive.
+
+**One table at a time, enforced rather than assumed.** The marker is a single name, so two
+overlapping runs would resolve each other's mutations and turn a caught entry into a silent
+`NOT CAUGHT`. The harness takes a lock file holding its pid, created with `O_EXCL` so two runs that
+both see no lock cannot both create one - deciding on `exists()` and then writing is the race
+that closes it. It takes over a lock whose pid is gone and refuses to start while a live one
+holds it; a `PermissionError` from the liveness check means alive and not ours, which the
+first version got wrong and a test caught. The takeover branch has its own test and its own
+mutation entry, because it is the branch that matters after a kill: a dead run's lock
+blocking every later table would be worse than the mutation it guards. `tools/mutation_marker.py` holds the record, the restore and the lock, and both the
+harness and the packer use it, so the two cannot drift about what a marker means.
+
+**The gate fix described under 1.3.43 is carried here for the first time.** 1.3.43 was cut
+and not signed, and so was this cut, so 1.3.45 is the first archive offered for signature that
+carries the preamble scan. Both entries are marked, because a changelog that lists an unsigned
+cut in the same voice as a signed one cannot tell a reader which versions ever existed outside
+this tree. The marker
+lives in the system temporary directory: outside the package, so a restore can find it while
+the package is the thing being restored, and never shipped in an archive.
+
+## 1.3.43
+
+**Cut and not signed - superseded by 1.3.45, which is the first archive offered for
+signature that carries this.**
+
+One line in the gate, and a correction to what 1.3.42 said the gate does.
+
+**The gate could not see the preamble, and the record said it could.** `_sections()` split
+`CONTRACT.md` on `^## ` and iterated `parts[1:]`, so everything before the first heading was
+dropped from both tests - and the preamble is the block a reader starts with. Measured on a
+copy: adding an unexported `GhostType.field` inside a section went red, as it should, and the
+same ghost put in the preamble went green, two passed. So 1.3.42's sentence, that the gate
+asserts every type the contract dots into is importable, was false in the one way this gate
+exists to prevent: a check reporting green on a contract that names a type nobody can import.
+
+The dot scan now keeps the preamble under the heading "the preamble" and scans it with
+everything else, and a new test drives that case directly - a ghost in the preamble is
+reported, a fenced block there is still an example, and a marked line is still an example.
+The names test still drops the preamble on purpose: a name mentioned only in the first five
+lines counts as unmentioned, which errs strict, and that is the safe direction. The mutation
+table gains the preamble case beside the section one, so the hole cannot reopen quietly: 75
+entries, 75 caught, 0 survived.
+
+**The mutation harness can no longer leave a mutated tree behind.** Running the table hit a
+timeout and was killed, and the restore lives in a `finally`, which does not run when the
+process is killed: `engine_link/router.py` was left holding `elif False:` in `match_cost`, one
+`git add` away from being committed. The harness now writes the originals to a marker file
+outside the package before it changes anything, and puts them back at startup if the marker is
+still there - measured by leaving a marker and a changed file and watching the restore put the
+file back and delete the marker. A table that can corrupt the tree it measures is the same
+shape as the checks that reported their own footprint.
+
+**And one thing the review withdrew before sending it, recorded here so it is not "fixed"
+later:** `_one_worker_reason` was suspected of naming a row that does not apply, because
+`two_worker` arrives unfiltered by frame region while `parallel` is filtered. Reading
+`router.py:432-433`, `parallel = [...] or parallel`, shows the region is a preference rather
+than a filter: when no usable row matches the region the layer uses any usable two-worker row,
+so naming the band row's expiry for a full-frame job is the layer's own policy and the
+sentence is right. Nothing changed, and this paragraph is why nothing will.
+
+## 1.3.42
+
+The app-side cut, corrected where the review measured it, and the contract made a gate
+rather than a paragraph.
+
+**The worker sentence now uses the whole reason vocabulary, not one engine state.** 1.3.41
+keyed it on `not_measured_here` alone and then fell back to "no successful run has measured
+it", which is false for a row that was measured and expired, and for one the engine's own
+envelope contradicts. Measured on one row and one plan, that gave two sentences about the same
+row: "one worker: no successful run has measured a two-worker cost for this job" beside "cost
+unknown: the last measurement expired on 2026-11-26". The four states now have four sentences -
+measured elsewhere, expired (with its date), undersampled (with its counts), and the engine
+saying it is not current - and only a job with no two-worker row at all says nobody measured
+one. This was the third state of that sentence, not the last: 1.3.34 fixed two consumers,
+1.3.41 fixed one branch, and this fixes the vocabulary behind it.
+
+**There is no contract-only route, so the contract names the types.** 1.3.41 offered the app
+"two honest routes", and the first one does not exist: `EngineLink([], state_root)` raises
+`TypeError` for the missing `brand`, and `route()` returns a `Plan` while `capability()`
+returns a `Capability` - objects the app must hold to show anything. `CONTRACT.md` now has a
+section, "The types the app holds", naming all twenty exported names with what the app is
+promised for each. `DEFAULT_SENTENCES` is named there as **optional and not to be used**, with
+the reason: presenting the layer's default prose as the app's own words is what the contract
+already forbids. And the contract was wrong in the other direction too - it dotted into four
+types that were not importable at all: `Output`, `ReportDoc`, `EngineInfo` and
+`EngineErrorRow` are now exported, and the three accidental dots (`README.md`, a sentence
+beginning "Read.", and the codec name `H.264`) are reworded or marked as examples.
+
+**The contract is a gate now, not a promise in prose.** `tests/test_contract_names.py` reads
+`CONTRACT.md` and asserts two things: every name in `engine_link.__all__` appears inside a
+section that says what it promises (or inside a section headed as not part of the contract),
+and every type the contract dots into is importable unless the dot sits on a line marked
+`<!-- example -->`. Both have their own mutation entry: an exported name the contract never
+mentions, and a dot into a type that does not exist. A bare inventory list satisfies "the name
+appears" and promises nothing, so the check reads the headings and the failure message says
+so.
+
+**And its honest limit is in the file it lives in:** the gate proves the contract mentions what
+the package exports, and that what it dots into exists. It cannot prove the sentence beside a
+name is true, and it cannot see a false claim in prose that mentions no type at all - which is
+the other half of what this record has been correcting.
+
+## 1.3.41
+
+The app-side cut: what the app pins, what it may read, and the last of the two-state cost
+sentences.
+
+**One more place said "nobody measured this" about a row measured elsewhere.** The worker
+choice, when no two-worker row is usable, said "one worker: no successful run has measured a
+two-worker cost for this job". A two-worker row measured on another build is not a row nobody
+measured, so it now says the numbers were measured on another build and do not apply here, and
+the old sentence is kept for the case where no two-worker row exists at all. The two are
+asserted as a pair, and the branch has its own mutation entry.
+
+**The handover now answers the app's two questions before it asks them.** It names the version
+to pin and the contract version the app declares it reads (1.4, the version this layer
+implements), and it prints, from `CONTRACT.md` itself, which of the sixteen exported names the
+contract carries: nine do not - `Brand`, `DEFAULT_SENTENCES`, `RouteRefused`, `Plan`,
+`Capability`, `Cost`, `Quantity`, `Decision`, `Alternative`. The app can read only what the
+contract names, or read those knowing they are the layer's own types; the second is what
+displaying a plan's cost needs today, and it is why the next revision should name `Plan`,
+`Cost` and `Brand` rather than leaving the app to reach into types the contract is silent
+about.
+
+**Two edges, stated rather than implied.** The mutation table cannot cover the harness fix -
+removing `invalidate_caches()` leaves the suite green about nine runs in ten, so an entry would
+be a green that cannot fail, and an app-side entry claiming to cover that line would be
+claiming something the table cannot do. And the `loader.py:430`/`:454` boundary rests on a
+probe run outside this archive; that is evidence, and it is not table-covered.
+
+## 1.3.40
+
+The record from 1.3.39, corrected in four places, three of them by measurement. No code, no
+test behaviour, no change to anything a consumer reads. The diff against 1.3.35 is six files -
+`CHANGELOG.md`, `ENGINE-NOTES.md`, `INVENTORY.sha256`, `PROVENANCE.json`,
+`engine_link/__init__.py` and `tests/conftest.py` - and that sentence is checkable with one
+`diff -rq`.
+
+**The cause is one, and it is the filesystem the suite writes to.** The suite writes under
+`/tmp/pytest-of-sandbox`, not to the checkout, so the mount that matters is the one under
+`/tmp`: on the review's machine that is ext4 and it has the coarse directory mtime tick -
+eleven file and directory creations inside one directory produced **one** distinct directory
+mtime, and a twelfth snapshot moved only after it slept 1.2 s first. Here `/tmp` is ext2/ext3
+with the same tick: six rapid creates left `st_mtime` byte-identical in five of them. So both
+machines show one symptom from one cause. The `/workspace` measurement is reported only
+because it was made: on that `fuse.rclone` mount the same sequence moved the mtime on all
+twelve creations, and two hundred creates spaced about 37 ms apart produced two hundred
+different mtimes with no two consecutive equal. It says nothing about the flake, because the
+suite never writes there; it is the control that shows the same sequence behaving differently
+on a filesystem without the tick.
+
+**The mechanism, measured where the suite would not show it.** Neither suite could make it
+repeat at will - 0 in 20 here both ways, and on the review's machine an erratic 2 in 8, 2 in
+20 and 1 in 10 without the line. So the mechanism was measured on its own: four packages
+created and imported in one process, ten times over, gave 28 `ModuleNotFoundError` failures
+without `invalidate_caches()` and none with it, 2.8 per run, which cannot be luck. That is the
+strong measurement and it leads. The review's suite numbers are quoted second and are the
+weaker evidence, and they come from two trees: 1 in 10 with the line removed from a copy of
+the signed tree, single file `tests/test_router.py`, and 0 in 60 on an instrumented copy where
+the diagnostic never fired.
+
+**The layer boundary is filesystem-dependent and repeatable, not erratic.** At `loader.py` a
+submodule of an already-loaded package goes through `importlib.import_module` and so through
+the finder's cached listing. The review ran the three-case sequence twenty times on each
+filesystem: **20 failures in 20 on `/tmp` (ext4), 0 in 20 on `/workspace`** - same code, same
+sequence, same process shape - and at every failure the finder's cached mtime equalled the
+current one with `late.py` present in the listing, which is the stale-listing state printed
+rather than inferred. This machine imported the late submodule every time (0 in 20), which is
+what a filesystem does when the directory mtime moves on every create.
+
+**The remedy is two call sites, not one line.** `loader.py` imports submodules twice: `:430`,
+the early return when the package is already imported from this directory, and `:454`, the
+alias path. Measured on the extracted 1.3.39 archive, twenty iterations each on `/tmp`:
+unpatched, 20 in 20 and 19 in 20 failures; `invalidate_caches()` above `:454` only, 1 in 20 in
+each of three runs and always the first iteration, which is the one that takes the `:430`
+early return; above `:430` and `:454`, 0 in 20 in each of three runs. So "the fix is that one
+line" was false and left a live path - and it is the shape a real loader has, since the first
+call in a fresh process takes the early return. The remedy is one helper both call sites use.
+It is **not** in this cut: reaching that path needs a file written into an engine package after
+its first import, and the layer's own fingerprint already reports that as `engine_changed`
+before any second import could happen. If a future cut loads a run-time submodule, that helper
+and its test are the change.
+
+**And the suite's rate is not explained by any of it.** The same two calls in a plain process
+failed 0 times in 20, the affected test alone failed 0 times in 40 with the line removed, and
+the same test inside its file fails about 1 in 10. Nothing in the session calls
+`invalidate_caches` - measured, zero calls. The mechanism is measured at the boundary, 20 in
+20; the harness calls in a plain process do not reproduce it, 0 in 20; something about pytest's
+session ordering turns it into a 1-in-10 and nobody has found what. Three separate facts,
+stated as three.
+
+`tests/test_real_engines.py` was not run ten times, and the reason belongs here rather than
+looking like an omission. Twelve of its fifteen tests take the module-scoped `link` fixture
+and skip when the three packages are not installed - counted from the file: 15 functions, 12
+with `link` in the signature, and a run with no engines reports 3 passed, 12 skipped. Three
+run without them: two build stubs through `make_engine` and so do reach the line
+(`test_a_package_that_ships_under_the_harness_cache_name_is_still_a_finding`,
+`test_the_cost_row_rule_rejects_a_measurement_it_does_not_have`), and the third
+(`test_the_harness_writes_no_cache_into_the_package_it_judges`) is about pytest's cache
+provider and touches neither. A fourth function calls `make_engine`
+(`test_the_coverage_check_judges_what_arrived_and_not_what_a_tool_left_behind`) but also
+takes `link`, so it skips with the rest. Ten runs of this file here would therefore
+re-exercise the same two stub tests rather than the real-package path.
+
+## 1.3.35
+
+One line in the test harness, and it is the fix for an intermittent failure that was never
+the layer's: `importlib.invalidate_caches()` before the import that loads a stub package.
+`make_engine` writes each stub into a directory `sys.path` has already scanned, and the
+finder caches that listing, so a package created afterwards is invisible until the cache
+expires on a directory mtime change. Whether it expired decided whether the same test passed
+or failed with `ModuleNotFoundError` naming the stub, which is why 1.3.33 and 1.3.34 were
+each seen green and each seen red once.
+
+The review measured 2 failures in 20 runs of the proving test without the line and 0 in 20
+with it. The suite did not reproduce it here, so the mechanism was measured on its own: four
+packages created and imported in one process, ten times over, gave 28 `ModuleNotFoundError`
+failures without the line and none with it, on a filesystem whose directory mtime stayed
+byte-identical across five of six rapid creates. The lesson is in the comment beside the
+line: when a flake will not show at the level the suite tests, drop to the primitive it
+depends on and hammer that.
+
+`tests/test_real_engines.py` was not run ten times, and the reason belongs here rather than
+looking like an omission: that file is not purely real-package. Four of its tests build
+stubs through `make_engine` and do reach the line; the rest load the three signed packages
+and never touch it. Ten runs would have re-exercised the same stub construction rather than
+the real-package path, so the reachability was checked instead - `_load_stub` has two call
+sites, both inside `make_engine`, and the layer loads packages by file location and never
+touches `sys.path`.
+
+The other half of this cut is a rule rather than a change: a suite is now reported as N of N
+runs, not as one run's count. Ten full runs of this cut: 244 passed, 13 skipped, ten times.
+A single green is a sample, and three separate instruments tonight reported a state that was
+true for one moment.
+
+## 1.3.34
+
+The same two facts as 1.3.33, in the second place the sentence reaches a person: a format
+choice for a row the engine measured on another build said "offered, but no successful run
+has measured it", which is false for that row. It now says the numbers were measured on
+another build and do not apply here. The engine's own note still wins where it has one - a
+row with a note shows the note, attributed - so this is the fallback for a foreign row that
+carries no note of its own.
+
+Found by asking which other consumers take the same text rather than by waiting for a
+report: the branch that tells the two kinds of unknown apart sits ahead of a mapping, and a
+branch ahead of a mapping is where the next consumer bypasses it. One test now drives all
+four lines a person can read - the plan's cost reason, the losing engine's rejection line,
+the format choice's detail, and the estimate - on a single foreign row with no note, so a
+branch that is bypassed turns it red.
+
+The mutation table gains that second branch as an entry: 70 entries, 70 caught, 0 survived,
+run end to end.
+
+## 1.3.33
+
+One sentence changed, and it is the one a person reads beside a cost they cannot see:
+"cost unknown: no successful run has measured it yet" is now reserved for a row nothing
+has measured, and a row the engine measured on another build says so instead - "the numbers
+in the table were measured on another build and do not apply here". The old sentence was
+false in that case: a run did measure it, on another machine, and the engine's own note in
+the same row already said so, so the layer was contradicting its own payload one line apart.
+The two states are asserted as a pair, because a test of the new sentence alone would pass
+just as well if the old one came back on the other branch.
+
+Measured on the signed formats r46 archive with every row of its table stamped to another
+machine: 129 rows, all unknown, the engine's `not_measured_here` note carried beside each,
+and the plan now says the numbers came from another build. With the same table stamped for
+this machine: 129 current, and the number is shown.
+
+Documentation in the same cut, and neither changes behaviour: the handover's engine table
+now names the builds the suite actually runs (OCR `275b5a19`, TTS `925bad11`; formats
+`0a2f12e1` was already current) and carries a status column - signed, signed but
+unshippable, refused, no mutation row, superseded - because a reader seeing three versions
+in a table was reading them as three engines ready to ship, and none of them is. The
+paragraph beside it says a row names what was run, the status column names what could ship,
+and they are different questions.
+
+Also written down: the layer inherits the engine's build-identity comparison because it
+asks the api entry rather than `contract.capabilities`, and reaching the contract path
+directly would publish the same numbers as current - measured, not assumed.
+
+## 1.3.32
+
+The one name the coverage check and the fingerprint both skipped is gone, and the harness
+stopped writing it instead: pytest runs with `-p no:cacheprovider`, so no run creates a
+`.pytest_cache` inside the package it judges, and no check has to look away from one.
+
+Measured on 1.3.31, a package shipping `.pytest_cache/payload.py` was invisible to both
+checks that could see it: the snapshot listed the file, the coverage check reported nothing
+for it, and adding a second file under the same name did not move the fingerprint. A test
+that said the exception could not hide a real file asserted the exception's shape instead of
+planting one. It now plants two, and asserts the file is in the snapshot, is a coverage
+finding, and moves the fingerprint when a second file appears. A second test fails if a run
+leaves a `.pytest_cache` at the package root at all, which is how the litter would come back.
+
+`IGNORED_NAMES` is now `{"__pycache__", ".git"}`. The layer skips fewer names than the
+contract table lists, and skipping less can never call a changed tree unchanged, so the
+divergence errs in the safe direction. CONTRACT.md's table keeps its `.pytest_cache` entry
+until the contract is revised: editing the contract to match a cut whose reason is something
+else would be a bigger change than this one, and a reader who sees the divergence should find
+it named here rather than assume one of the two is wrong. The strict direction has a cost, and
+it is the same family of harm in the other direction: an application whose own tooling leaves
+a `.pytest_cache` inside an engine directory now gets `engine_changed` - "the engine package
+changed after it was loaded" - for a tree whose content did not change, which is a refusal
+where the contract promises none. It is bounded, it is safe, and it is the price of a
+fingerprint that cannot be made to look away from a file somebody shipped.
+
+`match_cost` loses the branch the last borrow lived on: a named format that happens to equal
+the input kind was allowed through to the input-kind narrowing, so with rows named for other
+formats the answer was a neighbour's number. Unreachable through routing, because format
+eligibility refuses that request first, and removed rather than left unreachable. A row
+whose format is the input kind is still found by the format match itself, which is OCR's
+convention, and a test holds both halves.
+
+The mutation table gains five entries, one per rule added since 1.3.30 (job ids, the borrow,
+the arrival snapshot, the cache name in the fingerprint, and the cost-row rule, which lives
+in the harness and is mutated there): 68 entries, 68 caught, 0 survived.
+
+## 1.3.31
+
+The coverage check no longer faults a clean package for the checker's own footprint. A
+consumer's first CI run would have read that as a defect in their build, which is the worst
+thing a review instrument can do.
+
+Coverage now reads `handle.files_at_load`, the snapshot taken when the package is loaded,
+before any tool of the layer's can touch the tree: judge what arrived, not what a tool left
+behind. Importing writes `__pycache__` and pytest writes `.pytest_cache`, so the old walk
+saw files the check itself had created and reported them as undeclared. One named exception
+remains, `.pytest_cache`, which belongs to the harness and to no package; a test proves the
+exception cannot hide a real file, and `.cache` is deliberately not in the list, so an
+engine that moves its corpus under `.cache/` is seen as the undeclared path it is.
+
+`check_job_id`: a caller-supplied job id that is not a plain name is refused with the id in
+the error rather than rewritten. OCR's signed cut accepted `../../escape` and wrote outside
+its outputs directory; the layer had sanitised the name it uses for its own workspace and
+passed the raw value to the engine, so its paths were safe and the engine's were not. The id
+is how a caller correlates progress and cancellation, so it is refused, not silently
+changed.
+
+`match_cost`: a format with no row of its own no longer borrows another row's number. On a
+formats document that has collapsed to one measured row, a request for a format whose row
+had vanished was answered with the surviving row's number for a format that was never
+measured - a fabricated measurement. Rows keyed by the input kind still match, which is
+OCR's convention, so its cost display is unchanged.
+
+Two fixtures follow the builder's capability sentence rather than an assumption: on a build
+whose table was measured elsewhere, `costs` is one row per declared pair (129 over 94
+formats), each carrying null cost, tolerance and samples with `cost_state`
+`not_measured_here`, and a measured row carries its cost while the rest stay declared, so a
+fixture must not assume one row per build. The cost-row rule is now a function driven by
+stub documents as well as by real rows: a declared-but-unmeasured row passes, a row that
+calls itself current and carries no number is not routed on and is reported unknown with
+the reason naming what is missing, and a row that is not usable while carrying a number is
+a failure. A rule that only ever sees this machine's measured rows cannot show that it
+rejects the other kind.
+
 ## 1.3.30
 
 The real-engine fixture now fails, rather than skipping, when engines are configured and the

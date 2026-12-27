@@ -63,7 +63,7 @@ A second run path is not to be added back under any name.
    capability: an artefact built on another machine is evidence about that
    machine.
 2. **An entry.** `entry.module` names an importable module inside the package;
-   `entry.factory` is a name, or a dotted path such as `Engine.load`. The factory
+   `entry.factory` is a name, or a dotted path such as `Engine.load`. The factory  <!-- example -->
    takes the state location in a parameter called `state_dir` or `state_path`, or
    takes no state parameter at all.
 3. **Three calls.** `manifest()`, `capabilities(live=False)`, and
@@ -75,6 +75,12 @@ A second run path is not to be added back under any name.
    `usable`, `cost_state`. An answer in the wrong shape is a failed answer, not a
    crash: a live query falls back to the stored answer with a note, and a stored
    answer that cannot be read makes the engine unusable with `capability_failed`.
+   The unit a row states may sit inside the `cost` envelope or beside it at row
+   level, because an engine with no number to publish has no envelope to put it
+   in: a row carrying `cost: null` with `"unit": "s"` beside it states the same
+   unit as an envelope's `unit` for the same pair. The layer reads the envelope
+   first and the row only when the envelope states no unit at all, and a row with
+   no unit in either place carries an empty unit rather than failing.
 5. **A result document** from `run`: `status` in `ok|failed|cancelled`, `outputs`
    (a list of mappings), `errors` (a list of `{code, detail}`), `metrics` (a
    mapping), `report` (a path inside the job's `outputs_dir`, or a mapping, or
@@ -94,7 +100,7 @@ A second run path is not to be added back under any name.
   files: status ok, every output `layer`, and the result document present. A job
   can be `verified` and still not `conforming` — its files passed every check the
   layer can make and still break contract 1.2's output rules. The app must read
-  both, and `README.md` shows where.
+  both, and the README shows where.
 - **The engine's claim kept apart.** `Output.engine_verified` is only ever what
   the engine said. `RunOutcome.engine_claims_verified` is what the engine said
   about the whole job. Neither is merged into a verdict. `Output.readback` is
@@ -263,6 +269,36 @@ number.
   engine said" for the second. The same rule as `readback`: an engine's sentence
   is never presented as the product's finding.
 
+## The types the app holds
+
+The promises above are about behaviour. These are the names the app imports and the objects
+it holds, and what each one is promised to be. Every name in `engine_link.__all__` is here on
+purpose: a type the app must hold and the contract does not name is a type the app reaches
+into without a promise, which is what this section exists to stop.
+
+| name | what the app is promised |
+| --- | --- |
+| `EngineLink` | the entry point: loads the engine directories, routes one `Request`, runs one job |
+| `EngineHandle` | one loaded engine - its `EngineInfo` and its `Capability`; the app never constructs one |
+| `Request` | what a job asks for: operation, inputs, options |
+| `Plan` | what `route()` answers: the engine, the options, the cost, the reason, the alternatives |
+| `RunOutcome` | what `run()` answers: status, outputs, `verified`, `conforming`, errors |
+| `Output` | one output file: path, kind, `verification`, digest, `engine_verified`, `readback` |
+| `ReportDoc` | the engine's own result document: present, kind, value, path, inside_workspace |
+| `EngineInfo` | what a handle reports from its manifest: id, kind, version, build, languages |
+| `EngineErrorRow` | one error: code, detail, and whose words the detail is (`source`) |
+| `Capability` | what an engine can do now, with one `Cost` row per declared pair |
+| `Cost` | one cost row: unit, samples, `state`, `reason`, the engine's own `engine_note` |
+| `Quantity` | how much work an estimate is for: seconds, files, bytes |
+| `Decision` | one choice the plan made, with the words for it |
+| `Alternative` | something not chosen, and why |
+| `EngineLinkError` | every failure the layer raises: `code`, `detail`, `fields`, `source` |
+| `RouteRefused` | a route with no engine; it subclasses `EngineLinkError`, so catching the base is enough today and an app that catches only this one is catching less than it thinks |
+| `Brand` | the app's name and the sentences built from it; the app passes its own |
+| `DEFAULT_SENTENCES` | **optional, and the app should not use it**: it is the layer's default prose, and presenting it as the app's own words is what "Engine text in the app's voice" forbids. It is named here to say that, not to invite the import |
+| `IMPLEMENTED_CONTRACT_VERSION` | the contract version this layer implements |
+| `SUPPORTED_CONTRACT_VERSIONS` | the contract versions this layer reads from engines |
+
 ## Choices the app makes, in the engine's own words
 
 `Request.options` passes to the engine untouched: the layer does not rename, filter
@@ -315,7 +351,7 @@ happened.
 build reads and one it has never heard of there is a real case, because every
 engine was once newer than the layer reading it:
 
-- **Read.** The package loads and its rules are the rules in this file.
+- **Read** - the package loads and its rules are the rules in this file.
 - **Read and older** (1.3 under a 1.4 layer). It loads with a note saying which
   rules it does not satisfy, and `EngineHandle.below_implemented_contract` is true.
   **That note is not a pass:** a checker treats an engine below the implemented
@@ -500,7 +536,7 @@ platform is Windows and the suite is the evidence that the layer works there.
 ## What the layer does not promise
 
 - It does not check that a media file's *content* is what the engine says: it
-  cannot decode H.264 here. It opens the file, checks it is regular, checks the
+  cannot decode H.264 here. It opens the file, checks it is regular, checks the  <!-- example -->
   size, and hashes the bytes — that is `engine_only`, and the record says so.
 - It does not verify a cost by re-measuring it: an expired or under-sampled cost
   is reported unknown and the engine is routed on capability.

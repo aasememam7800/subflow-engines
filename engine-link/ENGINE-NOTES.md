@@ -58,7 +58,14 @@ should go back to whoever owns that package.
     (`ms_per_image`), per ten-second clip (`ms per 10 s clip`), per page
     (`ms per page`). The layer parses each into milliseconds per stated unit and
     turns it into a job estimate only when the request states the quantity the
-    unit is per.
+    unit is per. **A unit may also sit beside the envelope rather than inside
+    it:** an engine with a state instead of a number has no envelope to put it
+    in, and `formats-engine` publishes `"cost": null` with `"unit": "s"` at row
+    level, which is the only shape its gate accepts (an envelope carrying a null
+    value is refused, a path one level inside an envelope is read as a field
+    that does not apply, and a `cost` that is a dict is read as this row
+    carrying a cost). The layer reads the envelope's unit first and the row's
+    only when the envelope states none.
 
 11. **`formats-engine` appends its own id to the state directory it is given**
     (`state_dir/formats-engine/...`), while TTS writes one file inside the
@@ -422,3 +429,45 @@ archive and no comparison between two implementations can see it.
   `$.voice_catalogue`, `$.costs_not_measured`, `$.not_applicable`. `languages` keeps the same
   nine rows in both modes, so a renderer does not have to branch on the mode. TTS has no live
   refusal.
+
+## The one place the layer could meet the import finder's cache (loader.py:430 and :454)
+
+A boundary rather than a defect, written down so that whoever adds the path finds the note
+with the code - and with both call sites in it, because a note that names one leaves the
+other live.
+
+`_import_engine` loads an engine's top module with `spec_from_file_location` and
+`exec_module`, which bypasses the import finder entirely, so a package written into a
+directory that was already scanned still imports. A **submodule** of a package that is
+already in `sys.modules` is different: it goes through `importlib.import_module`, and the
+finder caches each path entry's directory listing, re-reading it only when the directory's
+mtime moves. `loader.py` reaches that twice - `:430`, the early return when the package is
+already imported from this directory, and `:454`, the alias path.
+
+**Measured, and it is filesystem-dependent rather than erratic.** The review ran the
+three-case sequence twenty times on each filesystem: 20 failures in 20 on `/tmp` (ext4), 0 in
+20 on its `fuse.rclone` mount, same code and same sequence; at every failure the finder's
+cached mtime equalled the current one with `late.py` present in the listing, so the stale
+state was printed rather than inferred. On this machine the same sequence imported the late
+submodule every time, 0 in 20, which is what a filesystem does when the directory mtime moves
+on every create.
+
+**The remedy is one helper both call sites use, not one line.** On the extracted 1.3.39
+archive, twenty iterations each on `/tmp`: unpatched, 20 in 20 and 19 in 20 failures;
+`invalidate_caches()` above `:454` only, 1 in 20 in each of three runs and always the first
+iteration, which is the one that takes the `:430` early return; above both, 0 in 20 in each of
+three runs. Loading the submodule by spec instead should work for the same reason the top
+module does, and that one was **not** measured, so it is named here as an unmeasured
+alternative rather than offered as an equal.
+
+It cannot fire today. Reaching it needs a file written into an engine package after that
+package's first import, and the layer's own fingerprint already reports that as a finding
+before any second import could happen - `engine_changed`. If a future cut loads a submodule
+that the engine writes at run time, the fix is the helper above both call sites, and the test
+is the three cases in this note run on a filesystem whose directory mtime ticks.
+
+**What none of this explains.** The suite's rate: the same two `make_engine` calls in a plain
+process failed 0 times in 20, the affected test alone failed 0 times in 40 with the line
+removed, and the same test inside its file fails about 1 in 10. Nothing in the session calls
+`invalidate_caches` - measured, zero calls. The mechanism is measured at this boundary; the
+suite's rate is not explained by it, and this note does not pretend otherwise.
