@@ -19,7 +19,19 @@ import tarfile
 import tempfile
 
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", ".mypy_cache"}
+# gate-archive is in here for the same reason __pycache__ is: an archive must be a
+# function of the gate's content and nothing else. Before it was excluded, every cut
+# swept the archives it superseded into itself, so 1.4.11 came out at 1,443,152 bytes
+# against 1.4.10's 182,510 and the digest grew with history. A digest that grows with
+# history cannot be compared across cuts, and comparing cuts is the only thing a digest
+# is for.
+# gate-archive, and the two older snapshots committed in the tree, are excluded for the
+# same reason: they are archives of previous gates, and an archive that carries its own
+# history makes the digest a function of what the gate superseded. verify() now refuses
+# a cut that carries any archive inside it, so the next person who adds a snapshot
+# directory finds out at cut time rather than by watching the digest grow.
+SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", ".mypy_cache",
+             "gate-archive", "gate-1.4.5", "gate-1.4.6"}
 SKIP_SUFFIXES = (".pyc", ".pyo")
 
 
@@ -76,6 +88,13 @@ def verify(target: str) -> str:
         bad = [n for n in names if "__pycache__" in n or n.endswith(SKIP_SUFFIXES)]
         if bad:
             raise SystemExit("the archive carries bytecode: " + ", ".join(bad[:5]))
+        # and no archives inside the archive: a nested archive makes the digest a
+        # function of what this gate superseded rather than of what this gate is
+        nested = [n for n in names
+                  if n.endswith((".tar", ".tar.gz", ".tgz", ".zip", ".gz"))]
+        if nested:
+            raise SystemExit("the archive carries another archive: "
+                             + ", ".join(nested[:5]))
         clean = tempfile.mkdtemp(prefix="gate-verify-")
         archive.extractall(clean)
     root = os.path.join(clean, os.path.basename(SOURCE))
