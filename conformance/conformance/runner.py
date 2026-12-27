@@ -102,6 +102,82 @@ def routing_pair(path: str | None = None) -> dict:
         return json.load(handle)
 
 
+def _foreign_probe(path: str, engine_id: str, table: dict, allow_network: bool,
+                   probe_timeout: int, input_shape: str, job_overrides) -> tuple:
+    """A second probe of the same package with its table made foreign.
+
+    The gate does not know any engine's table schema, and must not: a gate that
+    knows the shape can be fooled by a table that matches the shape. So the
+    construction is one of two things the ENGINE declares, and nothing else:
+
+      foreign_fixture  a file in the package the engine's own suite generated,
+                       written at the declared path. The engine proves it is
+                       readable before it ships; the gate only copies it.
+      build_pointer    a JSON pointer in the engine's own table, rewritten to a
+                       build no host recognises. One line of construction, and it
+                       reaches the unrecognised-host path and no other.
+
+    Returns (evidence, construction_kind, note). construction_kind is "fixture",
+    "pointer", or "" when the declaration names neither.
+    """
+    import json
+    import shutil
+    import tempfile
+
+    fixture = table.get("foreign_fixture")
+    pointer = table.get("build_pointer")
+    if not fixture and not pointer:
+        return None, "", ("the declaration names neither foreign_fixture nor "
+                          "build_pointer, so no foreign document could be constructed")
+    target_rel = table.get("path") or ""
+    if not target_rel:
+        return None, "", "the declaration names no path, so there is no table to replace"
+    root = tempfile.mkdtemp(prefix=f"foreign-{engine_id}-")
+    copy = os.path.join(root, os.path.basename(path.rstrip("/")) or "package")
+    shutil.copytree(path, copy,
+                    ignore=shutil.ignore_patterns("__pycache__", ".cache", ".git"))
+    target = os.path.join(copy, target_rel)
+    kind = ""
+    try:
+        if fixture:
+            source = os.path.join(path, fixture)
+            if not os.path.isfile(source):
+                return None, "", (f"the declaration names foreign_fixture {fixture!r} "
+                                  f"and the package does not carry it")
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copyfile(source, target)
+            kind = "fixture"
+        else:
+            if not os.path.isfile(target):
+                return None, "", (f"the declaration names path {target_rel!r} and the "
+                                  f"package does not carry it, so the pointer has "
+                                  f"nothing to rewrite")
+            with open(target, "r", encoding="utf-8") as handle:
+                document = json.load(handle)
+            node = document
+            parts = [p for p in str(pointer).strip("/").split("/") if p]
+            for part in parts[:-1]:
+                node = node[int(part)] if isinstance(node, list) else node[part]
+            if parts:
+                key = parts[-1]
+                if isinstance(node, list):
+                    node[int(key)] = FOREIGN_BUILD
+                else:
+                    node[key] = FOREIGN_BUILD
+            with open(target, "w", encoding="utf-8") as handle:
+                json.dump(document, handle, indent=1)
+            kind = "pointer"
+    except Exception as exc:
+        return None, "", (f"the construction failed: {type(exc).__name__}: {exc}")
+    foreign = probe(copy, f"{engine_id}#foreign",
+                    (job_overrides or {}).get(engine_id),
+                    allow_network, probe_timeout, input_shape)
+    return foreign, kind, ""
+
+
+FOREIGN_BUILD = "0.0.0+000000000000"
+
+
 def run_gate(engines: list, absent: list | None = None, allow_network: bool = False,
              router_mode: str = "correct", routing_pair_path: str | None = None,
              job_overrides: dict | None = None, evidence: dict | None = None,
@@ -132,6 +208,23 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                                            job_overrides.get(engine["id"]),
                                            allow_network, probe_timeout,
                                            input_shape)
+    # the foreign leg: the same package, a table it did not measure. The
+    # construction is the engine's declaration, never the gate's guess.
+    for engine in engines:
+        ev = evidence.get(engine["id"]) or {}
+        manifest = ((ev.get("calls", {}).get("manifest") or {}).get("value") or {})
+        table = manifest.get("measurement_table")
+        if not isinstance(table, dict):
+            ev["foreign"] = None
+            ev["foreign_construction"] = ""
+            ev["foreign_note"] = "no measurement_table declaration"
+            continue
+        foreign, kind, note = _foreign_probe(engine["path"], engine["id"], table,
+                                             allow_network, probe_timeout,
+                                             input_shape, job_overrides)
+        ev["foreign"] = foreign
+        ev["foreign_construction"] = kind
+        ev["foreign_note"] = note
     manifests = {name: ((ev.get("calls", {}).get("manifest") or {}).get("value") or {})
                  for name, ev in evidence.items()}
     fleet_versions = {name: (doc or {}).get("contract_version")

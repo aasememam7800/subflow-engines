@@ -2459,6 +2459,175 @@ def not_applicable_path(ev, ctx, check: Check) -> Check:
     return check
 
 
+
+# -- 25 --------------------------------------------------------------------
+_MACHINE_KEYS = ("host_identity", "build_identity", "rendered_on", "machine_identity",
+                 "machine")
+_MACHINE_IN_BUILD = ("identity", "host_identity", "build_identity", "rendered_on")
+
+
+def _json_documents(ev, limit_files: int = 60):
+    """The engine's own JSON documents, as (path relative to the package, object).
+
+    A document that is not valid JSON, or is larger than a table of measurements
+    has any reason to be, is skipped rather than guessed at: the caller names the
+    file it read, so a skip is visible as a file that never appears in a note.
+    """
+    root = str((ev.get("load") or {}).get("root") or "").strip()
+    if not root or not os.path.isdir(root):
+        return []
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        relative = os.path.relpath(dirpath, root)
+        depth = 0 if relative == "." else relative.count(os.sep) + 1
+        dirnames[:] = [name for name in sorted(dirnames)
+                       if not name.startswith(".") and name != "__pycache__"]
+        if depth >= 2:
+            dirnames[:] = []
+        for name in sorted(filenames):
+            if not name.endswith(".json"):
+                continue
+            path = os.path.join(dirpath, name)
+            try:
+                if os.path.getsize(path) > 8_000_000:
+                    continue
+                with open(path, "r", encoding="utf-8") as handle:
+                    found.append((os.path.relpath(path, root), json.load(handle)))
+            except (OSError, ValueError):
+                continue
+            if len(found) >= limit_files:
+                return found
+    return found
+
+
+def _document_machine(ev):
+    """The identity a document reports for the machine that rendered it, if any.
+
+    Read from the document, never from the engine's code or from the caller's
+    word: the rule this check enforces is internal consistency, so the value it
+    compares against has to be one the document prints about itself.
+    """
+    for where, document in _json_documents(ev):
+        if not isinstance(document, dict):
+            continue
+        for key in _MACHINE_KEYS:
+            value = document.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip(), f"{where} {key}"
+        build = document.get("build")
+        if isinstance(build, dict):
+            for key in _MACHINE_IN_BUILD:
+                value = build.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip(), f"{where} build.{key}"
+    return None, ""
+
+
+def _nearest_stamp(ev):
+    """The closest thing to a machine stamp the documents carry, and where.
+
+    Used only when no document names a rendering machine: it lets the finding
+    say what the engine's vocabulary does hold, in its own words, instead of
+    only what is missing.
+    """
+    for where, document in _json_documents(ev):
+        if not isinstance(document, dict):
+            continue
+        value = document.get("measured_on")
+        if isinstance(value, str) and value.strip():
+            return value.strip(), f"{where} measured_on"
+        for key in ("results", "records", "rows"):
+            rows = document.get(key)
+            if not isinstance(rows, list):
+                continue
+            for row in rows[:200]:
+                if isinstance(row, dict):
+                    value = row.get("measured_on")
+                    if isinstance(value, str) and value.strip():
+                        return value.strip(), f"{where} {key}[].measured_on"
+    return None, ""
+
+
+def published_build(ev, ctx, check: Check) -> Check:
+    """A cost row published as current belongs to the machine rendering it.
+
+    Three identities live in a formats document and none of them is the package
+    build: the identity of the machine that measured a row (measured_on), the
+    identity the document reports for the machine rendering it (build.identity
+    here, host_identity or rendered_on elsewhere), and the package build string.
+    Comparing a row against the package build reds every cut ever signed,
+    including the one whose own table those rows came from, so that is not the
+    comparison. The one that means something needs no trust: a document that
+    prints the identity of the machine rendering it must not publish a current
+    row stamped with a different one. A row from one machine appearing under
+    another machine's header is the state this check exists to catch, and until
+    1.4.10 nothing compared the two.
+
+    A document that prints no rendering identity at all cannot be judged this
+    way, and that is a finding rather than a pass: the reader cannot tell the
+    owner from the renderer, and neither can a check. The finding names what the
+    document's own vocabulary does hold, so the next person knows what that
+    engine would have to add.
+    """
+    engine = ev["engine_id"]
+    caps = capabilities_for_costs(ev)
+    costs = caps.get("costs")
+    if not isinstance(costs, list):
+        check.not_applicable("the engine publishes no cost list")
+        return check
+    current = [row for row in costs
+               if isinstance(row, dict) and row.get("cost_state") == "current"]
+    if not current:
+        check.not_applicable(f"none of the {len(costs)} cost rows is published as "
+                             "current, so no row claims to describe this machine")
+        return check
+    host, where = _document_machine(ev)
+    stamped = [row for row in current
+               if isinstance(row.get("measured_on"), str) and row["measured_on"].strip()]
+    unstamped = [row for row in current if row not in stamped]
+    if host is None:
+        nearest, nearest_where = _nearest_stamp(ev)
+        vocabulary = (f"; the nearest machine-facing stamp its documents carry is "
+                      f"{nearest!r} at {nearest_where}"
+                      if nearest else
+                      "; no document in the package carries a machine stamp of any kind")
+        if stamped:
+            check.fail(engine, "measured_on",
+                       "the document to name the machine that rendered it, so its "
+                       "stamped rows can be told from another machine's",
+                       f"{len(stamped)} of {len(current)} current rows are stamped with a "
+                       f"machine identity and no document in the package names the "
+                       f"machine rendering them{vocabulary}")
+        else:
+            check.fail(engine, "host_identity",
+                       "an identity for the machine that rendered the document, and a "
+                       "stamp on every row published as current",
+                       f"no document in the package names a rendering machine, and "
+                       f"{len(current)} of {len(costs)} rows are published as current "
+                       f"with nothing saying which machine measured them{vocabulary}")
+        check.note(f"{len(current)} of {len(costs)} rows judged as current, "
+                   f"{len(stamped)} stamped, 0 compared: there is no printed host to "
+                   "compare against")
+        return check
+    wrong = [row for row in stamped if row["measured_on"].strip() != host]
+    for row in wrong[:6]:
+        check.fail(engine, f"costs[{row.get('format')}/{row.get('intent')}]",
+                   f"a current cost measured on the machine rendering this document "
+                   f"({host}, from {where})",
+                   f"published as current, measured on {row['measured_on'].strip()}")
+    if len(wrong) > 6:
+        check.note(f"{len(wrong) - 6} further rows carry another machine's stamp")
+    if unstamped:
+        check.fail(engine, "costs[].measured_on",
+                   f"the machine a current cost was measured on ({host}, from {where})",
+                   f"{len(unstamped)} current row(s) name no measured_on")
+    check.note(f"the document reports its rendering machine at {where}: {host}")
+    check.note(f"{len(current)} of {len(costs)} rows are current, "
+               f"{len(current) - len(wrong) - len(unstamped)} agree with that identity, "
+               f"{len(wrong)} stamped with another machine, {len(unstamped)} with none")
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -2498,6 +2667,8 @@ ALL = [
                            "engine's own envelopes carry", refresh_window),
     ("c24_not_applicable_path", "an entry's field is null in every row its own "
                                 "path names", not_applicable_path),
+    ("c25_published_build", "a cost row published as current belongs to the machine "
+                            "rendering the document", published_build),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract
