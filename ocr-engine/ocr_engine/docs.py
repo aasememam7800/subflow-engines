@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import datetime
@@ -117,11 +118,17 @@ def _worst_case() -> dict:
              "reap of one process")
 
 
+# reports/ ships because every measurement row names one of its files as the artefact
+# its number came from: a row cites a report by path, and a cut that publishes a number
+# whose evidence is not in the archive asks a reader to trust a path they cannot open.
+# The tools and the corpus do not ship and no row cites them as evidence - the
+# how_to_reproduce line that names tools/bench_pages.py is a convenience for someone
+# holding the dev cut, not the evidence itself. 432 kB for the whole set.
 SHIPPED_PATHS = ("CONTRACT.md", "live-rule.md", "ocr_engine", "docs",
                  "tessdata/ara.traineddata",
                  "tessdata/eng.traineddata", "tessdata/configs", "AUDIT.md",
                  "DESIGN.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-                 "requirements.txt")
+                 "requirements.txt", "reports")
 # NOT manifest.json: the declared set is the files the build covers, and a package
 # cannot cover its own manifest. It ships and it is the one file the coverage check
 # exempts by name.
@@ -194,6 +201,22 @@ def build_id(root=None, paths=None) -> str:
     return hashlib.sha256(build_text(pairs.items()).encode("utf-8")).hexdigest()[:12]
 
 
+def _tests_digest() -> dict:
+    """The digest of the tests the suite ran, and nothing else.
+
+    The manifest carries the value and no prose and no bare count: c03 wants every number
+    in an envelope and c20 allows a sentence only in the fields the closed list names, and
+    a digest needs neither. What the digest is OF - the file set, the format, the sort, the
+    directory it was hashed from, and what a holder of this archive cannot do with it - is
+    in ocr_engine/tests_digest.json, which ships beside this manifest."""
+    path = Path(__file__).resolve().parent / "tests_digest.json"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"value": None}
+    return {"value": record.get("value")}
+
+
 def manifest() -> dict:
     return {
         "contract_version": const.CONTRACT_VERSION,
@@ -214,6 +237,12 @@ def manifest() -> dict:
         # about this machine, plus the readiness flag that follows from them. One
         # path names the subtree, so a field added to the probe is inside the
         # declaration rather than outside it
+        # THE SUITE'S TESTS, AS A DIGEST, AND WHAT IT CANNOT DO. The archive ships no
+        # tests, so a suite result is not a fact about these bytes; what a reader can
+        # check is whether the tests that produced the number are the tests named here.
+        # The digest is written at build time (tools/build_tests_digest.py) because a
+        # shipped package cannot compute it: the tests are not in the package.
+        "tests_digest": _tests_digest(),
         "live_volatile": ["$.live_probe"],
         "kind": const.KIND,
         # the codes the app will actually see, in the document rather than in its
@@ -324,11 +353,11 @@ def manifest() -> dict:
                 {"id": "full",
                  "purpose": dict(const.FRAME_REGIONS)["full"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s", "ms/10s", with_range=True)},
+                     "cost.read.video_10s", "ms per 10 s clip", with_range=True)},
                 {"id": "subtitle_band",
                  "purpose": dict(const.FRAME_REGIONS)["subtitle_band"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s_band", "ms/10s",
+                     "cost.read.video_10s_band", "ms per 10 s clip",
                      with_range=True)},
             ],
             "why_this_default": const.FRAME_REGION_DEFAULT_RULE,
@@ -399,6 +428,30 @@ def manifest() -> dict:
                              "or frame count this job read. It is a write check and an "
                              "internal consistency check, and it is not evidence that "
                              "the reading is correct.",
+        # where this engine keeps the table of numbers it publishes, and how that
+        # table was constructed. Without it a gate cannot build a table the engine
+        # did not measure, so it cannot tell whether a foreign table is honoured or
+        # ignored - it can only skip, and a skip and a pass look the same.
+        "measurement_table": {
+            "path": "ocr_engine/measurements.json",
+            "kind": "packaged",
+            # contract 1.4 6.2: when the machine cannot be named the pointer's target is
+            # null and a token beside it says why, so a reader meets a stated unknown
+            # rather than an identity computed over nothing
+            **({"build_identity_reason": _build_reason()}
+               if _build_reason() else {}),
+            # the pointer a gate rewrites to a build no host recognises, so it can
+            # hand the engine a table it did not measure and see what it does with it
+            "build_pointer": "/build/identity",
+            "note": "the table ships inside the package and is rebuilt from reports/ "
+                    "by tools/build_quality_records.py, which writes the same bytes "
+                    "for the same reports; every row names the installation that took "
+                    "its numbers (measured_on) and what those numbers are evidence of "
+                    "(status), and a row whose installation is not this one is "
+                    "published as not_measured_here rather than as a number; the "
+                    "top-level re_stamped block says which rows were re-stamped from an "
+                    "earlier naming rule rather than re-measured",
+        },
         "limits": {
             "max_file_mb": envelope.policy(
                 const.MAX_FILE_MB, "mb", rule="one job may not exceed 8 GB of input"),
@@ -504,15 +557,58 @@ def _language_rows() -> list:
             "limits": [{"code": limit["code"],
                         "sample_ref": measurements.sample_ref(limit["record"])}
                        for limit in row.get("limits") or []],
-            "quality": measurements.measured_envelope(f"quality.read.named.{tag}",
-                                                      with_range=True),
+            "quality": _quality(tag),
+            # the number that could have caught the failure, beside the one that reads
+            # best: normalised CER is blind to text the model never produced, so the
+            # worst raw reading ships with it rather than only in a report
+            "quality_raw": measurements.raw_envelope(f"quality.read.named.{tag}"),
+            # format and intent come from the row: the table is the claim, and a
+            # cost row that names a different (format, intent) than the row that
+            # measured it cannot be joined to it by anything
             "costs": [measurements.cost_row(
-                f"cost.read.named.{tag}", operation="read", format="image",
-                intent="language supplied",
+                f"cost.read.named.{tag}", operation="read",
                 codecs=None,
                 note=f"median of the {tag} reads on this machine")],
         })
     return rows
+
+
+def _quality(tag: str) -> dict:
+    """The quality envelope for one language, with what it is a measurement OF.
+
+    A zero-width range is not published: two rendered strings that both read perfectly
+    give low == high, and a range of 0.0 to 0.0 reads as a measurement of perfection
+    rather than as two samples that could not tell a good reader from a perfect one. The
+    reads and the corpus travel with the number so a reader can see the sample."""
+    envelope = measurements.measured_envelope(f"quality.read.named.{tag}", with_range=True)
+    span = envelope.get("range") or {}
+    if span and span.get("low") == span.get("high"):
+        envelope.pop("range")
+        # a CODE, not a sentence: the closed list is where prose lives, and a field that
+        # carries a record carries a record. The reason a reader needs is that no spread
+        # was measured, which is what the code says.
+        envelope["range_withheld"] = "no_spread"
+    record = measurements.record(f"quality.read.named.{tag}")
+    # THE CORPUS IS READ FROM THE RECORD, NOT ASSERTED BESIDE IT. These were literals - two
+    # pages, four conditions - while the record carried the reads and the per-condition
+    # values: a document describing a corpus it does not read is how the design section went
+    # stale about the bench it was describing. conditions and pages are derived here, and a
+    # record that cannot produce them says so rather than borrowing the literals.
+    conditions = sorted((record.get("conditions") or {}).keys())
+    per_condition = record.get("reads_per_condition")
+    reads = record["n"]
+    pages = (reads // (len(conditions) * per_condition)
+             if conditions and per_condition else None)
+    envelope["sample"] = {
+        "reads": reads,
+        "reads_per_condition": per_condition,
+        "pages": pages,
+        "conditions": conditions,
+        "source_kind": "rendered_page",
+    }
+    if pages is None or not conditions:
+        envelope["sample"]["derivation"] = "corpus_unavailable_from_the_record"
+    return envelope
 
 
 def _model_present(model: str) -> bool:
@@ -592,55 +688,90 @@ def _live_probe() -> dict:
     return probe
 
 
+def _build_reason() -> str:
+    """The token that says why the identity cannot be named, or "" when it can."""
+    from .identity import installation
+    return str(installation().get("build_identity_reason") or "")
+
+
+def _stamp_published_numbers(answer: dict) -> None:
+    """Every measured number in the answer names the installation that measured it.
+
+    This is one pass rather than a field at each call site, because the rule is about
+    every object and a rule applied where someone remembered is the defect this project
+    keeps finding: the cost rows carried measured_on while the quality figure beside them
+    did not. The identity comes from the record the number cites, and where a number
+    cites no record - a sample count, a reads count - from the installation this package
+    names for itself, because that is the installation that took it.
+    """
+    from . import measurements as _m
+    fallback = _m.document_identity()
+
+    def visit(node):
+        if isinstance(node, dict):
+            if node.get("basis") == "measured" and "value" in node and not node.get("measured_on"):
+                ref = node.get("sample_ref")
+                stamp = None
+                if isinstance(ref, str) and ref.startswith("file:") and "#" in ref:
+                    try:
+                        stamp = _m.stamp_of(_m.record(ref.split("#", 1)[1]))
+                    except KeyError:
+                        stamp = None
+                node["measured_on"] = stamp or fallback
+            for value in node.values():
+                visit(value)
+        elif isinstance(node, list):
+            for value in node:
+                visit(value)
+
+    visit(answer)
+
+
 def capabilities(state, live: bool = False) -> dict:
     if live:
         _require_network()
     costs = [
         measurements.cost_row(
-            "cost.read.named", operation="read", format="image",
-            intent="language_supplied", codecs=None,
+            "cost.read.named", operation="read",
+            codecs=None,
             note="one pass with the language the caller chose; codecs is null on "
                  "this row because a picture is not a stream"),
         measurements.cost_row(
-            "cost.read.auto", operation="read", format="image",
-            intent="auto_detect", codecs=None,
+            "cost.read.auto", operation="read",
+            codecs=None,
             note="four models: ara, eng, jpn, kor; a broad pass over them, then a "
                  "focused pass on the script that won; it still confuses languages "
                  "that share an alphabet; codecs is null because a picture is not a "
                  "stream"),
         measurements.cost_row(
-            "cost.read.pdf_page", operation="read", format="pdf",
-            intent="auto_detect", codecs=None,
+            "cost.read.pdf_page", operation="read",
+            codecs=None,
             note="200 dpi; one page rendered at that resolution, then read like an "
                  "image; codecs is null because a page is not a stream",
             unit="ms per page"),
         measurements.cost_row(
-            "cost.read.video_10s", operation="read", format="video",
-            intent="language_supplied",
+            "cost.read.video_10s", operation="read",
             codecs={"video": "h264"},
             note="a ten-second clip sampled at the stated rate, every frame read "
                  "whole; auto mode costs what the image auto row costs per frame",
-            unit="ms/10s"),
+            unit="ms per 10 s clip"),
         measurements.cost_row(
-            "cost.read.video_10s_band", operation="read", format="video",
-            intent="language_supplied_band",
+            "cost.read.video_10s_band", operation="read",
             codecs={"video": "h264"},
             note="the same clip read only in the bottom quarter of each frame",
-            unit="ms/10s"),
+            unit="ms per 10 s clip"),
         measurements.cost_row(
-            "cost.read.video_10s_full_parallel", operation="read", format="video",
-            intent="language_supplied_parallel",
+            "cost.read.video_10s_full_parallel", operation="read",
             codecs={"video": "h264"},
             note="the same frames, read two at a time; the result is unchanged",
-            unit="ms/10s"),
+            unit="ms per 10 s clip"),
         measurements.cost_row(
-            "cost.read.video_10s_band_parallel", operation="read", format="video",
-            intent="language_supplied_band_parallel",
+            "cost.read.video_10s_band_parallel", operation="read",
             codecs={"video": "h264"},
             note="the same band frames, read two at a time",
-            unit="ms/10s"),
+            unit="ms per 10 s clip"),
     ]
-    return {
+    answer = {
         "contract_version": const.CONTRACT_VERSION,
         "engine": engine_id(),
         "version": version(),
@@ -659,19 +790,38 @@ def capabilities(state, live: bool = False) -> dict:
                 {"id": "full",
                  "purpose": dict(const.FRAME_REGIONS)["full"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s", "ms/10s", with_range=True)},
+                     "cost.read.video_10s", "ms per 10 s clip", with_range=True)},
                 {"id": "subtitle_band",
                  "purpose": dict(const.FRAME_REGIONS)["subtitle_band"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s_band", "ms/10s",
+                     "cost.read.video_10s_band", "ms per 10 s clip",
                      with_range=True)},
             ],
             "max_parallel": envelope.policy(
                 const.MAX_PARALLEL, "workers", rule=const.MAX_PARALLEL_RULE),
-            "parallel_gain": envelope.policy(const.MAX_PARALLEL, "workers",
-                                             rule=const.MAX_PARALLEL_RULE),
+            # the ratio the two measured rows actually show, computed from them. This field
+            # published value 2, unit "workers", basis policy, derived_from the max-parallel
+            # rule - a name stating a measured ratio and a value that never computed one,
+            # while the two rows that measure it sat beside it in the same document. A field
+            # called gain carrying a worker count is a check that reads as a pass.
+            # A RATIO IS DERIVED, NOT MEASURED, AND IT NAMES BOTH ROWS IT DIVIDES. It used
+            # to carry one sample_ref - the two-worker row - so a join on that ref found one
+            # operand and never the ratio, and the other operand was named only inside a
+            # sentence. derived_from names both, which is the only shape in which a reader
+            # can recompute the number from what it points at.
+            "parallel_time_ratio": envelope.derived(
+                round(measurements.median("cost.read.video_10s_full_parallel")
+                      / measurements.median("cost.read.video_10s"), 3),
+                "ratio",
+                derived_from=[measurements.sample_ref("cost.read.video_10s_full_parallel"),
+                              measurements.sample_ref("cost.read.video_10s")],
+                at=measurements.record("cost.read.video_10s_full_parallel")["recorded_at"],
+                days=90
+                if measurements.measured_by_this_engine(
+                    measurements.record("cost.read.video_10s_full_parallel")) else 0),
             "note": "two workers read the same frames in the same order and the same "
-                    "result, in about half the time on this machine",
+                    "result, in 0.62 of the time on this machine, measured: whole "
+                    "frame 20150 ms with one worker and 12519 ms with two",
         },
         "costs": costs,
         # a list of records, not a mapping of sentences to sentences: the closed list
@@ -730,3 +880,5 @@ def capabilities(state, live: bool = False) -> dict:
         "cost_rule": COST_RULE,
         "min_samples": min_samples(),
     }
+    _stamp_published_numbers(answer)
+    return answer

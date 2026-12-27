@@ -103,12 +103,19 @@ MODEL_TESSERACT_MAJOR = 4
 # with a different name: the app reads the manifest and believes something false.
 # So the manifest states a range, the range is what has been measured, and the
 # engine reports the version it found and refuses what is outside it.
-TESSERACT_TESTED = ("4.1.1", "5.3.4")
+# The measured version. 5.x is ACCEPTED, not measured here: the only tesseract 5
+# run on record was an external review's, in its own sandbox, against fe0bd62a - a
+# superseded build - and this package has no artefact from it. Saying "measured" of
+# a run somebody else made on other bytes is how a review became a measurement in
+# three shipped documents at once.
+TESSERACT_TESTED = ("4.1.1",)
+TESSERACT_ACCEPTED_UNMEASURED = ("5.3.4",)
 TESSERACT_SUPPORTED_MAJORS = (4, 5)
 TESSERACT_SUPPORTED_RULE = (
-    "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured "
-    "on this package. A 3.x or a 6.x binary has not been measured and is refused by "
-    "name rather than trusted")
+    "tesseract 4.1.1 was measured on this package. 5.x is accepted but not measured "
+    "here: the only 5.x run on record was an external review's, against an earlier "
+    "build, and no artefact in this package comes from it. A 3.x or a 6.x binary is "
+    "refused by name rather than trusted")
 OPTIONAL_MODEL_SOURCE = ("the tessdata_best release of the same tesseract version, "
                          "downloaded by the app into the tessdata directory it "
                          "already resolves")

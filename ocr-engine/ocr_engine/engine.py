@@ -85,6 +85,12 @@ def tesseract_error_code(exc: Exception) -> str:
     know which input kind failed, to learn what is missing, has been told the wrong
     thing.
     """
+    # the raise site knows which machine fact it saw; ask it before guessing from
+    # the text, because a guess is how a present-and-failing binary was reported as
+    # a missing one
+    carried = getattr(exc, "code", None)
+    if carried:
+        return carried
     lowered = str(exc).lower()
     if "outside the supported range" in lowered:
         return "tesseract_version_unsupported"
@@ -480,7 +486,7 @@ class OcrEngine:
                           "Arabic-Indic one it read as Latin, so every digit in this "
                           "text is unverified.",
                 "count": _digit_count(text),
-                "sample_ref": "file:measurements.json#quality.numerals.ar"})
+                "sample_ref": "file:ocr_engine/measurements.json#quality.numerals.ar"})
         lines_read = sum(len(page.lines) for page in pages)
         lines_dropped = sum(int(page.meta.get("dropped_lines") or 0) for page in pages)
         repairs = Reader.repairs_of(pages)
@@ -587,18 +593,32 @@ class OcrEngine:
                 # exactly what the flag establishes, and nothing more: the file
                 # exists, is not empty, decodes or parses, carries the text this
                 # job produced, and has the count this job read
+                # the count check is only a check where a count is compared. The text
+                # file is compared byte for byte and returns before any count is looked
+                # at, so it reported unit_count_matches as established without doing the
+                # comparison - a check that reads as a pass, in a field the app reads.
+                # Where it does not apply it is null with a reason, which is the shape the
+                # contract uses for a field that does not apply.
                 "checks": [
                     {"id": "exists", "established": os.path.exists(path)},
                     {"id": "non_empty", "established": os.path.getsize(path) > 0
                      if os.path.exists(path) else False},
                     {"id": "decodes_or_parses", "established": verified},
                     {"id": "carries_this_jobs_text", "established": verified},
-                    {"id": "unit_count_matches", "established": verified},
+                    ({"id": "unit_count_matches", "established": verified} if fmt == "json"
+                     else {"id": "unit_count_matches", "established": None,
+                           "reason": "the text file is compared byte for byte and holds no "
+                                     "structure to count: this check does not apply to it"}),
                 ],
-                "verification_rule": "the file on disk is the file this job wrote: "
-                                     "it exists, is not empty, decodes or parses, "
-                                     "carries exactly the text this job produced and "
-                                     "the page or frame count this job read",
+                "verification_rule": ("the file on disk is the file this job wrote: it "
+                                      "exists, is not empty, parses, carries exactly the "
+                                      "text this job produced and the page or frame count "
+                                      "this job read" if fmt == "json" else
+                                      "the file on disk is the file this job wrote: it "
+                                      "exists, is not empty, decodes as utf-8 and carries "
+                                      "exactly the text this job produced. No count is "
+                                      "compared on this file, because there is no structure "
+                                      "in it to count"),
                 "readback": readback,
             })
             if not verified:
@@ -625,7 +645,7 @@ class OcrEngine:
                                              or options.get("language") or "")
                                       not in ("", "auto") else "guessed")},
             "digits_unverified": _digits_unverified(used_languages, text),
-            "digits_record": ("file:measurements.json#quality.numerals.ar"
+            "digits_record": ("file:ocr_engine/measurements.json#quality.numerals.ar"
                               if _digits_unverified(used_languages, text) else None),
         }
         if result["errors"]:
