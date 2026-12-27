@@ -135,7 +135,7 @@ def test_w05_a_reserved_device_name_job_id_is_refused_by_name(tmp_path):
     assert "job_id_reserved" in _codes(result), _codes(result)
 
 
-def test_w05b_a_path_over_260_characters_is_handled_or_refused_by_name(tmp_path):
+def test_w05_b_a_path_over_260_characters_is_handled_or_refused_by_name(tmp_path):
     """Long paths: read it, or say which code refused it - never internal_error."""
     deep = tmp_path / ("d" * 90) / ("e" * 90) / ("f" * 60)
     deep.mkdir(parents=True)
