@@ -180,23 +180,3 @@ c30's flip condition, stated where the check is: c30_free_text_copy is ADVISORY 
 and goes hard when the four in-repo copies hash to the gate's list version, which is the only
 condition. Until then every report carries the finding and its advisory sentence, so the check
 is visible on its way to hard rather than arriving suddenly.
-
-WHY THIS CUT'S SELF-TEST RECORD WAS REGENERATED, because the reason decides what the record is
-worth. It was regenerated because conformance/conformance/checks.py changed - c30 was added and
-Check.not_applicable changed what it sets - and a record that describes code it predates is the
-defect this whole cut is about. The record's authority comes from having been re-run after that
-change, not from its timestamp: notes are prose and cannot move a case, and a record regenerated
-only because a notes file gained paragraphs would be a timestamp dressed as evidence. The
-numbers in it are true of the code in the same container: cases 102/102, assertions 78/78, not
-exercised 0, and the case set the pre-pack check compares.
-
-WHAT THE ARCHIVE'S TWO DIGESTS MEAN, since a reviewer will try to rebuild one of them. The tar
-below the gzip is a function of the member names, their contents, their order and fixed
-metadata, and it reproduces exactly from this tree - that is what --check compares. The gzip
-layer above it does not: deflate output depends on the zlib build, so two machines compressing
-the same tar produce the same tar and different compressed bytes. So the digest in this
-archive's name is a statement about this FILE and is verified by hashing it, which is what the
-registry at conformance/gate-archive/MANIFEST.txt and the signature do; the tree digest beside
-it in the name is the reproducible one. A check that refused on the gzip layer would red every
-cut on every machine but the one that packed it, which is how a check teaches people to ignore
-it - and it is the reason the every-push job compares members and states which layer it judged.
