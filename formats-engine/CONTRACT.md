@@ -337,3 +337,60 @@ contract edit that lands in one engine and not the other two is three meanings a
 5. A record your instrument writes into a package names no absolute path, no home
    directory, no hostname, no pid, no run time and no temporary directory; write the
    package root as a constant and print the real one to the console.
+6. Your measurement table declares `path`, `kind` and `build_pointer`; the pointer names
+   the machine identity in the same value space your rows use, not a hostname and not a
+   date; when you cannot name it, leave it null, say why in `build_identity_reason`, and
+   publish no cost row as `current`; and every row a published cost is attributed to
+   carries `format`, `intent`, `status` and `measured_on`. Section 6 is the whole of it.
+
+---
+
+## 6. Where the machine is recorded, what a row carries, and what a pointer resolves to
+
+Three silences in 1.4 that every engine filled by guessing, and one engine's guess
+happens to be the one the gate reads. They are stated here so the next engine builds to
+a shape instead of discovering a gate.
+
+**6.1 One place, one value space.** An engine that writes measurement records declares
+`measurement_table` with three fields: `path` (the document, relative to the package
+root), `kind` (`packaged` or `host-read`), and `build_pointer` (a JSON pointer into the
+document at `path`). The pointer names one string: the identity of the machine that took
+the measurements, **in the same value space the rows use** - the same kind of value a row
+carries in `measured_on`, so a row and the document that holds it can be compared
+directly. A hostname is not that value, and neither is a date. An engine whose identity
+is a hostname or a date has not satisfied this clause, because a comparison between two
+different kinds of value is a comparison that cannot be made.
+
+**6.2 When the identity cannot be named.** An engine that cannot name the machine that
+took its measurements - because the binary it ran was shipped by the app and cannot be
+identified, say - must do three things together: leave the pointer's target null, write a
+machine-readable token beside it saying why (`build_identity_reason`, a token from the
+engine's own vocabulary, never prose), and publish no cost row as `current`. Unknown
+withholds. A document that names no machine and publishes a current cost has claimed a
+measurement it cannot attribute, and that is a finding. A document that names no machine,
+says why, and publishes nothing current is a pass with a note: the engine has told the
+truth about what it does not know.
+
+**6.3 What a row carries.** A published cost must be traceable to the row that produced
+it. Every row a cost is attributed to carries the `format` and the `intent` the cost is
+keyed on, a `status` that says whether the measurement verified, and `measured_on` where
+the engine has an identity to stamp. A collection whose entries carry none of these is
+not a table of measurements - it lists files, not work - and no cost may be published
+from it. There is no second join path: a cost row that cannot be traced through
+`cost.sample_ref` to a verified row in the declared table is a number with no evidence,
+and the shape that makes it untraceable is the engine's to fix rather than the gate's to
+accept.
+
+**6.4 What a pointer resolves to.** A declared pointer resolves to a populated string in
+the document at the declared `path`. A pointer that lands on null, on an absent field, or
+on the wrong document is a finding that names the pointer and the document - not a
+statement that the document names no machine anywhere, which is a different fact. Once an
+engine declares a pointer, the gate reads the pointer and nothing else: it does not fall
+back to a list of field names it knows, because a gate that guesses rewards the engine
+that happens to use the guessed words and punishes the one that declared.
+
+For the same reason, a table is enumerated by what it holds rather than by a fixed list
+of key names: a list of rows and an object keyed by record id are both tables, and the
+gate reads either. Enumeration is not judgement. What a row must carry for a cost to be
+attributable is 6.3, and a collection that fails 6.3 is reported as failing it rather
+than being read as an empty table or as no table at all.
