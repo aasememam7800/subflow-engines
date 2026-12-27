@@ -1,0 +1,8 @@
+{
+ "engine": "tts-engine",
+ "cut": "r75",
+ "sha256": "628bb45087d8e969f79abfa911e8c3219eb77609285abfa9647eb4d9a43e5a09",
+ "build": "0.4.0+584dd4320cbe",
+ "signature_recorded_at": "REVIEWS/tts-r75.md at this commit on gate-1.4.14; it supersedes the r73 refusal in REVIEWS/tts-r73.md, which stands as the record of that cut",
+ "supersedes": "r73 (refused, REVIEWS/tts-r73.md)"
+}
