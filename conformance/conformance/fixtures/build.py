@@ -65,6 +65,11 @@ MUTATIONS = [
     {
         "name": "c24-not-applicable-while-published",
         "check": "c24_not_applicable_path",
+        # c26 comes with it and is not a second defect: the appended row publishes a
+        # cost for a format no row of the table measured, and that is exactly the
+        # statement c26's answer-side reconciliation makes. Declared here rather than
+        # discovered as an unexplained companion, the same way its sibling above does.
+        "expect_failing": ["c26_foreign_table"],
         "ops": [
             {"doc": "capabilities", "op": "append_copy", "path": "/costs",
              "from": 0, "set": {"format": "mp3", "codecs": {"audio": "mp3"}}},
@@ -125,6 +130,20 @@ MUTATIONS = [
         "note": "the engine publishes the row another machine measured as its own: the "
                 "defect the whole leg exists to catch, and the one that made a "
                 "published cost untraceable to the machine that paid for it",
+    },
+    {
+        "name": "c26-verified-row-with-an-empty-stamp",
+        "check": "c26_foreign_table",
+        # c04 comes with it and is not a second defect: an unattributable row publishes
+        # no cost, so a path that reached a value now reaches a null, which is c04's own
+        # rule. Declared here rather than discovered as an unexplained companion.
+        "expect_failing": ["c04_not_applicable"],
+        "doc": "audit", "path": "/results/0/measured_on", "value": "",
+        "note": "a verified row whose stamp is an empty string: the engine declining to "
+                "say which machine measured it. An empty string is not a missing field "
+                "and it is not another machine's identity, and until the fourth case it "
+                "fell into the foreign branch and produced no finding at all, so an "
+                "engine could drop a row it proved and the check would say nothing",
     },
     {
         "name": "c25-row-from-another-machine",
