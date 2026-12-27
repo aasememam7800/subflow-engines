@@ -263,7 +263,7 @@ jobs:
               Tee-Object -FilePath $attempt
             $code = $LASTEXITCODE
             $elapsed = ((Get-Date) - $started).TotalSeconds
-            Write-Output "loaded sample $i of $repeat: exit $code after $([math]::Round($elapsed, 2))s"
+            Write-Output "loaded sample ${i} of ${repeat}: exit ${code} after $([math]::Round($elapsed, 2))s"
             if (Select-String -Path $attempt -Pattern 'FAIL:|ERROR:|AssertionError' -Quiet) {
               Select-String -Path $attempt -Pattern 'FAIL:|ERROR:|AssertionError' |
                 ForEach-Object { Write-Output "  $($_.Line.Trim())" }
