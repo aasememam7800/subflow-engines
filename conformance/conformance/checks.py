@@ -3438,7 +3438,8 @@ def foreign_table(ev, ctx, check: Check) -> Check:
                f"cost, {unreadable} unreadable (no field the leg joins on), "
                f"{unattributed['no stamp at all']} verified with no machine stamp, "
                f"{unattributed['a key shared with a verified row']} sharing a key with a "
-               f"verified row and judged by nobody")
+               f"verified row and judged on the citation its cost makes rather than on "
+               f"the key")
     # One account of the table, not two. A second summary of the same rows is a
     # liability the moment someone changes one and not the other: the note above closes
     # because its five buckets partition the rows, and a shorter summary beside it that

@@ -1,9 +1,9 @@
 The tree in this directory came from one archive, and this is which one.
 
-  archive  conformance-gate-1.4.12.tar-e67de1d9-a98ea9e0.gz
-  sha256   e67de1d9295cd4a2bbb7e7cdef3cddc033a2326ebcaa12d57a2c2fbc27126448
+  archive  conformance-gate-1.4.12.tar-8b103ea0-8b8dd05f.gz
+  sha256   8b103ea0a54aac90690db273263a1788a4365bcf99084c0efd41a93fa61cd5df
   version  1.4.12  (conformance/conformance/spec.py, GATE_VERSION)
-  size     218,608 bytes, 61 entries
+  size     218,938 bytes, 61 entries
   built by .github/scripts/build_gate_archive.py, and it rebuilds byte for byte:
            `python .github/scripts/build_gate_archive.py --check <this file>` exits 0
 
