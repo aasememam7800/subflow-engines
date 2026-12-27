@@ -109,6 +109,22 @@ def _path_exists(doc, shape: str) -> bool:
     return False
 
 
+def _judged(check: Check, count: int, what: str, detail: str = "") -> None:
+    """Say what this check judged, and say it whether or not the count is zero.
+
+    A check that judges twenty entries and prints nothing is indistinguishable, from the
+    outside, from a check that judged none - and a pass that says nothing is how a check
+    that stopped reaching its subject keeps its green. c26 is the model rather than the
+    minimum: the count and what was judged, in one line, with the zero case stated as a
+    fact rather than left to be inferred.
+    """
+    if count:
+        check.note(f"judged {count} {what}" + (f"; {detail}" if detail else ""))
+    else:
+        check.note(f"judged nothing: there were no {what} to judge"
+                   + (f" ({detail})" if detail else ""))
+
+
 def _entries(caps, man):
     """Every not_applicable entry, with the shape the document used to declare it.
 
@@ -171,7 +187,17 @@ def calls_exist(ev, ctx, check: Check) -> Check:
         check.fail(engine, "capabilities(live=False) with no network",
                    "answers from the stored snapshot without a network",
                    no_net.get("error") or "did not answer")
+    answered = [label for name, label in (("manifest", "manifest()"),
+                                          ("capabilities_live_false",
+                                           "capabilities(live=False)"),
+                                          ("capabilities_no_network",
+                                           "capabilities(live=False) with no network"))
+                if (calls.get(name) or {}).get("ok")]
     run = ev.get("run", {})
+    if run.get("ok"):
+        answered.append("run(job, progress, cancel)")
+    _judged(check, len(answered), "call(s) this engine has to answer",
+            ", ".join(answered) if answered else "none answered")
     if not run.get("ok"):
         check.fail(engine, "run(job, progress, cancel)",
                    "returns a result document", run.get("error") or "did not answer")
@@ -220,6 +246,12 @@ def required_fields(ev, ctx, check: Check) -> Check:
     for field in _present(caps, capability_required):
         check.fail(engine, field, "a required capability field",
                    "missing", f"capabilities.{field}")
+    present = (len(required) - len(_present(man, required))
+               + len(capability_required) - len(_present(caps, capability_required)))
+    _judged(check, present, "required field(s) present",
+            f"{len(required)} in the manifest, {len(capability_required)} in the "
+            f"capabilities")
+
     def rows(rows_value, required, label):
         """One finding per missing field shape, with how many rows repeat it."""
         counts, total = {}, 0
@@ -405,6 +437,11 @@ def numbers_enveloped(ev, ctx, check: Check) -> Check:
         for note in envelope.validate_document(doc, engine, check, label,
                                                allowed_basis=allowed):
             check.note(note)
+    counted = sum(len(list(envelope.find_paths(doc, _is_envelope)))
+                  for _label, doc in (("manifest", manifest(ev)),
+                                      ("capabilities", capabilities(ev))) if doc)
+    _judged(check, counted, "number(s) checked for an envelope",
+            "every number the two documents carry")
     for problem in envelope.validate_registry():
         check.fail("gate", "registry", "a registry entry the gate can validate",
                    problem)
@@ -472,6 +509,9 @@ def not_applicable(ev, ctx, check: Check) -> Check:
                        "a scope declaration in scope_excluded, not not_applicable",
                        f"{raw!r} is not a field of this document, so it declares "
                        f"scope rather than a field that does not apply")
+    _judged(check, len(normalised), "not_applicable entr(ies)",
+            f"each with a reason of at least {spec.FREE_TEXT_MIN_WORDS} words in the list "
+            f"shape" if normalised else "no document declares one")
     for where, document in (("manifest", man), ("capabilities", caps)):
         excluded = document.get("scope_excluded")
         if excluded is None:
@@ -624,6 +664,9 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
     man, caps = manifest(ev), capabilities_for_costs(ev)
     costs = caps.get("costs") or []
+    _judged(check, len(costs), "cost row(s)",
+            "each checked against the sample floor, the arithmetic and the declared "
+            "operations" if costs else "the answer publishes no cost row")
     # cost_rule is a sentence, not an object: nothing is read inside it.
     # min_samples is a sibling envelope at the top level of the document.
     sibling = man.get("min_samples")
@@ -909,6 +952,9 @@ def declared_flags(ev, ctx, check: Check) -> Check:
     elif not isinstance(worst.get("value"), (int, float)):
         check.fail(engine, "cancellation.worst_case_ms.value", "a number",
                    repr(worst.get("value")))
+    _judged(check, 4, "declaration(s)",
+            "streaming, translates, cancellation.granularity, "
+            "cancellation.worst_case_ms")
     return check
 
 
@@ -930,6 +976,8 @@ def state_isolation(ev, ctx, check: Check) -> Check:
                        f"state carries {field!r} (contract v1.3 R4)")
     if not str(state.get("key") or "").strip():
         check.fail(engine, "state.key", "the key it writes under", repr(state.get("key")))
+    _judged(check, len(spec.STATE_REQUIRED) + 1, "state field(s)",
+            f"{', '.join(spec.STATE_REQUIRED)} and the key it writes under")
     diff = (ev.get("state") or {}).get("package_diff") or {}
     for kind in ("added", "changed", "removed"):
         for name in diff.get(kind) or []:
@@ -1216,6 +1264,9 @@ def schema_exemption(ev, ctx, check: Check) -> Check:
                                                schema_only=True,
                                                report_at=is_result):
             check.note(note)
+    _judged(check, len([d for _l, d, _r in docs if d]), "document(s)",
+            "manifest, capabilities and the run result, each for a schema exemption the "
+            "registry does not grant")
     return check
 
 
@@ -1971,6 +2022,10 @@ def name_identifier(ev, ctx, check: Check) -> Check:
         if isinstance(doc, dict) and doc.get("name") == name:
             check.fail(engine, "name", f"a name unique in the fleet ({other} has it too)",
                        repr(name))
+    _judged(check, 1, "name",
+            f"{name!r} checked against the identifier grammar, the length bounds, the "
+            f"reserved words and the other "
+            f"{len((ctx.get('fleet_manifests') or {})) - 1} manifest(s) in the fleet")
     return check
 
 
@@ -2119,16 +2174,21 @@ def free_text(ev, ctx, check: Check) -> Check:
     documents = (("manifest", manifest(ev)),
                  ("capabilities", capabilities(ev)),
                  ("run", (ev.get("run") or {}).get("result") or {}))
+    walked = 0
     for label, doc in documents:
         if not isinstance(doc, (dict, list)):
             continue
         for path, key, text in _walk_strings(doc):
             if key in exempt:
                 continue
+            walked += 1
             if len(text.split()) >= spec.FREE_TEXT_MIN_WORDS and not _is_record(text, tokens):
                 check.fail(engine, f"{label}{path[1:]}",
                            "a record, not a sentence: the field is not in "
                            f"{spec.FREE_TEXT_FILE}", repr(text[:120]))
+    _judged(check, walked, "string(s) checked against the closed free-text list",
+            f"every string outside the {len(exempt)} exempt field name(s), in the "
+            f"manifest, the capabilities and the run result")
     return check
 
 
