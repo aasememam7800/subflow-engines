@@ -2621,6 +2621,25 @@ def _stamp(row):
     return ""
 
 
+def _stamp_state(row):
+    """The machine stamp on a row, and whether it is absent, empty or set.
+
+    An absent field is an engine saying nothing; an empty string is an engine
+    declining to say. They used to be the same value here, and a verified row with
+    either fell through to "measured on another machine", which is a third
+    statement and the wrong one.
+    """
+
+    present = False
+    for key in _STAMP_KEYS:
+        if key in row:
+            present = True
+            value = row.get(key)
+            if isinstance(value, str) and value.strip():
+                return "set", value.strip()
+    return ("empty" if present else "absent"), ""
+
+
 def _format_of(row):
     for key in _FORMAT_KEYS:
         value = row.get(key)
@@ -2863,6 +2882,16 @@ def foreign_table(ev, ctx, check: Check) -> Check:
 
     The rule the constructed document is judged by is the one every engine in this
     fleet claims: a row measured on another machine is not published as a cost. So
+    A verified row this leg cannot attribute to a machine is a finding in its own right,
+    in two cases that are reachable under either construction: the stamp is an empty
+    string, which is an engine declining to say, or the field is absent, which is an
+    engine saying nothing. The third case - a stamp that names no machine - is
+    definable only under a foreign_fixture construction, where the engine ships a
+    document naming a real foreign machine and a row's stamp can be compared against
+    it. Under a build_pointer the document's identity is a build string, so a
+    legitimately foreign row is unattributable by design and the rule would red the
+    reference fixture; anyone who wants that case has to take the fixture route.
+
     every row of the foreign table that carries a measurement is checked against the
     answer: measured on this machine and it must be published as current; measured
     elsewhere and it must not carry a cost; declared with no verified row and it must
@@ -2884,6 +2913,17 @@ def foreign_table(ev, ctx, check: Check) -> Check:
         return check
     foreign = ev.get("foreign")
     construction = str(ev.get("foreign_construction") or "")
+    # How the table came to exist, in words that parse. A construction the probe
+    # performed is the engine's own mechanism and is named with the path it landed at;
+    # a table the gate's fixture built was never served by an engine at all, and saying
+    # "the engine's own a hand-built table" is a sentence a reader stops trusting.
+    _path = str((table or {}).get("path") or "")
+    if ev.get("foreign_built_by_fixture"):
+        construction_clause = ("built by the gate's fixture and not served by the engine"
+                               + (f", a table at {_path!r}" if _path else ""))
+    else:
+        construction_clause = (f"constructed from the engine's own {construction}"
+                               + (f" at {_path!r}" if construction and _path else ""))
     note = str(ev.get("foreign_note") or "")
     if not isinstance(foreign, dict):
         check.fail(engine, "measurement_table",
@@ -2924,13 +2964,73 @@ def foreign_table(ev, ctx, check: Check) -> Check:
         if isinstance(row, dict):
             key = (str(row.get("format") or ""), str(row.get("intent") or ""))
             published[key] = row
-    measured_here = measured_elsewhere = unverified = 0
+    # The answer side is reconciled first, and on purpose: it is the one finding that
+    # says what actually broke rather than how the rows were counted, and the row
+    # accounting is printed in a note whether or not any row finding survives the cap.
+    verified_keys_now = {(_format_of(r), str(r.get("intent") or ""))
+                         for _k, _i, r in rows if r.get("status") == "verified"}
+    published_without_a_row = [(k, v) for k, v in published.items()
+                               if v.get("cost") is not None
+                               and k not in verified_keys_now]
+    if published_without_a_row:
+        named = ", ".join(f"{k[0] or 'no format'}/{k[1] or 'no intent'}"
+                          for k, _v in published_without_a_row[:8])
+        more = ("" if len(published_without_a_row) <= 8
+                else f", and {len(published_without_a_row) - 8} more")
+        check.fail(engine, "costs",
+                   "a published cost with a verified row behind it",
+                   f"the answer publishes {len(published_without_a_row)} cost(s) and no "
+                   f"verified row in the table accounts for any of them ({named}{more}), "
+                   f"so those costs were published by nothing this check can see "
+                   f"({construction_clause})")
+    measured_here = measured_elsewhere = 0
+    unverified = unreadable = 0
+    unreadable_first = None
+    unattributed = {"no stamp at all": 0, "a key shared with a verified row": 0}
+    # A published cost belongs to the row that measured it, and rows are keyed by
+    # (format, intent). Two muxers can share one extension: one verified, one not. Keyed
+    # only on the pair, the unverified row reads as published by the other row's
+    # measurement, and c26 attributed one row's evidence to another. On formats r50 that
+    # was four findings - asf/audio and asf/video against a written_unreadable neighbour,
+    # mxf/audio against mxf_opatom/audio, bin/audio against argo_asf/audio - and the
+    # document was right in all four: the entry names the verified row that produced it in
+    # cost.sample. So the shared key is computed once and a row that shares it is
+    # reported as unattributable rather than as published.
+    verified_keys = {( _format_of(r), str(r.get("intent") or ""))
+                     for _k, _i, r in rows if r.get("status") == "verified"}
     for _key, _index, row in rows:
         key = (_format_of(row), str(row.get("intent") or ""))
-        stamp = _stamp(row)
+        state, stamp = _stamp_state(row)
         answered = published.get(key)
         carries_a_cost = bool(answered and answered.get("cost") is not None)
         if row.get("status") != "verified":
+            if key in verified_keys:
+                # the published cost for this key is another row's measurement, so this
+                # row is not published and cannot be judged by it either way
+                unattributed["a key shared with a verified row"] += 1
+                check.fail(engine, f"{key[0]}/{key[1]}",
+                           "a row judged on its own measurement rather than a "
+                           "neighbour's",
+                           f"this row's status is {row.get('status')!r} and it shares "
+                           f"its (format, intent) key with a verified row, so the "
+                           f"published cost for that key is the neighbour's measurement "
+                           f"and not this row's; the row is unattributable and is "
+                           f"counted rather than judged (constructed from the engine's "
+                           f"own {construction})")
+                continue
+            if not key[0] and not key[1] and not row.get("status"):
+                # unverified and unreadable: no field the leg joins on, so nothing about
+                # the row can be judged. This bucket names the defect an engine can act
+                # on - carry a format and an intent - rather than the symptom.
+                # Counted here and reported once, after the loop. Thirty rows with
+                # nothing to tell them apart used to produce thirty identical findings,
+                # which say one thing between them, and the check's twelfth finding is
+                # its whole budget: the answer-side reconciliation below would have been
+                # suppressed by the repetition of a fact already stated.
+                unreadable += 1
+                if unreadable_first is None:
+                    unreadable_first = _index
+                continue
             unverified += 1
             if carries_a_cost:
                 check.fail(engine, f"{key[0]}/{key[1]}",
@@ -2947,24 +3047,115 @@ def foreign_table(ev, ctx, check: Check) -> Check:
                            f"the table row is stamped with this machine's identity "
                            f"({local}) and the answer publishes it as "
                            f"{answered.get('cost_state') if answered else 'absent'}"
-                           f" (constructed from the engine's own {construction})")
+                           f" ({construction_clause})")
             continue
-        measured_elsewhere += 1
-        if carries_a_cost:
+        if stamp:
+            measured_elsewhere += 1
+            if carries_a_cost:
+                check.fail(engine, f"{key[0]}/{key[1]}",
+                           "no cost for a row measured on another machine",
+                           f"the table row is stamped {stamp} and the answer publishes "
+                           f"a cost for it (constructed from the engine's own "
+                           f"{construction})")
+            continue
+        # A verified row this leg cannot attribute to any machine is a finding in its
+        # own right, and it used to be neither of the two questions above: an empty
+        # string read as falsy, so the row fell into "measured elsewhere" and the only
+        # thing that branch could report was a published cost it should not have. A row
+        # nobody can attribute and a row another machine measured are two different
+        # statements, and the check reported on neither. The two sub-cases are also
+        # different statements, so the text says which one it is.
+        if state == "empty":
+            unattributed["no stamp at all"] += 1
             check.fail(engine, f"{key[0]}/{key[1]}",
-                       "no cost for a row measured on another machine",
-                       f"the table row is stamped {stamp or 'with nothing'} and the "
-                       f"answer publishes a cost for it (constructed from the engine's "
-                       f"own {construction})")
-    check.note(f"the foreign leg was constructed from the engine's own {construction}"
-               f" at {table.get('path')!r}; the document it produced reports build "
+                       "a verified row the leg can attribute to a machine",
+                       f"the row is verified and its machine stamp is an empty string "
+                       f"rather than a name, so no reader and no check can tell whether "
+                       f"this machine measured it; the engine declined to say rather "
+                       f"than saying nothing (constructed from the engine's own "
+                       f"{construction})")
+            continue
+        unattributed["no stamp at all"] += 1
+        check.fail(engine, f"{key[0]}/{key[1]}",
+                   "a verified row the leg can attribute to a machine",
+                   f"the row is verified and carries no machine stamp at all - the "
+                   f"field is absent, so the engine said nothing rather than declining "
+                   f"to say - and no reader and no check can tell whether this machine "
+                   f"measured it ({construction_clause})")
+    check.note(f"the foreign leg was {construction_clause}; the document it produced "
+               f"reports build "
                f"{table_identity or 'no identity'} at {where or 'no table'} "
                f"({table_where or 'no build field'}), and this machine's identity is "
                f"{local}")
-    check.note(f"{len(rows)} row(s) in the constructed table: {measured_here} measured "
-               f"here, {measured_elsewhere} measured elsewhere, {unverified} with no "
-               f"verified row; the answer publishes {sum(1 for r in published.values() if r.get('cost') is not None)} "
-               f"cost(s) over {len(published)} row(s)")
+    # the answer side, reconciled separately: a published cost must have a verified row
+    # behind it. That is a different question from whether the leg reached every row.
+    if unreadable:
+        check.fail(engine, "measurement_table.rows",
+                   "a row carrying the fields this check joins on",
+                   f"{unreadable} row(s) in the constructed table carry no format, no "
+                   f"intent and no status - the fields this leg joins a row to an answer "
+                   f"on - so none of them can be judged and none of them can stand as a "
+                   f"verified row either (the first is row {unreadable_first}; "
+                   f"{construction_clause})")
+    if check.suppressed:
+        # a budget that drops findings silently reads as a shorter list rather than a
+        # truncated one, so the truncation is stated in a note: a note is not a finding
+        # and the cap cannot take it away
+        check.note(f"the finding list is truncated: {len(check.findings)} finding(s) are "
+                   f"printed and {check.suppressed} more were suppressed by this check's "
+                   f"{check.limit}-finding budget; the accounting below covers every row "
+                   f"whether or not every finding survived")
+    judged = measured_here + measured_elsewhere
+    accounted = (judged + unverified + unreadable + unattributed["no stamp at all"]
+                 + unattributed["a key shared with a verified row"])
+    if rows and accounted != len(rows):
+        # The vacuity this check was missing: a construction that reaches a table with
+        # rows and judges none of them used to pass, because every row landed in the
+        # unverified bucket, matched nothing and raised nothing. The leg can tell "every
+        # row agrees" from "no row was asked", and until this guard it did not.
+        #
+        # Its trigger is narrower than "a safety net", and the narrowness is worth
+        # knowing: it fires only for an engine that publishes rows carrying no stamp and
+        # none of the join fields. A mutation of the reference fixture can never reach
+        # it, because the engine re-stamps the row it publishes, so the row is always
+        # attributable and always judged. That is why the fixture for this guard has to
+        # be built by hand rather than written through the engine under test.
+        check.fail(engine, str(table.get("path") or "measurement_table.path"),
+                   "a constructed table whose rows this check can judge",
+                   f"the construction reached a table with {len(rows)} row(s) and this "
+                   f"check accounts for {accounted} of them ({judged} judged on their "
+                   f"own measurement, {unverified} unverified and publishing no cost, "
+                   f"{unreadable} unreadable (no field the leg joins on), "
+                   f"{unattributed['no stamp at all']} verified with no machine stamp, "
+                   f"{unattributed['a key shared with a verified row']} sharing a key "
+                   f"with a verified row), and {len(published_without_a_row)} published "
+                   f"cost(s) with no verified row behind them. A row that lands in no "
+                   f"bucket is a table this "
+                   f"check never reached; a row that lands in two means the buckets "
+                   f"overlap and nothing downstream can be trusted. Either way a table "
+                   f"this check cannot account for is not a table it has cleared "
+                   f"({construction_clause})")
+    check.note(f"{len(rows)} row(s), and these must sum to it: {judged} judged on their "
+               f"own measurement ({measured_here} here, {measured_elsewhere} on the "
+               f"machine the document names), {unverified} unverified and publishing no "
+               f"cost, {unreadable} unreadable (no field the leg joins on), "
+               f"{unattributed['no stamp at all']} verified with no machine stamp, "
+               f"{unattributed['a key shared with a verified row']} sharing a key with a "
+               f"verified row and judged by nobody")
+    # One account of the table, not two. A second summary of the same rows is a
+    # liability the moment someone changes one and not the other: the note above closes
+    # because its five buckets partition the rows, and a shorter summary beside it that
+    # omits a bucket reads as a complete statement while leaving rows unaccounted for.
+    published_costs = sum(1 for r in published.values() if r.get("cost") is not None)
+    if published_without_a_row:
+        check.note(f"the answer publishes {published_costs} cost(s); "
+                   f"{len(published_without_a_row)} of them have no verified row behind "
+                   f"them, which the finding above names")
+    else:
+        check.note(f"the answer publishes {published_costs} cost(s) and every one of "
+                   f"them has a verified row behind it - a positive statement about this "
+                   f"answer, and not the same statement as the row accounting above being "
+                   f"complete")
     return check
 
 
