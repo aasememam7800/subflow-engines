@@ -134,3 +134,27 @@ on it. This paragraph is written after the last build and is therefore in the br
 this file only: the copy inside that archive ends one paragraph above, at the record of the
 cut before. That is not a lag to be fixed but the reason the paragraph can name the archive
 at all - a file inside a container cannot state the container's digest and be right.
+
+KNOWN DEFECT IN 1.4.13, recorded here because the archive that carries it is signed and
+cannot be amended without becoming a different archive. c05_manifest_from_code compares the
+manifest the package serves against one the gate regenerates, and a manifest whose
+expires_at leaves are computed from "today" moves those leaves by a day when the two sides
+are computed on different days. The reviewer measured it on OCR 275b5a19: PASS under 1.4.6,
+FAIL under 1.4.13 on the same extraction, with the finding naming cancellation.worst_case_ms
+.expires_at served '2027-03-27' against generated '2027-03-26' and seven more leaves of the
+same shape. So a c05 verdict on such a package is reproducible only on the day it was
+produced, and a re-run tomorrow can differ with no byte changed.
+
+Measured on this side, on OCR r57: the defect does not apply to every package. r57's anchor
+is the newest recorded_at in its own measurements.json (2026-12-27), so regenerating its
+manifest with the clock moved a day forward moves zero leaves - the anchor is its evidence,
+not the runner's date. The defect bites a package whose anchor falls back to today, which is
+the behaviour the OCR engine's own docstring describes as fixed ("every rebuild then pushed
+the expiry forward without re-measuring anything"): 275b5a19 predates that fix, r57 carries
+it.
+
+The fix, for 1.4.14 and ahead of the unit grammar: the regeneration runs with the clock set
+to the date the package's own evidence records - the date the check already names in its note
+- so the comparison is the same comparison every day and the expires_at leaves are still
+compared rather than excluded. Each cut's verdict record then states the date it was produced
+and the date the clock was pinned to, so a reader knows what the verdict is a verdict about.
