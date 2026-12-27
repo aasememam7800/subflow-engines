@@ -43,7 +43,11 @@ def main(argv) -> int:
     parser.add_argument("--job", required=True, help="job name prefix, e.g. engine-link")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--run-id", required=True)
-    parser.add_argument("--token", default=os.environ.get("GITHUB_TOKEN", ""))
+    # nargs="?" so a call site that passes a bare --token (an unset environment variable)
+    # gets the sentence below rather than argparse's "expected one argument": a tool that
+    # had a choice should say which branch it took, and a missing credential is a fact
+    # about the run, not a syntax error in the caller
+    parser.add_argument("--token", nargs="?", default=os.environ.get("GITHUB_TOKEN", ""))
     parser.add_argument("--expected", default=os.path.join(os.path.dirname(__file__), "expected-steps.json"))
     parser.add_argument("--self", default="Every step this job was supposed to run actually ran")
     parser.add_argument("--settle-seconds", type=float, default=60.0,
@@ -52,6 +56,11 @@ def main(argv) -> int:
     parser.add_argument("--settle-interval", type=float, default=6.0)
     args = parser.parse_args(argv[1:])
 
+    if not (args.token or "").strip():
+        print("no token was given and GITHUB_TOKEN is not set: the step list cannot be read "
+              "from the API, so this check did not run and says so rather than passing. "
+              "Set env GITHUB_TOKEN: ${{ github.token }} on the step that calls it.")
+        return 2
     with open(args.expected, encoding="utf-8") as handle:
         table = json.load(handle)
     expected = table.get(args.job)

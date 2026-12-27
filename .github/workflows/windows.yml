@@ -877,16 +877,29 @@ jobs:
           # disk: gate-archive/ holds the record of every archive this tree has
           # corresponded to, so "first *.gz" would silently compare the tree to
           # whichever name sorts first.
-          $named = [regex]::Match((Get-Content conformance/GATE-ARCHIVE.txt -Raw), '(?m)^\s*archive\s+(\S+)').Groups[1].Value
-          if (-not $named) { Write-Error 'GATE-ARCHIVE.txt does not name an archive'; exit 1 }
+          # WHICH ARCHIVE THIS VERSION IS, ASKED OF THE REGISTRY BY VERSION. This step used
+          # to grep GATE-ARCHIVE.txt for the first ^archive line and the first sha256 line
+          # and compare them. GATE-ARCHIVE.txt always carries more than one archive - its
+          # job is to name the cut before this one - so on 2026-12-27 it compared the stale
+          # provenance block's 1.4.12 archive against the supersedes line's 1.4.13 digest
+          # and reported "the archive on disk is not the one GATE-ARCHIVE.txt names": true
+          # about a self-inconsistent file, false about a tree that matched its archive
+          # file for file. A check that guesses which of several matches it means, and does
+          # not say which branch it took, is the defect this repository keeps finding.
+          $version = (python -c "import sys; sys.path.insert(0, 'conformance'); from conformance import spec; print(spec.GATE_VERSION)").Trim()
+          $rows = Get-Content conformance/gate-archive/MANIFEST.txt | Where-Object { $_ -match "^$([regex]::Escape($version))\t" }
+          if (@($rows).Count -ne 1) { Write-Error "the registry names $(@($rows).Count) archives for gate $version; one cut is one archive"; exit 1 }
+          $fields = $rows.Split("`t")
+          $named = $fields[1]
+          $recorded = ($fields[2] -replace 'sha256\s+', '').Trim()
           $archive = Get-Item (Join-Path 'conformance/gate-archive' $named) -ErrorAction SilentlyContinue
-          if (-not $archive) { Write-Error "the archive GATE-ARCHIVE.txt names is not in conformance/gate-archive: $named"; exit 1 }
+          if (-not $archive) { Write-Error "the registry names $named for gate $version and it is not in conformance/gate-archive"; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
-          Write-Output "archive on disk: $($archive.Name)"
+          Write-Output "gate version: $version (from spec.py, not from a version line)"
+          Write-Output "registry names: $named"
           Write-Output "archive sha256: $hash"
-          Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          Write-Output "registry sha256: $recorded"
+          if ($hash -ne $recorded) { Write-Error "the archive on disk is not the digest the registry records for gate $version"; exit 1 }
           $unpacked = Join-Path $env:RUNNER_TEMP 'gate-archive'
           if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
           New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
@@ -1392,6 +1405,8 @@ jobs:
       - name: Every step this job was supposed to run actually ran
         if: always()
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.5' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
