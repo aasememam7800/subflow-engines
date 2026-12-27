@@ -189,3 +189,13 @@ c30_free_text_copy are hard from the next cut. c30's flip has a live consequence
 in-repo copies are still at free-text list 1.1 while the gate enforces 1.3, so every package
 reds c30 until its builder ships the 1.3 copy. That is the condition going live, not a
 surprise.
+
+## 13. A verdict that reports repository state names the ref it read
+
+Two true statements about one file, one afternoon: `packages/EXPECTED.json` named formats r61,
+tts r58 and ocr r62 at 82681bd, and named formats r48, tts r45 and ocr r38 at main f9b89247.
+Neither reader was wrong; the repository had two states and neither sentence carried its ref.
+
+Held by: nothing machine-checks this. The rule is that a statement about the repository says
+which commit it is a statement about, and that a verdict reporting repository state quotes both
+readings side by side when they differ rather than picking one.
