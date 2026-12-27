@@ -2722,6 +2722,39 @@ def _machine_of(document, pointer=""):
     return None, ""
 
 
+def _host_copy(ev, declared_path):
+    """The engine's own copy of the document at a declared path, when it declares one.
+
+    A declaration says where the table is (`path`) and what it is (`kind`). A `packaged`
+    table is the one in the package and is read there. A `host-read` table is the one the
+    engine wrote on this machine: the package copy is the document before the run, and
+    judging it means judging a copy nobody published. The engine names its own files in
+    `state.files`, so the host copy is found by the basename of the declared path rather
+    than by guessing a store layout, and when no declared file matches, the caller falls
+    back to the package and says so in the place it reports.
+    """
+    base = os.path.basename(str(declared_path or ""))
+    if not base:
+        return None
+    files = (capabilities(ev).get("state") or {}).get("files")
+    if not isinstance(files, dict):
+        return None
+    for name in sorted(files):
+        path = files[name]
+        if not isinstance(path, str) or os.path.basename(path) != base:
+            continue
+        try:
+            if os.path.getsize(path) > 8_000_000:
+                continue
+            with open(path, "r", encoding="utf-8") as handle:
+                document = json.load(handle)
+        except (OSError, ValueError):
+            continue
+        if _rows_of(document):
+            return f"state.files[{name!r}]", document
+    return None
+
+
 def _measurement_table(ev):
     """The document carrying the rows and the machine that rendered them.
 
@@ -2737,6 +2770,17 @@ def _measurement_table(ev):
     # which is how a correct declaration still read as "leaves it empty".
     root = str((ev.get("load") or {}).get("root") or "")
     declared_path = str((declaration.get("path") or "")).strip()
+    kind = str((declaration.get("kind") or "")).strip()
+    # A host-read table is the document the engine wrote on this machine; the package copy
+    # is the document before the run. Judging the package copy judges a document nobody
+    # published, and it does so silently because the two agree until something changes one
+    # of them - which is how a fixture that mutates the published copy proved nothing.
+    if declared_path and kind == "host-read":
+        found = _host_copy(ev, declared_path)
+        if found is not None:
+            where, document = found
+            host, host_where = _machine_of(document, pointer)
+            return where, host_where, host, _rows_of(document)
     if declared_path and root:
         candidate = os.path.join(root, declared_path)
         if os.path.isfile(candidate):
@@ -2747,7 +2791,11 @@ def _measurement_table(ev):
                 document = None
             if isinstance(document, dict) and _rows_of(document):
                 host, host_where = _machine_of(document, pointer)
-                return declared_path, host_where, host, _rows_of(document)
+                where = declared_path
+                if kind == "host-read":
+                    where = (f"{declared_path} (the package copy: the engine declares "
+                             "kind host-read and names no host file at that path)")
+                return where, host_where, host, _rows_of(document)
     declared = [(where, document) for where, document in _state_documents(ev)
                 if _rows_of(document)]
     if declared:
@@ -3038,10 +3086,15 @@ def _table_for(ev, table: dict):
     declared = [(where, document) for where, document in _state_documents(ev)
                 if _rows_of(document)]
     pointer = str((table or {}).get("build_pointer") or "")
+    path = str((table or {}).get("path") or "")
+    kind = str((table or {}).get("kind") or "")
+    if path and kind == "host-read":
+        found = _host_copy(ev, path)
+        if found is not None:
+            return found
     for where, document in declared:
         if _machine_of(document, pointer)[0] is not None:
             return where, document
-    path = str((table or {}).get("path") or "")
     root = str((ev.get("load") or {}).get("root") or "")
     if path and root:
         candidate = os.path.join(root, path)
