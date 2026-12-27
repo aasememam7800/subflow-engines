@@ -128,8 +128,9 @@ git does not record: 1.4.11 cannot be rebuilt byte for byte from its tree, and
 by the script can be rebuilt exactly, which is what makes its digest worth signing.
 
 Gate 1.4.13, the pointer half. Its archive is
-conformance/gate-archive/conformance-gate-1.4.13.tar-b05d5dc7-1d11dc01.gz, sha256
-b05d5dc77553c29d54632d47a8727ec134352d08295fda9c7fe2fb4b1db5295c, 224,203 bytes, built by .github/scripts/build_gate_archive.py, and `--check` exits 0
-on it. This paragraph is written after the build, so the archive carries this file as it
-stood one paragraph shorter: the lag is deliberate and it is the same lag every cut has,
-because a file inside the archive cannot name the archive it is inside.
+conformance/gate-archive/conformance-gate-1.4.13.tar-273ba590-cea510f1.gz, sha256
+273ba5909b197169d2af59db967b4f0032cf8aed687863ff0ab8fff3f28e7a5f, 223,985 bytes, built by .github/scripts/build_gate_archive.py, and `--check` exits 0
+on it. This paragraph is written after the last build and is therefore in the branch copy of
+this file only: the copy inside that archive ends one paragraph above, at the record of the
+cut before. That is not a lag to be fixed but the reason the paragraph can name the archive
+at all - a file inside a container cannot state the container's digest and be right.

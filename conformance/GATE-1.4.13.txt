@@ -7,9 +7,11 @@ conformance-gate-1.4.12.tar-748589c5-97963443.gz, sha256
 entries, and `build_gate_archive.py --check` exits 0 on it. Every verdict this repository
 cited on formats r51 and tts r63 came from that gate.
 
-This cut's own archive is named in GATE-ARCHIVE.txt and in the commit that carries it, not
-here: the record travels inside the archive it would have to name, and a file that states
-its own container's digest is a file that can never be right in the copy that ships.
+This cut's own archive is named in the commit that carries it and in the branch copy of
+GATE-ARCHIVE.txt, and in neither the copy of that file which ships inside the archive nor
+here: a file that states its own container's digest can never be right in the copy that
+ships, so the paragraph naming this cut is written after the last build and lives outside
+the bytes it describes.
 
 This cut is the pointer half and nothing else. The silent-check half
 (6a5804b and b63a27e: a check that judges twenty entries and says nothing is
