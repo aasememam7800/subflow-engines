@@ -36,6 +36,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -258,17 +259,34 @@ def regenerate_selftest(root: str, version: str) -> dict:
 
 
 def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
-    """Run the gate on the reference fixture and write report.json and report.md."""
-    reference = os.path.join(root, "conformance", "fixtures", "reference",
-                            "fixture_engine")
-    if not os.path.isdir(reference):
+    """Run the gate on a PACKED COPY of the reference fixture and write the two reports.
+
+    Not in place: c21 asks whether the build field names the tree the package was packed
+    from, and a fixture sitting in the repository has no such thing - only a copy does. So
+    the copy is built here, the gate is run against it, and the report says which path was
+    the package. The alternative - exempting the reference from c21 - would weaken the check
+    for every real cut to make one fixture pass.
+    """
+    # conformance/conformance/fixtures/reference is the PACKAGE ROOT: it holds
+    # fixture_engine/ beside audit.json and foreign-audit.json. .../reference/fixture_engine
+    # is the module directory, and pointing the gate at it produces twenty findings reading
+    # "manifest: absent" and "not a directory" that look exactly like a real regression.
+    source = os.path.join(root, "conformance", "fixtures", "reference")
+    if not os.path.isdir(source):
         raise SystemExit("the reference fixture is not in this tree, so the gate's own "
                          "report cannot be regenerated; refusing to pack a cut whose "
                          "record would be carried in from another build")
-    json_out = os.path.join(tempfile.mkdtemp(prefix="report-"), "report.json")
-    md_out = os.path.join(os.path.dirname(json_out), "report.md")
+    packed_root = tempfile.mkdtemp(prefix="reference-")
+    packed = os.path.join(packed_root, "reference")
+    # a packed package carries no bytecode and no VCS directory: the fixture in the
+    # repository does, because the self-test imports it in place, and a copy that kept
+    # __pycache__ would fail c21 for a reason that has nothing to do with the fixture
+    shutil.copytree(source, packed, ignore=shutil.ignore_patterns(
+        "__pycache__", "*.pyc", ".git"))
+    json_out = os.path.join(packed_root, "report.json")
+    md_out = os.path.join(packed_root, "report.md")
     run = subprocess.run([sys.executable, "-m", "conformance", "run",
-                          "--engine", f"{reference}:reference-fixture",
+                          "--engine", f"{packed}:reference-fixture",
                           "--contract-versions", "1.4", "--implemented-version", "1.4",
                           "--json-out", json_out, "--md-out", md_out],
                          cwd=root, capture_output=True, text=True)
@@ -288,17 +306,22 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
                 raise SystemExit(f"{name} is not readable json after the run: {exc}")
             parsed["gate_version"] = version
             parsed["generated_at"] = generated_at
+            parsed["judged_on"] = ("a packed copy of conformance/fixtures/reference, not the "
+                                   "fixture in place: c21 asks whether the build names the "
+                                   "tree the package was packed from")
             body = json.dumps(parsed, indent=1, ensure_ascii=False) + "\n"
         else:
-            lines = body.splitlines()
-            if lines:
-                lines[0] = "# Conformance report"
-            body = "\n".join(
-                [f"Gate {version} run at {generated_at}." if line.startswith("Gate ")
-                 else line for line in lines]) + "\n"
+            lines = [line for line in body.splitlines()]
+            lines = [f"Gate {version} run at {generated_at}." if line.startswith("Gate ")
+                     else line for line in lines]
+            body = "\n".join(lines) + (
+                "\n\nJudged on a packed copy of conformance/fixtures/reference, not the "
+                "fixture in place: c21 asks whether the build names the tree the package was "
+                "packed from.\n")
         with open(os.path.join(root, name), "w", encoding="utf-8") as handle:
             handle.write(body)
         written[name] = len(body)
+    shutil.rmtree(packed_root, ignore_errors=True)
     return written
 
 
