@@ -2002,7 +2002,14 @@ jobs:
     # Windows location. This job installs tesseract the way a machine gets it,
     # then asks the engine what it sees in each case, by name.
     runs-on: windows-latest
-    timeout-minutes: 30
+    # 90, not 30, from 2026-12-27. The suite is 215 tests and the run that measured it
+    # reached 171 of them in 1199.87s before this job's step ceiling cut it off. A ceiling
+    # below the suite's measured need is not a limit, it is a truncation: the job reported
+    # "36 failed, 124 passed, 11 skipped, 31 errors" and a KeyboardInterrupt, which is not a
+    # suite result and reads like an engine defect. 90 is what the formats job runs under,
+    # for the same reason. If the next run still cannot finish inside it, the suite gets
+    # sharded - a change of its own, not another number here.
+    timeout-minutes: 90
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -2076,8 +2083,14 @@ jobs:
             Write-Error "the archive did not extract to $root, so nothing below would be about the package"
             exit 1
           }
+          # The suite imports tools.make_corpus and tools.bench_pages, and the archive
+          # ships no tools/ - r68 carries docs, reports, ocr_engine, tessdata and
+          # requirements only. Without this line 31 of the suite's tests error with
+          # "No module named 'tools'", which reads like an engine defect and is a missing
+          # directory in this step.
           Copy-Item -Recurse -Force 'ocr-engine/tests' (Join-Path $root 'tests')
           Copy-Item -Recurse -Force 'ocr-engine/corpus' (Join-Path $root 'corpus')
+          Copy-Item -Recurse -Force 'ocr-engine/tools' (Join-Path $root 'tools')
           $engineHash = (Get-FileHash (Join-Path $root 'ocr_engine/engine.py') -Algorithm SHA256).Hash.ToLower()
           $manifest = Get-Content (Join-Path $root 'manifest.json') -Raw | ConvertFrom-Json
           Write-Output "commit tested: $(git rev-parse HEAD)"
@@ -2327,6 +2340,11 @@ jobs:
         # bounds the step so a hang is a named failure with the suite's last
         # line in the log, which is the difference between "slow" and "stuck".
         #
+        # RAISED TO 85 ON 2026-12-27, with the job at 90, and the old number stays below
+        # because it is the evidence: 20 was measured against a suite that reaches 171 of
+        # its 215 tests in 1199.87s, so the step was cutting the suite rather than bounding
+        # a hang. A hang still names itself, because this sits under the job ceiling.
+        #
         # The bound is 20 because 12 was measured and was not enough: on run 52045650297
         # (head 51938ba) the suite printed " [ 36%]", then " [ 72%]", then 41 more result
         # characters, and the step was killed with "The action 'Run the engine's own test
@@ -2334,7 +2352,7 @@ jobs:
         # 12 minutes, so the suite needs more than 12, and the job's own budget is 30
         # minutes with about five already spent on the steps before it. 20 is the rest of
         # that budget rather than a round number picked by feel.
-        timeout-minutes: 20
+        timeout-minutes: 85
         run: |
           $ErrorActionPreference = 'Stop'
           # -rs so the log names every skip. A tree with no tests directory
