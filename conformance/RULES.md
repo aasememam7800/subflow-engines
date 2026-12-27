@@ -451,14 +451,14 @@ manifest does declare, so c16 is satisfied and c17 is the check that catches it.
 
 ## c28 to c30 — what each one asserts, and how it was seen to fail
 
-The last three checks arrived with 1.4.14. Two are advisory and one is hard, and the
-difference is stated per row rather than left to the reader.
+The last three checks arrived with 1.4.14. As of 1.4.15 one is advisory and two are hard,
+and the difference is stated per row rather than left to the reader.
 
 | check | asserts | seen to fail |
 | --- | --- | --- |
 | c28_contract_text | the contract a package ships carries a `contract_text` digest of its own body, and every package in the fleet ships the same text | `c28-a-line-that-does-not-describe-its-own-text`, `c28-two-packages-with-different-text` — advisory |
 | c29_unit_grammar | a published unit is a token that parses into a rate, per R29 | `c29-a-usable-row-with-ms-10s-fails`, `c29-the-grammar-parses-what-it-says-and-nothing-else` — HARD |
-| c30_free_text_copy | a package's copy of the closed list is the gate's list, per R30 | `c30-a-copy-missing-a-grammar-token-names-it`, `c30-a-copy-at-an-older-list-version-fails` — advisory, with the flip asserted in the self-test |
+| c30_free_text_copy | a package's copy of the closed list is the gate's list, per R30 | `c30-a-copy-missing-a-grammar-token-names-it`, `c30-a-copy-at-an-older-list-version-fails` — HARD since 1.4.15, with the flip asserted in the self-test |
 
 The two vocabularies for a unit were, for one hour, a contradiction rather than a tolerance:
 c29 lowercases a unit before matching a measure and c20 matches tokens case-sensitively, so
