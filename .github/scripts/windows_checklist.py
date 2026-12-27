@@ -93,6 +93,9 @@ def main(argv=None) -> int:
         else:
             missing.append(number)
             print(f"  w{number:02d} not run    {question}")
+    named = sum(len(names) for names in found.values())
+    print(f"  {len(ITEMS)} items, {named} test(s) named for them "
+          f"({len(ITEMS) - len(missing)} item(s) with a test, {len(missing)} without)")
     if not armed:
         print("  the cut that carries these is not in this repository, so nothing "
               "here is claimed about Windows: the twelve are unrun, not passed")
