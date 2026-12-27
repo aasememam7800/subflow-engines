@@ -2522,6 +2522,80 @@ def _is_clock_derived(item) -> bool:
     return _date_shaped(left) and _date_shaped(right)
 
 
+def _leaves_map(node, path="", out=None) -> dict:
+    """Every scalar leaf, keyed by its dotted path, so one leaf can be read from another."""
+    if out is None:
+        out = {}
+    if isinstance(node, dict):
+        for key, value in node.items():
+            _leaves_map(value, f"{path}.{key}" if path else key, out)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            _leaves_map(value, f"{path}[{index}]", out)
+    else:
+        out[path] = node
+    return out
+
+
+def _record_present(document, record: str) -> bool:
+    """Whether this document carries the record a sample_ref names.
+
+    The measurement file keeps its records as a list of objects with an `id`, so the id is
+    looked for there first; a document that keys records by path instead is walked. Reading
+    only one of the two shapes would fail a correct package, which is the same mistake as
+    passing a wrong one.
+    """
+    if isinstance(document, dict) and isinstance(document.get("records"), list):
+        return any(isinstance(item, dict) and item.get("id") == record
+                   for item in document["records"])
+    node = document
+    for part in record.split("."):
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        else:
+            return False
+    return True
+
+
+def _staleness_by_own_terms(root, shipped_leaves, machine_leaves, today):
+    """Shipped values that are stale whatever machine answered, judged from the shipped file.
+
+    The machine-relative partition is by leaf name, so on its own it would pass a shipped
+    value that is wrong everywhere: an expiry a year in the past, or a sample naming a
+    record the package does not carry. Each excluded leaf is therefore judged against the
+    shipped document's own terms - no reference to the answer at all - and a leaf that fails
+    here is reported as a finding rather than passed as a machine difference.
+    """
+    stale = []
+    for where, left, right in machine_leaves:
+        bare = where.lstrip(".")
+        last = bare.split(".")[-1]
+        if last == "expires_at" and _date_shaped(left) and str(left) < today:
+            stale.append((where, left,
+                          f"the shipped date {left!r} is earlier than {today}, so the shipped "
+                          f"value is expired on every machine and this is not a machine "
+                          f"difference"))
+        elif last == "sample":
+            ref = shipped_leaves.get(bare[:-len("sample")] + "sample_ref")
+            if isinstance(ref, str) and ref.startswith("file:") and "#" in ref:
+                rel, record = ref[len("file:"):].split("#", 1)
+                problem = ""
+                try:
+                    with open(os.path.join(root, rel), "r", encoding="utf-8") as handle:
+                        document = json.load(handle)
+                except (OSError, ValueError) as exc:
+                    problem = f"the file it names could not be read ({type(exc).__name__})"
+                else:
+                    if not _record_present(document, record):
+                        problem = f"that file carries no record {record!r}"
+                if problem:
+                    stale.append((where, left,
+                                  f"the shipped sample names {ref!r}, and {problem}, so the "
+                                  f"sample is stale by its own text and not a machine "
+                                  f"difference"))
+    return stale
+
+
 def _is_machine_currency(path: str) -> bool:
     """Whether a leaf's value is a statement about THIS machine rather than about the package."""
     bare = path.lstrip(".")
@@ -2664,9 +2738,17 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
         else:
             kept.append(item)
     differences = kept
+    shipped_leaves = _leaves_map(shipped)
+    stale = _staleness_by_own_terms(root, shipped_leaves, machine_leaves,
+                                   datetime.date.today().isoformat())
+    for where, left, reason in stale[:check.limit]:
+        check.fail(engine, f"manifest.json{where}",
+                   "a shipped value that is true on the machine that packed it",
+                   f"{left!r} shipped: {reason}")
     for where, left, right in machine_leaves[:check.limit]:
         check.note(f"excluded as machine-relative: manifest.json{where} - {left!r} shipped, "
-                   f"{right!r} answered, because {machine_reason}")
+                   f"{right!r} answered, because {machine_reason}; it was then checked for "
+                   f"staleness by the shipped document's own terms rather than compared")
     if len(machine_leaves) > check.limit:
         check.note(f"... and {len(machine_leaves) - check.limit} more leaf/leaves excluded "
                    f"as machine-relative for the same reason")
@@ -2695,16 +2777,18 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     parts = []
     if machine_leaves:
         parts.append(f"{len(machine_leaves)} excluded as machine-relative and named above, "
-                     f"because {machine_reason}")
+                     f"because {machine_reason}, and each was checked for staleness by the "
+                     f"shipped document's own terms instead of compared ({len(stale)} of them "
+                     f"stale and reported above)")
     if undatable:
         parts.append(f"{len(undatable)} excluded as undatable and named above, because no day "
                      f"could be pinned, so a shipped pack-day date and a regeneration's "
                      f"run-day date are not comparable")
     if parts:
         excluded_text = "; ".join(parts) + "; nothing else was excluded"
-        if undatable:
+        if undatable or machine_leaves:
             excluded_text += ("; a green on this package is a WEAKER statement than a green "
-                              "on a package whose clock was pinned, because its date leaves "
+                              "on a package whose leaves were all compared, because leaves "
                               "were left out of the comparison")
     elif pinned_ok:
         excluded_text = "nothing was excluded from this comparison"

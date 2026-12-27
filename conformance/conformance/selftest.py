@@ -1162,14 +1162,65 @@ def _set_cases(destination, ok_all):
     # and the case nobody had tested: a clock-derived leaf with no day to pin. It must not be
     # compared at the runner's date - a correct package would red from the second day - and it
     # must not be silently passed either, so it is excluded as undatable, named, and counted.
-    dated = {"frame_region": {"values": [
-        {"cost": {"expires_at": "2027-03-27"}}]}}
-    root, ev = _package(empty_build, empty_build, dated)
-    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+    # a machine-relative leaf can be stale by its OWN terms: an expiry that has passed on
+    # every machine, and a sample naming a record the package does not carry. The partition
+    # is by leaf name, so without these two the check would pass a shipped value that is
+    # wrong everywhere.
+    stale_root = _tempfile.mkdtemp(dir=destination)
+    with open(os.path.join(stale_root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
-                   "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]}},
-                  handle)
+                   "frame_region": {"values": [{"cost": {"expires_at": "2026-01-01"}}]},
+                   "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
+    stale_ev = {"engine_id": "ships-a-manifest", "load": {"root": stale_root},
+                "source": stale_root,
+                "calls": {"manifest": {"value": {
+                    "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                    "shipped_paths": [],
+                    "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]},
+                    "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(stale_ev, {}, check)
+    cases.append(("c31-a-shipped-date-that-expired-everywhere-fails-on-a-foreign-machine",
+                  check.status == FAIL
+                  and any(f.field.endswith("expires_at") for f in check.findings),
+                  f"c31 {check.status}, "
+                  f"{(check.findings[0].found[:90] if check.findings else 'no finding')}"))
+    sample_root = _tempfile.mkdtemp(dir=destination)
+    with open(os.path.join(sample_root, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": [],
+                   "frame_region": {"values": [{"cost": {
+                       "sample": "median of 3 ok runs: 12.5 ms",
+                       "sample_ref": "file:measurements.json#cost.gone"}}]},
+                   "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
+    sample_ev = {"engine_id": "ships-a-manifest", "load": {"root": sample_root},
+                 "source": sample_root,
+                 "calls": {"manifest": {"value": {
+                     "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                     "shipped_paths": [],
+                     "frame_region": {"values": [{"cost": {
+                         "sample": "median of 3 ok runs: 11.1 ms",
+                         "sample_ref": "file:measurements.json#cost.gone"}}]},
+                     "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(sample_ev, {}, check)
+    cases.append(("c31-a-shipped-sample-naming-a-record-the-package-lacks-fails",
+                  check.status == FAIL
+                  and any(f.field.endswith(".sample") for f in check.findings),
+                  f"c31 {check.status}, "
+                  f"{(check.findings[0].found[:90] if check.findings else 'no finding')}"))
+    root = _tempfile.mkdtemp(dir=destination)
+    shipped_doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": [],
+                   "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]}}
+    answered_doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                    "shipped_paths": [],
+                    "frame_region": {"values": [{"cost": {"expires_at": "2027-03-27"}}]}}
+    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump(shipped_doc, handle)
+    ev = {"engine_id": "ships-a-manifest", "load": {"root": root}, "source": root,
+          "calls": {"manifest": {"value": answered_doc}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
     checks.shipped_manifest_matches(ev, {}, check)
     cases.append(("c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatable",

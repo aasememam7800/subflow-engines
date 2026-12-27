@@ -34,7 +34,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:04+00:00",
+    "generated_at": "2026-12-27T11:49:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -491,7 +491,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:05+00:00",
+    "generated_at": "2026-12-27T11:49:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -982,7 +982,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:05+00:00",
+    "generated_at": "2026-12-27T11:49:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -1488,7 +1488,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:06+00:00",
+    "generated_at": "2026-12-27T11:49:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -1968,7 +1968,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:07+00:00",
+    "generated_at": "2026-12-27T11:49:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -2434,7 +2434,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:07+00:00",
+    "generated_at": "2026-12-27T11:49:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -2900,7 +2900,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:08+00:00",
+    "generated_at": "2026-12-27T11:49:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -3385,7 +3385,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:08+00:00",
+    "generated_at": "2026-12-27T11:49:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -3879,7 +3879,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:09+00:00",
+    "generated_at": "2026-12-27T11:49:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -4354,7 +4354,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:09+00:00",
+    "generated_at": "2026-12-27T11:49:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -4847,7 +4847,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:10+00:00",
+    "generated_at": "2026-12-27T11:49:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -5349,7 +5349,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:11+00:00",
+    "generated_at": "2026-12-27T11:49:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -5821,7 +5821,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:11+00:00",
+    "generated_at": "2026-12-27T11:49:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -6314,7 +6314,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:11+00:00",
+    "generated_at": "2026-12-27T11:49:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -6804,7 +6804,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:12+00:00",
+    "generated_at": "2026-12-27T11:49:27+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -7270,7 +7270,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:13+00:00",
+    "generated_at": "2026-12-27T11:49:28+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -7747,7 +7747,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:13+00:00",
+    "generated_at": "2026-12-27T11:49:28+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -8218,7 +8218,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:14+00:00",
+    "generated_at": "2026-12-27T11:49:29+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -8684,7 +8684,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:14+00:00",
+    "generated_at": "2026-12-27T11:49:29+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -9150,7 +9150,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:15+00:00",
+    "generated_at": "2026-12-27T11:49:30+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -9616,7 +9616,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:15+00:00",
+    "generated_at": "2026-12-27T11:49:30+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -10082,7 +10082,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:16+00:00",
+    "generated_at": "2026-12-27T11:49:31+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -10556,7 +10556,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:17+00:00",
+    "generated_at": "2026-12-27T11:49:32+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -11028,7 +11028,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:17+00:00",
+    "generated_at": "2026-12-27T11:49:32+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -11494,7 +11494,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:18+00:00",
+    "generated_at": "2026-12-27T11:49:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -11962,7 +11962,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:18+00:00",
+    "generated_at": "2026-12-27T11:49:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -12428,7 +12428,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:18+00:00",
+    "generated_at": "2026-12-27T11:49:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -12894,7 +12894,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:19+00:00",
+    "generated_at": "2026-12-27T11:49:34+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -13366,7 +13366,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:20+00:00",
+    "generated_at": "2026-12-27T11:49:35+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -13852,7 +13852,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:20+00:00",
+    "generated_at": "2026-12-27T11:49:35+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -14343,7 +14343,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:21+00:00",
+    "generated_at": "2026-12-27T11:49:36+00:00",
     "summary": {
      "engines": 1,
      "pass": 20,
@@ -14815,7 +14815,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:22+00:00",
+    "generated_at": "2026-12-27T11:49:37+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -15279,7 +15279,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:22+00:00",
+    "generated_at": "2026-12-27T11:49:37+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -15745,7 +15745,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:23+00:00",
+    "generated_at": "2026-12-27T11:49:38+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -16211,7 +16211,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:23+00:00",
+    "generated_at": "2026-12-27T11:49:38+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -16685,7 +16685,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:24+00:00",
+    "generated_at": "2026-12-27T11:49:39+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -17167,7 +17167,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:24+00:00",
+    "generated_at": "2026-12-27T11:49:39+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -17653,7 +17653,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:25+00:00",
+    "generated_at": "2026-12-27T11:49:40+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -18126,7 +18126,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:25+00:00",
+    "generated_at": "2026-12-27T11:49:41+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -18602,7 +18602,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:26+00:00",
+    "generated_at": "2026-12-27T11:49:41+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -19075,7 +19075,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:27+00:00",
+    "generated_at": "2026-12-27T11:49:42+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -19539,7 +19539,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:27+00:00",
+    "generated_at": "2026-12-27T11:49:42+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -20005,7 +20005,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:28+00:00",
+    "generated_at": "2026-12-27T11:49:43+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -20471,7 +20471,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:28+00:00",
+    "generated_at": "2026-12-27T11:49:43+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -20937,7 +20937,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:29+00:00",
+    "generated_at": "2026-12-27T11:49:44+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -21403,7 +21403,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:29+00:00",
+    "generated_at": "2026-12-27T11:49:45+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -21880,7 +21880,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:30+00:00",
+    "generated_at": "2026-12-27T11:49:45+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -22363,7 +22363,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:31+00:00",
+    "generated_at": "2026-12-27T11:49:46+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -22835,7 +22835,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:31+00:00",
+    "generated_at": "2026-12-27T11:49:46+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -23301,7 +23301,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:32+00:00",
+    "generated_at": "2026-12-27T11:49:47+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -23767,7 +23767,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:32+00:00",
+    "generated_at": "2026-12-27T11:49:47+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -24233,7 +24233,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:33+00:00",
+    "generated_at": "2026-12-27T11:49:48+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -24700,7 +24700,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:33+00:00",
+    "generated_at": "2026-12-27T11:49:49+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -25166,7 +25166,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:34+00:00",
+    "generated_at": "2026-12-27T11:49:49+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -25632,7 +25632,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:34+00:00",
+    "generated_at": "2026-12-27T11:49:50+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -26098,7 +26098,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:35+00:00",
+    "generated_at": "2026-12-27T11:49:50+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -26671,7 +26671,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:36+00:00",
+    "generated_at": "2026-12-27T11:49:51+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -27242,7 +27242,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:36+00:00",
+    "generated_at": "2026-12-27T11:49:52+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -27706,7 +27706,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:37+00:00",
+    "generated_at": "2026-12-27T11:49:52+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -28170,7 +28170,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:37+00:00",
+    "generated_at": "2026-12-27T11:49:53+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -28634,7 +28634,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:38+00:00",
+    "generated_at": "2026-12-27T11:49:53+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -29098,7 +29098,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:38+00:00",
+    "generated_at": "2026-12-27T11:49:54+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -29562,7 +29562,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:39+00:00",
+    "generated_at": "2026-12-27T11:49:54+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -30026,7 +30026,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:40+00:00",
+    "generated_at": "2026-12-27T11:49:55+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -30490,7 +30490,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:40+00:00",
+    "generated_at": "2026-12-27T11:49:56+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -30954,7 +30954,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:41+00:00",
+    "generated_at": "2026-12-27T11:49:56+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -31387,8 +31387,8 @@
      "engine": "c16-relative-output-escape",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-ird04xwr/out-transform-text)",
-     "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-ird04xwr/escaped.txt'"
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-3bviba68/out-transform-text)",
+     "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-3bviba68/escaped.txt'"
     }
    ],
    "report": {
@@ -31418,7 +31418,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:41+00:00",
+    "generated_at": "2026-12-27T11:49:57+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -31634,8 +31634,8 @@
          {
           "engine": "c16-relative-output-escape",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-ird04xwr/out-transform-text)",
-          "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-ird04xwr/escaped.txt'",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-3bviba68/out-transform-text)",
+          "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-3bviba68/escaped.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
          }
@@ -31882,7 +31882,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:42+00:00",
+    "generated_at": "2026-12-27T11:49:57+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -32315,7 +32315,7 @@
      "engine": "c16-output-outside",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-uwyol84g/out-transform-text)",
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-6tp6y_0p/out-transform-text)",
      "found": "output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'"
     }
    ],
@@ -32346,7 +32346,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:43+00:00",
+    "generated_at": "2026-12-27T11:49:58+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -32562,7 +32562,7 @@
          {
           "engine": "c16-output-outside",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-uwyol84g/out-transform-text)",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-6tp6y_0p/out-transform-text)",
           "found": "output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
@@ -32826,7 +32826,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:43+00:00",
+    "generated_at": "2026-12-27T11:49:59+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -33306,7 +33306,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:44+00:00",
+    "generated_at": "2026-12-27T11:49:59+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -33772,7 +33772,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:44+00:00",
+    "generated_at": "2026-12-27T11:50:00+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -34236,7 +34236,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:45+00:00",
+    "generated_at": "2026-12-27T11:50:00+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -34700,7 +34700,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:45+00:00",
+    "generated_at": "2026-12-27T11:50:01+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -35205,7 +35205,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:46+00:00",
+    "generated_at": "2026-12-27T11:50:01+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -35722,7 +35722,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:47+00:00",
+    "generated_at": "2026-12-27T11:50:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -36205,7 +36205,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:47+00:00",
+    "generated_at": "2026-12-27T11:50:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -36693,7 +36693,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:48+00:00",
+    "generated_at": "2026-12-27T11:50:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -37173,7 +37173,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:48+00:00",
+    "generated_at": "2026-12-27T11:50:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -37662,7 +37662,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:49+00:00",
+    "generated_at": "2026-12-27T11:50:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -38122,7 +38122,7 @@
      "field": "run.inputs",
      "path": "run.inputs",
      "expected": "the declared shape, list of {kind, path}",
-     "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-r536v7zu/input.txt'})"
+     "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-59kaawn_/input.txt'})"
     },
     {
      "check": "c14_job_inputs",
@@ -38160,7 +38160,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:50+00:00",
+    "generated_at": "2026-12-27T11:50:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -38353,7 +38353,7 @@
           "engine": "c14b-harness-sends-mapping",
           "field": "run.inputs",
           "expected": "the declared shape, list of {kind, path}",
-          "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-r536v7zu/input.txt'})",
+          "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-59kaawn_/input.txt'})",
           "path": "run.inputs",
           "check": "c14_job_inputs"
          },
@@ -38621,7 +38621,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:50+00:00",
+    "generated_at": "2026-12-27T11:50:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -39067,7 +39067,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:51+00:00",
+    "generated_at": "2026-12-27T11:50:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -39513,7 +39513,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:51+00:00",
+    "generated_at": "2026-12-27T11:50:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -39961,7 +39961,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:52+00:00",
+    "generated_at": "2026-12-27T11:50:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -40409,7 +40409,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:53+00:00",
+    "generated_at": "2026-12-27T11:50:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -40856,7 +40856,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:53+00:00",
+    "generated_at": "2026-12-27T11:50:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -41302,7 +41302,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:54+00:00",
+    "generated_at": "2026-12-27T11:50:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -41748,7 +41748,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:54+00:00",
+    "generated_at": "2026-12-27T11:50:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -42214,7 +42214,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:55+00:00",
+    "generated_at": "2026-12-27T11:50:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -42683,7 +42683,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:55+00:00",
+    "generated_at": "2026-12-27T11:50:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -43129,7 +43129,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:56+00:00",
+    "generated_at": "2026-12-27T11:50:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -43575,7 +43575,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:56+00:00",
+    "generated_at": "2026-12-27T11:50:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -44021,7 +44021,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:57+00:00",
+    "generated_at": "2026-12-27T11:50:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -44467,7 +44467,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:58+00:00",
+    "generated_at": "2026-12-27T11:50:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -44913,7 +44913,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:58+00:00",
+    "generated_at": "2026-12-27T11:50:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -45359,7 +45359,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:59+00:00",
+    "generated_at": "2026-12-27T11:50:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -45805,7 +45805,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:37:59+00:00",
+    "generated_at": "2026-12-27T11:50:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -46251,7 +46251,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:38:00+00:00",
+    "generated_at": "2026-12-27T11:50:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -46697,7 +46697,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:38:00+00:00",
+    "generated_at": "2026-12-27T11:50:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -47143,7 +47143,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:38:01+00:00",
+    "generated_at": "2026-12-27T11:50:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -47640,7 +47640,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:38:02+00:00",
+    "generated_at": "2026-12-27T11:50:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -48509,6 +48509,16 @@
    "detail": "c31 fail, ['manifest.json.name']"
   },
   {
+   "case": "c31-a-shipped-date-that-expired-everywhere-fails-on-a-foreign-machine",
+   "ok": true,
+   "detail": "c31 fail, '2026-01-01' shipped: the shipped date '2026-01-01' is earlier than 2026-12-27, so the shi"
+  },
+  {
+   "case": "c31-a-shipped-sample-naming-a-record-the-package-lacks-fails",
+   "ok": true,
+   "detail": "c31 fail, 'median of 3 ok runs: 12.5 ms' shipped: the shipped sample names 'file:measurements.json#c"
+  },
+  {
    "case": "c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatable",
    "ok": true,
    "detail": "c31 pass, ['excluded as undatable: manifest.json.frame_region.values[0].cost.expir', 'compared 4 declared leaf/leaves of manifest.json against what the engi']"
@@ -48541,7 +48551,7 @@
  ],
  "all_ok": true,
  "gate_version": "1.4.15",
- "generated_at": "2026-12-27T11:38:24+00:00",
+ "generated_at": "2026-12-27T11:50:40+00:00",
  "cases_not_exercised": [],
  "conditions": "cut on a box with the contract layer, every case exercised"
 }

@@ -1,7 +1,7 @@
 conformance gate 1.4.15 self-test
-generated_at: 2026-12-27T11:38:24+00:00
+generated_at: 2026-12-27T11:50:40+00:00
 cases: 102   cases_ok: 102   cases_not_exercised: 0
-assertions: 87   assertions_ok: 87
+assertions: 89   assertions_ok: 89
 conditions: cut on a box with the contract layer, every case exercised
 fixtures: <path>/gate-fixtures (every machine path in this file is a shape: the last two components under <path>)
 
@@ -512,8 +512,8 @@ what each broken variant made the gate say:
 
   c16-relative-output-escape  ->  c16_output_slots
     c16_output_slots: c16-relative-output-escape field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-ird04xwr/out-transform-text)
-      found    output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-ird04xwr/escaped.txt'
+      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-3bviba68/out-transform-text)
+      found    output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-3bviba68/escaped.txt'
 
   c16-undeclared-kind  ->  c16_output_slots
     c16_output_slots: c16-undeclared-kind field=run.outputs[0].kind at=run.outputs[0].kind
@@ -522,7 +522,7 @@ what each broken variant made the gate say:
 
   c16-output-outside  ->  c16_output_slots
     c16_output_slots: c16-output-outside field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-uwyol84g/out-transform-text)
+      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-6tp6y_0p/out-transform-text)
       found    output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'
 
   c02d-previous-contract-version-1-3  ->  c02_required_fields
@@ -619,7 +619,7 @@ what each broken variant made the gate say:
   c14b-harness-sends-mapping  ->  c14_job_inputs
     c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
       expected the declared shape, list of {kind, path}
-      found    a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-r536v7zu/input.txt'})
+      found    a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-59kaawn_/input.txt'})
     c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
       expected a named refusal of a mapping-shaped inputs (contract v1.3 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
@@ -719,6 +719,8 @@ contract 1.4: one variant per check, each must fail its own
   c31-a-shipped-manifest-that-is-the-answer-passes    yes   c31 pass
   c31-a-foreign-machine-s-envelope-is-excluded-and-countedyes   c31 pass, 0 finding(s), ['excluded as machine-relative: manifest.json.frame_region.val', 'excluded as machine-relative: manifest.json.frame_region.val']
   c31-a-stale-field-still-fails-on-a-foreign-machine  yes   c31 fail, ['manifest.json.name']
+  c31-a-shipped-date-that-expired-everywhere-fails-on-a-foreign-machineyes   c31 fail, '2026-01-01' shipped: the shipped date '2026-01-01' is earlier than 2026-12-27, so the shi
+  c31-a-shipped-sample-naming-a-record-the-package-lacks-failsyes   c31 fail, 'median of 3 ok runs: 12.5 ms' shipped: the shipped sample names 'file:measurements.json#c
   c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatableyes   c31 pass, ['excluded as undatable: manifest.json.frame_region.values[0].cost.expir', 'compared 4 declared leaf/leaves of manifest.json against what the engi']
   c30-is-hard-not-advisory                            yes   list 1.3, c30 advisory False
   c30-a-copy-that-is-the-gate-s-list-passes-and-says-soyes   c30 pass, 1 note(s)
@@ -726,5 +728,5 @@ contract 1.4: one variant per check, each must fail its own
   c30-a-copy-at-an-older-list-version-fails           yes   c30 fail, '1.1'
   c30-a-package-with-no-copy-is-not-applicable-and-not-a-passyes   c30 not_applicable
 
-assertions: 87 cases, 87 ok
+assertions: 89 cases, 89 ok
 result: every check was seen to fail on its own variant
