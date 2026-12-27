@@ -2741,10 +2741,44 @@ def _rows_of(document):
     return out
 
 
-def _machine_of(document):
-    """(identity, where) as the document prints it, or (None, "")."""
+def _pointer_value(document, pointer):
+    """(value, where) the declared JSON pointer names in this document, or (None, "").
+
+    The contract gives an engine a way to say where its machine identity lives. A check
+    that reads four guessed key names instead of the declaration punishes the engine that
+    declares and rewards the one that happens to guess the same words - which is the same
+    defect as the row finder that read six guessed collection names, one field over.
+    """
+    if not isinstance(document, dict) or not isinstance(pointer, str) or not pointer.strip():
+        return None, ""
+    node = document
+    for part in [p for p in pointer.strip().split("/") if p]:
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            return None, pointer.strip()
+    if isinstance(node, str) and node.strip():
+        return node.strip(), pointer.strip()
+    return None, pointer.strip()
+
+
+def _machine_of(document, pointer=""):
+    """(identity, where) as the document prints it, or (None, "").
+
+    The declared pointer first: when an engine says where its identity is, that is where
+    it is read, and a declared pointer that lands on nothing is reported by name by the
+    caller rather than quietly replaced by a guess.
+    """
     if not isinstance(document, dict):
         return None, ""
+    if pointer:
+        value, where = _pointer_value(document, pointer)
+        if value is not None:
+            return value, where
+        return None, f"{where} (declared, empty or absent)"
     for key in _MACHINE_KEYS:
         value = document.get(key)
         if isinstance(value, str) and value.strip():
@@ -2765,6 +2799,25 @@ def _measurement_table(ev):
     broken or unreadable is c08's finding, and this check must not turn it into a
     silent pass by finding nothing to judge.
     """
+    declaration = manifest(ev).get("measurement_table") or {}
+    pointer = str((declaration.get("build_pointer") or "")).strip()
+    # The declaration names the table's path AND where the machine identity sits in it, so
+    # the declared path is read first. Reading the state documents first found a document
+    # with rows and stopped, and the pointer was then resolved against the wrong document -
+    # which is how a correct declaration still read as "leaves it empty".
+    root = str((ev.get("load") or {}).get("root") or "")
+    declared_path = str((declaration.get("path") or "")).strip()
+    if declared_path and root:
+        candidate = os.path.join(root, declared_path)
+        if os.path.isfile(candidate):
+            try:
+                with open(candidate, "r", encoding="utf-8") as handle:
+                    document = json.load(handle)
+            except (OSError, ValueError):
+                document = None
+            if isinstance(document, dict) and _rows_of(document):
+                host, host_where = _machine_of(document, pointer)
+                return declared_path, host_where, host, _rows_of(document)
     declared = [(where, document) for where, document in _state_documents(ev)
                 if _rows_of(document)]
     if declared:
@@ -2773,16 +2826,17 @@ def _measurement_table(ev):
         # the document before whatever it did to its own copy, and would report a
         # document the engine no longer serves
         for where, document in declared:
-            host, host_where = _machine_of(document)
+            host, host_where = _machine_of(document, pointer)
             if host is not None:
                 return where, host_where, host, _rows_of(document)
         where, document = declared[0]
-        return where, "", None, _rows_of(document)
+        _, host_where = _machine_of(document, pointer)
+        return where, host_where if pointer else "", None, _rows_of(document)
     for where, document in _json_documents(ev):
         rows = _rows_of(document)
         if not rows:
             continue
-        host, host_where = _machine_of(document)
+        host, host_where = _machine_of(document, pointer)
         if host is not None:
             return where, host_where, host, rows
     return "", "", None, []
@@ -2850,6 +2904,21 @@ def _carries_a_measurement(node, depth: int = 0) -> bool:
                    for name, value in node.items()
                    if str(name).lower() not in _IDENTIFIER_KEYS)
     return False
+
+
+def _no_machine_reason(host_where: str) -> str:
+    """Why the rendering machine is missing, in words the engine can act on.
+
+    A document that leaves the field its own declaration names empty has done something
+    different from a document that names no machine anywhere, and the message says which.
+    The old sentence blamed the document for a field the gate had been told to read.
+    """
+    if host_where and "(declared" in host_where:
+        pointer = host_where.split(" (declared")[0]
+        return (f"the declared build_pointer names {pointer} and this document leaves it "
+                f"empty or absent: either the engine must stamp it, or the declaration "
+                f"must name a field it writes")
+    return "no document in the package names a rendering machine"
 
 
 def _nearest_stamp(ev):
@@ -2928,13 +2997,13 @@ def published_build(ev, ctx, check: Check) -> Check:
                        "the document to name the machine that rendered it, so its "
                        "stamped rows can be told from another machine's",
                        f"{len(stamped)} of {len(rows)} rows in {where or 'the package'} "
-                       f"are stamped with a machine identity and no document names "
-                       f"the machine rendering them{vocabulary}")
+                       f"are stamped with a machine identity and "
+                       f"{_no_machine_reason(host_where)}{vocabulary}")
         else:
             check.fail(engine, "host_identity",
                        "an identity for the machine that rendered the document, and a "
                        "stamp on every row published as current",
-                       f"no document in the package names a rendering machine, and "
+                       f"{_no_machine_reason(host_where)}, and "
                        f"{len(current)} of {len(costs)} rows are published as current "
                        f"with nothing saying which machine measured them{vocabulary}")
         check.note(f"{len(current)} of {len(costs)} rows judged as current, "
@@ -3025,8 +3094,9 @@ def _table_for(ev, table: dict):
     """The foreign table the engine served, and where it was read from."""
     declared = [(where, document) for where, document in _state_documents(ev)
                 if _rows_of(document)]
+    pointer = str((table or {}).get("build_pointer") or "")
     for where, document in declared:
-        if _machine_of(document)[0] is not None:
+        if _machine_of(document, pointer)[0] is not None:
             return where, document
     path = str((table or {}).get("path") or "")
     root = str((ev.get("load") or {}).get("root") or "")
@@ -3203,13 +3273,13 @@ def foreign_table(ev, ctx, check: Check) -> Check:
     table_identity, table_where = _machine_of(document)
     local = str((ev.get("load") or {}).get("declared_identity") or "").strip()
     if not local:
-        _, _, local, _ = _measurement_table(ev)
+        _, host_where, local, _ = _measurement_table(ev)
     if not local:
         check.fail(engine, "host_identity",
                    "the engine to name the machine rendering it, so a foreign row can "
                    "be told from a row this machine measured",
-                   "the local document names no rendering machine, so which foreign "
-                   "rows should have been withheld cannot be decided")
+                   f"{_no_machine_reason(host_where)}, so which foreign rows should have "
+                   f"been withheld cannot be decided")
         return check
     answer = capabilities_for_costs(foreign)
     # The constructed package is the tree a citation in its answer points into: the ref
