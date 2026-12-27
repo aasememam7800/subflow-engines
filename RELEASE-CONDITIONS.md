@@ -83,11 +83,41 @@ in 1.4.15 and recorded here meanwhile.
 
 A count with no command beside it cannot be reconciled by anyone who was not there. The OCR
 count was reconcilable this afternoon because its rows and totals came from a command someone
-could re-run; the derived cancel bound was not, and it cost two hours: "3 x grace = 15" was a
-watchdog's join timeout (test_engine.py:3866), not the assertion's bound, which is
-`grace + 1.5` = 6.5 s (:3813, :3817). Both numbers were in the same test, which is how one
-became the other in a report.
+could re-run.
+
+The worked example is an error of mine, recorded because it is the one that actually happened.
+I reported that the silent-child assertion's bound of "3 x grace = 15" was really a thread-join
+watchdog, and cited `formats-engine/tests/test_engine.py:3866` and `:3813/:3817` for it. Those
+lines exist - in the repository's own `formats-engine/` folder, which is a dev tree at build
+1.3.2+8293e07ada59, not any shipped cut. In r61's bytes (sha256 f7c2e588..., read by the
+coordinator, not by me: I do not hold that archive) the silent-child test sets
+`bound = contract.CANCEL_GRACE_SECONDS * 3` = 15.0 s at line 4451, joins the worker with
+`timeout=bound * 2` = 30 s at 4462, and asserts `assertLess(elapsed, bound)` at 4478 with the
+message naming three grace periods; the separate terminate test has `bound + 1.5` = 6.5 s at
+4411. So the bound I called a watchdog was the bound, and the number I called the bound was
+another test's.
+
+Two lessons, both in the rule: a line number without the file's build identity is not evidence,
+and a reading from a folder in this repository is a reading of a dev tree.
 
 Held by: nothing machine-checks this. It is a rule about how records are written, and it is
 the reason every count in this repository's notes is followed by the command, the file and the
 line it came from.
+
+## 8. The engine folders in this repository are not the cut
+
+`formats-engine/` here is a dev tree at build 1.3.2+8293e07ada59. r48 is
+1.3.2+fde38766f0f2, r51 is 1.3.2+a1e606ed0666, r61 is 1.3.2+b9572a0c - three shipped builds,
+none of them this folder. Reading it as "the current tree" is how a number from an old tree
+entered a signed-cut discussion on 2026-12-27.
+
+No job tests it: the formats job extracts `packages/formats-engine.tar.gz` into
+`.shipped/formats-engine` and says in its own log that the suite runs there, not in the
+repository's copy. That is the correct arrangement and it is worth stating, because the
+failure mode is a job that compiles or tests the folder instead of the archive - a stale
+subject wearing the repository's own name. If such a job is ever added, it belongs here as a
+condition with a closing event.
+
+Held by: inspection of the workflow, not by a check. The `packages are the cuts their record
+names` job holds the archive side; nothing holds the folder side, and nothing needs to while
+no job reads it.
