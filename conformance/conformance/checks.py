@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from . import envelope, provenance, router, spec
+from . import envelope, probe, provenance, router, spec
 from .model import FAIL, PASS, SKIP, Check
 
 
@@ -109,6 +109,22 @@ def _path_exists(doc, shape: str) -> bool:
     return False
 
 
+def _judged(check: Check, count: int, what: str, detail: str = "") -> None:
+    """Say what this check judged, and say it whether or not the count is zero.
+
+    A check that judges twenty entries and prints nothing is indistinguishable, from the
+    outside, from a check that judged none - and a pass that says nothing is how a check
+    that stopped reaching its subject keeps its green. c26 is the model rather than the
+    minimum: the count and what was judged, in one line, with the zero case stated as a
+    fact rather than left to be inferred.
+    """
+    if count:
+        check.note(f"judged {count} {what}" + (f"; {detail}" if detail else ""))
+    else:
+        check.note(f"judged nothing: there were no {what} to judge"
+                   + (f" ({detail})" if detail else ""))
+
+
 def _entries(caps, man):
     """Every not_applicable entry, with the shape the document used to declare it.
 
@@ -158,6 +174,7 @@ def calls_exist(ev, ctx, check: Check) -> Check:
         else:
             check.fail(engine, "entry", "an importable package answering manifest()",
                        ev["load"].get("error") or "not loadable")
+        _judged(check, 0, "call(s)", "the package could not be loaded, so none was asked")
         return check
     calls = ev.get("calls", {})
     for name, label in (("manifest", "manifest()"),
@@ -171,7 +188,17 @@ def calls_exist(ev, ctx, check: Check) -> Check:
         check.fail(engine, "capabilities(live=False) with no network",
                    "answers from the stored snapshot without a network",
                    no_net.get("error") or "did not answer")
+    answered = [label for name, label in (("manifest", "manifest()"),
+                                          ("capabilities_live_false",
+                                           "capabilities(live=False)"),
+                                          ("capabilities_no_network",
+                                           "capabilities(live=False) with no network"))
+                if (calls.get(name) or {}).get("ok")]
     run = ev.get("run", {})
+    if run.get("ok"):
+        answered.append("run(job, progress, cancel)")
+    _judged(check, len(answered), "call(s) this engine has to answer",
+            ", ".join(answered) if answered else "none answered")
     if not run.get("ok"):
         check.fail(engine, "run(job, progress, cancel)",
                    "returns a result document", run.get("error") or "did not answer")
@@ -199,9 +226,13 @@ def required_fields(ev, ctx, check: Check) -> Check:
     man, caps = manifest(ev), capabilities(ev)
     if not man:
         check.fail(engine, "manifest", "a manifest document", "absent")
+        _judged(check, 0, "required field(s)",
+                "there is no manifest document to read them from")
         return check
     if not caps:
         check.fail(engine, "capabilities", "a capability document", "absent")
+        _judged(check, 0, "required field(s)",
+                "there is no capability document to read them from")
         return check
     required = spec.MANIFEST_REQUIRED
     if not _declares_14(man):
@@ -220,6 +251,12 @@ def required_fields(ev, ctx, check: Check) -> Check:
     for field in _present(caps, capability_required):
         check.fail(engine, field, "a required capability field",
                    "missing", f"capabilities.{field}")
+    present = (len(required) - len(_present(man, required))
+               + len(capability_required) - len(_present(caps, capability_required)))
+    _judged(check, present, "required field(s) present",
+            f"{len(required)} in the manifest, {len(capability_required)} in the "
+            f"capabilities")
+
     def rows(rows_value, required, label):
         """One finding per missing field shape, with how many rows repeat it."""
         counts, total = {}, 0
@@ -405,6 +442,11 @@ def numbers_enveloped(ev, ctx, check: Check) -> Check:
         for note in envelope.validate_document(doc, engine, check, label,
                                                allowed_basis=allowed):
             check.note(note)
+    counted = sum(len(list(envelope.find_paths(doc, _is_envelope)))
+                  for _label, doc in (("manifest", manifest(ev)),
+                                      ("capabilities", capabilities(ev))) if doc)
+    _judged(check, counted, "number(s) checked for an envelope",
+            "every number the two documents carry")
     for problem in envelope.validate_registry():
         check.fail("gate", "registry", "a registry entry the gate can validate",
                    problem)
@@ -412,6 +454,72 @@ def numbers_enveloped(ev, ctx, check: Check) -> Check:
 
 
 # -- 4 ---------------------------------------------------------------------
+UNIT_GRAMMAR = (
+    (re.compile(r"^(?:s|sec|secs|second|seconds)$"), "seconds"),
+    (re.compile(r"^(?:ms|msec|millisecond|milliseconds)$"), "milliseconds"),
+    (re.compile(r"^ms[ _]per[ _](?:image|page|frame|file|unit|run|item)$"), "milliseconds per unit"),
+    (re.compile(r"^ms[ _]per[ _]\d+(?:\.\d+)?[ _]s(?:ec)?(?:ond)?s?[ _]clip$"),
+     "milliseconds per N-second clip"),
+)
+
+
+def unit_parses(unit):
+    """Does a published unit parse into a rate under the shared grammar?
+
+    The grammar is the one contract 6.5 states: s, ms, ms per <x>, ms per page or image, and
+    ms per N s clip. A consumer reads value_ms to compare or estimate a row, so a unit that
+    does not parse into a rate is a number nobody can use - and a row that is current with such
+    a unit claims a measurement and offers nothing.
+    """
+    text = str(unit or "").strip()
+    if not text:
+        return False, "no unit at all"
+    for pattern, name in UNIT_GRAMMAR:
+        if pattern.match(text):
+            return True, name
+    return False, (f"{text!r} is not in the grammar (s, ms, ms per <x>, ms per page, ms per "
+                   f"image, ms per N s clip)")
+
+
+def unit_grammar(ev, ctx, check: Check) -> Check:
+    """A published unit parses into a rate, or the row may not be usable or current."""
+    engine = ev["engine_id"]
+    caps = capabilities(ev)
+    rows = [row for row in (caps.get("costs") or []) if isinstance(row, dict)]
+    if not rows:
+        check.not_applicable("the capability answer publishes no cost row, so there is no "
+                             "unit to parse")
+        return check
+    judged = 0
+    unparsed_current = []
+    for index, row in enumerate(rows):
+        cost = row.get("cost") if isinstance(row.get("cost"), dict) else {}
+        unit = cost.get("unit") or row.get("unit")
+        if not unit:
+            continue
+        judged += 1
+        ok, why = unit_parses(unit)
+        if ok:
+            continue
+        usable = row.get("usable")
+        state = row.get("cost_state")
+        if usable is True or state == "current":
+            unparsed_current.append((index, row, unit, why))
+            check.fail(engine, f"costs[{index}].cost.unit",
+                       f"a unit that parses into a rate, because this row is "
+                       f"{'usable' if usable is True else 'published as current'}",
+                       why)
+        else:
+            check.note(f"costs[{index}] carries unit {unit!r} and does not parse: {why}; it "
+                       f"is neither usable nor current, so it publishes no number")
+    if not judged:
+        check.not_applicable("no cost row carries a unit, so the grammar was not exercised")
+        return check
+    check.note(f"{judged} unit(s) judged against the grammar; {len(unparsed_current)} of them "
+               f"belong to a row that is usable or current and do not parse")
+    return check
+
+
 def not_applicable(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
     man, caps = manifest(ev), capabilities(ev)
@@ -472,6 +580,10 @@ def not_applicable(ev, ctx, check: Check) -> Check:
                        "a scope declaration in scope_excluded, not not_applicable",
                        f"{raw!r} is not a field of this document, so it declares "
                        f"scope rather than a field that does not apply")
+    _judged(check, len(normalised), "not_applicable entr(ies)",
+            f"each asked for the list shape and a reason of at least "
+            f"{spec.FREE_TEXT_MIN_WORDS} words" if normalised
+            else "no document declares one")
     for where, document in (("manifest", man), ("capabilities", caps)):
         excluded = document.get("scope_excluded")
         if excluded is None:
@@ -624,6 +736,9 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
     man, caps = manifest(ev), capabilities_for_costs(ev)
     costs = caps.get("costs") or []
+    _judged(check, len(costs), "cost row(s)",
+            "each checked against the sample floor, the arithmetic and the declared "
+            "operations" if costs else "the answer publishes no cost row")
     # cost_rule is a sentence, not an object: nothing is read inside it.
     # min_samples is a sibling envelope at the top level of the document.
     sibling = man.get("min_samples")
@@ -637,6 +752,9 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
     if not isinstance(costs, list):
         check.fail(engine, "costs", "a list of cost entries",
                    type(costs).__name__)
+        _judged(check, 0, "cost row(s)",
+                f"the answer publishes {type(costs).__name__} where a list belongs, so "
+                f"there is no row to judge")
         return check
     if not costs:
         operations = [row.get("id") for row in man.get("operations") or []
@@ -667,7 +785,19 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
         check.fail(engine, f"costs[{operation}]",
                    "a cost envelope for this operation, or a not_applicable entry with "
                    "a reason", "neither")
-    now = datetime.datetime.now(datetime.timezone.utc)
+    day = _judge_day(ev)
+    if day is None:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        check.note(f"no day could be pinned from this document - it carries no generated_at "
+                   f"and no measured_at - so expiry is judged at the runner's date, "
+                   f"{now.date().isoformat()}, which is a fact about the run and not about "
+                   f"these bytes")
+    else:
+        now = datetime.datetime.combine(day, datetime.time(0, 0),
+                                        tzinfo=datetime.timezone.utc)
+        check.note(f"expiry is judged at {day.isoformat()}, the day this document names, and "
+                   f"not at the runner's date: an envelope that expires later is not a defect "
+                   f"in these bytes")
     for index, row in enumerate(costs):
         label = f"costs[{index}]"
         if not isinstance(row, dict):
@@ -709,6 +839,29 @@ def declared_absent(row: dict, caps: dict | None = None) -> bool:
         if named and operation not in named:
             return False
     return True
+
+
+def _judge_day(ev):
+    """The day a verdict is judged at: the document's own, never the runner's.
+
+    A verdict must be a function of the bytes. An envelope that has expired is a fact about
+    the envelope, and whether it is expired RIGHT NOW is a fact about the clock; a verdict
+    may not be the second one. So the comparison runs at the day the document names - its
+    generated_at day first, else its last measured_at day - and where neither exists the
+    runner's date is used and the note says so.
+    """
+    man = manifest(ev)
+    try:
+        day = probe.generated_day(man)
+    except Exception:
+        day = None
+    if day is None:
+        try:
+            days = probe.measurement_days(man)
+        except Exception:
+            days = []
+        day = days[-1] if days else None
+    return day
 
 
 def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
@@ -773,8 +926,18 @@ def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
                 moment = moment.replace(tzinfo=datetime.timezone.utc)
             if moment < now:
                 check.fail(engine, f"{label}.expired",
-                           f"expired true, because expires_at {expires} has passed",
+                           f"expired true, because expires_at {expires} has passed at "
+                           f"{now.date().isoformat()}, the day this document names",
                            "expired false")
+            elif moment < datetime.datetime.now(datetime.timezone.utc):
+                # expired as of the run, not as of the document's own day: a dated advisory,
+                # because the envelope was alive when the package was packed and its expiry
+                # is a fact about today rather than about these bytes
+                check.note(f"{label}: expires_at {expires} has passed as of "
+                           f"{datetime.datetime.now(datetime.timezone.utc).date().isoformat()} "
+                           f"(the runner's date) and had not passed at "
+                           f"{now.date().isoformat()} (this document's day); reported here as "
+                           f"a fact about the clock, not a finding about the bytes")
         except (ValueError, TypeError):
             check.fail(engine, f"{label}.cost.expires_at", "an ISO date", repr(expires))
 
@@ -909,6 +1072,9 @@ def declared_flags(ev, ctx, check: Check) -> Check:
     elif not isinstance(worst.get("value"), (int, float)):
         check.fail(engine, "cancellation.worst_case_ms.value", "a number",
                    repr(worst.get("value")))
+    _judged(check, 4, "declaration(s)",
+            "streaming, translates, cancellation.granularity, "
+            "cancellation.worst_case_ms")
     return check
 
 
@@ -930,6 +1096,8 @@ def state_isolation(ev, ctx, check: Check) -> Check:
                        f"state carries {field!r} (contract v1.3 R4)")
     if not str(state.get("key") or "").strip():
         check.fail(engine, "state.key", "the key it writes under", repr(state.get("key")))
+    _judged(check, len(spec.STATE_REQUIRED) + 1, "state field(s)",
+            f"{', '.join(spec.STATE_REQUIRED)} and the key it writes under")
     diff = (ev.get("state") or {}).get("package_diff") or {}
     for kind in ("added", "changed", "removed"):
         for name in diff.get(kind) or []:
@@ -1216,6 +1384,9 @@ def schema_exemption(ev, ctx, check: Check) -> Check:
                                                schema_only=True,
                                                report_at=is_result):
             check.note(note)
+    _judged(check, len([d for _l, d, _r in docs if d]), "document(s)",
+            "manifest, capabilities and the run result, each for a schema exemption the "
+            "registry does not grant")
     return check
 
 
@@ -1230,7 +1401,13 @@ def routing(ev, ctx, check: Check) -> Check:
     request = pairs["request"]
     checks = []
     for name, engines in pairs["scenarios"].items():
-        decision = router.route(request, engines, mode=mode)
+        # the routing verdict is judged at the day the documents name, not at the runner's
+        # date: an expired cost stops being usable, and that would move a verdict about bytes
+        judged = _judge_day(ev)
+        judged_now = (datetime.datetime.combine(judged, datetime.time(0, 0),
+                                                tzinfo=datetime.timezone.utc)
+                      if judged else None)
+        decision = router.route(request, engines, mode=mode, now=judged_now)
         checks.append((name, decision))
         for candidate in decision["candidates"]:
             if candidate["cost_state"] != "usable" and candidate["estimated_cost"] is not None:
@@ -1956,6 +2133,7 @@ def name_identifier(ev, ctx, check: Check) -> Check:
     name = man.get("name")
     if not isinstance(name, str):
         check.fail(engine, "name", "a string identifier", repr(name))
+        _judged(check, 0, "name", "the manifest carries no string name to judge")
         return check
     if not re.match(spec.NAME_PATTERN, name):
         check.fail(engine, "name", f"the identifier grammar {spec.NAME_PATTERN}",
@@ -1971,6 +2149,10 @@ def name_identifier(ev, ctx, check: Check) -> Check:
         if isinstance(doc, dict) and doc.get("name") == name:
             check.fail(engine, "name", f"a name unique in the fleet ({other} has it too)",
                        repr(name))
+    _judged(check, 1, "name",
+            f"{name!r} checked against the identifier grammar, the length bounds, the "
+            f"reserved words and the other "
+            f"{len((ctx.get('fleet_manifests') or {})) - 1} manifest(s) in the fleet")
     return check
 
 
@@ -2119,16 +2301,21 @@ def free_text(ev, ctx, check: Check) -> Check:
     documents = (("manifest", manifest(ev)),
                  ("capabilities", capabilities(ev)),
                  ("run", (ev.get("run") or {}).get("result") or {}))
+    walked = 0
     for label, doc in documents:
         if not isinstance(doc, (dict, list)):
             continue
         for path, key, text in _walk_strings(doc):
             if key in exempt:
                 continue
+            walked += 1
             if len(text.split()) >= spec.FREE_TEXT_MIN_WORDS and not _is_record(text, tokens):
                 check.fail(engine, f"{label}{path[1:]}",
                            "a record, not a sentence: the field is not in "
                            f"{spec.FREE_TEXT_FILE}", repr(text[:120]))
+    _judged(check, walked, "string(s) checked against the closed free-text list",
+            f"every string outside the {len(exempt)} exempt field name(s), in the "
+            f"manifest, the capabilities and the run result")
     return check
 
 
@@ -3149,6 +3336,9 @@ def _table_for(ev, table: dict):
     declared = [(where, document) for where, document in _state_documents(ev)
                 if _rows_of(document)]
     pointer = str((table or {}).get("build_pointer") or "")
+    for where, document in declared:
+        if _machine_of(document, pointer)[0] is not None:
+            return where, document
     path = str((table or {}).get("path") or "")
     kind = str((table or {}).get("kind") or "")
     if path and kind == "host-read":
@@ -3329,7 +3519,18 @@ def foreign_table(ev, ctx, check: Check) -> Check:
         check.note("the gate could not enumerate rows at the declared path: this is a "
                    "limit of the enumeration, not a finding about the package")
         return check
-    table_identity, table_where = _machine_of(document)
+    # The declaration says where the machine is recorded; a check that reads the top level
+    # instead fails an engine for its layout rather than its content, and the pointer becomes
+    # decoration. So the declared pointer is used when there is one, and the note says which
+    # of the two was used, so a reader can see whether the pointer decided anything.
+    _decl = manifest(ev).get("measurement_table") or {}
+    _pointer = str((_decl.get("build_pointer") or "")).strip()
+    table_identity, table_where = _machine_of(document, _pointer)
+    check.note(
+        f"the local identity was read at the declared build_pointer {_pointer!r}"
+        if _pointer else
+        "the document declares no build_pointer, so the local identity was read at the top "
+        "level and the gate guessed where it lives")
     local = str((ev.get("load") or {}).get("declared_identity") or "").strip()
     if not local:
         _, host_where, local, _ = _measurement_table(ev)
@@ -3723,6 +3924,8 @@ ALL = [
                              "by the pinned tool", swallow_handlers),
     ("c28_contract_text", "the contract a package ships is identified by its own digest, "
                           "and the fleet is compared", contract_text),
+    ("c29_unit_grammar", "a published unit parses into a rate, or the row may not be usable "
+                         "or current", unit_grammar),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract

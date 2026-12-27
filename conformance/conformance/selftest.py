@@ -995,6 +995,42 @@ def _set_cases(destination, ok_all):
                   f"c28 {same.status}, "
                   f"{(same.findings[0].found[:60] if same.findings else 'no finding')}"))
 
+<<<<<<< HEAD
+=======
+    # c29: a published unit parses into a rate, or the row may not be usable or current
+    def _c29(unit, usable=True, state="current"):
+        root = _tempfile.mkdtemp(dir=destination)
+        man = {"costs": [{"operation": "transform", "usable": usable,
+                          "cost_state": state,
+                          "cost": {"unit": unit, "value": 10.0, "basis": "measured",
+                                   "sample_ref": "state:costs.transform.txt"}}]}
+        ev = {"engine_id": "says-ms-per-ten-seconds", "load": {"root": root},
+              "calls": {"manifest": {"value": {}},
+                        "capabilities_live_false": {"value": man}}}
+        check = checks.Check("c29_unit_grammar", "a published unit parses into a rate")
+        checks.unit_grammar(ev, {}, check)
+        return check
+
+    parses = [("s", True), ("ms", True), ("ms per image", True), ("ms per page", True),
+              ("ms per 10 s clip", True), ("ms/10s", False), ("furlongs", False)]
+    bad = [(unit, checks.unit_parses(unit)[0]) for unit, want in parses
+           if checks.unit_parses(unit)[0] != want]
+    cases.append(("c29-the-grammar-parses-what-it-says-and-nothing-else", not bad,
+                  f"{len(parses) - len(bad)}/{len(parses)} as expected" +
+                  (f", wrong: {bad}" if bad else "")))
+    slash = _c29("ms/10s")
+    cases.append(("c29-a-usable-row-with-ms-10s-fails",
+                  slash.status == FAIL
+                  and any("does not parse" in (f.found or "") or "not in the grammar" in (f.found or "")
+                          for f in slash.findings),
+                  f"c29 {slash.status}, "
+                  f"{(slash.findings[0].found[:60] if slash.findings else 'no finding')}"))
+    idle = _c29("ms/10s", usable=False, state="unknown")
+    cases.append(("c29-the-same-unit-on-a-row-that-publishes-nothing-is-a-note",
+                  idle.status != FAIL,
+                  f"c29 {idle.status}, {len(idle.findings)} finding(s)"))
+
+>>>>>>> wip-c26-1.4.12
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok

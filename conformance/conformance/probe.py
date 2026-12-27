@@ -120,6 +120,20 @@ def _pairs(node, path=""):
         yield path, node
 
 
+def generated_day(doc) -> "datetime.date | None":
+    """The day a document says it was generated, if it says one."""
+    for path, value in _pairs(doc or {}):
+        if path.split(".")[-1] != "generated_at":
+            continue
+        if not isinstance(value, str) or not DATE_SHAPED.match(value):
+            continue
+        try:
+            return _dt.date.fromisoformat(value[:10])
+        except ValueError:
+            continue
+    return None
+
+
 def measurement_days(doc) -> list:
     """The days a document says its measurements were taken on.
 
@@ -269,14 +283,25 @@ def gather(path: str, engine_id: str, allow_network: bool,
     # --- is the manifest generated from code? ---------------------------
     before = manifest
     days = measurement_days(before) if isinstance(before, dict) else []
-    at = days[-1] if days else None
+    # The day the comparison is made at. The document's OWN generated day first, because
+    # that is the only day at which the document being compared against was true: an engine
+    # that derives expires_at from today wrote those leaves on the day it was packed, and
+    # regenerating at the last measurement day moves them by the days between - a correct
+    # package then fails, stably, forever. OCR 275b5a19 is the instance: served
+    # cancellation.worst_case_ms.expires_at 2027-03-27 against regenerated 2027-03-26.
+    generated = generated_day(before) if isinstance(before, dict) else None
+    if generated is not None:
+        at, pinned_by = generated, "the document's own generated_at day"
+    elif days:
+        at, pinned_by = days[-1], "the last measured_at day, because the document carries no generated_at"
+    else:
+        at, pinned_by = None, ("no generated_at and no measured_at day, so no day can be pinned")
     evidence["perturbation"]["measured_days"] = [day.isoformat() for day in days]
     evidence["perturbation"]["clock_at"] = (
-        f"the engine's own date reads ran at {at.isoformat()}, the last day its "
-        f"own evidence records, not the runner's date"
-        if at else
-        "the document carries no measured_at date, so the runner's date cannot "
-        "move anything in it")
+        f"the engine's own date reads ran at {at.isoformat()} - {pinned_by} - and not at the "
+        f"runner's date" if at else
+        f"no day could be pinned ({pinned_by}), so the expires_at leaves are excluded from "
+        f"the comparison rather than compared at the runner's date")
     label, regenerated = None, None
     try:
         with clock_at(at):
@@ -297,6 +322,13 @@ def gather(path: str, engine_id: str, allow_network: bool,
         # one day exclude the wrong field and nobody will see it, so the report names what
         # it excluded and both values.
         left, right, blocks, excluded = partition_machine_relative(before, regenerated)
+        if at is None:
+            # exclusion as a stated fallback, never as the default: with no day to pin, an
+            # expires_at leaf compared against the runner's date would move with the calendar
+            for side in (left, right):
+                for key in [k for k in side if k.endswith("expires_at")]:
+                    excluded.append(f"{key} (no pinned day)")
+                    side.pop(key, None)
         evidence["perturbation"]["scope_excluded_blocks"] = blocks
         evidence["perturbation"]["scope_excluded_leaves"] = excluded
         evidence["perturbation"]["equal_to_served"] = left == right

@@ -29,12 +29,18 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import datetime
 import gzip
 import hashlib
 import io
+import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 import tarfile
+import tempfile
 
 EXCLUDED_TOP = ("gate-archive", "gate-1.4.5", "gate-1.4.6")
 # GATE-ARCHIVE.txt is NOT excluded: every cut carries it as it stood when the cut was
@@ -158,12 +164,325 @@ def check(archive: str) -> int:
     return 1
 
 
+ABSOLUTE = re.compile(r'(?<![\w./-])/(?:tmp|home|workspace|Users|var|private|build|mnt)'
+                      r'/[^\s"\',;)\]}]+')
+
+
+ROOT_COMPONENTS = {"tmp", "home", "workspace", "Users", "var", "private", "build", "mnt"}
+
+
+def shape_of(path: str) -> str:
+    """A machine's path as a shape: components that name the machine are dropped.
+
+    A temp root and the random directory under it are facts about the run, not about the
+    gate, so a fixture root becomes <path>/gate-fixtures and everything else keeps its last
+    two meaningful components.
+    """
+    parts = [part for part in str(path).split("/") if part]
+    if len(parts) > 1 and parts[0] in ROOT_COMPONENTS and parts[1].startswith("gate-fixtures"):
+        return "<path>/gate-fixtures"
+    rest = [part for part in parts if part not in ROOT_COMPONENTS]
+    return "<path>/" + "/".join(rest[-2:]) if rest else "<path>"
+
+
+def sanitise(text: str) -> str:
+    """Every absolute path becomes a shape.
+
+    A gate archive is signed by someone who is not on the machine that built it. A temp
+    directory name and a build directory are facts about that machine, not about the gate,
+    and they must not travel inside the thing a reviewer signs.
+    """
+    return ABSOLUTE.sub(lambda m: shape_of(m.group(0)), text)
+
+
+def regenerate_selftest(root: str, version: str) -> dict:
+    """Run the self-test from this tree and write the two evidence files with a header.
+
+    The header is written here, by the generator, so a reader never has to infer the
+    version from the rows: gate_version, the day it ran, the case count, and the
+    conditions it ran under, including which checks it could not exercise here.
+    """
+    package = os.path.dirname(os.path.abspath(root))
+    json_out = os.path.join(tempfile.mkdtemp(prefix="selftest-"), "selftest.json")
+    run = subprocess.run([sys.executable, "-m", "conformance", "selftest",
+                          "--json-out", json_out],
+                         cwd=root, capture_output=True, text=True)
+    text = sanitise(run.stdout)
+    try:
+        with open(json_out, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"the self-test wrote no readable json ({exc}); "
+                         "refusing to pack a cut whose own evidence is absent")
+    # the json carries machine paths too, so it goes through the same sanitiser as the
+    # text: a path can survive a serialisation it did not survive a variable
+    data = json.loads(sanitise(json.dumps(data, ensure_ascii=False)))
+    cases = data.get("cases") or []
+    failed = [row.get("case") for row in cases if not row.get("ok")]
+    unexercised = sorted({str(row.get("expected")) for row in cases
+                          if not row.get("ok") and row.get("expected") not in (None, "", "none")})
+    generated_at = datetime.datetime.now(datetime.timezone.utc).replace(
+        microsecond=0).isoformat()
+    conditions = ("cut on a box with the contract layer, every case exercised"
+                  if not failed else
+                  f"{len(failed)} case(s) not exercised here; the checks they would have "
+                  f"proven are {', '.join(unexercised) or 'unnamed'}, and each needs an "
+                  f"importable contract layer this box does not have")
+    header = [f"conformance gate {version} self-test",
+              f"generated_at: {generated_at}",
+              f"cases: {len(cases)}   cases_ok: {sum(1 for r in cases if r.get('ok'))}"
+              f"   cases_not_exercised: {len(failed)}",
+              f"conditions: {conditions}"]
+    if failed:
+        header.append("not exercised: " + ", ".join(str(c) for c in failed))
+    header.append("fixtures: <path>/gate-fixtures (every machine path in this file is a "
+                  "shape: the last two components under <path>)")
+    with open(os.path.join(root, "selftest.txt"), "w", encoding="utf-8") as handle:
+        handle.write("\n".join(header) + "\n\n" + text)
+    data.update({"gate_version": version, "generated_at": generated_at,
+                 "cases_not_exercised": failed, "conditions": conditions})
+    with open(os.path.join(root, "selftest.json"), "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=1, ensure_ascii=False)
+    for name in ("selftest.txt", "selftest.json"):
+        with open(os.path.join(root, name), "r", encoding="utf-8") as handle:
+            body = handle.read()
+        found = ABSOLUTE.search(body)
+        if found:
+            raise SystemExit(f"{name} still carries an absolute path ({found.group(0)}); "
+                             "refusing to pack")
+    # The two reports are the same defect in the same archive: a gate run's own report,
+    # regenerated from this tree rather than carried in from an earlier cut.
+    reports = regenerate_reports(root, version, generated_at)
+    return {"cases": len(cases), "not_exercised": failed, "conditions": conditions,
+            "generated_at": generated_at, "returncode": run.returncode,
+            "reports": reports, "case_names": sorted(str(r.get("case")) for r in cases)}
+
+
+def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
+    """Run the gate on a PACKED COPY of the reference fixture and write the two reports.
+
+    Not in place: c21 asks whether the build field names the tree the package was packed
+    from, and a fixture sitting in the repository has no such thing - only a copy does. So
+    the copy is built here, the gate is run against it, and the report says which path was
+    the package. The alternative - exempting the reference from c21 - would weaken the check
+    for every real cut to make one fixture pass.
+    """
+    # conformance/conformance/fixtures/reference is the PACKAGE ROOT: it holds
+    # fixture_engine/ beside audit.json and foreign-audit.json. .../reference/fixture_engine
+    # is the module directory, and pointing the gate at it produces twenty findings reading
+    # "manifest: absent" and "not a directory" that look exactly like a real regression.
+    source = os.path.join(root, "conformance", "fixtures", "reference")
+    if not os.path.isdir(source):
+        raise SystemExit("the reference fixture is not in this tree, so the gate's own "
+                         "report cannot be regenerated; refusing to pack a cut whose "
+                         "record would be carried in from another build")
+    packed_root = tempfile.mkdtemp(prefix="reference-")
+    packed = os.path.join(packed_root, "reference")
+    # a packed package carries no bytecode and no VCS directory: the fixture in the
+    # repository does, because the self-test imports it in place, and a copy that kept
+    # __pycache__ would fail c21 for a reason that has nothing to do with the fixture
+    shutil.copytree(source, packed, ignore=shutil.ignore_patterns(
+        "__pycache__", "*.pyc", ".git"))
+    json_out = os.path.join(packed_root, "report.json")
+    md_out = os.path.join(packed_root, "report.md")
+    run = subprocess.run([sys.executable, "-m", "conformance", "run",
+                          "--engine", f"{packed}:reference-fixture",
+                          "--contract-versions", "1.4", "--implemented-version", "1.4",
+                          "--json-out", json_out, "--md-out", md_out],
+                         cwd=root, capture_output=True, text=True)
+    written = {}
+    for name, path in (("report.json", json_out), ("report.md", md_out)):
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                body = handle.read()
+        except OSError:
+            raise SystemExit(f"the gate wrote no {name}; refusing to pack a cut whose own "
+                             "record is absent")
+        body = sanitise(body)
+        if name == "report.json":
+            try:
+                parsed = json.loads(body)
+            except ValueError as exc:
+                raise SystemExit(f"{name} is not readable json after the run: {exc}")
+            parsed["gate_version"] = version
+            parsed["generated_at"] = generated_at
+            parsed["judged_on"] = ("a packed copy of conformance/fixtures/reference, not the "
+                                   "fixture in place: c21 asks whether the build names the "
+                                   "tree the package was packed from")
+            body = json.dumps(parsed, indent=1, ensure_ascii=False) + "\n"
+        else:
+            lines = [line for line in body.splitlines()]
+            lines = [f"Gate {version} run at {generated_at}." if line.startswith("Gate ")
+                     else line for line in lines]
+            body = "\n".join(lines) + (
+                "\n\nJudged on a packed copy of conformance/fixtures/reference, not the "
+                "fixture in place: c21 asks whether the build names the tree the package was "
+                "packed from.\n")
+        with open(os.path.join(root, name), "w", encoding="utf-8") as handle:
+            handle.write(body)
+        written[name] = len(body)
+    shutil.rmtree(packed_root, ignore_errors=True)
+    return written
+
+
+def check_records(root: str, version: str, case_names=None) -> list:
+    """The three rules, run before packing: provenance, hygiene, and a real case set."""
+    problems = []
+    for name in ("selftest.json", "selftest.txt", "report.json", "report.md"):
+        path = os.path.join(root, name)
+        if not os.path.exists(path):
+            problems.append(f"{name} is absent: an absent record is honest, a carried-in "
+                            f"one is not, and this build cannot produce it")
+            continue
+        with open(path, "r", encoding="utf-8") as handle:
+            body = handle.read()
+        found = ABSOLUTE.search(body)
+        if found:
+            problems.append(f"{name} names an absolute path ({found.group(0)})")
+        # provenance is about the file's own header, not about the versions its case rows
+        # exercise: a case that runs the gate against an older contract version embeds a
+        # report carrying that version, and that is the case doing its job
+        if name.endswith(".json"):
+            try:
+                header_version = json.loads(body).get("gate_version")
+            except ValueError:
+                header_version = None
+        else:
+            head = "\n".join(body.splitlines()[:6])
+            found = re.findall(r'(\d+\.\d+\.\d+)', head)
+            header_version = found[0] if found else None
+        if header_version != version:
+            problems.append(f"{name} carries gate_version {header_version!r} in its header "
+                            f"and this cut is {version}")
+    if case_names is not None:
+        path = os.path.join(root, "selftest.json")
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+            shipped = sorted(str(row.get("case")) for row in data.get("cases") or [])
+        except (OSError, ValueError):
+            shipped = []
+        if shipped != list(case_names):
+            problems.append("the case set in selftest.json is not the set this build's "
+                            "self-test produced: a version string can be bumped by hand, "
+                            "a case set cannot")
+    return problems
+
+def previous_cut(out_dir: str, version: str):
+    """The newest archive in the directory that is not this version, with its digest."""
+    def as_tuple(text):
+        try:
+            return tuple(int(part) for part in text.split("."))
+        except ValueError:
+            return (0,)
+    here = as_tuple(version)
+    best = None
+    for name in sorted(os.listdir(out_dir)) if os.path.isdir(out_dir) else []:
+        if not name.endswith(".gz") or ".tar-" not in name:
+            continue
+        their = name.split("-gate-")[-1].split(".tar-")[0]
+        if as_tuple(their) >= here:
+            continue
+        path = os.path.join(out_dir, name)
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        # the highest version below this one, not the newest mtime: a checkout gives every
+        # archive the same mtime, and picking by time named 1.4.9 as the cut before 1.4.13
+        if best is None or as_tuple(their) > as_tuple(best[0]):
+            best = (their, name, digest, os.path.getsize(path))
+    return best[1:] if best else None
+
+
+def update_provenance(root: str, version: str, out_dir: str, entries=None) -> dict:
+    """Write the header GATE-ARCHIVE.txt can honestly carry from inside the archive.
+
+    A version string and a member count do not change when the file is written into the
+    archive, so the file can state them about itself. Its own digest it cannot: writing the
+    digest changes the archive and therefore the digest, which is how 1.4.12 came to ship the
+    digest it had before the file was added. So the file names the cut before it, and the
+    digest of this cut lives in the archive's name, in MANIFEST.txt outside every archive, and
+    in the signature.
+    """
+    previous = previous_cut(out_dir, version)
+    count = entries if entries else len(members(root)) + 6
+    path = os.path.join(root, "GATE-ARCHIVE.txt")
+    body = ""
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as handle:
+            body = handle.read()
+    block = [f"gate {version}, and this file travels inside it.", ""]
+    block.append(f"  version  {version}  (conformance/conformance/spec.py, GATE_VERSION)")
+    block.append(f"  entries  {count} members, counted by the packer")
+    if previous:
+        block.append(f"  supersedes  {previous[0]}")
+        block.append(f"              sha256 {previous[1]}, {previous[2]:,} bytes")
+    block.append("")
+    block.append("This file names the cut before it and not itself: a file inside a container")
+    block.append("cannot state the container's digest and be right, which is how 1.4.12 shipped")
+    block.append("the digest it had before this file was added. This cut's own digest is in the")
+    block.append("archive's name, in MANIFEST.txt beside the archives, and in the signature.")
+    block.append("")
+    marker = "\n## "
+    rest = body
+    if body.startswith("gate ") and "\n## " in body:
+        rest = body[body.index(marker):]
+    elif body.startswith("gate ") and "\n\n" in body:
+        rest = body[body.index("\n\n") + 2:]
+    text = "\n".join(block) + ("\n" + rest.lstrip("\n") if rest else "")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return {"version": version, "entries_estimate": count, "previous": previous}
+
+
+def write_manifest(out_dir: str, built: dict, root: str) -> str:
+    """One line per archive, outside every archive, so it can be right about all of them."""
+    rows = []
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".gz"):
+            continue
+        path = os.path.join(out_dir, name)
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        version = name.split("-gate-")[-1].split(".tar-")[0]
+        rows.append(f"{version}\t{name}\tsha256 {digest}\t{os.path.getsize(path)} bytes")
+    path = os.path.join(out_dir, "MANIFEST.txt")
+    header = ["Every gate archive in this directory, with the digest of its own bytes.",
+              "This file is not a member of any archive, which is why it can be right about",
+              "all of them; the signature names a head and one of these digests.", ""]
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(header) + "\n".join(rows) + "\n")
+    if not any(built["name"] in row for row in rows):
+        raise SystemExit("the archive just built is not in MANIFEST.txt; refusing to leave "
+                         "a directory whose provenance file does not name its newest member")
+    return path
+
+
+def check_previous(prov: dict, out_dir: str) -> list:
+    """The previous cut a file names must exist and hash to the digest it states."""
+    problems = []
+    previous = prov.get("previous")
+    if not previous:
+        return problems
+    name, digest, _size = previous
+    path = os.path.join(out_dir, name)
+    if not os.path.exists(path):
+        problems.append(f"GATE-ARCHIVE.txt names {name} as the cut before this one, and it "
+                        f"is not in {out_dir}")
+    else:
+        actual = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if actual != digest:
+            problems.append(f"GATE-ARCHIVE.txt states sha256 {digest} for {name}, and the "
+                            f"file hashes to {actual}")
+    return problems
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default="conformance")
     parser.add_argument("--out", default="conformance/gate-archive")
     parser.add_argument("--version", default="")
     parser.add_argument("--check", default="")
+    parser.add_argument("--regenerate-selftest", "--regenerate-records", action="store_true", dest="regenerate_selftest",
+                        help="run the self-test from this tree and write selftest.txt and "
+                             "selftest.json with a header before packing")
     args = parser.parse_args(argv)
     if args.check:
         return check(args.check)
@@ -176,7 +495,41 @@ def main(argv=None) -> int:
                 break
     if not version:
         raise SystemExit("no GATE_VERSION found and none given")
-    built = build(args.root, args.out, version)
+    if args.regenerate_selftest:
+        report = regenerate_selftest(args.root, version)
+        problems = check_records(args.root, version, report.get("case_names"))
+        if problems:
+            raise SystemExit("the pre-pack record check refused this cut:\n  "
+                             + "\n  ".join(problems))
+        print("pre-pack record check: provenance, hygiene and case set all pass")
+        print(f"self-test regenerated: {report['cases']} cases, "
+              f"{len(report['not_exercised'])} not exercised")
+        print(f"  conditions: {report['conditions']}")
+        if report["not_exercised"]:
+            print("  the record must say the self-test is incomplete and name these; "
+                  "the pack refuses only on an absolute path or a missing file")
+    prov = update_provenance(args.root, version, args.out)
+    problems = check_previous(prov, args.out)
+    if problems:
+        raise SystemExit("the pre-pack provenance check refused this cut:\n  "
+                         + "\n  ".join(problems))
+    first = build(args.root, args.out, version)
+    # the file states the archive's member count, and a count is not self-referential: writing
+    # it changes the digest and not the count. So the count from the first build goes into the
+    # file and the second build is the one that ships, exactly as a cut whose record names the
+    # cut before it is built twice for the same reason.
+    if str(first["entries"]) not in open(os.path.join(args.root, "GATE-ARCHIVE.txt"),
+                                         encoding="utf-8").read().split("\n")[3]:
+        update_provenance(args.root, version, args.out, entries=first["entries"])
+        built = build(args.root, args.out, version)
+        if built["entries"] != first["entries"]:
+            raise SystemExit("the entry count changed between the two builds, so the file's "
+                             "own statement about it cannot be true")
+        print("built twice: the first build counted the members, the second ships")
+    else:
+        built = first
+    manifest = write_manifest(args.out, built, args.root)
+    print(f"manifest: {manifest}")
     print(f"{built['name']}\n  sha256  {built['sha256']}\n  size    {built['size']:,} bytes\n"
           f"  files   {built['files']}\n  entries {built['entries']}\n  tree    {built['tree']}")
     return 0

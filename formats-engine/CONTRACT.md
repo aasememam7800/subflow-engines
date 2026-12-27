@@ -1,4 +1,5 @@
 contract_version: 1.4
+contract_text: b9f937eb8a40
 
 # CONTRACT 1.4 — the four changes
 
@@ -9,6 +10,15 @@ result.** That is the only contract version this document puts into force, and i
 the value a consumer reads for compatibility. The working label for this edit is
 v1.1; it is not a contract version, it appears in no field, and it is retired the
 moment this document lands. There is no separate document version.
+
+**`contract_text` says which text this is.** The second line of this document is
+`contract_text: <12 hex>`: the first twelve hex digits of sha256 over this document's body -
+every byte below the front matter, with trailing whitespace trimmed. It covers the body and
+not the front matter, which is why it can sit in the front matter without chasing itself. A
+reader can then tell whether two packages ship the same contract without diffing them, and a
+package whose `contract_text` differs from another's is carrying a different contract: that
+is a finding rather than a variation. Where a run is given only one package the comparison
+does not run, and the gate says so rather than passing quietly.
 
 **And the package ships this document.** At the package root, named `CONTRACT.md`,
 this text verbatim, with `contract_version: 1.4` as its first line. The manifest's
@@ -371,15 +381,52 @@ measurement it cannot attribute, and that is a finding. A document that names no
 says why, and publishes nothing current is a pass with a note: the engine has told the
 truth about what it does not know.
 
-**6.3 What a row carries.** A published cost must be traceable to the row that produced
-it. Every row a cost is attributed to carries the `format` and the `intent` the cost is
-keyed on, a `status` that says whether the measurement verified, and `measured_on` where
-the engine has an identity to stamp. A collection whose entries carry none of these is
-not a table of measurements - it lists files, not work - and no cost may be published
-from it. There is no second join path: a cost row that cannot be traced through
-`cost.sample_ref` to a verified row in the declared table is a number with no evidence,
-and the shape that makes it untraceable is the engine's to fix rather than the gate's to
-accept.
+**6.3 What a row carries, and what a row may be published for.** A published cost must be
+traceable to the row that produced it. Every row a cost is attributed to carries the `format`
+and the `intent` the cost is keyed on, a `status` that says whether the measurement verified,
+and `measured_on` where the engine has an identity to stamp. A collection whose entries carry
+none of these is not a table of measurements - it lists files, not work - and no cost may be
+published from it. There is no second join path: a cost row that cannot be traced through
+`cost.sample_ref` to a verified row in the declared table is a number with no evidence, and
+the shape that makes it untraceable is the engine's to fix rather than the gate's to accept.
+
+A row may only exist for a target the entry point accepts. A target is addressed by its
+extension, and the extension map is what plan and decide read; a muxer that can write a file
+under an extension no muxer offers has produced a true measurement of something the build
+cannot do, and such a row is neither verifiable nor publishable. It is recorded as excluded,
+with the extension the catalog does not offer, the muxer that wrote the file, and the
+planner's refusal, so a reader can tell a target this build chose not to offer from one it
+cannot write. The other half of this clause follows: a published cost must be traceable to a
+verified row, and a verified row must be one the entry point can reach.
+
+A published cost must cite the row it came from, and the citation is what makes it
+attributable. A (format, intent) key is not an attribution on its own, because one extension
+can carry more than one muxer: `.asf` is written by both `asf` and `asf_stream`, and `.mxf` by
+both `mxf` and `mxf_opatom`, so a key can collapse a verified row and a failed one into a
+single name. Where that happens, the published cost names the record it came from and a reader
+follows the name; a published cost that names nothing is the defect, not the shared key.
+
+The pairing is the point rather than a tidy-up, and one cut shows what it does: formats went
+from 152 verified rows to 129 - minus 23 - with the same 348 keys before and after and
+exactly 31 rows changing status (23 verified, 7 failed, 1 written_unreadable, all into
+excluded), and c26 went from 27 findings on r53 to 3. Every one of those rows now carries the
+three facts a reader needs: the extension the catalog does not offer, the muxer that wrote
+the file anyway, and the planner's refusal by name. It also makes "measured here" and
+"published here" the same statement, which is what a comparison across machines has to assume
+before it can compare anything. And which gate sees what belongs beside it: the findings
+against asf/audio, asf/video and mxf/audio exist under 1.4.11 and not under 1.4.12, because
+1.4.11 attributed by key and 1.4.12 resolves the citation, so a reader who sees 1.4.11 red and
+1.4.13 green on the same bytes is reading a gate that learned to look at the right thing
+rather than a regression. The excluded rows are the targets the planner refuses by name -
+unknown_target - bin/audio among them, because muxers_for('bin') is empty; they are not the
+asf and mxf pairs, whose published costs cite records.audit-asf-audio and
+records.audit-mxf_opatom-audio and are judged on those citations.
+
+And a caution about the number that measures it. The shared-key count follows the TABLE, not
+the answer: r52's 4 and r54's 3 both moved with the row set rather than with the fix, because
+bin/audio's neighbour disappeared when argo_asf stopped being a verified row. A number that
+follows a set rather than a fix looks like progress and is not, which is why this clause asks
+for rows a reader can attribute rather than for a count of rows that changed.
 
 **6.4 What a pointer resolves to.** A declared pointer resolves to a populated string in
 the document at the declared `path`. A pointer that lands on null, on an absent field, or
@@ -394,3 +441,79 @@ of key names: a list of rows and an object keyed by record id are both tables, a
 gate reads either. Enumeration is not judgement. What a row must carry for a cost to be
 attributable is 6.3, and a collection that fails 6.3 is reported as failing it rather
 than being read as an empty table or as no table at all.
+
+**6.5 What a unit means.** A published cost's `unit` parses into a rate under the shared
+grammar: `s`, `ms`, `ms per <x>`, `ms_per_image`, `ms per page`, `ms per N s clip`. A row
+whose unit does not parse may be neither `usable` nor `current`, and that is one rule
+rather than two: a consumer reads `value_ms` to compare or estimate a row, so a row that is
+current with a number nobody can turn into a rate is a row that claims a measurement and
+offers nothing. The case that produced this clause published `ms/10s` on four current rows:
+a person reading the plan sentence saw a question mark where the number was, and the
+router refused the row for want of `value_ms`, so it could never be chosen. Unreadable and
+current cannot both be true.
+
+That rule has a checker on the day it lands, as section 7's does: **a reviewer must refuse a
+cost row whose unit it cannot parse into a rate, and the reviewer's verdict says which rows
+it could not parse.** The gate will make this a check rather than a reading in the cut after
+this one; until then the sentence is what keeps the clause from being a preference.
+
+**6.6 What `measured_on` is.** `measured_on` is a field on the cost object itself, not a key
+inside `raw`, and it carries the identity of the build that measured the row in the same
+value space the build identity uses - the twelve hex digits over the tree. A provenance that
+survives only inside `raw` is a provenance no consumer reads, and it is the one per-row
+statement of where a number came from. A stamp of another shape identifies something this
+contract does not define: a forty-hex value may be a digest of something, and until the
+document says of what, a reader cannot tell whether the row is local.
+
+## 7. An archive carries what its claims need, or the record does not make the claim
+
+An archive is read by someone who did not build it. Every claim its record makes about the
+bytes has to be checkable by that reader, or the record must not make it. "196 of 197 tests
+passed" and "every mutation entry is still caught" are claims of that kind: from the shipped
+bytes they are neither true nor false, only asserted, and a reader who cannot run them is
+left writing a paragraph about what it could not verify. A claim that reads as a verified
+claim is the same defect as a skip that reads as a pass, one level up.
+
+So an archive takes one of two shapes, and its record says which:
+
+- **The archive ships what the claim needs.** The tests and the mutation table are inside
+  it, and "the tests pass" stops being a claim and becomes a check the reviewer runs. A
+  fixed check whose verdict a record repeats belongs in the same place: a record may repeat
+  a verdict only if the reader can reach the check that produced it.
+- **The record states the claim's provenance and tells the reader not to count it.** Which
+  claims were verified against the dev cut, by whom, and at what digest; and, in the same
+  breath, that the reader of these bytes may not treat them as verified here.
+
+What does not survive is a count of passing tests, or a mutation result, with nothing behind
+it: a number a reader cannot reach is a number the record should not carry. An engine that
+ships neither the tests nor the provenance has not made a weaker claim than the others; it
+has made a claim it cannot support, and the shape that makes it unsupportable is the
+engine's to fix rather than the reviewer's to work around.
+
+The rule has a checker even where the gate is not one: **a reviewer must refuse an archive
+whose record makes a claim its bytes cannot support, and the reviewer's verdict states which
+claims it counted and which it could not.** The reviewer is the only party holding the bytes
+and the record at the same time, so it is the only party who can make this judgement, and a
+verdict that lists what it could not run is doing the work this clause asks for.
+
+Two clauses in this document - 6.5 and section 7 - are checked by a reviewer rather than by a
+program, and they say so in their own words. That is a pattern rather than an improvisation:
+each of them is a judgement about bytes a person is holding, and each becomes a check in the
+gate at the cut that can make it one. A clause whose checker is named is a rule; a clause
+whose checker is nobody is a sentence somebody wrote.
+
+## 8. What a green run establishes, and what it does not
+
+Green here is conformance, not usefulness. A green real-engine run means the layer accepted
+the documents: the fields the contract requires are present and of the required shape, the
+units parse, the rows a cost is attributed to are verified and traceable, and the identity a
+document declares resolves. It does not mean the numbers are right, that the engine is
+useful, or that a refused property of an engine is visible here.
+
+That gap is not hypothetical. Two engines whose own reviewers refused them produced
+documents this layer accepted without a finding, because the refused properties - a
+measurement table that is a list of artefacts rather than of work, an identity rule of the
+engine's own - are invisible to a check that reads only the declaration and the files. The
+same run accepted four current rows whose unit the layer could not parse into a rate, which
+is why 6.5 exists. A reader who takes green as "this engine works" is reading a statement
+nobody made.
