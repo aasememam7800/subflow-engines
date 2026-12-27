@@ -2,6 +2,7 @@
   "formats-engine": [
     "Check out the code",
     "Set up Python 3.11 (64-bit)",
+    "Extract the signed package, and name the bytes this job tests",
     "Keep the audit the package shipped, before this runner writes over it",
     "Put a pinned FFmpeg on PATH",
     "Record the Windows environment this run got",

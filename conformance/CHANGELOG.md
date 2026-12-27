@@ -1,5 +1,35 @@
 # Changes an engine has to make
 
+## 1.4.9 — a row-level fact stated at shape level is now a finding
+
+- **c24_not_applicable_path, new and required.** A `not_applicable` entry names a field path and
+  says the field does not apply. This check resolves that path against the document the entry
+  sits in and reports when any row the path names publishes a value there: "not_applicable for
+  costs[].codecs, and the document publishes a value for it in 4 of 7 rows".
+- **The name of the defect is a row-level fact stated at shape level.** The sentence is true of
+  the rows the engine had in mind and false of the other rows under the same path, and it is
+  written once, against the shape. The fix that follows from the name is not "delete the entry"
+  but "explain it per row when the rows disagree": a shape-level sentence is only true when
+  every row under it agrees.
+- **c04 could not see it, and that is why this is a new check.** c04 asks that a field be null
+  somewhere and explained; a shape entry is satisfied by one null anywhere under it. It never
+  asks whether the same field is non-null on another row the entry speaks for. On 2026-12-27 all
+  three signed engines passed c04 while two of them carried this defect.
+- **What counts as a published value, because that choice is the check.** A missing key publishes
+  nothing. None publishes nothing. A dict or a list publishes when it carries at least one
+  non-null leaf at any depth, so `{"video": null, "audio": null}` says what a null says. An empty
+  dict and an empty list carry no leaf and publish nothing. An empty string IS a published value:
+  it is a scalar the engine chose to write, and a field that does not apply is written as null.
+- **The path is read as the entry wrote it.** `languages[0].obtain` names row 0; only `[]` or
+  `[*]` speaks for every row. Normalising the path first would widen a single-row entry into a
+  shape entry and report rows it never mentioned, which is the same class of error as the defect.
+- **The reason text is not judged.** Whether a reason is true of the document is not a mechanical
+  question, and a check that pretended to answer it would wave through the documents this one
+  catches.
+- **The selftest shows it failing.** The variant appends a cost row that publishes a codec to a
+  document whose other row does not, and files the entry at shape level. c04 passes that
+  document, c24 fails it, and the clean reference and the image-only reference both stay green.
+
 ## 1.4.8 — an advisory check, so a rule that is not in the contract yet still reports
 
 - **Checks can be advisory.** An advisory check reports on every run and never changes the

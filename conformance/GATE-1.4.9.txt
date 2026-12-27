@@ -1,0 +1,67 @@
+Gate 1.4.9, the archive this repository's conformance tree now corresponds to.
+
+archive: conformance/gate-archive/conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz
+sha256: 11c1ebde9dcd148793ad5cfc16412a7cf4dd88fbcc2f41c9d921301b396ed11e
+bytes: 169965
+unpacks to: gate-1.4.9/
+gate reports: GATE_VERSION 1.4.9 (printed by the job from the unpacked package, not from this file)
+contract set: judges 1.3 to 1.4, implemented 1.4
+
+The hash is the identity, not the version: two archives can carry the same version
+number, and the conformance job fails if the archive on disk does not hash to the
+value above.
+
+Supersedes 1.4.8 (2b8b0bfb), 1.4.7 (03d79e89), 1.4.6 (c8ddfd04), 1.4.5 (4d7a645f),
+1.4.4 (0df8f8cb), 1.4.2 (d905c1a1), 1.4.1 (f74ec6f8) and 1.4.0 (cec6c23e). The 1.4.5
+and 1.4.6 archives and their records stay in this tree because the
+conformance-gate-1.4.5 job still unpacks 1.4.5; 1.4.9 is what the tree itself now
+corresponds to.
+
+WHAT 1.4.9 CHANGES, and what it does not.
+
+One new required check, c24_not_applicable_path. It resolves a not_applicable entry's
+field path against the document the entry sits in, and reports when any row the path
+names publishes a value there:
+
+  not_applicable for costs[].codecs, and the document publishes a value for it in 4 of 7 rows
+
+The defect it names is a row-level fact stated at shape level: the sentence is true of
+the rows the engine had in mind and false of other rows under the same path, and it is
+written once against the shape. c04 could not see it, because c04 asks that a field be
+null somewhere and explained, and a shape entry is satisfied by one null anywhere under
+it; it never asks whether the same field is non-null on another row the entry speaks
+for.
+
+What counts as a published value, because that choice is the check: a missing key
+publishes nothing; None publishes nothing; a dict or a list publishes when it carries at
+least one non-null leaf at any depth, so {"video": null, "audio": null} says what a null
+says; an empty dict and an empty list carry no leaf and publish nothing; an empty string
+IS a published value, because a field that does not apply is written as null and not as
+"".
+
+The path is read as the entry wrote it. languages[0].obtain names row 0; only [] or [*]
+speaks for every row. Normalising the path first would widen a single-row entry into a
+shape entry and report rows it never mentioned.
+
+The reason text is not judged. Whether a reason is true of the document is not a
+mechanical question, and a check that pretended to answer it would wave through the
+documents this one catches.
+
+It does not change c04, any other check, the verdict arithmetic, or the advisory set.
+The selftest gained one variant, a document with two cost rows where one publishes a
+codec and the other does not and the entry is filed at shape level: c04 passes that
+document, c24 fails it, and the reference and the image-only reference both stay green.
+
+WHAT 1.4.9 FINDS ON THE THREE SIGNED CUTS, measured on a clean extraction of each
+archive in packages/ on 2026-12-27:
+
+  formats r48   c24 PASS   20 entries judged, 0 naming a path its document publishes
+  tts     r45   c24 PASS    7 entries judged, 0 naming a path its document publishes
+  ocr     r38   c24 FAIL    8 entries judged, 1 naming a path its document publishes
+                            capabilities.not_applicable[costs[].codecs], 4 of 7 rows
+
+The formats entry set is emitted only when the document mixes rows measured on this
+build with declared pairs it has not measured (contract.py, the unmeasured_here branch);
+the shipped table as it stands has every pair measured, so the shipped document carries
+no such entry and the count is zero. tts has the mechanism and no instance: its two cost
+entries resolve to null on the one row it publishes.

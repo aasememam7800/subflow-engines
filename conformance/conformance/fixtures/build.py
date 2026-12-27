@@ -62,6 +62,21 @@ MUTATIONS = [
                 "not part of the document",
     },
     {
+        "name": "c24-not-applicable-while-published",
+        "check": "c24_not_applicable_path",
+        "ops": [
+            {"doc": "capabilities", "op": "append_copy", "path": "/costs",
+             "from": 0, "set": {"format": "mp3", "codecs": {"audio": "mp3"}}},
+            {"doc": "capabilities", "path": "/not_applicable/0",
+             "value": {"field": "costs[].codecs",
+                       "reason": "a text row converts no stream, so it carries no "
+                                 "codec"}},
+        ],
+        "note": "one cost row publishes a codec and another does not, and an entry "
+                "files not_applicable for the field: the row-level half of the rule "
+                "c04 cannot see, because one null satisfies c04",
+    },
+    {
         "name": "c06c-no-sample-values",
         "check": "c06_cost_arithmetic",
         "doc": "capabilities", "op": "delete", "path": "/costs/0/samples/values",
@@ -559,6 +574,7 @@ EXPECTED_FIELDS = {
     "c17-non-file-kind": "run.outputs[0].kind",
     "c10-unregistered-schema": "schema",
     "c23-window-wider-than-declared": "expires_at",
+    "c24-not-applicable-while-published": "costs[].codecs",
     "c12-fabricated-file-ref": "sample_ref",
     "c12b-state-ref-with-no-row": "sample_ref",
     "c13-default-state-in-home": "no state location",

@@ -1,5 +1,5 @@
-conformance gate 1.3.6 self-test
-fixtures: /tmp/gate-fixtures-il2709qv
+conformance gate 1.4.9 self-test
+fixtures: /tmp/gate-fixtures-1m_065go
 
 case                              expects                     failing checks                          ok
 --------------------------------------------------------------------------------------------------------
@@ -11,6 +11,7 @@ c03-bare-number                   c03_numbers_enveloped       c03_numbers_envelo
 c03b-unknown-basis                c03_numbers_enveloped       c03_numbers_enveloped                   yes
 c04-null-without-entry            c04_not_applicable          c04_not_applicable                      yes
 c04b-scope-in-not-applicable      c04_not_applicable          c04_not_applicable                      yes
+c24-not-applicable-while-publishedc24_not_applicable_path     c24_not_applicable_path                 yes
 c06c-no-sample-values             c06_cost_arithmetic         c06_cost_arithmetic                     yes
 c05-static-manifest               c05_manifest_from_code      c05_manifest_from_code                  yes
 c06-wrong-median                  c06_cost_arithmetic         c06_cost_arithmetic                     yes
@@ -40,8 +41,8 @@ c08b-state-files-as-list          c08_state_isolation         c08_state_isolatio
 c01b-run-without-cancel           c01_calls_exist             c01_calls_exist                         yes
 c02f-row-not-an-object            c02_required_fields         c02_required_fields                     yes
 c17-produces-report-no-document   c17_output_file_kind        c17_output_file_kind                    yes
-c12-file-ref-without-record       c12_sample_provenance       c12_sample_provenance                   yes
-c12c-state-ref-by-leaf-name       c12_sample_provenance       c12_sample_provenance                   yes
+c12-file-ref-without-record       c12_sample_provenance       c12_sample_provenance, c22_measurement_datesyes
+c12c-state-ref-by-leaf-name       c12_sample_provenance       c12_sample_provenance, c22_measurement_datesyes
 c02g-licence-path-is-a-directory  c02_required_fields         c02_required_fields                     yes
 c09f-readback-wrong-count         c09_run_result              c09_run_result                          yes
 c09g-zero-byte-output             c09_run_result              c09_run_result                          yes
@@ -63,12 +64,14 @@ c16-alt-dangling                  c16_output_slots            c16_output_slots  
 c16-relative-output-escape        c16_output_slots            c16_output_slots                        yes
 c16-undeclared-kind               c16_output_slots            c16_output_slots                        yes
 c16-output-outside                c16_output_slots            c16_output_slots                        yes
+c02d-previous-contract-version-1-3c02_required_fields         c02_required_fields                     yes
 c02c-run-result-version           c02_required_fields         c02_required_fields                     yes
 c16-output-directory              c16_output_slots            c16_output_slots                        yes
 c17-non-file-kind                 c17_output_file_kind        c17_output_file_kind                    yes
 c10-unregistered-schema           c10_schema_exemption        c10_schema_exemption                    yes
-c12-fabricated-file-ref           c12_sample_provenance       c12_sample_provenance                   yes
-c12b-state-ref-with-no-row        c12_sample_provenance       c12_sample_provenance                   yes
+c23-window-wider-than-declared    c23_refresh_window          c23_refresh_window                      yes
+c12-fabricated-file-ref           c12_sample_provenance       c12_sample_provenance, c22_measurement_datesyes
+c12b-state-ref-with-no-row        c12_sample_provenance       c12_sample_provenance, c22_measurement_datesyes
 c13-default-state-in-home         c13_state_location          c13_state_location                      yes
 c10b-registered-but-invalid       c10_schema_exemption        c10_schema_exemption                    yes
 c11-naive-router                  c11_routing                 c11_routing                             yes
@@ -93,6 +96,7 @@ reference-two-kinds               no failures                 none              
 reference-two-languages           no failures                 none                                    yes
 reference-primary-and-alternate   no failures                 none                                    yes
 reference-with-allow-basis        no failures                 none                                    yes
+c23-advisory-does-not-move-the-verdictno failures                 c23_refresh_window                      yes
 
 
 what each broken variant made the gate say:
@@ -117,12 +121,15 @@ what each broken variant made the gate say:
       found    null (required by contract v1.3)
 
   c02b-old-contract-version  ->  c02_required_fields
+    c02_required_fields: c02b-old-contract-version field=generated_at at=capabilities.generated_at
+      expected a required capability field
+      found    missing
     c02_required_fields: c02b-old-contract-version field=contract_version
-      expected a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)
+      expected a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3, 1.4)
       found    '1.0'
     c02_required_fields: c02b-old-contract-version field=run.contract_version
       expected the manifest's contract_version '1.0'
-      found    '1.3'
+      found    '1.4'
 
   c03-bare-number  ->  c03_numbers_enveloped
     c03_numbers_enveloped: c03-bare-number field=ram_mb at=manifest.resources.ram_mb
@@ -146,6 +153,11 @@ what each broken variant made the gate say:
     c04_not_applicable: c04b-scope-in-not-applicable field=manifest.not_applicable[images]
       expected a scope declaration in scope_excluded, not not_applicable
       found    'images' is not a field of this document, so it declares scope rather than a field that does not apply
+
+  c24-not-applicable-while-published  ->  c24_not_applicable_path
+    c24_not_applicable_path: c24-not-applicable-while-published field=capabilities.not_applicable[costs[].codecs]
+      expected the field null in every row the entry's path names
+      found    not_applicable for costs[].codecs, and the document publishes a value for it in 1 of 2 rows
 
   c06c-no-sample-values  ->  c06_cost_arithmetic
     c06_cost_arithmetic: c06c-no-sample-values field=costs[0].samples.values
@@ -178,7 +190,7 @@ what each broken variant made the gate say:
       found    'assumed written'
     c09_run_result: c09-lying-verify field=outputs[].verified
       expected verified false for a file that was damaged after it was written
-      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-95_4f1qz/out-corrupt/out.txt
+      found    verified true with 0 bytes at /tmp/gate-c09-lying-verify-75qxbj3o/out-corrupt/out.txt
 
   c06b-secondary-range  ->  c06_cost_arithmetic
     c06_cost_arithmetic: c06b-secondary-range field=costs[0].secondary_costs[0].range
@@ -214,12 +226,15 @@ what each broken variant made the gate say:
       found    1 sample
 
   c02c-previous-contract-version  ->  c02_required_fields
+    c02_required_fields: c02c-previous-contract-version field=generated_at at=capabilities.generated_at
+      expected a required capability field
+      found    missing
     c02_required_fields: c02c-previous-contract-version field=contract_version
-      expected a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)
+      expected a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3, 1.4)
       found    '1.2'
     c02_required_fields: c02c-previous-contract-version field=run.contract_version
       expected the manifest's contract_version '1.2'
-      found    '1.3'
+      found    '1.4'
 
   c06e-no-costs  ->  c06_cost_arithmetic
     c06_cost_arithmetic: c06e-no-costs field=costs
@@ -310,7 +325,7 @@ what each broken variant made the gate say:
   c12-file-ref-without-record  ->  c12_sample_provenance
     c12_sample_provenance: c12-file-ref-without-record field=sample_ref at=capabilities.costs[0].cost
       expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
-      found    'file:measurements.json': /tmp/gate-fixtures-il2709qv/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one
+      found    'file:measurements.json': /tmp/gate-fixtures-1m_065go/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one
 
   c12c-state-ref-by-leaf-name  ->  c12_sample_provenance
     c12_sample_provenance: c12c-state-ref-by-leaf-name field=sample_ref at=capabilities.costs[0].samples
@@ -418,32 +433,32 @@ what each broken variant made the gate say:
   c16-alt-names-non-primary  ->  c16_output_slots
     c16_output_slots: c16-alt-names-non-primary field=run.outputs[2].alternate_of at=run.outputs[2].alternate_of
       expected the path of its slot's primary, so an app holding the alternate can find the file to read
-      found    '/tmp/gate-c16-alt-names-non-primary-v8yqench/out-transform-text/out.mp3', outputs[1], not the slot's primary
+      found    '/tmp/gate-c16-alt-names-non-primary-y5urf3bn/out-transform-text/out.mp3', outputs[1], not the slot's primary
 
   c16-alt-names-itself  ->  c16_output_slots
     c16_output_slots: c16-alt-names-itself field=run.outputs[1].alternate_of at=run.outputs[1].alternate_of
       expected the path of its slot's primary, so an app holding the alternate can find the file to read
-      found    '/tmp/gate-c16-alt-names-itself-fjfoy2ra/out-transform-text/out.mp3', its own path
+      found    '/tmp/gate-c16-alt-names-itself-0irzj233/out-transform-text/out.mp3', its own path
 
   c16-alt-names-other-slot  ->  c16_output_slots
     c16_output_slots: c16-alt-names-other-slot field=run.outputs[1].alternate_of at=run.outputs[1].alternate_of
       expected the path of its slot's primary, so an app holding the alternate can find the file to read
-      found    '/tmp/gate-c16-alt-names-other-slot-ir7uopfy/out-transform-text/out-ar.wav', outputs[2], not the slot's primary
+      found    '/tmp/gate-c16-alt-names-other-slot-pqiu_poc/out-transform-text/out-ar.wav', outputs[2], not the slot's primary
 
   c16-alt-on-primary  ->  c16_output_slots
     c16_output_slots: c16-alt-on-primary field=run.outputs[0].alternate_of at=run.outputs[0].alternate_of
       expected absent on a primary: the primary is the file the alternates point at
-      found    '/tmp/gate-c16-alt-on-primary-7fmc8vt6/out-transform-text/out.mp3'
+      found    '/tmp/gate-c16-alt-on-primary-dzbtx35d/out-transform-text/out.mp3'
 
   c16-alt-dangling  ->  c16_output_slots
     c16_output_slots: c16-alt-dangling field=run.outputs[1].alternate_of at=run.outputs[1].alternate_of
       expected the path of an output the same run carries, because a reference that resolves to nothing is not a reference
-      found    '/tmp/gate-c16-alt-dangling-uiorp0xs/out-transform-text/missing.flac' names no output this run carries
+      found    '/tmp/gate-c16-alt-dangling-73qvlw7x/out-transform-text/missing.flac' names no output this run carries
 
   c16-relative-output-escape  ->  c16_output_slots
     c16_output_slots: c16-relative-output-escape field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-64ey4v39/out-transform-text)
-      found    output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-64ey4v39/escaped.txt'
+      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-relative-output-escape-lk3s09rk/out-transform-text)
+      found    output_outside_workspace: '../escaped.txt' resolves to '/tmp/gate-c16-relative-output-escape-lk3s09rk/escaped.txt'
 
   c16-undeclared-kind  ->  c16_output_slots
     c16_output_slots: c16-undeclared-kind field=run.outputs[0].kind at=run.outputs[0].kind
@@ -452,12 +467,23 @@ what each broken variant made the gate say:
 
   c16-output-outside  ->  c16_output_slots
     c16_output_slots: c16-output-outside field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-3c2j3sii/out-transform-text)
-      found    output_outside_workspace: '/tmp/gate-c16-output-outside-3c2j3sii/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-3c2j3sii/escape/out.txt'
+      expected a path inside the job's outputs_dir after realpath and case fold (/tmp/gate-c16-output-outside-xaei8529/out-transform-text)
+      found    output_outside_workspace: '/tmp/gate-c16-output-outside-xaei8529/escape/out.txt' resolves to '/tmp/gate-c16-output-outside-xaei8529/escape/out.txt'
+
+  c02d-previous-contract-version-1-3  ->  c02_required_fields
+    c02_required_fields: c02d-previous-contract-version-1-3 field=generated_at at=capabilities.generated_at
+      expected a required capability field
+      found    missing
+    c02_required_fields: c02d-previous-contract-version-1-3 field=contract_version
+      expected the contract the runtime implements (1.4), not one below it
+      found    '1.3'
+    c02_required_fields: c02d-previous-contract-version-1-3 field=run.contract_version
+      expected the manifest's contract_version '1.3'
+      found    '1.4'
 
   c02c-run-result-version  ->  c02_required_fields
     c02_required_fields: c02c-run-result-version field=run.contract_version
-      expected the manifest's contract_version '1.3'
+      expected the manifest's contract_version '1.4'
       found    '1.2'
 
   c16-output-directory  ->  c16_output_slots
@@ -475,10 +501,30 @@ what each broken variant made the gate say:
       expected a schema registered with the gate
       found    'fixture-engine/whatever/7' is not registered, so the document gets no exemption and is walked
 
+  c23-window-wider-than-declared  ->  c23_refresh_window
+    c23_refresh_window: c23-window-wider-than-declared field=expires_at
+      expected a window of 7 days, the one refresh_after declares
+      found    manifest.resources.ram_mb: 90 calendar days
+    c23_refresh_window: c23-window-wider-than-declared field=expires_at
+      expected a window of 7 days, the one refresh_after declares
+      found    manifest.resources.disk_mb_per_minute: 90 calendar days
+    c23_refresh_window: c23-window-wider-than-declared field=expires_at
+      expected a window of 7 days, the one refresh_after declares
+      found    manifest.limits.max_parallel: 90 calendar days
+    c23_refresh_window: c23-window-wider-than-declared field=expires_at
+      expected a window of 7 days, the one refresh_after declares
+      found    capabilities.costs[0].cost: 90 calendar days
+    c23_refresh_window: c23-window-wider-than-declared field=expires_at
+      expected a window of 7 days, the one refresh_after declares
+      found    capabilities.costs[0].samples: 90 calendar days
+    c23_refresh_window: c23-window-wider-than-declared field=expires_at
+      expected a window of 7 days, the one refresh_after declares
+      found    capabilities.costs[0].secondary_costs[0]: 90 calendar days
+
   c12-fabricated-file-ref  ->  c12_sample_provenance
     c12_sample_provenance: c12-fabricated-file-ref field=sample_ref at=capabilities.costs[0].cost
       expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
-      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-il2709qv/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
+      found    'file:measurements.json#made-up-artefact': /tmp/gate-fixtures-1m_065go/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
 
   c12b-state-ref-with-no-row  ->  c12_sample_provenance
     c12_sample_provenance: c12b-state-ref-with-no-row field=sample_ref at=capabilities.costs[0].samples
@@ -515,39 +561,64 @@ what each broken variant made the gate say:
   c14b-harness-sends-mapping  ->  c14_job_inputs
     c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
       expected the declared shape, list of {kind, path}
-      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-o7xji2c_/input.txt'})
+      found    a dict ({'text': '/tmp/gate-c14b-harness-sends-mapping-7bw1d0k_/input.txt'})
     c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
       expected a named refusal of a mapping-shaped inputs (contract v1.3 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
 
   c02b-old-contract-version-against-a-layer  ->  c02_required_fields
+    c02_required_fields: c02b-old-contract-version-against-a-layer field=generated_at at=capabilities.generated_at
+      expected a required capability field
+      found    missing
     c02_required_fields: c02b-old-contract-version-against-a-layer field=contract_version
       expected a version told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees reads (1.3)
       found    '1.0'
     c02_required_fields: c02b-old-contract-version-against-a-layer field=run.contract_version
       expected the manifest's contract_version '1.0'
-      found    '1.3'
+      found    '1.4'
 
 the contract set and the layer:
-  no-engine-no-layer-is-not-a-pass                    yes   verdict fail, gate_error 'no engine was given and no engine was recorded absent: a run that judged nothing is not a pass'
+
+contract 1.4: one variant per check, each must fail its own
+  no-engine-no-layer-is-not-a-pass                    yes   verdict fail, gate_error '--contract-versions named 2 versions and no --implemented-version: the implemented version is not the order of a list, so say which one it is'
   unreadable-contract-versions-is-refused             yes   verdict fail, gate_error "--contract-versions was given as ['1.3', 'nonsense'], and 'nonsense' is not a dotted two-integer version; nothing was judged"
   a-stray-module-called-link-is-never-consulted       yes   verdict fail, gate_error 'no contract set: no --layer was named and no --contract-versions was given, so the gate was not told what it j'
   a-named-module-that-is-not-the-layer-is-refused     yes   verdict fail, gate_error "no contract set: the layer could not be asked ('link' imported as 'link' is not the integration layer: the gat"
-  a-runtime-ahead-of-the-gate-is-a-gate-error         yes   verdict fail, gate_error "the runtime is ahead of the gate: it reads ['1.4', '1.5'] and implements 1.5, and this gate implements 1.3; no"
-  a-package-layer-with-relative-imports-is-consulted  yes   verdict pass, source 'asked the integration layer (engine_link.link at /tmp/gate-fixtures-il2709qv/layer-repo/engine_link/link.py, module attributes)'
+  a-runtime-ahead-of-the-gate-is-a-gate-error         yes   verdict fail, gate_error "the runtime is ahead of the gate: it reads ['1.4', '1.5'] and implements 1.5, and this gate implements 1.4; no"
+  a-package-layer-with-relative-imports-is-consulted  yes   verdict pass, source 'asked the integration layer (engine_link.link at /tmp/gate-fixtures-1m_065go/layer-repo/engine_link/link.py, module attributes)'
   a-layer-without-the-lowercase-pair-is-refused-by-nameyes   gate_error "no contract set: the layer could not be asked ('layer_consts.link' imported as 'layer_consts.link' is not the integration layer: the gate looked for m"
-  a-package-directory-names-the-same-layer            yes   verdict pass, source 'asked the integration layer (engine_link.link at /tmp/gate-fixtures-il2709qv/layer-repo/engine_link/link.py, module attributes)'
-  a-single-file-layer-is-refused-by-name              yes   verdict fail, gate_error 'no contract set: the layer could not be asked (/tmp/gate-fixtures-il2709qv/layer-repo/engine_link/single.py is'
-  below-the-implemented-contract-fails-c02            yes   verdict fail, c02 named ['contract_version', 'run.contract_version'], below-implemented findings 1
+  a-package-directory-names-the-same-layer            yes   verdict pass, source 'asked the integration layer (engine_link.link at /tmp/gate-fixtures-1m_065go/layer-repo/engine_link/link.py, module attributes)'
+  a-single-file-layer-is-refused-by-name              yes   verdict fail, gate_error 'no contract set: the layer could not be asked (/tmp/gate-fixtures-1m_065go/layer-repo/engine_link/single.py is'
+  below-the-implemented-contract-fails-c02            yes   verdict fail, c02 named ['generated_at', 'contract_version', 'run.contract_version'], below-implemented findings 1
   two-versions-with-no-implemented-version-is-refused yes   verdict fail, gate_error '--contract-versions named 2 versions and no --implemented-version: the implemented version is not the order of'
-  a-stated-implemented-version-is-used                yes   verdict pass, implemented (1, 3)
+  a-stated-implemented-version-is-used                yes   verdict pass, implemented (1, 4)
   an-implemented-version-outside-the-set-is-refused   yes   verdict fail, gate_error "--implemented-version '1.2' is not one of the versions the run judges against (1.3); nothing was judged"
-  a-runtime-behind-the-gate-is-a-gate-error           yes   verdict fail, gate_error 'the runtime is behind the gate: it implements 1.2 and this gate judges 1.3; its checks describe a contract the'
-  an-older-set-is-a-gate-error-that-says-so           yes   verdict fail, gate_error 'the runtime is behind the gate: it implements 1.0 and this gate judges 1.3; its checks describe a co'
-  a-run-result-version-differing-from-the-manifest-fails-c02yes   verdict fail, c02 named ['run.contract_version']
+  a-runtime-behind-the-gate-is-judged-not-refused     yes   verdict fail, gate_error ''
+  a-version-this-gate-does-not-judge-is-refused-by-nameyes   verdict fail, gate_error "the runtime reads ['1.0'], and this gate has no checks for 1.0: it judges 1.3 to 1.4, so it refuses "
+  a-run-result-version-differing-from-the-manifest-fails-c02yes   verdict fail, c02 named ['contract_version', 'run.contract_version']
   an-environment-set-names-the-environment            yes   source 'told by CONFORMANCE_CONTRACT_VERSIONS, so the layer was NOT consulted and has not confirmed it agree'
-  a-stated-implemented-version-that-disagrees-with-the-layer-is-refusedyes   verdict fail, gate_error '--implemented-version says 1.2 and the layer (engine_link.link) declares 1.3; they cannot both be ri'
+  a-stated-implemented-version-that-disagrees-with-the-layer-is-refusedyes   verdict fail, gate_error '--implemented-version says 1.2 and the layer (engine_link.link) declares 1.4; they cannot both be ri'
   an-unreadable-implemented-version-with-a-layer-is-refusedyes   verdict fail, gate_error "--implemented-version was given as 'nonsense' with --layer 'engine_link.link', which is not a dotted"
-  the-layer-line-names-its-file                       yes   source 'asked the integration layer (engine_link.link at /tmp/gate-fixtures-il2709qv/layer-repo/engine_link/link.py, module attr'
+  the-layer-line-names-its-file                       yes   source 'asked the integration layer (engine_link.link at /tmp/gate-fixtures-1m_065go/layer-repo/engine_link/link.py, module attr'
+  c18-name-is-a-label -> c18_name_identifier          yes   c18_name_identifier fail
+  c19-no-live-volatile -> c19_live_volatile           yes   c19_live_volatile fail
+  c20-prose-purpose -> c20_free_text                  yes   c20_free_text fail
+  c19b-nondeterministic-answer -> c19_live_volatile   yes   c19_live_volatile fail
+  c21-build-not-the-tree -> c21_build_identity        yes   c21_build_identity fail
+  c19c-timestamp-in-answer -> c19_live_volatile       yes   c19_live_volatile fail
+  c19d-timestamp-drifts-between-calls -> c19_live_volatileyes   c19_live_volatile fail
+  c22-measured-at-not-the-artefact -> c22_measurement_datesyes   c22_measurement_dates fail
+  c19c-timestamp-in-answer -> the finding that fired  yes   1 findings, the named one present
+  c19d-timestamp-drifts-between-calls -> the finding that firedyes   2 findings, the named one present
+  the-live-flag-differs-and-is-not-counted            yes   verdict pass, the note present
+  c19e-live-difference-unlisted                       yes   c19 fail, the unlisted difference named
+  the-contract-test-vector                            yes   the gate computes 1.0.0+3637ddbd6c31
+  a-declared-shipped-set-is-what-is-hashed            yes   declared 1.0.0+3637ddbd6c31, walk 1.0.0+72d7af79fade, uncovered ['extra.txt']
+  a-directory-entry-names-its-subtree                 yes   expanded to ['b/c.txt']
+  c21c-shipped-bogus-entry                            yes   c21 fail, named
+  c21d-shipped-missing-entry                          yes   c21 fail, named
+  c21e-shipped-unsorted                               yes   c21 fail, named
+  c06f-cost-not-measured                              yes   c06 pass, wanted pass
+  c06g-cost-not-measured-without-note                 yes   c06 fail, wanted fail
 
 result: every check was seen to fail on its own variant

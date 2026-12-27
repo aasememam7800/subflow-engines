@@ -2332,6 +2332,133 @@ def refresh_window(ev, ctx, check: Check) -> Check:
     return check
 
 
+
+# -- 24 --------------------------------------------------------------------
+def _segments(shape: str) -> list:
+    """A path as (name, index) pairs: index is "*" for a wildcard, a number, or ""."""
+    out = []
+    for part in shape.split("."):
+        if not part:
+            continue
+        name, bracket, index = part.partition("[")
+        index = index.rstrip("]").strip() if bracket else ""
+        out.append((name, "*" if index == "" and bracket else index))
+    return out
+
+
+def _values_at(node, segments):
+    """Every value the shape names in this document.
+
+    A key that is not there yields nothing, which is what makes a missing key a
+    null for this check: a document that does not carry a field has not published
+    a value at it.
+    """
+    if not segments:
+        yield node
+        return
+    name, index = segments[0]
+    rest = segments[1:]
+    if name:
+        if not isinstance(node, dict) or name not in node:
+            return
+        node = node[name]
+    if index == "*":
+        if not isinstance(node, list):
+            return
+        for item in node:
+            yield from _values_at(item, rest)
+    elif index:
+        if not isinstance(node, list):
+            return
+        try:
+            position = int(index)
+        except ValueError:
+            return
+        if 0 <= position < len(node):
+            yield from _values_at(node[position], rest)
+    else:
+        yield from _values_at(node, rest)
+
+
+def _publishes(value) -> bool:
+    """Does this value publish anything, or is it the null the entry declares?"""
+    if value is None:
+        return False
+    if isinstance(value, dict):
+        return any(_publishes(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_publishes(item) for item in value)
+    return True
+
+
+def not_applicable_path(ev, ctx, check: Check) -> Check:
+    """An entry's field is null in every row the entry's own path names.
+
+    c04 asks that a field be null somewhere and explained. This asks the other
+    half of the same sentence: that it is null everywhere the entry's path names.
+    A document that files not_applicable for `costs[].codecs` and then publishes a
+    codec on four of its seven cost rows has said two things at once, and c04
+    cannot see it, because its rule is satisfied by the presence of one null.
+
+    What counts as a published value, because this is the check:
+      - a missing key publishes nothing. The path names no value there;
+      - None publishes nothing. It is the null the entry declares;
+      - a dict or a list publishes when it carries at least one non-null leaf, at
+        any depth. A row whose field is {"video": null, "audio": null} has said
+        the same thing as a row whose field is null, and this check does not
+        report it;
+      - an empty dict and an empty list carry no leaf, so they publish nothing;
+      - an empty string IS a published value: it is a scalar the engine chose to
+        write, and a field that does not apply is written as null, not as "".
+
+    The reason text is not judged here. Whether a reason is true of the document
+    it sits in is not a mechanical question, and a check that pretended to answer
+    it would wave through the documents this one catches.
+
+    The path is read as the entry wrote it, and that is not a detail: an earlier
+    version normalised it first, which widened `languages[0].obtain` into
+    `languages[*].obtain` and reported three findings where the truth was one.
+    The check was then reporting rows the entry never spoke for, which is the same
+    class of error as the defect it exists to find. A concrete index names that
+    row; only `[]` or `[*]` speaks for every row.
+    """
+    engine = ev["engine_id"]
+    man, caps = manifest(ev), capabilities(ev)
+    entries = _entries(caps, man)
+    if not entries:
+        check.not_applicable("no document declares a not_applicable entry")
+        return check
+    judged = 0
+    offending = 0
+    for where, field, reason in entries:
+        document = man if where == "manifest" else caps
+        # the path as the entry wrote it: a concrete index names that row, and only
+        # `[]` or `[*]` speaks for every row. Normalising first would widen
+        # `languages[0].obtain` into `languages[*].obtain` and report rows the entry
+        # never spoke for.
+        shape = str(field or "").strip().lstrip("$.")
+        if not shape:
+            continue
+        values = list(_values_at(document, _segments(shape)))
+        if not values:
+            # the path names no row at all: that is c04's question about a scope
+            # declaration, and this check has nothing to count
+            continue
+        judged += 1
+        published = [value for value in values if _publishes(value)]
+        if not published:
+            continue
+        offending += 1
+        check.fail(engine, f"{where}.not_applicable[{field}]",
+                   "the field null in every row the entry's path names",
+                   f"not_applicable for {field}, and the document publishes a "
+                   f"value for it in {len(published)} of {len(values)} rows")
+    check.note(f"{judged} entr{'y' if judged == 1 else 'ies'} judged against the "
+               f"document it sits in, {offending} naming a path that document "
+               f"publishes a value at")
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -2369,6 +2496,8 @@ ALL = [
                               "records", measurement_dates),
     ("c23_refresh_window", "the window refresh_after declares is the window the "
                            "engine's own envelopes carry", refresh_window),
+    ("c24_not_applicable_path", "an entry's field is null in every row its own "
+                                "path names", not_applicable_path),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract

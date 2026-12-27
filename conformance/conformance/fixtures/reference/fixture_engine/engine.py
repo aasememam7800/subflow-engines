@@ -30,6 +30,13 @@ def _mutation() -> dict:
 
 
 def _apply(doc: dict, mutation: dict, which: str) -> dict:
+    # a mutation is one operation, or a named list of them: a check about two rows
+    # of one document cannot be written with a single edit, and a fixture that
+    # cannot express the defect cannot prove the check that reports it
+    if mutation.get("ops"):
+        for operation in mutation["ops"]:
+            doc = _apply(doc, operation, which)
+        return doc
     if mutation.get("doc") != which:
         return doc
     node = doc
@@ -38,7 +45,23 @@ def _apply(doc: dict, mutation: dict, which: str) -> dict:
         node = node[int(part)] if isinstance(node, list) else node[part]
     if parts:
         key = parts[-1]
-        if mutation.get("op") == "delete":
+        if mutation.get("op") in ("append", "append_copy"):
+            # the list this path names: for /costs the last part is the key that
+            # holds it, for /costs/0 it is the list itself
+            target = node[int(key)] if isinstance(node, list) else node.get(key)
+            if isinstance(target, list):
+                if mutation.get("op") == "append":
+                    target.append(mutation.get("value"))
+                else:
+                    import copy as _copy
+                    row = _copy.deepcopy(target[int(mutation.get("from", 0))])
+                    row.update(mutation.get("set") or {})
+                    target.append(row)
+            elif isinstance(node, list):
+                node[int(key)] = mutation.get("value")
+            else:
+                node[key] = mutation.get("value")
+        elif mutation.get("op") == "delete":
             if isinstance(node, list):
                 node.pop(int(key))
             else:
