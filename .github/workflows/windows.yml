@@ -1940,6 +1940,22 @@ jobs:
           python -m pytest tests -q -rs
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
 
+      - name: Which of the twelve Windows questions this tree can answer
+        working-directory: .
+        shell: pwsh
+        # Armed on the code rather than on a version number: if ocr-engine carries
+        # input_damaged, the checklist file must exist and cover all twelve, and this
+        # step fails naming every item that has none. Until then it prints the twelve as
+        # unrun with the reason, because a step that silently ran nothing is a green
+        # that covers nothing, and that is the vacuity the gate's record warns about.
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python .github/scripts/windows_checklist.py --tree ocr-engine
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'this tree carries the code the twelve questions are about, and at least one of them has no test'
+            exit 1
+          }
+
   report:
     name: report (required, offline)
     needs: [formats_engine, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]

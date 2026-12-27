@@ -79,7 +79,8 @@
     "Where the engine finds tesseract, and what it does when it cannot",
     "What the engine does on this machine, by case",
     "Does Arabic fail always here, or only when the path is not ASCII",
-    "Run the engine's own test suite"
+    "Run the engine's own test suite",
+    "Which of the twelve Windows questions this tree can answer"
   ],
   "conformance-gate-1.4.5": [
     "Check out the code",
