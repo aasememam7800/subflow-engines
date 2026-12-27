@@ -97,9 +97,12 @@ def main(argv=None) -> int:
     print(f"  {len(ITEMS)} items, {named} test(s) named for them "
           f"({len(ITEMS) - len(missing)} item(s) with a test, {len(missing)} without)")
     if not armed:
-        print("  the cut that carries these is not in this repository, so nothing "
-              "here is claimed about Windows: the twelve are unrun, not passed")
+        print("  not armed: this tree does not carry input_damaged, so none of the "
+              "twelve ran and this job's green says nothing about them")
         return 0
+    if not missing:
+        print("  armed: the twelve ran, and the step after this one runs them on their "
+              "own and prints their count")
     if missing:
         for number in missing:
             print(f"::error::w{number:02d} has no test in {file_path}, and this tree "
