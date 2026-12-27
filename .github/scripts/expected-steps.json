@@ -80,7 +80,8 @@
     "What the engine does on this machine, by case",
     "Does Arabic fail always here, or only when the path is not ASCII",
     "Run the engine's own test suite",
-    "Which of the twelve Windows questions this tree can answer"
+    "Which of the twelve Windows questions this tree can answer",
+    "The twelve Windows questions on their own, with their own count"
   ],
   "conformance-gate-1.4.5": [
     "Check out the code",

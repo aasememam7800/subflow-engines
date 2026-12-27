@@ -1956,6 +1956,29 @@ jobs:
             exit 1
           }
 
+      - name: The twelve Windows questions on their own, with their own count
+        working-directory: ocr-engine
+        shell: pwsh
+        # The suite step above collects all of tests/, so a green there says the suite
+        # passed and not that the twelve ran. This runs the checklist file alone, prints
+        # the count it collected, and prints every skip with its reason (-rs), because a
+        # skip on windows-latest is a finding rather than a pass: w02 and w07 skip on
+        # POSIX because that machine cannot exhibit the fault, and if they skip here too
+        # then the skip reason is not machine-conditional and the test is vacuous
+        # everywhere.
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path tests/test_windows_contract.py)) {
+            Write-Output 'the checklist file is not in this tree: the cut that carries it is not here yet, and the step above is what refuses an armed tree without it'
+            exit 0
+          }
+          python -m pytest tests/test_windows_contract.py --collect-only -q
+          python -m pytest tests/test_windows_contract.py -q -rs
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'at least one of the twelve Windows questions failed on Windows'
+            exit 1
+          }
+
   report:
     name: report (required, offline)
     needs: [formats_engine, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
