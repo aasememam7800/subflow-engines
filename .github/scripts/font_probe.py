@@ -57,10 +57,13 @@ def registry_fonts() -> list:
             with winreg.OpenKey(root, path) as key:
                 count = winreg.QueryInfoKey(key)[1]
                 for index in range(count):
-                    name, value, _ = winreg.QueryValueEx(key, winreg.EnumValue(key, index)[0])
-                    name = str(name)
-                    value = str(value)
-                    found.append((name, value))
+                    # EnumValue returns (name, value, type) and QueryValueEx returns
+                    # (value, type): unpacking three from QueryValueEx is what crashed
+                    # this probe on every Windows run it ever had, while the step
+                    # reported success because continue-on-error was doing its job.
+                    entry_name = winreg.EnumValue(key, index)[0]
+                    value, _ = winreg.QueryValueEx(key, entry_name)
+                    found.append((str(entry_name), str(value)))
         except OSError:
             continue
     return found
