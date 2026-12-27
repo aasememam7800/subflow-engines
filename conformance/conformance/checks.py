@@ -455,6 +455,10 @@ def numbers_enveloped(ev, ctx, check: Check) -> Check:
 
 # -- 4 ---------------------------------------------------------------------
 UNIT_MEASURES = ("ms", "s", "us", "kb", "mb", "gb")
+# the words the clip form uses. They live here rather than inside unit_parses so that the
+# self-test's containment assertion reads the grammar's own tuple: hardcoding them there let
+# two words drift out of a check whose whole job is that nothing drifts.
+UNIT_CLIP_TOKENS = ("clip", "clips")
 UNIT_DENOMINATORS = ("s", "sec", "secs", "second", "seconds", "min", "mins", "minute",
                      "minutes", "hour", "hours", "job", "jobs", "image", "images", "page",
                      "pages", "frame", "frames", "file", "files", "unit", "units", "run",
@@ -494,7 +498,7 @@ def unit_parses(unit):
             parts = denominator.split()
             if (len(parts) == 3 and parts[0].replace(".", "", 1).isdigit()
                     and parts[1] in ("s", "sec", "secs", "second", "seconds")
-                    and parts[2] in ("clip", "clips")):
+                    and parts[2] in UNIT_CLIP_TOKENS):
                 return True, f"{measure} per {denominator}"
     return False, (f"{text!r} is not a unit token: <measure> alone, <measure>/<denominator>, "
                    f"<measure> per <denominator>, or <measure> per N s clip, with the "

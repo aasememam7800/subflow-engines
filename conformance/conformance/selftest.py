@@ -1038,7 +1038,7 @@ def _set_cases(destination, ok_all):
     tokens = contract["tokens"]["values"]
     known = {token.lower() for token in tokens}
     wanted = (list(checks.UNIT_MEASURES) + list(checks.UNIT_DENOMINATORS)
-              + ["clip", "clips"])
+              + list(checks.UNIT_CLIP_TOKENS))
     absent = sorted({token for token in wanted if token.lower() not in known})
     cases.append(("c29-the-closed-list-carries-every-token-the-grammar-accepts",
                   not absent,
@@ -1056,7 +1056,7 @@ def _set_cases(destination, ok_all):
         accepted += [f"{measure}/{d}" for d in checks.UNIT_DENOMINATORS]
         accepted += [f"{measure} per {d}" for d in checks.UNIT_DENOMINATORS]
         accepted += [f"{measure} per {n} s {c}" for n in ("10", "30")
-                     for c in ("clip", "clips")]
+                     for c in checks.UNIT_CLIP_TOKENS]
     pool = set(tokens)
     disagree = [unit for unit in accepted
                 if checks.unit_parses(unit)[0] and not checks._is_record(unit, pool)]
