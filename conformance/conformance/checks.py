@@ -2586,28 +2586,27 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     # the question, the second is the answer. A count of differences alone reads as "1" on a
     # clean run, which looks like a check that compared almost nothing.
     compared = _leaf_count(shipped)
-    # the counting rule travels with the number: every scalar in the document, arrays element
-    # by element. A count without its rule cannot be reproduced by a reader who counted a
-    # different way, and that is how a number becomes an argument instead of a measurement.
-    # AND HOW MANY WERE LEFT OUT, in the same sentence as the count. A check that excludes a
-    # field and does not say so turns a narrowed question into a broad claim: the reader sees
-    # "compared N, 0 differed" and believes N is the whole document. The probe's perturbation
-    # comparison is where the exclusions happen, so this reads them from its evidence rather
-    # than keeping a second list that can drift.
-    excluded = [str(item) for item in (perturbation.get("scope_excluded_leaves") or [])]
-    excluded += [f"{item} (machine-relative block)"
-                 for item in (perturbation.get("scope_excluded_blocks") or [])]
-    if excluded:
-        why = perturbation.get("clock_at") or "the probe stated no reason"
-        excluded_text = (f"; {len(excluded)} leaf/leaves excluded from it and named here: "
-                         f"{', '.join(excluded)} - excluded because {why}")
+    # AND HOW MANY WERE LEFT OUT, in the same sentence as the count, because a check that
+    # narrows its question without saying so turns a narrowed answer into a broad claim.
+    # This comparison excludes nothing: it holds the shipped file against the engine's own
+    # answer. The probe's expires_at exclusion is a fallback in c05's perturbation comparison
+    # when no day can be pinned, and it does NOT reach here - so the note says which check the
+    # exclusion belongs to instead of leaving a reader to assume it covers this one.
+    clock_note = perturbation.get("clock_at") or ""
+    pinned_ok = bool(clock_note) and "no day could be pinned" not in clock_note
+    if pinned_ok:
+        clock_text = f"at the pinned clock ({clock_note})"
+        excluded_text = "nothing was excluded from this comparison"
     else:
-        excluded_text = "; nothing was excluded from it"
+        clock_text = ("at the runner's date, because no day could be pinned: the document "
+                      "carries neither a generated_at day nor a measured_at day")
+        excluded_text = ("nothing was excluded from THIS comparison - the probe's expires_at "
+                         "exclusion with no pinned day belongs to c05's perturbation "
+                         "comparison, not to this one")
     check.note(f"compared {compared} declared leaf/leaves of "
-               f"{os.path.relpath(path, root)} against what the engine answers"
-               f"{pinned_where}; {len(differences)} differed "
-               f"(counted as every scalar in the document, arrays element by element)"
-               f"{excluded_text}")
+               f"{os.path.relpath(path, root)} against what the engine answers {clock_text}; "
+               f"{len(differences)} differed (counted as every scalar in the document, arrays "
+               f"element by element); {excluded_text}")
     return check
 
 

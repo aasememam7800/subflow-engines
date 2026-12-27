@@ -1,6 +1,6 @@
 # Conformance report
 
-Gate 1.4.15 run at 2026-12-27T11:23:13+00:00.
+Gate 1.4.15 run at 2026-12-27T11:25:19+00:00.
 Verdict: **PASS** (25 pass, 0 fail, 2 skip, 0 absent, 4 not applicable: 27 checks against the engine, 4 not applicable).
 Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees.
 
