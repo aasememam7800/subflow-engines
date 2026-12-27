@@ -174,6 +174,7 @@ def calls_exist(ev, ctx, check: Check) -> Check:
         else:
             check.fail(engine, "entry", "an importable package answering manifest()",
                        ev["load"].get("error") or "not loadable")
+        _judged(check, 0, "call(s)", "the package could not be loaded, so none was asked")
         return check
     calls = ev.get("calls", {})
     for name, label in (("manifest", "manifest()"),
@@ -225,9 +226,13 @@ def required_fields(ev, ctx, check: Check) -> Check:
     man, caps = manifest(ev), capabilities(ev)
     if not man:
         check.fail(engine, "manifest", "a manifest document", "absent")
+        _judged(check, 0, "required field(s)",
+                "there is no manifest document to read them from")
         return check
     if not caps:
         check.fail(engine, "capabilities", "a capability document", "absent")
+        _judged(check, 0, "required field(s)",
+                "there is no capability document to read them from")
         return check
     required = spec.MANIFEST_REQUIRED
     if not _declares_14(man):
@@ -510,8 +515,9 @@ def not_applicable(ev, ctx, check: Check) -> Check:
                        f"{raw!r} is not a field of this document, so it declares "
                        f"scope rather than a field that does not apply")
     _judged(check, len(normalised), "not_applicable entr(ies)",
-            f"each with a reason of at least {spec.FREE_TEXT_MIN_WORDS} words in the list "
-            f"shape" if normalised else "no document declares one")
+            f"each asked for the list shape and a reason of at least "
+            f"{spec.FREE_TEXT_MIN_WORDS} words" if normalised
+            else "no document declares one")
     for where, document in (("manifest", man), ("capabilities", caps)):
         excluded = document.get("scope_excluded")
         if excluded is None:
@@ -680,6 +686,9 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
     if not isinstance(costs, list):
         check.fail(engine, "costs", "a list of cost entries",
                    type(costs).__name__)
+        _judged(check, 0, "cost row(s)",
+                f"the answer publishes {type(costs).__name__} where a list belongs, so "
+                f"there is no row to judge")
         return check
     if not costs:
         operations = [row.get("id") for row in man.get("operations") or []
@@ -2007,6 +2016,7 @@ def name_identifier(ev, ctx, check: Check) -> Check:
     name = man.get("name")
     if not isinstance(name, str):
         check.fail(engine, "name", "a string identifier", repr(name))
+        _judged(check, 0, "name", "the manifest carries no string name to judge")
         return check
     if not re.match(spec.NAME_PATTERN, name):
         check.fail(engine, "name", f"the identifier grammar {spec.NAME_PATTERN}",
