@@ -1,0 +1,12 @@
+{
+  "what": "the handler sweep: every handler in the engine's shipped .py files that can complete without raising",
+  "tool": "swallow_sweep-1210430f.py",
+  "tool_sha256": "f2ce4fffaab55bda2b8c53c11749e3e80f5a67ac1d197bd1cd4c3b9253fab7ea",
+  "cut": "formats r48",
+  "surface": 43,
+  "narrow": 30,
+  "gap": 13,
+  "rule": "a rise in surface or in gap is a finding; a change in narrow alone is not",
+  "why": "the handlers that hurt are in the gap set, not the narrow set: api.py:115 resets the measurements table and falls through to Assign, audit.py:811 digests the literal b\"unreadable\" as an Expr, ffmpeg.py:70 falls back to stat:size:mtime inside a Try, api.py:1256 returns a lock claim with no file through an If. A gate that pinned only the narrow count could see it fall while a handler moved into the gap, which is worse and would read as an improvement.",
+  "pinned_at": "2026-12-27"
+}
