@@ -961,6 +961,40 @@ def _set_cases(destination, ok_all):
                   f"{len([f for f in with_pointer.findings if 'declared pointer' in (f.expected or '')])} "
                   f"declaration finding(s)"))
 
+    # c28 identifies the contract text a package ships and compares the fleet.
+    def _c28(declared, fleet=None):
+        root = _tempfile.mkdtemp(dir=destination)
+        body = "# contract\n\nbody text that is the contract\n"
+        import hashlib as _h
+        digest = _h.sha256(body.rstrip().encode("utf-8")).hexdigest()[:12]
+        line = declared(digest) if callable(declared) else declared
+        with open(os.path.join(root, "CONTRACT.md"), "w", encoding="utf-8") as h:
+            h.write("contract_version: 1.4\n" + (f"contract_text: {line}\n" if line else "")
+                    + "\n" + body)
+        ev = {"engine_id": "ships-a-contract", "load": {"root": root}}
+        check = checks.Check("c28_contract_text", "the contract a package ships is "
+                                                  "identified by its own digest")
+        checks.contract_text(ev, {"fleet_contract_texts": fleet or {}}, check)
+        return check, digest
+
+    one, digest = _c28(lambda d: d)
+    cases.append(("c28-a-correct-line-on-one-package-says-the-comparison-did-not-run",
+                  one.status != FAIL
+                  and any("did not run" in note for note in one.notes),
+                  f"c28 {one.status}, {digest}"))
+    wrong, _ = _c28("0123456789ab")
+    cases.append(("c28-a-line-that-does-not-describe-its-own-text",
+                  wrong.status == FAIL
+                  and any(f.field == "contract_text" for f in wrong.findings),
+                  f"c28 {wrong.status}, "
+                  f"{(wrong.findings[0].found[:70] if wrong.findings else 'no finding')}"))
+    same, _ = _c28(lambda d: d, {"other": "aaaaaaaaaaaa"})
+    cases.append(("c28-two-packages-with-different-text",
+                  same.status == FAIL
+                  and any("different text" in (f.found or "") for f in same.findings),
+                  f"c28 {same.status}, "
+                  f"{(same.findings[0].found[:60] if same.findings else 'no finding')}"))
+
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok

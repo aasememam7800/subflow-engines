@@ -91,7 +91,10 @@ def text(report) -> str:
         for check in engine["checks"]:
             mark = ("N/A" if check["status"] == PASS and not check.get("applicable", True)
                     else MARKS[check["status"]])
-            lines.append(f"  {check['id']:<24} {mark:<6} {check['title']}")
+            label = f"  {check['id']:<24} {mark:<6} {check['title']}"
+            if check.get("advisory"):
+                label += "   [advisory]"
+            lines.append(label)
             for finding in check["findings"]:
                 lines.append(f"      {finding['engine']} field={finding['field']}"
                              f"{' at=' + finding['path'] if finding['path'] else ''}: "
@@ -101,6 +104,16 @@ def text(report) -> str:
                              f"findings of the same kind, not printed")
             for note in check["notes"]:
                 lines.append(f"      note: {note}")
+            if check.get("advisory"):
+                # An advisory check that prints no line is indistinguishable from one that
+                # does not exist, which is the defect the silent-check half of this motion
+                # exists to fix. So it says it ran and what it found, every run, and says
+                # in the same breath that its verdict does not move the outcome.
+                said = ("it judged this package and found nothing to report"
+                        if not check["findings"] else
+                        f"it reported {len(check['findings'])} finding(s)")
+                lines.append(f"      note: advisory check, {said}; its verdict does not "
+                             "move the gate's outcome")
         lines.append("")
     for entry in data["absent"]:
         lines.append(f"{entry['id']}  ABSENT  {entry['reason']}")

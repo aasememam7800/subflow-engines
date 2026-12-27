@@ -261,6 +261,12 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
     run_versions = {name: (ev.get("run") or {}).get("result", {}).get("contract_version")
                     for name, ev in evidence.items()
                     if isinstance((ev.get("run") or {}).get("result"), dict)}
+    fleet_contract_texts = {}
+    for engine in engines:
+        root = (evidence[engine["id"]].get("load") or {}).get("root") or ""
+        doc = os.path.join(root, "CONTRACT.md") if root else ""
+        if doc and os.path.exists(doc):
+            fleet_contract_texts[engine["id"]] = checks._contract_text(doc)[1]
     context = {"contract": context_contract, "fleet_versions": fleet_versions,
                "fleet_manifests": manifests,
                "run_versions": {k: v for k, v in run_versions.items() if v},
@@ -268,7 +274,8 @@ def run_gate(engines: list, absent: list | None = None, allow_network: bool = Fa
                "router_mode": router_mode,
                "routing_pair": routing_pair(routing_pair_path),
                "fleet_shared_requests": shared_requests(manifests),
-               "fleet_surfaces": declared_surfaces(manifests)}
+               "fleet_surfaces": declared_surfaces(manifests),
+               "fleet_contract_texts": fleet_contract_texts}
     for engine in engines:
         ev = evidence[engine["id"]]
         entry = EngineReport(id=engine["id"],

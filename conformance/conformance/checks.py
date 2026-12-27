@@ -2919,6 +2919,69 @@ def _nearest_stamp(ev):
     return None, ""
 
 
+def _contract_text(path):
+    """(declared, computed, body length) for a CONTRACT.md, or (None, None, 0)."""
+    try:
+        raw = open(path, encoding="utf-8").read()
+    except OSError:
+        return None, None, 0
+    head, _, body = raw.partition("\n\n")
+    found = re.search(r"^contract_text:\s*([0-9a-f]{12})\s*$", head, re.M)
+    computed = hashlib.sha256(body.rstrip().encode("utf-8")).hexdigest()[:12]
+    return (found.group(1) if found else None), computed, len(body)
+
+
+def contract_text(ev, ctx, check: Check) -> Check:
+    """The contract text a package ships is identified by a digest, and compared.
+
+    "The package ships this text verbatim" was a convention, and a convention is what let
+    three engines disagree about where a machine is recorded. A digest over the body makes
+    "the same text" a comparison rather than an assumption, and the comparison is the whole
+    point: a line nobody compares is a line that can drift silently.
+
+    The digest covers the body below the front matter, so the line that carries it can sit
+    in the front matter without chasing itself. Where a run is handed one package the
+    comparison cannot run, and this says so instead of passing quietly.
+    """
+    engine = ev["engine_id"]
+    root = (ev.get("load") or {}).get("root") or ""
+    path = os.path.join(root, "CONTRACT.md") if root else ""
+    if not path or not os.path.exists(path):
+        check.not_applicable("this package ships no CONTRACT.md at its root, so there is "
+                             "no text to identify")
+        return check
+    declared, computed, size = _contract_text(path)
+    if declared is None:
+        check.fail(engine, "contract_text",
+                   "a `contract_text: <12 hex>` line in the document's front matter, "
+                   "identifying the text the package ships",
+                   f"the document carries no contract_text line, and its body "
+                   f"({size} bytes) hashes to {computed}")
+        return check
+    if declared != computed:
+        check.fail(engine, "contract_text",
+                   f"contract_text {computed}, the digest of this document's own body",
+                   f"the document declares {declared}, so the line does not describe the "
+                   f"text it sits in")
+        return check
+    fleet = ctx.get("fleet_contract_texts") or {}
+    others = {k: v for k, v in fleet.items() if k != engine and v}
+    if not others:
+        check.not_applicable(f"this package's text hashes to {computed}; the comparison "
+                             "across packages did not run, because this run was given one "
+                             "package")
+        return check
+    differ = {k: v for k, v in others.items() if v != computed}
+    if differ:
+        names = ", ".join(f"{k} {v}" for k, v in sorted(differ.items()))
+        check.fail(engine, "contract_text",
+                   f"one text across the fleet: this package ships {computed}",
+                   f"the packages shipping different text: {names}")
+        return check
+    check.note(f"{len(others) + 1} packages ship the same text, {computed}")
+    return check
+
+
 def published_build(ev, ctx, check: Check) -> Check:
     """A cost row published as current belongs to the machine rendering it.
 
@@ -3658,8 +3721,10 @@ ALL = [
                           "measure", foreign_table),
     ("c27_swallow_handlers", "handlers that return or pass on a caught error, counted "
                              "by the pinned tool", swallow_handlers),
+    ("c28_contract_text", "the contract a package ships is identified by its own digest, "
+                          "and the fleet is compared", contract_text),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract
 # paragraph that states the rule lands; then this set empties in the same change.
-ADVISORY = {"c23_refresh_window", "c27_swallow_handlers"}
+ADVISORY = {"c23_refresh_window", "c27_swallow_handlers", "c28_contract_text"}
