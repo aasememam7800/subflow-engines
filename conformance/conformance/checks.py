@@ -110,15 +110,24 @@ def _path_exists(doc, shape: str) -> bool:
 
 
 def _entries(caps, man):
+    """Every not_applicable entry, with the shape the document used to declare it.
+
+    The shape is returned rather than flattened away because it is part of what the entry
+    has to be: a mapping of field to a code and a list of {field, reason} rows are not two
+    spellings of one thing, they are two different claims, and a check that accepts both
+    cannot say what it requires. The gate asks for the list, because it is the only shape
+    that can carry a sentence and an optional declared code beside it.
+    """
     found = []
     for doc, where in ((man, "manifest"), (caps, "capabilities")):
         value = doc.get("not_applicable")
         if isinstance(value, dict):
-            found.extend((where, field, reason) for field, reason in value.items())
+            found.extend((where, field, reason, "mapping")
+                         for field, reason in value.items())
         elif isinstance(value, list):
             for row in value:
                 if isinstance(row, dict):
-                    found.append((where, row.get("field"), row.get("reason")))
+                    found.append((where, row.get("field"), row.get("reason"), "list"))
     return found
 
 
@@ -407,12 +416,33 @@ def not_applicable(ev, ctx, check: Check) -> Check:
     engine = ev["engine_id"]
     man, caps = manifest(ev), capabilities(ev)
     entries = _entries(caps, man)
-    normalised = [(where, envelope.normalise(field or ""), reason, field)
-                  for where, field, reason in entries]
-    for where, field, reason, raw in normalised:
-        if not (reason and str(reason).strip()):
+    normalised = [(where, envelope.normalise(field or ""), reason, field, shape)
+                  for where, field, reason, shape in entries]
+    for where, field, reason, raw, shape in normalised:
+        if shape != "list":
+            # The pin. A mapping of field to code is not an explanation, and accepting it
+            # let a document pass this check with "cli-step" where a reason belongs - the
+            # sixth instance of a check reporting on a set it never judged.
+            check.fail(engine, f"{where}.not_applicable",
+                       "a list of {field, reason} rows, so an explanation can be written "
+                       "beside the field it explains",
+                       f"not_applicable is a mapping of field to "
+                       f"{'code' if isinstance(reason, str) and ' ' not in reason else 'value'}; "
+                       f"the first entry is {raw!r}: {reason!r}")
+            continue
+        text = str(reason or "").strip()
+        if not text:
             check.fail(engine, f"{where}.not_applicable[{raw}]",
                        "a non-empty reason", repr(reason))
+        elif len(text.split()) < spec.FREE_TEXT_MIN_WORDS:
+            # A word count alone is a proxy, but it is the same proxy the contract already
+            # uses for free text (spec.FREE_TEXT_MIN_WORDS, the number c20 reads), and a
+            # single token is exactly what a code looks like. A sentence is not provable
+            # here; a token is.
+            check.fail(engine, f"{where}.not_applicable[{raw}]",
+                       f"a sentence saying why the field does not apply, at least "
+                       f"{spec.FREE_TEXT_MIN_WORDS} words",
+                       f"{text!r} is {len(text.split())} word(s)")
     nulls = ([("manifest", p) for p in _null_paths(man, "$")] +
              [("capabilities", p) for p in _null_paths(caps, "$")])
     for label, path in nulls:
@@ -421,12 +451,12 @@ def not_applicable(ev, ctx, check: Check) -> Check:
             shape = shape[2:]
         matched = any(where == label and (shape == entry_shape
                                           or shape.startswith(entry_shape + "."))
-                      for where, entry_shape, reason, raw in normalised)
+                      for where, entry_shape, reason, raw, _s in normalised)
         if not matched:
             check.fail(engine, path.rsplit(".", 1)[-1],
                        "an entry in not_applicable {field, reason} in the same document",
                        "null with no entry", f"{label}{path[1:]}")
-    for where, entry_shape, reason, raw in normalised:
+    for where, entry_shape, reason, raw, _shape in normalised:
         document = man if where == "manifest" else caps
         own = _null_paths(document, "$")
         if any(envelope.normalise(p).lstrip("$.") == entry_shape
@@ -498,6 +528,17 @@ def manifest_from_code(ev, ctx, check: Check) -> Check:
                        f"{sorted({leaf['path'].split('.')[0] for leaf in real})}: "
                        f"{detail}"
                        + (f" (and {len(real) - 4} more leaves)" if len(real) > 4 else ""))
+    excluded_blocks = perturbation.get("scope_excluded_blocks") or []
+    if excluded_blocks:
+        excluded_leaves = perturbation.get("scope_excluded_leaves") or []
+        detail = "; ".join(f"{leaf['path']}: served {leaf['served']!r}, generated "
+                           f"{leaf['generated']!r}" for leaf in excluded_leaves[:4])
+        check.note(f"{', '.join(excluded_blocks)} excluded from the regeneration "
+                   f"comparison: those values record the machine that produced the "
+                   f"document, not the code, so comparing them across machines reports a "
+                   f"machine difference as a code difference"
+                   + (f"; {len(excluded_leaves)} leaf/leaves differ ({detail})"
+                      if excluded_leaves else "; nothing in them differed here"))
     clock = perturbation.get("clock_at")
     if clock:
         check.note(clock + "; whether the dates the document claims are true is "
@@ -609,7 +650,7 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
     # every declared operation is priced or explained: an engine cannot pass by
     # leaving an operation's cost out of the document entirely
     priced = {row.get("operation") for row in costs if isinstance(row, dict)}
-    explained = {str(field or "") for _, field, _ in _entries(caps, man)}
+    explained = {str(field or "") for _, field, _r, _s in _entries(caps, man)}
     for document in (caps, man):
         excluded = document.get("scope_excluded")
         rows = ([{"field": f} for f in excluded] if isinstance(excluded, dict)
@@ -2431,7 +2472,7 @@ def not_applicable_path(ev, ctx, check: Check) -> Check:
     judged = 0
     offending = 0
     unreached = 0
-    for where, field, reason in entries:
+    for where, field, reason, _shape_of_entry in entries:
         document = man if where == "manifest" else caps
         # the path as the entry wrote it: a concrete index names that row, and only
         # `[]` or `[*]` speaks for every row. Normalising first would widen

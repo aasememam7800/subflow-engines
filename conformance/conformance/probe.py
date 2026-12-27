@@ -287,12 +287,23 @@ def gather(path: str, engine_id: str, allow_network: bool,
         evidence["perturbation"]["regenerated"] = {
             "ok": False, "error": f"{type(exc).__name__}: {exc}"}
     if isinstance(before, dict) and isinstance(regenerated, dict):
-        evidence["perturbation"]["equal_to_served"] = before == regenerated
+        # The blocks whose values are facts about the MACHINE rather than about the code,
+        # excluded from the comparison and printed by name. build_identity records the
+        # host's own binaries by name and digest: the pinned FFmpeg a CI job installed is
+        # not the one the cut was measured against, so a regeneration there cannot
+        # reproduce it, and comparing across machines reported a machine difference as a
+        # code difference. On tts r58 that was c05's only finding against a cut whose
+        # manifest its own code regenerates. A check that excludes a field silently will
+        # one day exclude the wrong field and nobody will see it, so the report names what
+        # it excluded and both values.
+        left, right, blocks, excluded = partition_machine_relative(before, regenerated)
+        evidence["perturbation"]["scope_excluded_blocks"] = blocks
+        evidence["perturbation"]["scope_excluded_leaves"] = excluded
+        evidence["perturbation"]["equal_to_served"] = left == right
         evidence["perturbation"]["differences"] = sorted(
-            key for key in set(before) | set(regenerated)
-            if before.get(key) != regenerated.get(key))
-        evidence["perturbation"]["difference_leaves"] = _leaf_differences(
-            before, regenerated)
+            key for key in set(left) | set(right)
+            if left.get(key) != right.get(key))
+        evidence["perturbation"]["difference_leaves"] = _leaf_differences(left, right)
 
     version = (before or {}).get("version")
     patches = []
@@ -422,6 +433,29 @@ def _leaf_differences(left, right, path="") -> list:
 # as two days differ is a date the gate already judges elsewhere. Every other
 # field, dates included, is a failure: expires_at, generated_at and recorded_at
 # have no check that asserts their derivation, and a note is not a check.
+# The manifest blocks whose values are facts about the machine that regenerated the
+# document, not about the code that produced it. Excluded from the regeneration comparison
+# by name and reported by name, because a silent exclusion is how the wrong field gets
+# excluded one day.
+MACHINE_RELATIVE_BLOCKS = ("build_identity",)
+
+def partition_machine_relative(before, regenerated):
+    """The two documents without the machine-relative blocks, and what was set aside.
+
+    Returns (before_without, regenerated_without, blocks_named, leaves_set_aside). The
+    caller compares the two documents and reports both lists, so the exclusion is visible
+    in the evidence rather than being an invisible filter in a comparison.
+    """
+    left = {k: v for k, v in before.items() if k not in MACHINE_RELATIVE_BLOCKS}
+    right = {k: v for k, v in regenerated.items() if k not in MACHINE_RELATIVE_BLOCKS}
+    blocks = [block for block in MACHINE_RELATIVE_BLOCKS
+              if block in before or block in regenerated]
+    excluded = _leaf_differences(
+        {k: before.get(k) for k in MACHINE_RELATIVE_BLOCKS if k in before},
+        {k: regenerated.get(k) for k in MACHINE_RELATIVE_BLOCKS if k in regenerated})
+    return left, right, blocks, excluded
+
+
 DATE_ONLY_FIELD = "measured_at"
 
 

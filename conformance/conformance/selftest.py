@@ -7,7 +7,7 @@ import os
 import shutil
 import tempfile
 
-from . import checks, report as render, runner, spec
+from . import checks, probe, report as render, runner, spec
 from .fixtures import build as fixtures
 from .model import FAIL, PASS
 
@@ -759,6 +759,78 @@ def _set_cases(destination, ok_all):
                               for f in check.findings),
                   f"c26 {check.status}, "
                   f"{(check.findings[0].found[:60] if check.findings else 'no finding')}"))
+
+    # c05's scoping: build_identity records the machine's own binaries, so a regeneration
+    # on another machine cannot reproduce it and comparing it across machines reports a
+    # machine difference as a code difference - tts r58's only c05 finding. The exclusion is
+    # named in the report, and a difference anywhere else still fails.
+    served = {"version": "1.0", "operations": [{"id": "convert"}],
+              "build_identity": {"binaries": [{"name": "ffmpeg", "sha256": "aaa"}]}}
+    same_machine = {"version": "1.0", "operations": [{"id": "convert"}],
+                    "build_identity": {"binaries": [{"name": "ffmpeg",
+                                                     "sha256": "bbb"}]}}
+    left, right, blocks, excluded = probe.partition_machine_relative(served, same_machine)
+    cases.append(("c05-build-identity-is-excluded-and-named",
+                  left == right and blocks == ["build_identity"]
+                  and len(excluded) == 1
+                  and excluded[0]["served"] == "aaa" and excluded[0]["generated"] == "bbb",
+                  f"{len(excluded)} leaf/leaves set aside, blocks {blocks}"))
+    other = {"version": "1.0", "operations": [{"id": "transform"}],
+             "build_identity": {"binaries": [{"name": "ffmpeg", "sha256": "bbb"}]}}
+    left2, right2, _b, _e = probe.partition_machine_relative(served, other)
+    cases.append(("c05-another-block-still-differs",
+                  left2 != right2, "operations difference survives the partition"))
+    ev = {"engine_id": "scoped", "calls": {"manifest": {"value": served}},
+          "perturbation": {"regenerated": {"ok": True, "value": same_machine},
+                           "equal_to_served": left == right,
+                           "scope_excluded_blocks": blocks,
+                           "scope_excluded_leaves": excluded,
+                           "experiment": {"changed": True}},
+          "code_facts": {}}
+    check = checks.Check("c05_manifest_from_code", "the manifest is generated from code")
+    checks.manifest_from_code(ev, {}, check)
+    cases.append(("c05-scoped-comparison-passes-and-prints-the-field",
+                  check.status == PASS and not check.findings
+                  and any("build_identity excluded from the regeneration comparison" in n
+                          and "aaa" in n and "bbb" in n for n in check.notes),
+                  f"c05 {check.status}, {len(check.findings)} finding(s), "
+                  f"{len(check.notes)} note(s)"))
+
+    # c04's pin: the list shape is required, and a reason is a sentence. A mapping of
+    # field to code is not an explanation, and "cli-step" is not a reason - the defect was
+    # a check that asked only for non-empty and so accepted both.
+    def _c04(not_applicable_value):
+        doc = {"not_applicable": not_applicable_value}
+        ev = {"engine_id": "c04-shaped", "calls": {
+            "manifest": {"value": doc},
+            "capabilities_live_false": {"value": {}}}}
+        check = checks.Check("c04_not_applicable",
+                             "a field that does not apply is null and explained")
+        checks.not_applicable(ev, {}, check)
+        return check
+
+    mapped = _c04({"limits.max_minutes": "cli-step"})
+    cases.append(("c04-mapping-is-refused-by-name",
+                  mapped.status == FAIL
+                  and any("a list of {field, reason} rows" in (f.expected or "")
+                          for f in mapped.findings),
+                  f"c04 {mapped.status}, "
+                  f"{(mapped.findings[0].expected[:60] if mapped.findings else 'no finding')}"))
+    token = _c04([{"field": "limits.max_minutes", "reason": "cli-step"}])
+    cases.append(("c04-a-bare-token-is-not-a-reason",
+                  token.status == FAIL
+                  and any("a sentence saying why" in (f.expected or "")
+                          for f in token.findings),
+                  f"c04 {token.status}, "
+                  f"{(token.findings[0].expected[:60] if token.findings else 'no finding')}"))
+    sentence = _c04([{"field": "limits.max_minutes",
+                      "reason": "the fixture does not limit input length; the caller does"}])
+    cases.append(("c04-a-sentence-passes",
+                  not any((f.expected or "").startswith(("a list of", "a sentence saying"))
+                          for f in sentence.findings),
+                  f"c04 {sentence.status}, "
+                  f"{len([f for f in sentence.findings if 'sentence' in (f.expected or '')])} "
+                  f"sentence finding(s)"))
 
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
