@@ -272,6 +272,7 @@ def regenerate_selftest(root: str, version: str) -> dict:
     # text: a path can survive a serialisation it did not survive a variable
     data = json.loads(sanitise(json.dumps(data, ensure_ascii=False)))
     cases = data.get("cases") or []
+    assertions = data.get("assertions") or []
     if os.environ.get("GATE_DEBUG_SELFTEST"):
         bad = [r for r in cases if not r.get("ok")][:3]
         for row in bad:
@@ -293,6 +294,10 @@ def regenerate_selftest(root: str, version: str) -> dict:
               f"generated_at: {generated_at}",
               f"cases: {len(cases)}   cases_ok: {sum(1 for r in cases if r.get('ok'))}"
               f"   cases_not_exercised: {len(failed)}",
+              # the fixture rows and the inline assertions are both cases, and a header
+              # that counted only the first understated the record it heads
+              f"assertions: {len(assertions)}   assertions_ok: "
+              f"{sum(1 for a in assertions if a.get('ok'))}",
               f"conditions: {conditions}"]
     if failed:
         header.append("not exercised: " + ", ".join(str(c) for c in failed))

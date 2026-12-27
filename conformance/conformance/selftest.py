@@ -1088,7 +1088,8 @@ def _set_cases(destination, ok_all):
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
-    return ok_all
+    return ok_all, [{"case": name, "ok": bool(ok), "detail": detail}
+                    for name, ok, detail in cases]
 
 
 def main(args) -> int:
@@ -1400,12 +1401,18 @@ def main(args) -> int:
             if f"{field.replace('_', ' ')} {value}" not in text_out:
                 ok_all = False
                 print(f"render: {row['case']} text report does not carry {field} {value}")
-    ok_all = _set_cases(destination, ok_all)
+    ok_all, assertions = _set_cases(destination, ok_all)
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:
-            json.dump({"cases": rows, "all_ok": ok_all}, handle, indent=1,
-                      ensure_ascii=False)
+            # the inline assertions are cases too: they are printed above and they decide
+            # ok_all, so a record carrying only the fixture rows states a case count that
+            # does not cover its own table. They go in the json with their verdicts, and
+            # the generator's header counts both.
+            json.dump({"cases": rows, "assertions": assertions, "all_ok": ok_all},
+                      handle, indent=1, ensure_ascii=False)
     print("")
+    print(f"assertions: {len(assertions)} cases, "
+          f"{len([a for a in assertions if a['ok']])} ok")
     print("result:", "every check was seen to fail on its own variant"
           if ok_all else "SOME CASES DID NOT BEHAVE AS EXPECTED")
     if not args.keep:
