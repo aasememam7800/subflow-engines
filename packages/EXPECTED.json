@@ -10,17 +10,17 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r45",
-      "build": "0.4.0+d12348e01e12",
-      "sha256": "51f183feefbb199866dc21e9ec9aea4a4c1ce81297ea46765e6fbfe3690c25a0",
-      "status": "signed: tts r45 is signed. It clears the two tts reds: c22 (its 95 dated measured envelopes carry their artefact's day) and c19 (capabilities never raises - a blocked live probe returns a degraded record with live false instead of letting OSError escape)"
+      "cut": "r58",
+      "build": "0.4.0+244c74b2d07e",
+      "sha256": "44a8d355653c63c5b254e8e65f6f9f002ae9a7b6708fb363dfdca8bc7c4aef56",
+      "status": "signed: tts r58 is signed. Windows has never been run on any tts cut, so a green here is consistency and the signature, not a Windows result. The identity block names the binaries that rendered the numbers, not whether they are the reader's."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r38",
-      "build": "1.0.0+2936eb3af2c4",
-      "sha256": "f5b36d130dc7de1bc9f365296f61bfb0d4b4f088138e7f3b487017579e491997",
-      "status": "signed: ocr r38 is signed, and its expiries are anchored to the newest recorded_at instead of the call date, which is what clears c05. No mutation-table row for this cut has been reported to me, so a green gate over these bytes is consistency plus the signature, not a mutation result"
+      "cut": "r52",
+      "build": "1.0.0+39937e4a47cf",
+      "sha256": "91d7a3d6135570468a73108ba572c5321ff48010c51cc021e11ba8fc7ff9627e",
+      "status": "signed: ocr r52 shipped is signed, and this is the shipped archive, not the dev tree the ocr-engine/ folder carries. The twelve Windows questions are run by the ocr job, not by this gate."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
