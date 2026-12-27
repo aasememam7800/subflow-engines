@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 import pytest
 
@@ -146,7 +147,21 @@ def test_each_engine_answers_the_capability_question(link):
             # reading the layer's code.
             assert row.available or row.reason, (handle.engine_id, row.id)
         assert capability.costs, handle.engine_id
-        assert all(cost.unit.raw for cost in capability.costs), handle.engine_id
+        # The failure this replaced said "AssertionError: formats-engine" and nothing
+        # else: it fired twice on windows-latest before anyone could say which row it
+        # meant, because the Capability repr in the pytest output is truncated. A test
+        # whose whole complaint is the component's name sends the next reader to the
+        # engine, the layer and the runner at once. This one names the row.
+        missing = [cost for cost in capability.costs if not cost.unit.raw]
+        assert not missing, (
+            f"{handle.engine_id} {handle.info.version} on {sys.platform} answered "
+            f"{len(capability.costs)} cost rows and {len(missing)} carry no unit.raw: "
+            + "; ".join(
+                f"{cost.format or '?'}/{cost.intent or '?'} "
+                f"state={cost.state} unit={cost.unit!r} reason={cost.reason!r}"
+                for cost in missing[:8]
+            )
+        )
         if handle.info.languages is not None:
             assert len(capability.languages or []) == len(handle.info.languages), \
                 handle.engine_id
