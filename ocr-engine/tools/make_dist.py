@@ -70,6 +70,11 @@ def _tar(name: str, entries: list[str]) -> Path:
         # under .cache/corpus presents it with nothing it cannot account for
         if rel.startswith(".cache/corpus/") or rel.startswith(".cache/reports/"):
             return True
+        # the collector's union is a measurement, and a measurement inside the bytes
+        # can be checked; the same number in a message cannot. Dev only: it is
+        # tooling, and the shipped archive is the product.
+        if rel == ".cache/codes_seen.json":
+            return True
         return not (set(path.relative_to(ROOT).parts) & SKIP)
 
     # the built pages travel at corpus/, where tests/conftest.py looks first: a
@@ -96,6 +101,12 @@ def _tar(name: str, entries: list[str]) -> Path:
         if (ROOT / "reports").is_dir():
             shutil.copytree(ROOT / "reports", staged)
         files.extend(p for p in staged.rglob("*") if p.is_file())
+    # the union of codes the suite drove, so the coverage claim has an artefact in
+    # the archive rather than a number in a message
+    if any(entry == "tests" for entry in entries):
+        union = ROOT / ".cache" / "codes_seen.json"
+        if union.is_file():
+            files.append(union)
     kept = [p for p in files if _kept(p)]
     # a file the packer drops is a file the identity counted, unless it is outside
     # the declared set anyway: refuse rather than let the archive carry a smaller set

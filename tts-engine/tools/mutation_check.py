@@ -44,8 +44,8 @@ JOURNAL = os.path.join(ROOT, ".mutation-in-progress.json")
 
 LOCK_TEST = "tests/test_r3.py::test_the_windows_liveness_probe_asks_whether_the_process_is_running"
 REUSE_TEST = "tests/test_r3.py::test_a_lock_whose_pid_was_reused_is_stale"
-DENIED_TEST = ("tests/test_r3.py::test_a_denied_state_write_is_reported_at_once_and_a_sharing_"
-               "violation_is_retried")
+DENIED_TEST = ("tests/test_r3.py::"
+               "test_a_state_write_waits_for_the_refusals_that_clear_and_names_the_one_that_does_not")
 MEM_TEST = "tests/test_r3.py::test_the_memory_call_is_found_under_either_export"
 MEASURE_TEST = "tests/test_r3.py::test_the_windows_measurement_returns_the_number_it_measured"
 UNIT_TEST = "tests/test_r3.py::test_the_memory_reading_is_kilobytes_not_bytes"
@@ -73,9 +73,9 @@ TABLE = [
      "file": "tts_engine/dub.py", "test": REUSE_TEST, "expect": "red",
      "old": "            if started is not None and written is not None and started > written + 1.0:",
      "new": "            if False:"},
-    {"id": "M04", "claim": "an access denial is reported at once, a sharing violation is retried",
+    {"id": "M04", "claim": "a refusal is waited out, bounded, and named when it never clears",
      "file": "tts_engine/state.py", "test": DENIED_TEST, "expect": "red",
-     "old": '                        if getattr(exc, "winerror", None) not in (32, 33):',
+     "old": '                        if (getattr(exc, "winerror", None) not in (5, 32, 33)\n                                or attempt == READ_ATTEMPTS - 1):',
      "new": "                        if False:"},
     {"id": "M05", "claim": "the memory call is found under either export, and named when neither exists",
      "file": "tts_engine/mem.py", "test": MEM_TEST, "expect": "red",
@@ -333,6 +333,156 @@ TABLE = [
      "expect": "red",
      "old": '            if attempt == attempts - 1:\n                raise',
      "new": '            raise'},
+    {"id": "M49", "claim": "a capability question does not raise when the network is gone",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_a_live_capability_question_never_raises_and_reports_that_it_is_not_live",
+     "expect": "red",
+     "old": '                except Exception:\n                    # Widened deliberately',
+     "new": '                except ZeroDivisionError:\n                    # Widened deliberately'},
+    {"id": "M50", "claim": "a capability answer survives a store it cannot write",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_a_capability_answer_survives_an_unwritable_store",
+     "expect": "red",
+     "old": '                    except Exception:\n                        pass',
+     "new": '                    except ZeroDivisionError:\n                        pass'},
+    {"id": "M51", "claim": "an access denial from a reader is waited out, not called permanent",
+     "file": "tts_engine/state.py",
+     "test": "tests/test_r2.py::test_a_state_write_retries_the_access_denied_a_reader_causes",
+     "expect": "red",
+     "old": '                        if (getattr(exc, "winerror", None) not in (5, 32, 33)\n                                or attempt == READ_ATTEMPTS - 1):',
+     "new": '                        if getattr(exc, "winerror", None) not in (32, 33):'},
+    {"id": "M52", "claim": "any failure to answer a capability question becomes a record",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_capabilities_answers_when_the_provider_cannot_be_resolved",
+     "expect": "red",
+     "old": '        except Exception:\n            # Nothing about the failure is hidden by the record',
+     "new": '        except ZeroDivisionError:\n            # Nothing about the failure is hidden by the record'},
+    {"id": "M53", "claim": "the published limit covers total_ms and the picture, not only the subtitles",
+     "file": "tts_engine/dub.py",
+     "test": "tests/test_review3.py::test_a_track_longer_than_the_published_limit_is_refused_whatever_sets_the_length",
+     "expect": "red",
+     "old": '    if total_ms is not None and total_ms > max_track_ms:',
+     "new": '    if False:'},
+    {"id": "M54", "claim": "the manifest carries the measurements' date, not today's",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_manifest_regenerates_the_same_bytes_on_another_day",
+     "expect": "red",
+     "old": '    if dates:\n        return max(dates)',
+     "new": '    if dates:\n        return _dt.date.today().isoformat()'},
+    {"id": "M55", "claim": "a measured envelope is dated by the artefact it cites",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_an_artefact_recorded_after_the_measurements_file_still_dates_its_own_envelope",
+     "expect": "red",
+     "old": '    today = at or _recorded_at(ref) or _manifest_date()',
+     "new": '    today = at or _manifest_date()'},
+    {"id": "M56", "claim": "the note says probed only when a probe answered",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_the_note_never_says_probed_when_nothing_probed",
+     "expect": "red",
+     "old": '        if probed and grouped:',
+     "new": '        if grouped:'},
+    {"id": "M57", "claim": "refresh_after is the envelope window, not the catalogue interval",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_refresh_after_is_how_long_a_published_number_stays_usable",
+     "expect": "red",
+     "old": '            "refresh_after": policy(ENVELOPE_DAYS, "days",',
+     "new": '            "refresh_after": policy(24, "hours",'},
+    {"id": "M58", "claim": "every check name the source emits is declared",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_every_check_name_the_source_emits_is_declared",
+     "expect": "red",
+     "old": '    "decoded", "samples_present", "duration_matches_report_within_<tol>ms", "audible",',
+     "new": '    "decoded", "samples_present", "duration_matches_report_within_<tol>ms",'},
+    {"id": "M59", "claim": "every error code the source emits is declared",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_review3.py::test_every_error_code_the_source_emits_is_declared",
+     "expect": "red",
+     "old": '    "bad_encoding", "bad_timestamp", "binary_missing", "cancelled", "catalogue_unavailable",',
+     "new": '    "bad_encoding", "bad_timestamp", "binary_missing", "cancelled",'},
+    {"id": "M61", "claim": "the declaration that a run needs ffmpeg and ffprobe is enforced before any work",
+     "file": "tts_engine/contract.py",
+     "old": '        if missing:\n            return failed([error("binary_missing", m) for m in missing])',
+     "new": '        if False:\n            return failed([error("binary_missing", m) for m in missing])',
+     "test": "tests/test_declarations.py::test_declares_the_binaries_it_needs_and_their_minimum_version",
+     "expect": "red"},
+    {"id": "M65", "claim": "the declaration that the named encoding is used is enforced",
+     "file": "tts_engine/dub.py",
+     "old": "        srt_path, opts.encoding or None)",
+     "new": "        srt_path, None)",
+     "test": "tests/test_declarations.py::test_declares_the_encodings_it_accepts",
+     "expect": "red"},
+    {"id": "M70", "claim": "the declaration that synthesis runs in the pool its limit publishes is enforced",
+     "file": "tts_engine/contract.py",
+     "old": 'max_parallel=int(options.get("max_parallel", 4))',
+     "new": 'max_parallel=int(options.get("max_parallel", 8))',
+     "test": "tests/test_declarations.py::test_declares_the_concurrency_its_own_limit_publishes",
+     "expect": "red"},
+    {"id": "M67", "claim": "the declaration that a track past 240 minutes is refused is enforced",
+     "file": "tts_engine/dub.py",
+     "old": "MAX_TRACK_MS = 4 * 3600 * 1000",
+     "new": "MAX_TRACK_MS = 5 * 3600 * 1000",
+     "test": "tests/test_declarations.py::test_declares_a_track_longer_than_240_minutes_is_refused_before_work",
+     "expect": "red"},
+    {"id": "M68", "claim": "the declaration that the engine does not stream is enforced",
+     "file": "tts_engine/contract.py",
+     "old": '            "live": live_answered,\n            "translates": False,\n            "streaming": False,',
+     "new": '            "live": live_answered,\n            "translates": False,\n            "streaming": True,',
+     "test": "tests/test_declarations.py::test_declares_no_streaming",
+     "expect": "red"},
+    {"id": "M69", "claim": "the declaration that a text language no voice covers is refused is enforced",
+     "file": "tts_engine/contract.py",
+     "old": "            if not any(_covers(v.locale, text_language) for v in voices_for_text):",
+     "new": "            if False:",
+     "test": "tests/test_declarations.py::test_declares_the_text_languages_it_covers",
+     "expect": "red"},
+    {"id": "M71", "claim": "the cpu_cores sentence names the limit synthesis actually honours",
+     "file": "tts_engine/contract.py",
+     "old": "                                    \"issues up to max_parallel concurrent provider requests\"),",
+     "new": "                                    \"issues up to many concurrent provider requests\"),",
+     "test": "tests/test_declarations.py::test_declares_the_concurrency_its_own_limit_publishes",
+     "expect": "red"},
+    {"id": "M72", "claim": "a cancel interrupts the provider request in flight instead of waiting for the next boundary",
+     "file": "tts_engine/dub.py",
+     "old": "            if cancel():\n                stopped_by_caller[\"value\"] = True\n                for task in workers:\n                    task.cancel()\n                return",
+     "new": "            if cancel():\n                stopped_by_caller[\"value\"] = True\n                return",
+     "test": "tests/test_declarations.py::test_a_cancel_interrupts_an_in_flight_request_and_publishes_nothing",
+     "expect": "red"},
+    {"id": "M73", "claim": "a subtitle file with no parseable cues is refused rather than run on nothing",
+     "file": "tts_engine/dub.py",
+     "old": "        raise ValueError(f\"no cues parsed from {srt_path}\")",
+     "new": "        pass",
+     "test": "tests/test_declarations.py::test_declares_the_subtitle_formats_it_accepts",
+     "expect": "red"},
+    {"id": "M74", "claim": "a dub produces the markdown report its produces list declares",
+     "file": "tts_engine/dub.py",
+     "old": "    for key in (\"wav\", \"mp3\", \"srt\", \"words_vtt\", \"report_json\", \"report_md\"):",
+     "new": "    for key in (\"wav\", \"mp3\", \"srt\", \"words_vtt\", \"report_json\"):",
+     "test": "tests/test_declarations.py::test_declares_the_output_kinds_a_dub_produces",
+     "expect": "red"},
+    {"id": "M75", "claim": "the cancel poll interval the detection bound is built on is the one the code uses",
+     "file": "tts_engine/dub.py",
+     "old": "CANCEL_POLL_S = 0.05",
+     "new": "CANCEL_POLL_S = 2.0",
+     "test": "tests/test_declarations.py::test_declares_a_cancel_is_noticed_within_the_detection_bound",
+     "expect": "red"},
+    {"id": "M76", "claim": "the machine identity is the digest of the binaries that ran, not the digest of the tree that shipped",
+     "file": "tts_engine/contract.py",
+     "old": "    text = \"\".join(f\"{b['name']} {b['sha256']}\\n\" for b in known)",
+     "new": "    text = build_identity()",
+     "test": "tests/test_records.py::test_the_machine_identity_is_the_bytes_not_the_tree",
+     "expect": "red"},
+    {"id": "M77", "claim": "the aggregate duration tolerance the sentence quotes is the one verify.py compares",
+     "file": "tts_engine/contract.py",
+     "old": "AGGREGATE_DURATION_ERROR_MS = 250",
+     "new": "AGGREGATE_DURATION_ERROR_MS = 500",
+     "test": "tests/test_records.py::test_the_verification_sentence_quotes_the_tolerances_the_code_compares",
+     "expect": "red"},
+    {"id": "M60", "claim": "a hyphenated error code is documented too",
+     "file": "tts_engine/contract.py",
+     "test": "tests/test_r3.py::test_every_emitted_error_code_is_documented",
+     "expect": "red",
+     "old": 'error("mux"',
+     "new": 'error("brand-new-code"'},
 # --- the control: a comment changes no behaviour and must stay green
     {"id": "C00", "claim": "inert control: a comment inside the same function changes nothing",
      "file": "tts_engine/dub.py", "test": LOCK_TEST, "expect": "green",
@@ -456,6 +606,8 @@ def main() -> int:
     ap.add_argument("--json", default=os.path.join(ROOT, "records", "mutation-table.json"))
     ap.add_argument("--md", default=os.path.join(ROOT, "records", "mutation-table.md"))
     ap.add_argument("--only", default="")
+    ap.add_argument("--partial-record", action="store_true",
+                    help="run a subset and write its rows to a scratch file, never to the record")
     ap.add_argument("--write-baseline", action="store_true")
     args = ap.parse_args()
     if args.write_baseline:
@@ -518,13 +670,33 @@ def main() -> int:
     summary = (f"{len(rows)} entries: {reds} red, {gaps} declared gap"
                f"{'' if gaps == 1 else 's'}, {greens} control green")
     os.makedirs(os.path.dirname(args.json), exist_ok=True)
-    with open(args.json, "w", encoding="utf-8") as fh:
+    # A partial run must not write the shipped record. It used to: one `--only` run rewrote
+    # records/mutation-table.json with two rows, and the next pack was 11 KB short of the
+    # table it claimed. The record is written to a temporary path and moved into place only
+    # when every entry in the table ran, and a partial run refuses unless it says so.
+    if wanted and not args.partial_record:
+        print("REFUSED: --only writes no record. The shipped record must describe the whole "
+              "table; pass --partial-record to run a subset and leave the record alone.")
+        return 3
+    if wanted and args.partial_record:
+        print("note: a partial run, and the record is untouched: %d of %d entries ran"
+              % (len(rows), len(TABLE)))
+    record_path = args.json if not wanted else os.path.join(
+        os.path.dirname(args.json), ".mutation-table.partial.json")
+    tmp_record = record_path + ".tmp"
+    with open(tmp_record, "w", encoding="utf-8") as fh:
         # The record is shipped, so it must not carry this machine's path: the manifest
         # build value recomputes from the archive, and a path baked into a shipped file
         # would make it recompute only in the tree that wrote it. The run prints the
         # absolute path instead, where a reader of the console can see it.
         json.dump({"ran_in": "<package root>", "summary": summary, "rows": rows}, fh,
                   indent=2)
+    if len(rows) != len(TABLE) and not wanted:
+        print("REFUSED: the record would carry %d rows and the table has %d"
+              % (len(rows), len(TABLE)))
+        os.remove(tmp_record)
+        return 3
+    os.replace(tmp_record, record_path)
     lines = ["# Mutation table", "",
              "One mutation per claim, each naming the test that must go red. Every entry was",
              "run from a fresh extraction of the archive, with `__pycache__` cleared and",
@@ -544,7 +716,10 @@ def main() -> int:
     with open(args.md, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
     for row in rows:
-        print(f"{row['id']}  {row['verdict']:<8} size {row['size_before']}->{row['size_after']}"
+        # "no-bytecode" is printed per entry, not only promised in the docstring: a reader
+        # must be able to tell a real green from one that could have been read off a .pyc.
+        print(f"{row['id']}  {row['verdict']:<8} no-bytecode "
+              f"size {row['size_before']}->{row['size_after']}"
               f"{' SAME' if row.get('size_equal') else ''}  {row['observed'][:100]}")
     print("\nroot:", ROOT)
     print(summary)

@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+92bad1e6c018",
+ "build": "1.0.0+39937e4a47cf",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -155,6 +155,34 @@
    {
     "code": "internal_error",
     "note": "a defect in this engine, not in the input"
+   },
+   {
+    "code": "image_too_large",
+    "note": "an image is over the declared pixel cap"
+   },
+   {
+    "code": "state_unwritable",
+    "note": "the state directory could not be written"
+   },
+   {
+    "code": "missing_state",
+    "note": "no state location was given to create_engine"
+   },
+   {
+    "code": "engine_error",
+    "note": "the base code for a named failure; never raised alone"
+   },
+   {
+    "code": "model_version_mismatch",
+    "note": "a model file is present and is not in the format this tesseract reads"
+   },
+   {
+    "code": "input_unreadable",
+    "note": "the process could not read the input file: permissions, a lock or a fault of the machine, not a fact about its format"
+   },
+   {
+    "code": "input_damaged",
+    "note": "the file is damaged or incomplete: the engine is fine, the file is not"
    }
   ],
   "warnings": [
@@ -504,7 +532,8 @@
    ],
    "sample_ref": null
   },
-  "network": false,
+  "network": true,
+  "note": "no read, no model and no output uses the network. One use exists: capabilities(live=True) opens one TCP connection to a literal address with no payload, to prove the network is there before it answers; live=False never touches it",
   "gpu": false,
   "external_binaries": [
    "tesseract_4_or_5"
@@ -654,7 +683,7 @@
    "sample": null,
    "source": null,
    "derived_from": [
-    "two frames a second is the rate burned-in text changes at: more repeats work on frames that cannot differ, fewer misses a cue shorter than the interval"
+    "two frames a second is the rate burned-in text changes at: more repeats work on frames that cannot differ, fewer misses a cue shorter than the interval. A rate above it is refused with bad_option rather than attempted: a source asked for more frames than it holds answers with fewer, which arrived as a missing-frames diagnosis instead of a refusal"
    ],
    "sample_ref": null
   },

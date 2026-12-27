@@ -150,7 +150,10 @@ def main(argv=None) -> int:
     p.add_argument("--voice", default=None)
     p.add_argument("--lang", action="append", default=None,
                    help="language or language=voice, repeatable: --lang ar=ar-EG-SalmaNeural --lang en")
-    p.add_argument("--out", required=True)
+    p.add_argument("--out", required=True,
+                   help="output directory. Files at the engine's own names in this "
+                        "directory are replaced, including a file the engine did not "
+                        "write: the engine owns those names, not the directory")
     p.add_argument("--provider", default="edge")
     p.add_argument("--fmt", default="mp3", choices=["mp3", "wav"])
     p.add_argument("--max-speed", type=float, default=1.6)

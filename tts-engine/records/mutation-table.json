@@ -1,6 +1,6 @@
 {
   "ran_in": "<package root>",
-  "summary": "49 entries: 47 red, 1 declared gap, 1 control green",
+  "summary": "74 entries: 72 red, 1 declared gap, 1 control green",
   "rows": [
     {
       "id": "M01",
@@ -12,8 +12,8 @@
       "new": "        return True",
       "verdict": "red",
       "observed": "AssertionError: assert True is False",
-      "size_before": 49168,
-      "size_after": 49152,
+      "size_before": 50533,
+      "size_after": 50517,
       "size_equal": false
     },
     {
@@ -26,8 +26,8 @@
       "new": "        return None",
       "verdict": "red",
       "observed": "AssertionError: assert None is False",
-      "size_before": 49168,
-      "size_after": 49110,
+      "size_before": 50533,
+      "size_after": 50475,
       "size_equal": false
     },
     {
@@ -40,22 +40,22 @@
       "new": "            if False:",
       "verdict": "red",
       "observed": "AssertionError: assert False is True",
-      "size_before": 49168,
-      "size_after": 49102,
+      "size_before": 50533,
+      "size_after": 50467,
       "size_equal": false
     },
     {
       "id": "M04",
-      "claim": "an access denial is reported at once, a sharing violation is retried",
+      "claim": "a refusal is waited out, bounded, and named when it never clears",
       "file": "tts_engine/state.py",
-      "test": "tests/test_r3.py::test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_retried",
+      "test": "tests/test_r3.py::test_a_state_write_waits_for_the_refusals_that_clear_and_names_the_one_that_does_not",
       "expect": "red",
-      "old": "                        if getattr(exc, \"winerror\", None) not in (32, 33):",
+      "old": "                        if (getattr(exc, \"winerror\", None) not in (5, 32, 33)\n                                or attempt == READ_ATTEMPTS - 1):",
       "new": "                        if False:",
       "verdict": "red",
-      "observed": "AssertionError: [Errno 13] Access is denied",
-      "size_before": 12775,
-      "size_after": 12734,
+      "observed": "Failed: DID NOT RAISE PermissionError",
+      "size_before": 13351,
+      "size_after": 13241,
       "size_equal": false
     },
     {
@@ -111,8 +111,8 @@
       "new": "    with open(srt_out, \"w\", encoding=\"utf-8\") as fh:",
       "verdict": "GAP",
       "observed": "cannot go red on Linux: text mode only translates a newline on Windows, so removing newline=\"\\n\" changes nothing here. The Windows run is the proof, and the byte assertion is the same test that proved it on r4b.",
-      "size_before": 49168,
-      "size_after": 49154,
+      "size_before": 50533,
+      "size_after": 50519,
       "size_equal": false
     },
     {
@@ -125,8 +125,8 @@
       "new": "    if False:",
       "verdict": "red",
       "observed": "Failed: DID NOT RAISE ValueError",
-      "size_before": 49168,
-      "size_after": 49145,
+      "size_before": 50533,
+      "size_after": 50510,
       "size_equal": false
     },
     {
@@ -139,8 +139,8 @@
       "new": "            measured(clip_per_second, \"KB\",",
       "verdict": "red",
       "observed": "AssertionError: assert 'KB' == 'KB<path>'",
-      "size_before": 101458,
-      "size_after": 101456,
+      "size_before": 121608,
+      "size_after": 121606,
       "size_equal": false
     },
     {
@@ -153,8 +153,8 @@
       "new": "        \"with_clips_mb_per_min\": dict(",
       "verdict": "red",
       "observed": "KeyError: 'with_clips_mb_per_minute'",
-      "size_before": 101458,
-      "size_after": 101455,
+      "size_before": 121608,
+      "size_after": 121605,
       "size_equal": false
     },
     {
@@ -167,8 +167,8 @@
       "new": "    return policy(round(spread * fraction, 1), envelope[\"unit\"],",
       "verdict": "red",
       "observed": "AssertionError: {'value': 27.5, 'unit': 'ms per audio second', 'basis': 'policy', 'measured_at': '2026-12-26', ...}",
-      "size_before": 101458,
-      "size_after": 101458,
+      "size_before": 121608,
+      "size_after": 121608,
       "size_equal": true
     },
     {
@@ -223,8 +223,8 @@
       "new": "            f\"the run returning; \"",
       "verdict": "red",
       "observed": "AssertionError: slowest of 10 trials per case, measured from the cancel being visible to the run returning; (in_flight_request_ms and external_tool_step_ms), so when the external tool is the slower case this number and external_tool_step_ms",
-      "size_before": 101458,
-      "size_after": 101408,
+      "size_before": 121608,
+      "size_after": 121558,
       "size_equal": false
     },
     {
@@ -237,8 +237,8 @@
       "new": "        published_disk = disk[\"published_mb_per_minute\"]",
       "verdict": "red",
       "observed": "AssertionError: the figure is published twice",
-      "size_before": 101458,
-      "size_after": 101454,
+      "size_before": 121608,
+      "size_after": 121604,
       "size_equal": false
     },
     {
@@ -251,8 +251,8 @@
       "new": "        pass",
       "verdict": "red",
       "observed": "AssertionError: []",
-      "size_before": 101458,
-      "size_after": 101346,
+      "size_before": 121608,
+      "size_after": 121496,
       "size_equal": false
     },
     {
@@ -349,8 +349,8 @@
       "new": "        json.dump({\"ran_in\": ROOT, \"summary\": summary, \"rows\": rows}, fh,\n                  indent=2)",
       "verdict": "red",
       "observed": "AssertionError: the writer puts this machine's path back the next time the table runs",
-      "size_before": 31169,
-      "size_after": 31157,
+      "size_before": 43061,
+      "size_after": 43049,
       "size_equal": false
     },
     {
@@ -363,8 +363,8 @@
       "new": "    for rel in (paths if paths is not None else shipped_paths(root)):",
       "verdict": "red",
       "observed": "AssertionError: assert '0263829989b6...25c7  a.txt\\n' == '87428fc52280...3f  b<path>\\n'",
-      "size_before": 101458,
-      "size_after": 101452,
+      "size_before": 121608,
+      "size_after": 121602,
       "size_equal": false
     },
     {
@@ -377,8 +377,8 @@
       "new": "            \"shipped_paths\": shipped_paths()[:-1],",
       "verdict": "red",
       "observed": "AssertionError: the shipped manifest declares a different set from the code",
-      "size_before": 101458,
-      "size_after": 101463,
+      "size_before": 121608,
+      "size_after": 121613,
       "size_equal": false
     },
     {
@@ -391,8 +391,8 @@
       "new": "        description=\"Voices and subtitle synchronisation\")",
       "verdict": "red",
       "observed": "AssertionError: the CLI still shows the retired display name",
-      "size_before": 10239,
-      "size_after": 10204,
+      "size_before": 10492,
+      "size_after": 10457,
       "size_equal": false
     },
     {
@@ -405,8 +405,8 @@
       "new": "        return {\"engine\": ID, \"version\": VERSION, \"generated_at\": today,",
       "verdict": "red",
       "observed": "AssertionError: the code still stamps a run time into the record",
-      "size_before": 101458,
-      "size_after": 101481,
+      "size_before": 121608,
+      "size_after": 121631,
       "size_equal": false
     },
     {
@@ -419,8 +419,8 @@
       "new": "    import os as _os\n    root = root or \".\"\n    return sorted(list(SHIPPED_PATHS) + [n for n in _os.listdir(root)\n                    if _os.path.isfile(_os.path.join(root, n))\n                    and n not in SHIPPED_PATHS])",
       "verdict": "red",
       "observed": "AssertionError: a stray file moved the build: the identity is naming the directory rather than the declared set",
-      "size_before": 101458,
-      "size_after": 101653,
+      "size_before": 121608,
+      "size_after": 121803,
       "size_equal": false
     },
     {
@@ -433,8 +433,8 @@
       "new": "    found_first = shutil.which(name)\n    if found_first:\n        return found_first\n    env = os.environ.get(env_var)\n    if env:",
       "verdict": "red",
       "observed": "AssertionError: assert '<path>' == '<path>'",
-      "size_before": 12995,
-      "size_after": 13079,
+      "size_before": 13809,
+      "size_after": 13893,
       "size_equal": false
     },
     {
@@ -475,8 +475,8 @@
       "new": "        pass",
       "verdict": "red",
       "observed": "Failed: DID NOT RAISE ValueError",
-      "size_before": 49168,
-      "size_after": 49134,
+      "size_before": 50533,
+      "size_after": 50499,
       "size_equal": false
     },
     {
@@ -489,8 +489,8 @@
       "new": "    if False:",
       "verdict": "red",
       "observed": "Failed: DID NOT RAISE ValueError",
-      "size_before": 49168,
-      "size_after": 49150,
+      "size_before": 50533,
+      "size_after": 50515,
       "size_equal": false
     },
     {
@@ -503,8 +503,8 @@
       "new": "                    raise",
       "verdict": "red",
       "observed": "PermissionError: [Errno 32] The process cannot access the file",
-      "size_before": 101458,
-      "size_after": 101417,
+      "size_before": 121608,
+      "size_after": 121567,
       "size_equal": false
     },
     {
@@ -531,8 +531,8 @@
       "new": "    for chunk in []:",
       "verdict": "red",
       "observed": "AssertionError: [\"records<path>: no 'archive sha256' line\", \"records<path>: no 'build' line\"]",
-      "size_before": 7806,
-      "size_after": 7801,
+      "size_before": 24023,
+      "size_after": 24018,
       "size_equal": false
     },
     {
@@ -545,8 +545,8 @@
       "new": "            if False:",
       "verdict": "red",
       "observed": "AssertionError: [\"records<path>: no 'archive sha256' line\"]",
-      "size_before": 7806,
-      "size_after": 7781,
+      "size_before": 24023,
+      "size_after": 23998,
       "size_equal": false
     },
     {
@@ -559,8 +559,8 @@
       "new": "        languages += [{'tag': t, 'name': t, 'needs_key': False, 'proven': False, 'voices': [], 'note': None} for t in sorted(grouped) if t not in {x for x, _ in PROVEN_LANGUAGES}]\n        voice_catalogue = None if not grouped else [",
       "verdict": "red",
       "observed": "AssertionError: the proven set changed with the probe",
-      "size_before": 101458,
-      "size_after": 101638,
+      "size_before": 121608,
+      "size_after": 121788,
       "size_equal": false
     },
     {
@@ -573,8 +573,8 @@
       "new": "        elif False:",
       "verdict": "red",
       "observed": "AssertionError: ('a foreign build claiming this contract', 'names a build this package is not', [\"records<path>: claims this package's contract and build but does not say the archive it names is not the one carrying it\"])",
-      "size_before": 7806,
-      "size_after": 7791,
+      "size_before": 24023,
+      "size_after": 24008,
       "size_equal": false
     },
     {
@@ -587,8 +587,8 @@
       "new": "    if not build:\n        return findings",
       "verdict": "red",
       "observed": "AssertionError: ['records<path>: an absolute path in a shipped record (<path>)', \"records<path>: no 'archive sha256' line\"]",
-      "size_before": 7806,
-      "size_after": 7744,
+      "size_before": 24023,
+      "size_after": 23961,
       "size_equal": false
     },
     {
@@ -601,8 +601,8 @@
       "new": "        if False:",
       "verdict": "red",
       "observed": "AssertionError: ('an archive sha256 no file name carries', 'not the one its file name carries', [])",
-      "size_before": 7806,
-      "size_after": 7762,
+      "size_before": 24023,
+      "size_after": 23979,
       "size_equal": false
     },
     {
@@ -615,8 +615,8 @@
       "new": "        elif False:",
       "verdict": "red",
       "observed": "AssertionError: ('a build named for another contract', 'while stating another contract', [\"records<path>: claims this package's contract and build but does not say the archive it names is not the one carrying it\"])",
-      "size_before": 7806,
-      "size_after": 7794,
+      "size_before": 24023,
+      "size_after": 24011,
       "size_equal": false
     },
     {
@@ -629,8 +629,8 @@
       "new": "        elif False:",
       "verdict": "red",
       "observed": "AssertionError: (\"this package's contract and build, without saying whose archive it names\", 'not the one carrying it', [])",
-      "size_before": 7806,
-      "size_after": 7761,
+      "size_before": 24023,
+      "size_after": 23978,
       "size_equal": false
     },
     {
@@ -643,8 +643,8 @@
       "new": "    entries = {\"limits.max_minutes\": \"not-enforced\"}",
       "verdict": "red",
       "observed": "AssertionError: {'limits.max_minutes': 'not-enforced'}",
-      "size_before": 101458,
-      "size_after": 101494,
+      "size_before": 121608,
+      "size_after": 121644,
       "size_equal": false
     },
     {
@@ -657,8 +657,8 @@
       "new": "                                \"verified\": True,",
       "verdict": "red",
       "observed": "AssertionError: {'kind': 'audio', 'path': '<path>', 'size_bytes': 0, 'format': 'mp3', ...}",
-      "size_before": 101458,
-      "size_after": 101457,
+      "size_before": 121608,
+      "size_after": 121607,
       "size_equal": false
     },
     {
@@ -671,8 +671,358 @@
       "new": "            raise",
       "verdict": "red",
       "observed": "PermissionError: [Errno 32] The process cannot access the file",
-      "size_before": 49168,
-      "size_after": 49124,
+      "size_before": 50533,
+      "size_after": 50489,
+      "size_equal": false
+    },
+    {
+      "id": "M49",
+      "claim": "a capability question does not raise when the network is gone",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_a_live_capability_question_never_raises_and_reports_that_it_is_not_live",
+      "expect": "red",
+      "old": "                except Exception:\n                    # Widened deliberately",
+      "new": "                except ZeroDivisionError:\n                    # Widened deliberately",
+      "verdict": "red",
+      "observed": "AssertionError: a failed probe did not fall back to the stored catalogue",
+      "size_before": 121608,
+      "size_after": 121616,
+      "size_equal": false
+    },
+    {
+      "id": "M50",
+      "claim": "a capability answer survives a store it cannot write",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_a_capability_answer_survives_an_unwritable_store",
+      "expect": "red",
+      "old": "                    except Exception:\n                        pass",
+      "new": "                    except ZeroDivisionError:\n                        pass",
+      "verdict": "red",
+      "observed": "assert False is True",
+      "size_before": 121608,
+      "size_after": 121616,
+      "size_equal": false
+    },
+    {
+      "id": "M51",
+      "claim": "an access denial from a reader is waited out, not called permanent",
+      "file": "tts_engine/state.py",
+      "test": "tests/test_r2.py::test_a_state_write_retries_the_access_denied_a_reader_causes",
+      "expect": "red",
+      "old": "                        if (getattr(exc, \"winerror\", None) not in (5, 32, 33)\n                                or attempt == READ_ATTEMPTS - 1):",
+      "new": "                        if getattr(exc, \"winerror\", None) not in (32, 33):",
+      "verdict": "red",
+      "observed": "PermissionError: [Errno 13] Access is denied",
+      "size_before": 13351,
+      "size_after": 13282,
+      "size_equal": false
+    },
+    {
+      "id": "M52",
+      "claim": "any failure to answer a capability question becomes a record",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_capabilities_answers_when_the_provider_cannot_be_resolved",
+      "expect": "red",
+      "old": "        except Exception:\n            # Nothing about the failure is hidden by the record",
+      "new": "        except ZeroDivisionError:\n            # Nothing about the failure is hidden by the record",
+      "verdict": "red",
+      "observed": "tts_engine.providers.base.ProviderError: unknown provider: bogus (known: edge, tone)",
+      "size_before": 121608,
+      "size_after": 121616,
+      "size_equal": false
+    },
+    {
+      "id": "M53",
+      "claim": "the published limit covers total_ms and the picture, not only the subtitles",
+      "file": "tts_engine/dub.py",
+      "test": "tests/test_review3.py::test_a_track_longer_than_the_published_limit_is_refused_whatever_sets_the_length",
+      "expect": "red",
+      "old": "    if total_ms is not None and total_ms > max_track_ms:",
+      "new": "    if False:",
+      "verdict": "red",
+      "observed": "Failed: DID NOT RAISE ValueError",
+      "size_before": 50533,
+      "size_after": 50490,
+      "size_equal": false
+    },
+    {
+      "id": "M54",
+      "claim": "the manifest carries the measurements' date, not today's",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_manifest_regenerates_the_same_bytes_on_another_day",
+      "expect": "red",
+      "old": "    if dates:\n        return max(dates)",
+      "new": "    if dates:\n        return _dt.date.today().isoformat()",
+      "verdict": "red",
+      "observed": "(no match in any of [<Module test_review3.py>])",
+      "size_before": 121608,
+      "size_after": 121626,
+      "size_equal": false
+    },
+    {
+      "id": "M55",
+      "claim": "a measured envelope is dated by the artefact it cites",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_an_artefact_recorded_after_the_measurements_file_still_dates_its_own_envelope",
+      "expect": "red",
+      "old": "    today = at or _recorded_at(ref) or _manifest_date()",
+      "new": "    today = at or _manifest_date()",
+      "verdict": "red",
+      "observed": "AssertionError: {'2027-01-05'}",
+      "size_before": 121608,
+      "size_after": 121587,
+      "size_equal": false
+    },
+    {
+      "id": "M56",
+      "claim": "the note says probed only when a probe answered",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_the_note_never_says_probed_when_nothing_probed",
+      "expect": "red",
+      "old": "        if probed and grouped:",
+      "new": "        if grouped:",
+      "verdict": "red",
+      "observed": "AssertionError: catalogue-probed",
+      "size_before": 121608,
+      "size_after": 121597,
+      "size_equal": false
+    },
+    {
+      "id": "M57",
+      "claim": "refresh_after is the envelope window, not the catalogue interval",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_refresh_after_is_how_long_a_published_number_stays_usable",
+      "expect": "red",
+      "old": "            \"refresh_after\": policy(ENVELOPE_DAYS, \"days\",",
+      "new": "            \"refresh_after\": policy(24, \"hours\",",
+      "verdict": "red",
+      "observed": "AssertionError: assert 'hours' == 'days'",
+      "size_before": 121608,
+      "size_after": 121598,
+      "size_equal": false
+    },
+    {
+      "id": "M58",
+      "claim": "every check name the source emits is declared",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_every_check_name_the_source_emits_is_declared",
+      "expect": "red",
+      "old": "    \"decoded\", \"samples_present\", \"duration_matches_report_within_<tol>ms\", \"audible\",",
+      "new": "    \"decoded\", \"samples_present\", \"duration_matches_report_within_<tol>ms\",",
+      "verdict": "red",
+      "observed": "AssertionError: check names emitted and not declared: ['audible']",
+      "size_before": 121608,
+      "size_after": 121597,
+      "size_equal": false
+    },
+    {
+      "id": "M59",
+      "claim": "every error code the source emits is declared",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_review3.py::test_every_error_code_the_source_emits_is_declared",
+      "expect": "red",
+      "old": "    \"bad_encoding\", \"bad_timestamp\", \"binary_missing\", \"cancelled\", \"catalogue_unavailable\",",
+      "new": "    \"bad_encoding\", \"bad_timestamp\", \"binary_missing\", \"cancelled\",",
+      "verdict": "red",
+      "observed": "AssertionError: error codes emitted and not declared: ['catalogue_unavailable']",
+      "size_before": 121608,
+      "size_after": 121583,
+      "size_equal": false
+    },
+    {
+      "id": "M61",
+      "claim": "the declaration that a run needs ffmpeg and ffprobe is enforced before any work",
+      "file": "tts_engine/contract.py",
+      "old": "        if missing:\n            return failed([error(\"binary_missing\", m) for m in missing])",
+      "new": "        if False:\n            return failed([error(\"binary_missing\", m) for m in missing])",
+      "test": "tests/test_declarations.py::test_declares_the_binaries_it_needs_and_their_minimum_version",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: {'contract_version': '1.4', 'verification_rule': 'each output was read back from disk and compared with what this run ...d for that file, and outputs[].verified is true only when they all did.', 'job_id': 'old-binary', 'engi",
+      "size_before": 121608,
+      "size_after": 121606,
+      "size_equal": false
+    },
+    {
+      "id": "M65",
+      "claim": "the declaration that the named encoding is used is enforced",
+      "file": "tts_engine/dub.py",
+      "old": "        srt_path, opts.encoding or None)",
+      "new": "        srt_path, None)",
+      "test": "tests/test_declarations.py::test_declares_the_encodings_it_accepts",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: {'contract_version': '1.4', 'verification_rule': 'each output was read back from disk and compared with what this run ...held for that file, and outputs[].verified is true only when they all did.', 'job_id': 'enc-bad', 'engi",
+      "size_before": 50533,
+      "size_after": 50516,
+      "size_equal": false
+    },
+    {
+      "id": "M70",
+      "claim": "the declaration that synthesis runs in the pool its limit publishes is enforced",
+      "file": "tts_engine/contract.py",
+      "old": "max_parallel=int(options.get(\"max_parallel\", 4))",
+      "new": "max_parallel=int(options.get(\"max_parallel\", 8))",
+      "test": "tests/test_declarations.py::test_declares_the_concurrency_its_own_limit_publishes",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: (8, 4)",
+      "size_before": 121608,
+      "size_after": 121608,
+      "size_equal": true
+    },
+    {
+      "id": "M67",
+      "claim": "the declaration that a track past 240 minutes is refused is enforced",
+      "file": "tts_engine/dub.py",
+      "old": "MAX_TRACK_MS = 4 * 3600 * 1000",
+      "new": "MAX_TRACK_MS = 5 * 3600 * 1000",
+      "test": "tests/test_declarations.py::test_declares_a_track_longer_than_240_minutes_is_refused_before_work",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: 18000000",
+      "size_before": 50533,
+      "size_after": 50533,
+      "size_equal": true
+    },
+    {
+      "id": "M68",
+      "claim": "the declaration that the engine does not stream is enforced",
+      "file": "tts_engine/contract.py",
+      "old": "            \"live\": live_answered,\n            \"translates\": False,\n            \"streaming\": False,",
+      "new": "            \"live\": live_answered,\n            \"translates\": False,\n            \"streaming\": True,",
+      "test": "tests/test_declarations.py::test_declares_no_streaming",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "assert True is False",
+      "size_before": 121608,
+      "size_after": 121607,
+      "size_equal": false
+    },
+    {
+      "id": "M69",
+      "claim": "the declaration that a text language no voice covers is refused is enforced",
+      "file": "tts_engine/contract.py",
+      "old": "            if not any(_covers(v.locale, text_language) for v in voices_for_text):",
+      "new": "            if False:",
+      "test": "tests/test_declarations.py::test_declares_the_text_languages_it_covers",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: {'contract_version': '1.4', 'verification_rule': 'each output was read back from disk and compared with what this run ...eld for that file, and outputs[].verified is true only when they all did.', 'job_id': 'declared', 'engi",
+      "size_before": 121608,
+      "size_after": 121547,
+      "size_equal": false
+    },
+    {
+      "id": "M71",
+      "claim": "the cpu_cores sentence names the limit synthesis actually honours",
+      "file": "tts_engine/contract.py",
+      "old": "                                    \"issues up to max_parallel concurrent provider requests\"),",
+      "new": "                                    \"issues up to many concurrent provider requests\"),",
+      "test": "tests/test_declarations.py::test_declares_the_concurrency_its_own_limit_publishes",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: rendering runs sequentially in one process; synthesis issues up to many concurrent provider requests",
+      "size_before": 121608,
+      "size_after": 121600,
+      "size_equal": false
+    },
+    {
+      "id": "M72",
+      "claim": "a cancel interrupts the provider request in flight instead of waiting for the next boundary",
+      "file": "tts_engine/dub.py",
+      "old": "            if cancel():\n                stopped_by_caller[\"value\"] = True\n                for task in workers:\n                    task.cancel()\n                return",
+      "new": "            if cancel():\n                stopped_by_caller[\"value\"] = True\n                return",
+      "test": "tests/test_declarations.py::test_a_cancel_interrupts_an_in_flight_request_and_publishes_nothing",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: 2.0347071910000523",
+      "size_before": 50533,
+      "size_after": 50462,
+      "size_equal": false
+    },
+    {
+      "id": "M73",
+      "claim": "a subtitle file with no parseable cues is refused rather than run on nothing",
+      "file": "tts_engine/dub.py",
+      "old": "        raise ValueError(f\"no cues parsed from {srt_path}\")",
+      "new": "        pass",
+      "test": "tests/test_declarations.py::test_declares_the_subtitle_formats_it_accepts",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: ValueError: max() arg is an empty sequence",
+      "size_before": 50533,
+      "size_after": 50486,
+      "size_equal": false
+    },
+    {
+      "id": "M74",
+      "claim": "a dub produces the markdown report its produces list declares",
+      "file": "tts_engine/dub.py",
+      "old": "    for key in (\"wav\", \"mp3\", \"srt\", \"words_vtt\", \"report_json\", \"report_md\"):",
+      "new": "    for key in (\"wav\", \"mp3\", \"srt\", \"words_vtt\", \"report_json\"):",
+      "test": "tests/test_declarations.py::test_declares_the_output_kinds_a_dub_produces",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: {'contract_version': '1.4', 'verification_rule': 'each output was read back from disk and compared with what this run ...eld for that file, and outputs[].verified is true only when they all did.', 'job_id': 'declared', 'engi",
+      "size_before": 50533,
+      "size_after": 50520,
+      "size_equal": false
+    },
+    {
+      "id": "M75",
+      "claim": "the cancel poll interval the detection bound is built on is the one the code uses",
+      "file": "tts_engine/dub.py",
+      "old": "CANCEL_POLL_S = 0.05",
+      "new": "CANCEL_POLL_S = 2.0",
+      "test": "tests/test_declarations.py::test_declares_a_cancel_is_noticed_within_the_detection_bound",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: 1965.9161529925768",
+      "size_before": 50533,
+      "size_after": 50532,
+      "size_equal": false
+    },
+    {
+      "id": "M76",
+      "claim": "the machine identity is the digest of the binaries that ran, not the digest of the tree that shipped",
+      "file": "tts_engine/contract.py",
+      "old": "    text = \"\".join(f\"{b['name']} {b['sha256']}\\n\" for b in known)",
+      "new": "    text = build_identity()",
+      "test": "tests/test_records.py::test_the_machine_identity_is_the_bytes_not_the_tree",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: ('37049b9e460c185a', 'fda7e188453409b8')",
+      "size_before": 121608,
+      "size_after": 121570,
+      "size_equal": false
+    },
+    {
+      "id": "M77",
+      "claim": "the aggregate duration tolerance the sentence quotes is the one verify.py compares",
+      "file": "tts_engine/contract.py",
+      "old": "AGGREGATE_DURATION_ERROR_MS = 250",
+      "new": "AGGREGATE_DURATION_ERROR_MS = 500",
+      "test": "tests/test_records.py::test_the_verification_sentence_quotes_the_tolerances_the_code_compares",
+      "expect": "red",
+      "verdict": "red",
+      "observed": "AssertionError: (500, 250)",
+      "size_before": 121608,
+      "size_after": 121608,
+      "size_equal": true
+    },
+    {
+      "id": "M60",
+      "claim": "a hyphenated error code is documented too",
+      "file": "tts_engine/contract.py",
+      "test": "tests/test_r3.py::test_every_emitted_error_code_is_documented",
+      "expect": "red",
+      "old": "error(\"mux\"",
+      "new": "error(\"brand-new-code\"",
+      "verdict": "red",
+      "observed": "AssertionError: codes the code emits and the contract does not list: ['brand-new-code']",
+      "size_before": 121608,
+      "size_after": 121619,
       "size_equal": false
     },
     {
@@ -685,8 +1035,8 @@
       "new": "    # inert control: this comment changes no behaviour\n    handle = api.open_process(pid)",
       "verdict": "green",
       "observed": "passed",
-      "size_before": 49168,
-      "size_after": 49223,
+      "size_before": 50533,
+      "size_after": 50588,
       "size_equal": false
     }
   ]

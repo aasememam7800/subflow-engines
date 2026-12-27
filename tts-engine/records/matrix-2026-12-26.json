@@ -1,6 +1,5 @@
 {
  "record": "language matrix",
- "measured_on": "26 December 2026, on the tree this archive was built from",
  "engine": "tts 0.4.0, contract 1.1",
  "provider": "edge",
  "contract": "the nine languages this build claims, two cues each, plus the four shipped samples",
@@ -50,7 +49,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "de",
@@ -89,7 +89,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "en",
@@ -128,7 +129,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "es",
@@ -167,7 +169,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "fr",
@@ -206,7 +209,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "ja",
@@ -245,7 +249,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "ko",
@@ -284,7 +289,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "tr",
@@ -323,7 +329,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "language": "zh-Hans",
@@ -362,7 +369,8 @@
    "placement_mean_ms": 10.0,
    "placement_max_ms": 20,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   }
  ],
  "samples": [
@@ -417,7 +425,8 @@
    "placement_mean_ms": 7.5,
    "placement_max_ms": 20,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "sample": "en_demo",
@@ -460,7 +469,8 @@
    "placement_mean_ms": 0.0,
    "placement_max_ms": 0,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "sample": "stress_ar",
@@ -673,7 +683,8 @@
    "placement_mean_ms": 4.2,
    "placement_max_ms": 9,
    "verify_ok": true,
-   "reasons": []
+   "reasons": [],
+   "measured_on": null
   },
   {
    "sample": "tight_ar",
@@ -719,7 +730,8 @@
    "reasons": [
     "1 cue(s) overlap (2575 ms of doubled speech)",
     "2 cue(s) not found in the track"
-   ]
+   ],
+   "measured_on": null
   }
  ],
  "summary": {
@@ -737,5 +749,9 @@
   "samples_not_verified": [
    "tight_ar"
   ]
- }
+ },
+ "measured_at": "26 December 2026",
+ "measured_on": null,
+ "measured_current": false,
+ "measured_on_reason": "rendered on 26 December 2026 on the machine that built that archive; that machine's ffmpeg and ffprobe content digests were not recorded, so the machine cannot be named and these rows are not published as current. Re-running tools/matrix_run.py on a machine whose binaries can be hashed stamps manifest build_identity.identity here"
 }

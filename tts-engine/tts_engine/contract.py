@@ -25,6 +25,7 @@ from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, PROGRESS_STAGES, DubOption
                   STAGE_DONE, STAGE_MUXING, STAGE_STARTING, STAGE_VERIFYING,
                   VideoTooShort, dub_targets)
 from .providers import get_provider
+from .providers.base import ProviderError
 from .mux import mux_dub
 from .state import StateStore
 from .sync import SyncOptions
@@ -51,6 +52,79 @@ def build_identity(root: str = None) -> str:
 
     digest = hashlib.sha256(identity_text(root).encode("utf-8")).hexdigest()
     return f"{VERSION}+{digest[:12]}"
+
+
+MACHINE_IDENTITY_TOOLS = ("ffmpeg", "ffprobe")
+
+_MACHINE_IDENTITY_CACHE = {}
+
+
+def _file_sha256(path: str) -> str:
+    import hashlib
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def machine_identity() -> dict:
+    """The identity of the machine that renders a number: the bytes it runs.
+
+    A build value cannot answer this. It is a digest over the files the package ships, so
+    it travels inside the package and says the same thing on every machine that unpacks
+    it - what was shipped, never who measured. A version string cannot answer it either:
+    two builds of ffmpeg 6.0 can return different durations for the same audio, and the
+    number that matters is which bytes ran.
+
+    So the identity is the content digest of every external binary this engine runs, over
+    one line per binary, `<name> <sha256>`, sorted by name. ffmpeg is the minimum and
+    ffprobe is beside it because the duration and the track checks both come from them.
+    A Python-level detail belongs here only if it changes a measured number, and then as
+    the digest of that thing rather than the interpreter's version.
+
+    When no binary can be located there is no identity, and the answer says so instead of
+    inventing one: `current` is false and `reason` names what could not be found. A row
+    measured on a machine that cannot be named is published as not current - a guess in
+    this field is exactly the defect the stamp exists to catch.
+
+    The located path is deliberately not published: a machine path is true on one machine
+    and false everywhere the manifest is read.
+    """
+    import hashlib
+    from tts_engine import audio
+
+    binaries = []
+    for name in MACHINE_IDENTITY_TOOLS:
+        path = audio.resolve_tool(name)
+        if not path:
+            binaries.append({"name": name, "sha256": None,
+                             "reason": "not found on this machine"})
+            continue
+        try:
+            stat = os.stat(path)
+            key = (path, stat.st_size, stat.st_mtime_ns)
+            digest = _MACHINE_IDENTITY_CACHE.get(key)
+            if digest is None:
+                digest = _file_sha256(path)
+                _MACHINE_IDENTITY_CACHE.clear()
+                _MACHINE_IDENTITY_CACHE[key] = digest
+        except OSError as exc:
+            binaries.append({"name": name, "sha256": None,
+                             "reason": f"could not be read: {exc.strerror}"})
+            continue
+        binaries.append({"name": name, "sha256": digest})
+    known = [b for b in binaries if b["sha256"]]
+    if not known:
+        return {"identity": None, "current": False, "binaries": binaries,
+                "reason": "no binary this engine runs could be located, so the machine "
+                          "that produced a number cannot be named; rows it rendered are "
+                          "published as not current rather than stamped with a guess"}
+    text = "".join(f"{b['name']} {b['sha256']}\n" for b in known)
+    # No prose field here: this block is a record, and the manifest carries sentences only in
+    # the fields the contract exempts. How the identity is built is written in ENGINE-NOTES.
+    return {"identity": hashlib.sha256(text.encode("utf-8")).hexdigest()[:16],
+            "current": True, "binaries": binaries}
 
 
 def identity_text(root: str = None, paths=None) -> str:
@@ -87,14 +161,26 @@ def shipped_paths(root: str = None) -> list:
     from .shipped import SHIPPED_PATHS
 
     return list(SHIPPED_PATHS)
+# The per-format audio tolerance and the run's aggregate tolerance are two different
+# checks, and the sentence below quotes both because a reader who sees only one will
+# predict the wrong outcome: the per-output comparison is 1 ms for a wav and 48 ms for an
+# mp3, while 250 ms is the aggregate length error the run compares. The numbers live here
+# so the sentence and the audio_length_tolerance entries cannot drift apart, and a test
+# checks them against verify.THRESHOLDS as well.
+AUDIO_LENGTH_TOLERANCE_MS = {"wav": 1, "mp3": 48}
+AGGREGATE_DURATION_ERROR_MS = 250
+
 VERIFICATION_RULE = (
     "each output was read back from disk and compared with what this run wrote: audio "
-    "decoded and its length compared with the report within 250 ms, subtitles parsed and "
-    "their timeline checked against the cue count the report claims, the JSON report parsed "
-    "with its required keys present, the rendered report read and non-empty, the video "
-    "decoded and its length compared with the dub within 1000 ms. outputs[].checks names "
-    "which of those held for that file, and outputs[].verified is true only when they all "
-    "did.")
+    "decoded and its length compared with the report within the format's tolerance in "
+    "audio_length_tolerance - %d ms for a wav, %d ms for an mp3 - and the run's aggregate "
+    "length error compared within %d ms; subtitles parsed and their timeline checked "
+    "against the cue count the report claims, the JSON report parsed with its required keys "
+    "present, the rendered report read and non-empty, the video decoded and its length "
+    "compared with the dub within 1000 ms. outputs[].checks names which of those held for "
+    "that file, and outputs[].verified is true only when they all did."
+    % (AUDIO_LENGTH_TOLERANCE_MS["wav"], AUDIO_LENGTH_TOLERANCE_MS["mp3"],
+       AGGREGATE_DURATION_ERROR_MS))
 
 DOES_NOT_ESTABLISH = [
     "that the audio matches the text it was given, or that any word was spoken correctly",
@@ -162,12 +248,46 @@ SCOPE_EXCLUDED = [
                "with 'no cues parsed'"},
 ]
 
+# The codes `languages[].note` and `languages_note` may carry. Declared here rather than
+# written as bare strings where they are emitted, so the prose check has an enumeration to
+# compare the shipped documents against in both directions: a code the engine emits and no
+# document lists is a code the app cannot branch on, and a document listing a code the engine
+# no longer emits is a claim about behaviour that is not there.
+NOTE_CODES = (
+    "catalogue-probed",   # this run probed the service; `voices` says what it returned
+    "catalogue-cached",   # a catalogue was read from the state store; this run did not probe
+    "no-catalogue-yet",   # no catalogue has been fetched at all, so the voices are null
+)
+
+# The names `outputs[].checks` may carry. Two are families with the tolerance in the name:
+# `duration_matches_report_within_<tol>ms` and `starts_match_subtitle_within_<ms>ms`. The
+# verification rule tells a caller to branch on these, so they are declared beside the note
+# codes and compared with the documents the same way.
+CHECK_NAMES = (
+    "decoded", "samples_present", "duration_matches_report_within_<tol>ms", "audible",
+    "parsed", "timeline_ok", "cue_count_matches_report", "cue_count_matches_subtitle",
+    "timings_in_order", "starts_match_subtitle_within_<ms>ms",
+    "word_timings_inside_their_cue", "read", "non_empty", "present", "json_parsed",
+    "required_keys_present", "text_matches_report", "track_reaches_last_cue",
+    "audio_track_matches_dub",
+)
+
+# The one code `cancellation.granularity` carries: a cancel lands mid-unit. It is polled
+# every 50 ms while a provider request is in flight and every 100 ms while an external tool
+# runs, and it interrupts the work in flight rather than waiting for the next boundary - a
+# cancelled run publishes nothing partial. The earlier wording ("never inside one") was
+# contradicted by the watcher in dub.py and by a shipped measurement of a cancel returning
+# while a provider request was in flight.
+CANCELLATION_GRANULARITIES = ("mid_unit",)
+
 # fields that exist in the document and are null there, each with the reason
 NOT_APPLICABLE = {
     "languages[].voices": "no-catalogue-yet",
-    # The two fields that answer "what did the provider's catalogue say" are null
-    # until it has been probed, which is the same reason and the same code.
-    "languages_note": "no-catalogue-yet",
+    # `voice_catalogue` answers "what did the provider's catalogue say" and is null
+    # until it has been probed. `languages_note` was listed here too and removed in
+    # r37: it always carries one of NOTE_CODES and is
+    # never null, so not_applicable() never emitted the entry. A dictionary entry
+    # nothing produces is a claim the code does not make.
     "voice_catalogue": "no-catalogue-yet",
 }
 
@@ -182,6 +302,48 @@ CODEC_ENTRIES = {
 COST_CODEC_ENTRIES = {
     "costs[].codecs.video": "no-video",
     "costs[].codecs.subtitle": "text-file",
+}
+
+
+ERROR_CODES = (
+    "bad_encoding", "bad_timestamp", "binary_missing", "cancelled", "catalogue_unavailable",
+    "input_missing", "inputs_malformed", "job_malformed", "measure_failed", "mux",
+    "no_language",
+    "no_speakable_text", "no_usable_audio", "options_malformed", "output_busy",
+    "output_slot_duplicate", "provider_failed", "provider_unavailable", "readback",
+    "run_failed", "state_lock_timeout", "state_path", "text_language_uncovered",
+    "track_shorter_than_source",
+    "unsupported_operation", "verify", "video_audio_mismatch", "video_shorter_than_dub",
+    "video_too_short", "video_unreadable", "voice_language_mismatch",
+)
+
+# The codes a run result carries in `errors[]` and `warnings[]`. One namespace, not two: a
+# state store that cannot be written does not fail a delivery that is already complete, so
+# the same code can arrive as a warning where another path would make it an error.
+WARNING_CODES = ("state_lock_timeout", "state_unreadable", "state_write")
+
+RUN_CODES = tuple(sorted(set(ERROR_CODES) | set(WARNING_CODES)))
+
+# The codes the cache answer carries: when the file is safe to delete, and what rebuilds it.
+CACHE_CODES = ("any-time", "next-live-query")
+
+# The codes `resources.external_binaries[].install` carries: how to install the binary.
+BINARY_INSTALL_CODES = ("apt-or-brew", "with-ffmpeg")
+
+# One registry, so a vocabulary added anywhere is either in here or visibly absent from it.
+# A union typed once by hand is how the prose check came to cover four vocabularies while
+# three more - progress stages, output checks, cancellation granularity - went unchecked.
+CODE_VOCABULARIES = {
+    "note": NOTE_CODES,
+    "not_applicable": tuple(sorted(set(NOT_APPLICABLE.values()))),
+    "codec": tuple(sorted(set(CODEC_ENTRIES.values()))),
+    "cost_codec": tuple(sorted(set(COST_CODEC_ENTRIES.values()))),
+    "progress": PROGRESS_STAGES,
+    "check": CHECK_NAMES,
+    "cancellation_granularity": CANCELLATION_GRANULARITIES,
+    "run": RUN_CODES,
+    "cache": CACHE_CODES,
+    "binary_install": BINARY_INSTALL_CODES,
 }
 
 
@@ -228,6 +390,67 @@ def _version_tuple(text: str):
 
 def _today() -> str:
     return _dt.date.today().isoformat()
+
+
+PINNED_DATE = "2026-12-26"
+
+
+_MEASUREMENTS = None
+
+
+def _measurements() -> dict:
+    """The measurements file the manifest is built on, loaded once."""
+    global _MEASUREMENTS
+    if _MEASUREMENTS is None:
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "measurements.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                _MEASUREMENTS = json.load(fh)
+        except (OSError, ValueError):
+            _MEASUREMENTS = {}
+    return _MEASUREMENTS
+
+
+def _recorded_at(ref: Optional[str]) -> Optional[str]:
+    """The date the artefact a `sample_ref` names records for itself.
+
+    An envelope that says `basis: measured` and carries `measured_at` must be dated by the
+    measurement, not by the build. Those were the same day for every earlier cut by luck;
+    the first build that crossed a day boundary shipped 88 envelopes dated a day after the
+    artefact they cite, and a re-build moved the date without re-measuring - which also
+    silently renewed the 90-day expiry the audit promises.
+    """
+    if not ref or not isinstance(ref, str):
+        return None
+    prefix = "file:measurements.json#artefacts."
+    if not ref.startswith(prefix):
+        return None
+    entry = (_measurements().get("artefacts") or {}).get(ref[len(prefix):]) or {}
+    recorded = entry.get("recorded_at")
+    return str(recorded)[:10] if recorded else None
+
+
+def _manifest_date() -> str:
+    """The date the manifest's envelopes carry when nothing better is known.
+
+    The manifest ships inside the package, so a date read from the clock made every policy
+    envelope - and every `expires_at` derived from one - a function of the day the file was
+    built, and the gate's comparison of the served manifest with a regenerated one passed
+    only on the build day. The date comes from the measurements the manifest is built on.
+    A measured envelope does not use this at all: it is dated by the artefact it cites,
+    through `_recorded_at`.
+    """
+    measurements = _measurements()
+    # The anchor is the newest measurement, not a constant: it moves exactly when something
+    # was measured, which is the only event that justifies renewing an expiry, and a rebuild
+    # moves nothing. PINNED_DATE survives only as the last resort for an unreadable file.
+    dates = [str(artefact.get("recorded_at"))[:10]
+             for artefact in (measurements.get("artefacts") or {}).values()
+             if artefact.get("recorded_at")]
+    if dates:
+        return max(dates)
+    return str(measurements.get("measured_on") or PINNED_DATE)[:10]
 
 
 def disk_basis() -> dict:
@@ -450,7 +673,7 @@ def measured(value, unit: str, sample: str, at: Optional[str] = None,
     that has to resolve for the envelope to count as measured. A sample string
     with nothing behind it is the defect this field exists to prevent.
     """
-    today = at or _today()
+    today = at or _recorded_at(ref) or _manifest_date()
     base = _dt.date.fromisoformat(today)
     expiry = (base + _dt.timedelta(days=expires_days)).isoformat()
     envelope = {"value": value, "unit": unit, "basis": "measured",
@@ -464,7 +687,8 @@ def measured(value, unit: str, sample: str, at: Optional[str] = None,
 
 
 def derived(value, unit: str, from_: List[str], expires_days: int = ENVELOPE_DAYS):
-    expiry = (_dt.date.today() + _dt.timedelta(days=expires_days)).isoformat()
+    expiry = (_dt.date.fromisoformat(_manifest_date())
+              + _dt.timedelta(days=expires_days)).isoformat()
     return {"value": value, "unit": unit, "basis": "derived", "measured_at": None,
             "expires_at": expiry, "measured_version": VERSION, "sample": None,
             "sample_ref": None, "source": None, "derived_from": list(from_)}
@@ -493,7 +717,7 @@ def policy(value, unit: str, rule: str, at: Optional[str] = None):
     derived is a false number, so it gets its own basis.
     """
     return {"value": value, "unit": unit, "basis": "policy",
-            "measured_at": at or _today(), "expires_at": None,
+            "measured_at": at or _manifest_date(), "expires_at": None,
             "measured_version": VERSION, "sample": None, "sample_ref": None,
             "source": None, "derived_from": [rule]}
 
@@ -585,11 +809,11 @@ def upgrade_envelope(env: dict, expires_days: int = ENVELOPE_DAYS) -> dict:
         return env
     out = dict(env)
     if not out.get("expires_at"):
-        start = out.get("measured_at") or _today()
+        start = out.get("measured_at") or _manifest_date()
         try:
             base = _dt.date.fromisoformat(start)
         except ValueError:
-            base = _dt.date.today()
+            base = _dt.date.fromisoformat(_manifest_date())
         out["expires_at"] = (base + _dt.timedelta(days=expires_days)).isoformat()
     if "measured_version" not in out:
         out["measured_version"] = None
@@ -628,6 +852,20 @@ def group_voices(voices) -> Dict[str, List]:
     return grouped
 
 
+class _UnavailableProvider:
+    """What answers when the engine could not resolve a provider at all.
+
+    It is never asked to probe: the degraded record is built with live false. Its name is
+    the shipped provider's so the record's shape and its `needs_key` answer do not change
+    with the failure - a caller reads the same keys either way.
+    """
+
+    name = "edge"
+
+    async def list_voices(self):        # pragma: no cover - never called
+        raise ProviderError("no provider could be resolved for this answer")
+
+
 class Engine:
     id = ID
 
@@ -658,14 +896,44 @@ class Engine:
         return get_provider(name, **kwargs)
 
     def _catalogue(self, provider=None) -> dict:
-        """The voice counts: the shipped record, or a live query when one is passed."""
+        """The voice counts: the shipped record, or a live query when one is passed.
+
+        A manifest cannot be built without counts, and it will not publish invented ones.
+        When the measurements carry no catalogue and no probe can answer, this refuses by
+        name - `catalogue_unavailable` - instead of letting a provider error out of
+        build_manifest: nothing on the app's path catches one, so the refusal is named and
+        documented rather than raised as a surprise from a library. The state store's own
+        catalogue is tried first, because a machine that has probed once can answer offline.
+        """
         record = read_measurements()
         if provider is None:
             if record.get("catalogue"):
                 self._last_catalogue = record["catalogue"]
                 return record["catalogue"]
-            provider = self._provider()
-        voices = asyncio.run(provider.list_voices())
+            stored = self.state.get().get("catalog") or []
+            if stored:
+                voices = [Voice(row["id"], row["locale"], row.get("gender", ""),
+                                row["id"], row.get("provider", "edge")) for row in stored]
+                genders: Dict[str, int] = {}
+                for voice in voices:
+                    genders[voice.gender or "unknown"] = genders.get(voice.gender or "unknown", 0) + 1
+                catalogue = {"provider": "edge", "fetched_at": _today(), "voices": len(voices),
+                             "by_language": {tag: len(rows)
+                                             for tag, rows in group_voices(voices).items()},
+                             "by_gender": genders}
+                self._last_catalogue = catalogue
+                return catalogue
+            try:
+                provider = self._provider()
+                voices = asyncio.run(provider.list_voices())
+            except Exception as exc:
+                raise ValueError(
+                    "catalogue_unavailable: measurements.json carries no catalogue, the state "
+                    "store has none, and the provider could not be asked "
+                    f"({type(exc).__name__}: {exc}); a manifest needs counts and this engine "
+                    "will not publish invented ones") from exc
+        else:
+            voices = asyncio.run(provider.list_voices())
         self.state.update({"catalog": [
             {"id": v.short_name, "locale": v.locale, "gender": v.gender,
              "provider": v.provider} for v in voices], "catalog_at": _today()})
@@ -696,19 +964,40 @@ class Engine:
         return resources
 
     def build_manifest(self, provider=None) -> dict:
-        catalogue = self._catalogue(provider)
+        # build_manifest returns a manifest. It is what the gate regenerates and what three
+        # of this package's own tools call, and nothing on the app's path catches an
+        # exception from it, so a package whose measurements carry no catalogue and whose
+        # provider cannot be asked produces a manifest that says so rather than a raise.
+        try:
+            catalogue = self._catalogue(provider)
+        except ValueError as exc:
+            catalogue = {"provider": self.provider_name, "fetched_at": None, "voices": 0,
+                         "by_language": {}, "by_gender": {}, "unavailable": str(exc)}
         provider_name = catalogue["provider"]
         counts = dict(catalogue["by_language"])
         genders = dict(catalogue["by_gender"])
         catalogue_ref = (f"file:measurements.json#artefacts.catalogue-{provider_name}-"
-                         f"{catalogue['fetched_at']}")
+                         f"{catalogue['fetched_at'] or 'never'}")
+        unavailable = catalogue.get("unavailable")
+
+        def count_env(n):
+            """A count that is a measurement, or a stated absence when none could be made.
+
+            A crash became a measured zero with a sample_ref resolving to no artefact: the
+            same shape as an envelope dated by the build - a number nothing measured,
+            carrying evidence that cannot be checked.
+            """
+            if unavailable:
+                return policy(0, "voices",
+                              "no catalogue could be read, so no count was measured: this "
+                              "zero is a placeholder and the catalogue is declared absent")
+            return measured(n, "voices", f"{provider_name} catalogue", source=provider_name,
+                            ref=catalogue_ref)
         languages = []
         for tag, name in PROVEN_LANGUAGES:
             languages.append({
                 "tag": tag, "name": name, "proven": True,
-                "voices": measured(counts.get(tag, 0), "voices",
-                                   f"{provider_name} catalogue", source=provider_name,
-                                   ref=catalogue_ref),
+                "voices": count_env(counts.get(tag, 0)),
                 "needs_key": provider_name != "edge",
                 "provider": provider_name,
             })
@@ -732,6 +1021,8 @@ class Engine:
             "name": ENGINE_NAME,
             "version": VERSION,
             "build": build_identity(),
+            # what was shipped cannot say who measured; this is the machine's own identity
+            "build_identity": machine_identity(),
             # The set build is a digest of, published so a consumer can recompute
             # the identity without walking a directory of its own.
             "shipped_paths": shipped_paths(),
@@ -762,20 +1053,19 @@ class Engine:
                          {"kind": "text", "formats": ["md"]}],
             "languages": languages,
             "voices": {
-                "total": measured(catalogue["voices"], "voices",
-                                  f"{provider_name} catalogue", source=provider_name,
-                                  ref=catalogue_ref),
-                "by_language": {tag: measured(n, "voices", "catalogue", source=provider_name,
-                                              ref=catalogue_ref)
-                                for tag, n in sorted(counts.items())},
-                "by_gender": {g: measured(n, "voices", "catalogue", source=provider_name,
-                                          ref=catalogue_ref)
-                              for g, n in sorted(genders.items())},
+                "total": count_env(catalogue["voices"]),
+                "by_language": {tag: count_env(n) for tag, n in sorted(counts.items())},
+                "by_gender": {g: count_env(n) for g, n in sorted(genders.items())},
             },
             "resources": {
                 "external_binaries": EXTERNAL_BINARIES,
+                # The cores figure is one, and the sentence beside it has to say what that
+                # one core is doing: rendering is sequential, synthesis is not. Naming
+                # max_parallel here is what keeps the two entries from drifting apart - the
+                # test asserts the name appears and the measured peak equals the value.
                 "cpu_cores": policy(1, "cores",
-                                    "synthesis and rendering run sequentially in one process"),
+                                    "rendering runs sequentially in one process; synthesis "
+                                    "issues up to max_parallel concurrent provider requests"),
                 "ram_mb": ram,
                 # One figure cannot describe disk use: the clips depend on how many
                 # cues a track has, and two tracks of one length can differ by 2x.
@@ -806,11 +1096,12 @@ class Engine:
             "cache": cache_answer(),
             "verification_rule": VERIFICATION_RULE,
             "audio_length_tolerance": {
-                "mp3_ms": derived(48, "ms", ["an mp3 frame carries 1152 samples, which is "
-                                              "48 ms at 24 kHz: the smallest length "
-                                              "difference an encoder can add or lose"]),
-                "wav_ms": derived(1, "ms", ["a wav is sample-exact: the only slack is "
-                                            "rounding"]),
+                "mp3_ms": derived(AUDIO_LENGTH_TOLERANCE_MS["mp3"], "ms",
+                                  ["an mp3 frame carries 1152 samples, which is 48 ms at "
+                                   "24 kHz: the smallest length difference an encoder can "
+                                   "add or lose"]),
+                "wav_ms": derived(AUDIO_LENGTH_TOLERANCE_MS["wav"], "ms",
+                                  ["a wav is sample-exact: the only slack is rounding"]),
                 # The per-format derived_from entries above carry the reason with the
                 # number it belongs to; this field names the rule rather than repeating it.
                 "why": "format-granularity",
@@ -922,13 +1213,76 @@ class Engine:
 
     # -- capabilities -----------------------------------------------------
     def capabilities(self, live: bool = True, provider=None) -> dict:
-        provider = provider or self._provider()
-        stored = self.state.get()
+        """A capability question returns a record. It never raises.
+
+        The contract tells a caller to read a record, not to wrap the call in a try, so
+        this function is built to keep that promise rather than to hope for it: the whole
+        answer is attempted, and ANY failure to produce it - an unusable state path, an
+        unreadable store, a provider that refuses in a name nobody predicted, a live probe
+        that cannot be attempted at all - becomes a record with `live: false` and whatever
+        catalogue could be read. Six separate failure states were measured in r36; a guard
+        per line would have missed the seventh, and one guard over the answer cannot.
+        """
+        try:
+            return self._capabilities(live=live, provider=provider)
+        except Exception:
+            # Nothing about the failure is hidden by the record: `live` is false, which is
+            # the one thing a caller can plan around, and the languages are the proven set
+            # answered without a catalogue rather than an invented one.
+            return self._capabilities(live=False, provider=None, degraded=True)
+
+    def _capabilities(self, live: bool = True, provider=None, degraded: bool = False) -> dict:
+        if degraded:
+            provider = _UnavailableProvider()
+            stored = {}
+        else:
+            provider = provider or self._provider()
+            stored = self.state.get()
+        live_answered = bool(live)
         if live:
-            voices = asyncio.run(provider.list_voices())
-            self.state.update({"catalog": [
-                {"id": v.short_name, "locale": v.locale, "gender": v.gender,
-                 "provider": v.provider} for v in voices]})
+            # A probe cannot be attempted from inside a running loop, and creating the
+            # coroutine only to find that out leaves an un-awaited one behind - a warning
+            # on every run, which is how people learn to ignore warnings. The record says
+            # live is false, which is the truth, and the stored catalogue answers.
+            probe_skipped = False
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                pass
+            else:
+                live_answered = False
+                probe_skipped = True
+            voices = None
+            if not probe_skipped:
+                try:
+                    voices = asyncio.run(provider.list_voices())
+                except Exception:
+                    # Widened deliberately from the two names that cover the shipped
+                    # adapter (OSError for a blocked socket, ProviderError for its own
+                    # refusals). A caller-supplied provider can refuse in any name it
+                    # likes - aiohttp's connector and response errors, asyncio timeouts, a
+                    # library's own exception family - and the contract promises a record,
+                    # not a list of exception types the caller has to guess. A probe that
+                    # fails means the answer is not live; that is all that is swallowed.
+                    live_answered = False
+                    voices = None
+                else:
+                    # The catalogue is a cache: failing to store it is not a reason to
+                    # refuse a question the engine can answer. The probe succeeded, so the
+                    # answer is live with the voices it returned, and the next live call
+                    # tries the cache again. What is NOT swallowed is the probe itself:
+                    # that failure is what turns `live` false, and it is reported there.
+                    try:
+                        self.state.update({"catalog": [
+                            {"id": v.short_name, "locale": v.locale, "gender": v.gender,
+                             "provider": v.provider} for v in voices]})
+                    except Exception:
+                        pass
+            if voices is None:
+                from .models import Voice
+                voices = [Voice(row["id"], row["locale"], row.get("gender", ""),
+                                row["id"], row.get("provider", provider.name))
+                          for row in stored.get("catalog", [])]
         else:
             from .models import Voice
             voices = [Voice(row["id"], row["locale"], row.get("gender", ""),
@@ -945,7 +1299,16 @@ class Engine:
         # A code in both modes rather than null when the catalogue is present: a
         # null here needed a not_applicable entry, and an entry for a field the
         # gate considers present is its own failure.
-        languages_note = "catalogue-probed" if grouped else "no-catalogue-yet"
+        # Where the languages actually came from, never where they might have. A note that
+        # says "catalogue-probed" on an answer that reports live false is a claim about a
+        # probe that did not happen - the same shape as an envelope dated by the build.
+        probed = bool(live) and not probe_skipped and live_answered
+        if probed and grouped:
+            languages_note = NOTE_CODES[0]
+        elif grouped:
+            languages_note = NOTE_CODES[1]
+        else:
+            languages_note = NOTE_CODES[2]
         for tag, name in PROVEN_LANGUAGES:
             rows = grouped.get(tag) or []
             languages.append({
@@ -961,7 +1324,8 @@ class Engine:
                 # A code in both modes, because a key whose type changes with the
                 # probe is a schema change: str offline and None live was exactly the
                 # shape the gate's both-direction leg forbids.
-                "note": "catalogue-probed" if rows else "no-catalogue-yet",
+                "note": ((NOTE_CODES[0] if probed else NOTE_CODES[1]) if rows
+                         else NOTE_CODES[2]),
             })
         voice_catalogue = None if not grouped else [
             {"tag": tag, "voices": [
@@ -978,7 +1342,7 @@ class Engine:
             # with another answer, and comparing two answers is exactly what the live
             # check does. When the catalogue was probed is recorded in measurements.json
             # (catalogue.fetched_at), so nothing is lost by leaving the clock out.
-            "live": bool(live),
+            "live": live_answered,
             "translates": False,
             "streaming": False,
             "operations": [{"id": "dub", "languages": [row["tag"] for row in languages]}],
@@ -1000,8 +1364,10 @@ class Engine:
             "settings_state": {"configured": bool(stored),
                                "defaults": stored.get("defaults", {})},
             "cancellation": cancellation_answer(),
-            "refresh_after": policy(24, "hours",
-                                    "the app refreshes a capability answer daily"),
+            "refresh_after": policy(ENVELOPE_DAYS, "days",
+                                    "how long a published number stays usable: the distance "
+                                    "between measured_at and expires_at on this engine's own "
+                                    "envelopes"),
             "not_applicable": not_applicable(
                 any(row.get("voices") is None for row in languages),
                 cost_codecs=True,
@@ -1170,7 +1536,11 @@ class Engine:
                 return failed([error("video_unreadable",
                                      f"{video_source}: {type(exc).__name__}: {exc}")])
             if not video_ms:
-                return failed([error("video_unreadable",
+                # ffprobe read the container and it states no duration. That is the machine
+                # not having a length, not the document being wrong: a file ffprobe refuses
+                # outright raises above and stays video_unreadable. The message says only
+                # what happened - there is no decode in this path to claim.
+                return failed([error("measure_failed",
                                      f"the length of {video_source} could not be read")])
 
         try:
@@ -1292,6 +1662,10 @@ class Engine:
         except SubtitleFormatError as exc:
             # a timestamp or encoding the engine refuses is named, not repaired
             return failed([error(exc.code, exc.detail)])
+        except audio.MeasureFailed as exc:
+            # the machine could not measure a file it had in hand: its own code, because
+            # the alternative is a sentence blaming a document that plays
+            return failed([error("measure_failed", str(exc))])
         except (ValueError, VoiceLanguageError, OSError, RuntimeError) as exc:
             # an input the engine cannot read is a failed job, not an exception
             return failed([error("run_failed", f"{type(exc).__name__}: {exc}")])

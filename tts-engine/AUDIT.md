@@ -74,7 +74,7 @@ agree. A sentence with no line behind it is a defect before anyone runs it.
 | id | finding | fix | test | reviewer's probe now |
 | --- | --- | --- | --- | --- |
 | D1 | `-shortest` cut the picture to the dub length | audio padded with `apad`, output bounded by the video's own duration; `mix` bounded the same way | `test_mux_keeps_the_whole_picture`, `test_mux_replace_pads_short_dub_to_the_video` | p4: 12/12 combinations return the full 20 s and 60 s picture; p3 H: 20 s source, 3 s dub -> 20 s out |
-| D2 | a failed cue lost its line, run called itself good | failed cue keeps its source line at its original timing; verify fails on `failed > 0` and on a subtitle cue count that does not match; CLI exits 1 | `test_failed_cue_keeps_its_line_and_fails_verification`, `test_every_cue_failing_is_a_failure`, `test_cli_exit_code_is_non_zero_when_a_cue_failed` | p2 A: line kept, verify `ok=False`; p2 B: all-fail run writes files but verify fails; p15 V: CLI exit 1 with and without `--verify` |
+| D2 | a failed cue lost its line, run called itself good | failed cue keeps its source line at its original timing; verify fails on `failed > 0` and on a subtitle cue count that does not match; CLI exits 1 | `test_failed_cue_keeps_its_line_and_fails_verification`, `test_every_cue_failing_is_a_failure_not_a_silent_success`, `test_cli_exit_code_is_non_zero_when_a_cue_failed` | p2 A: line kept, verify `ok=False`; p2 B: all-fail run writes files but verify fails; p15 V: CLI exit 1 with and without `--verify` |
 | D3 | verify failed a correct Shakir run (mean 72.5, max 210) | search window opens at the previous cue's end + gap; needs 30 ms of sound, not one frame; each clip's own attack is subtracted | `test_onset_search_ignores_a_gap_inside_the_previous_cue`, `test_onset_needs_more_than_one_loud_frame`, `test_verify_tolerates_a_small_shift_and_rejects_a_large_one` | Shakir on `ar_demo.srt`: verify **ok**, mean 2.5 ms, max 10 ms; p12 cross-correlation 0 ms, corr 0.999 on cues 1, 3, 4 |
 | D4 | cp1256 SRT raised UnicodeDecodeError | encoding fallback UTF-8 -> cp1256/cp1252 chosen by content (Arabic letters win) -> replace, with a warning in the report | `test_cp1256_subtitle_is_read_not_crashed`, `test_dub_accepts_a_cp1252_file` | p2 C: accepted |
 | D5 | relative report paths broke `verify` from another cwd | report on disk stores paths relative to the run directory; verify resolves against that directory (and by name for older reports); copied run verifies its own audio | `test_report_paths_are_relative_and_verify_works_from_elsewhere` | p14 T: verify from another cwd resolves; copied directory measures its own WAV |
@@ -160,7 +160,7 @@ design. p6, p8 and p10 are the live probes and were not re-run in this pass.
 | N5 | words.vtt dropped cues that dub.srt kept | a cue without word timings is written as plain text | `test_words_vtt_keeps_a_failed_cue` |
 | N6 | verify held the whole track in memory several times over | the track is streamed in 1 M-sample blocks and the envelope is built per block; clips are analysed the same way | `test_verify_memory_is_flat_on_a_ten_minute_track` |
 | N7 | `--wrap` produced lines wider than asked | width is a hard limit; if the text cannot fit in max_lines it gets more lines, never wider ones | `test_wrap_never_exceeds_the_requested_width`, `test_wrap_breaks_a_word_longer_than_the_line` |
-| N8 | our own karaoke VTT, fed back in, spoke its timestamps | VTT inline timestamps are stripped as markup | `test_strip_markup_removes_vtt_timestamps`, `test_our_own_karaoke_vtt_is_not_read_out_loud` |
+| N8 | our own karaoke VTT, fed back in, spoke its timestamps | VTT inline timestamps are stripped as markup | `test_our_own_karaoke_vtt_is_not_read_out_loud` asserts the timestamps (tests/test_review2.py); `test_strip_markup_removes_style_not_words` asserts the style tags and the ASS override (tests/test_subtitles.py) |
 | N9 | a markup-only cue vanished silently | it is reported as "only styling, nothing to speak"; cues moved out of an overlap are reported | `test_markup_only_cue_is_reported_not_silently_dropped`, `test_overlapping_input_cues_are_moved_and_reported` |
 | N10 | a dead branch in verify (shift can never exceed its own cap) | removed | - |
 | N11 | the mix file is sparse on ext4 but fully allocated on NTFS | no mix file at all: each cue is rendered once to a clip, then the WAV is laid out ten seconds at a time | `test_no_full_length_scratch_file_is_written` |
@@ -235,14 +235,16 @@ Every number in the manifest and the capability answer is an envelope with
 `basis` (measured or derived), `measured_at`, `expires_at`, `measured_version`,
 `sample` or `derived_from`; a test walks both documents and fails on any bare
 number outside an envelope (only `contract_version` is exempt as a schema
-constant). Fields that do not apply are present and explicitly empty:
-`limits.max_minutes: null`, and `not_applicable` as an object mapping each field
-to the reason it does not apply (`pages`, `images`, `tables`, `spreadsheets`,
-`documents`).
+constant). `limits.max_minutes` is a policy envelope of 240 minutes derived from
+the four-hour limit the engine refuses on, so a longer track is refused before any
+work starts; fields that genuinely do not apply are present and empty, each listed
+in `not_applicable` with the code that says why (`pages`, `images`, `tables`,
+`spreadsheets`, `documents`).
 
 Envelopes expire 90 days after measurement or on an engine version change,
 whichever comes first; the capability answer marks each cost entry `expired` and
-carries `refresh_after` (24 h) for the catalogue. Each cost entry carries a
+carries `refresh_after`, the ninety-day window a published number stays usable, as a
+policy envelope. Each cost entry carries a
 `tolerance` envelope (half the measured spread) so the app knows when a run has
 drifted far enough to re-measure.
 
@@ -368,7 +370,8 @@ tests in `tests/test_contract.py`.
 
 ## 11. Contract v1.0
 
-The shared gate ran against the engine and found seven divergences, all fixed:
+The shared gate ran against the engine and found seven divergences, all fixed. What
+follows is the state before those fixes, not the current one:
 `licence` became `{id, path, ...}`, `state` became `{store, key, files}` with the
 settings moved to `settings_state`, `contract_version` became the string `"1.0"`,
 every null got a `not_applicable` entry (`limits.max_minutes`, `languages[].voices`),
@@ -425,7 +428,7 @@ modified, and the timing tests pass unchanged.
 | 2 | two runs in one state directory corrupted each other's clips silently | each run gets its own namespace under `clips/`, a hash of the subtitle path, voice, file prefix and the cues' starts and texts | `test_two_runs_in_one_directory_keep_their_clips_apart`, `test_two_runs_in_one_directory_with_dropped_clips_do_not_collide` |
 | 3 | cancellation existed only during synthesis, and every ffmpeg/ffprobe call was unbounded | `_check_cancel` at trimming, placement, rendering, mixing, encoding and reporting; every `_run` carries a timeout (probe 60 s, decode 300 s, encode 1800 s, 600 s default, `TTS_TOOL_TIMEOUT_S` override); the streaming decoder got a watchdog that kills its child; a cancelled run raises `RunCancelled`, the API returns `DubResult(ok=False, cancelled=True, reason=...)`, and the CLI exits 3 with `cancelled: <stage>` and no report | `test_a_cancelled_run_comes_back_cancelled_and_never_verified` (1.2 s and 2.0 s), `test_the_api_reports_cancellation_as_a_failed_outcome`, `test_the_cli_reports_cancellation_with_its_own_exit_code`, `test_a_hung_subprocess_is_killed_at_its_bound`, `test_every_subprocess_call_carries_a_timeout`, `test_the_streaming_child_has_a_watchdog` |
 | 4 | about 0.8 GB per two-hour film, with what is kept undocumented | README now states what is kept and what is dropped, with measured sizes: 8.4 MiB per minute of film with clips, 3.9 without, so about 1.0 GiB and 0.46 GiB for two hours. Not optimised, as instructed | the numbers are measured, not asserted; no test |
-| 5 | `_region_a.py` and `_region_c.py` were indented fragments nothing imported, and the archive carried runtime junk | both deleted, the runtime voice cache excluded from the archive, `LICENSES/` added; a test asserts every `.py` compiles and imports and that the tree holds only source, tests, documentation, licence text or a declared data file | `test_the_tree_holds_only_source_tests_docs_licence_and_data`, `test_every_python_file_compiles_and_imports`, `test_the_built_archive_holds_only_those_kinds_of_file` |
+| 5 | `_region_a.py` and `_region_c.py` were indented fragments nothing imported, and the archive carried runtime junk | both deleted, the runtime voice cache excluded from the archive, `LICENSES/` added; a test asserts every `.py` compiles and imports and that the tree holds only source, tests, documentation, licence text or a declared data file | `test_the_tree_holds_only_source_tests_docs_licence_and_data`, `test_every_python_file_compiles_and_imports`, `test_the_archive_holds_only_those_kinds_of_file` |
 | 6 | no rate-limit behaviour: `_synthesize_all` caught everything per cue, only Edge retried, nothing paced | the adapter owns retry and pacing (`retry_attempts`, `retry_delays`, `requests_per_second`/`min_interval_s`, `rate_limit_backoff_s`, `is_rate_limit`, `retryable`), and the engine enforces the declared interval on every request including retries, trips one shared cooldown on a refusal and lowers its own concurrency. `max_parallel` stays the caller's concurrency ceiling and is documented as not a rate | `test_the_engine_paces_requests_to_the_rate_the_adapter_declares`, `test_without_pacing_the_same_provider_refuses_the_burst`, `test_a_refusal_slows_the_run_instead_of_losing_the_cues`, `test_a_provider_that_keeps_refusing_fails_loudly`, `test_the_retry_and_pacing_contract_has_a_single_attempt_default` |
 
 ### Each test was run against the tree before the fix
@@ -591,8 +594,10 @@ records something a code cannot carry without losing what a reader needs:
     unit        7  tokens: KB/s, KB/cue, ms/s, MB/min ("of speech" moved into the number's basis)
     condition   6  structured: clips, per, codec, sample_rate_hz, channels, bitrate_kbps,
                    cues_per_minute, assumes_speech_seconds_per_cue, see
-    not_applicable and the codec entries  6  codes: not-enforced, cli-step, output-only,
+    not_applicable and the codec entries  5  codes: cli-step, output-only,
                    text-file, no-catalogue-yet, no-video
+                   (this tally was 6 until the limit was published and the entry that
+                   said no limit was enforced was retired)
     install     2  codes: apt-or-brew, with-ffmpeg
     how, why, intent, voices, safe_to_delete, rebuilt_by, languages_note  8  codes
     copyright, licence  2  the two lines that joined the closed list, because a licence must be
@@ -797,7 +802,7 @@ r2. Each is a target, and each has a test.
 | --- | --- | --- | --- | --- |
 | G1 | the run publishes a complete set and then raises | a held state lock: 15 files published, then `RuntimeError state_lock_timeout` at 20.2 s, no result | one state write inside the result, one lock acquisition, failure becomes a warning code (`state_lock_timeout`, `state_unreadable`, `state_write`); status stays `ok` because the delivery is complete | `test_a_busy_state_store_does_not_take_the_delivery_with_it` |
 | G2 | the cancellation bound was published as 45000, 40000, and neither matched the code | a cancel during an encode waited out the encoder's tool limit | the child process is killed on cancel; two measured numbers published with their conditions; the contract sentence corrected, because an in-flight request is interrupted now | `test_cancellation_returns_only_after_every_worker_has_stopped`, `tools/measure_cancel.py` |
-| G3 | `mux` was emitted but not documented | an app branching on the published list had no branch for it | documented with the rest | `test_every_documented_error_code_has_a_row` |
+| G3 | `mux` was emitted but not documented | an app branching on the published list had no branch for it | documented with the rest | `test_every_emitted_error_code_is_documented` |
 | G4 | an unreadable state file was quarantined as corrupt | a file present and unreadable was moved aside, taking its measurements with it | unreadable is its own case: nothing moved, nothing written over it, retried four times first (a Windows sharing violation lasts milliseconds), reported as `state_unreadable` | `test_an_unreadable_state_file_is_reported_and_never_moved` |
 | G5 | a cue that is only a sound description was spoken | `[موسيقى]` and `[تصفيق]` were synthesized, so the voice said "music" over the music | a bracket-only cue is dropped like a tag-only cue, and a description followed by speech speaks the speech only | `test_a_sound_description_is_never_spoken` |
 | G6 | Windows lock staleness was judged by age alone | a crash left that directory refusing for six hours | liveness is probed (OpenProcess on Windows, `os.kill(pid, 0)` elsewhere); age is the backstop for when the probe cannot answer, and that path says so in the refusal | `test_a_lock_whose_holder_is_gone_is_taken` |
@@ -1232,16 +1237,16 @@ Two were real and are fixed here; two were design decisions that nothing in the 
 had written down, and are documented instead.
 
 **A limit that said there was none.** The manifest published
-`limits.max_minutes` as null with the code `not-enforced`, and ENGINE-NOTES said in
+`limits.max_minutes` as null with the code `not-enforced` [before-the-fix], and ENGINE-NOTES said in
 words that no maximum track length was enforced, while `dub.py` refused any track over
 `MAX_TRACK_MS` (four hours). The reviewer measured it: a five-hour subtitle file came
 back failed with "over the 14400000 ms limit for one run", and the same result carried
-`not_applicable: {"limits.max_minutes": "not-enforced"}`. The answer said there was no
+`not_applicable: {"limits.max_minutes": "not-enforced"}` [before-the-fix]. The answer said there was no
 limit in the very result that refused for exceeding it.
 
 The fix makes the claim true rather than rewording the note: the limit is published as a
-policy envelope of 240 minutes derived from `MAX_TRACK_MS`, the `not-enforced` entry is
-gone from `not_applicable`, and
+policy envelope of 240 minutes derived from `MAX_TRACK_MS`, the entry that said no limit
+was enforced is gone from `not_applicable`, and
 `test_the_published_limit_is_the_one_the_engine_enforces` asks the code for its limit,
 asks both documents for theirs, refuses a five-hour track, and checks that the refusal
 does not also say there is no limit.
@@ -1286,3 +1291,333 @@ unproven here, and unprovable without a Windows run.
 measures; it does not listen. Silent audio is well formed and verifies true, and
 `verify_dir` is the deeper check. The field name invites more than it means, and that is
 now in ENGINE-NOTES rather than left to be discovered.
+
+## 21. The store, the retry that waited for the wrong refusal, and a dead entry
+
+Three findings from the Windows run and the review of r36, all fixed here.
+
+**A capability answer that raised on its success path.** `capabilities(live=True)` caught
+the probe's failure and then, four lines below the comment that says a capability question
+never raises, called `state.update` outside the try. With the state directory unwritable,
+`capabilities(live=True)` raised `RuntimeError: ... cannot be written: Permission denied`
+while `capabilities(live=False)` answered - the store taking down a question the engine
+could answer. The catalogue is a cache, so the store write now has its own guard: the
+probe succeeded, so the answer is live with the voices it returned, and the next live call
+tries the cache again. The probe's own failure is not swallowed; that is what turns `live`
+false and it is reported there. Three states are pinned by
+`test_a_capability_answer_survives_an_unwritable_store`: probe succeeds and only the store
+fails (`live` true, voices present), probe fails and the store fails (`live` false, nine
+languages), and both fail with no stored catalogue to fall back on (`live` false, no
+voices, no raise).
+
+**A retry that waited for the rare refusal and treated the common one as permanent.** The
+Windows run lost 22 of 50 state updates in
+`test_two_processes_cannot_lose_one_anothers_state_update` (run 52010954798) - and the next
+Windows run of the same test passed (52012711047), so this is a timing-dependent race
+observed once, not a standing failure, and one pass after one failure says nothing about
+the rate. What the record may claim is exactly this: the refusal that produced the loss is
+now waited out, measured by stubbing `os.replace` on Linux and observed once on Windows
+where the same test then passed. If it fails again with `state_unwritable` in the log, the
+retry was insufficient and sharing the file for delete is next; if it fails again without
+it, the loss is not the refused replace at all and G2 - the lock - is the finding. It lost
+22 of 50 with `os.replace` raising
+`PermissionError [WinError 5] Access is denied` and the update reported as
+`state_unwritable`. The loop only retried winerror 32 or 33, on the reasoning that 5 is "a
+permission the engine does not have and will not get by waiting". It is not: replacing a
+file another handle has open without delete-sharing fails with ERROR_ACCESS_DENIED, and
+Python's `open()` shares read and write but not delete, so 5 is precisely what a reader
+holding the file produces. 5 is now retried in the same bounded loop (four attempts, 0.1 s
+apart), and a refusal that never clears still ends as `state_unwritable` with the original
+exception attached - the exhausted retry used to re-raise the bare `PermissionError`, so
+the named error is now the outcome in both directions.
+`test_a_state_write_retries_the_access_denied_a_reader_causes` pins it: one denial is
+waited out and the update lands, a denial that never clears raises `state_unwritable`.
+
+Both tests were run against r36's bytes before this change and failed there - the store
+test on the raise, the retry test on `state_unwritable` - and both pass here.
+
+**A dictionary entry nothing emitted.** `NOT_APPLICABLE` carried
+`languages_note: no-catalogue-yet` and `not_applicable()` never emitted it, because
+`languages_note` always carries a code and is never null. An entry nothing produces is a
+claim the code does not make, so it is removed, and the comment where it stood says why.
+
+**One thing is recorded as unmeasured, not fixed (G2).** The failing test is two threads in
+one process, and the lock is `msvcrt.locking` on a byte range. Whether that serialises two
+handles inside one process the way `fcntl.flock` does is not established here and must not
+be guessed at: if the Windows run lands 50 of 50 after this change the question is closed
+by the same run, and if losses continue with no `state_unwritable` in the log then the lock
+is the next finding and a real one.
+
+## 22. One guard for the whole answer, and a limit on the track
+
+**The guard is one guard.** r37 wrapped the catalogue write and left the rest of the body
+open. A blind reader and then the reviewer measured the states, each call built outside
+the try so the raise was attributable: an unreadable state file raised from the write
+("state_unreadable"), a missing state path raised from the same write ("no state path
+supplied"), a provider raising ValueError or KeyError escaped the two-name catch, a call
+made inside a running event loop raised from `asyncio.run`, and an unknown provider name
+raised from `_provider()` on the first line of the function. `capabilities` now attempts
+the whole answer and turns any failure to produce it into a record with `live: false` and
+whatever catalogue could be read; the body moved to `_capabilities`, and the degraded
+record is built without touching the store or the provider at all. The provider catch is
+widened to `Exception` on purpose: the two names covered the shipped adapter, and a
+caller-supplied provider can refuse in any name it likes. Six tests, one per state, each
+asserting the record's shape rather than only that nothing was raised.
+
+**The limit is on the track.** The manifest publishes 240 minutes and says a longer track
+is refused before any work starts. Only the subtitle timeline was compared with it, so a
+caller's `total_ms` and a picture longer than the limit both produced a file longer than
+the manifest says cannot exist - measured as a 14460.000042 s wav from three seconds of
+subtitles. The refusal is now one function, `check_track_length`, which refuses when the
+subtitles, `total_ms` or the picture exceed the limit, and the boundary is tested at the
+limit and one millisecond over for each of the three. Refusing was chosen over rewording
+because the manifest's sentence is a promise about what the engine will produce, and the
+alternative - "the limit applies to the subtitle timeline" - would tell a caller that a
+four-hour-plus file is expected behaviour.
+
+## 23. The manifest carried the day it was built
+
+The gate compares the manifest the engine serves with one regenerated from the package, and
+`policy()` stamped every envelope with `date.today()`. The comparison therefore passed only
+on the day the package was built. Measured on r38: regenerated on its own build day it was
+byte-identical, and regenerated on any other day it differed at 186 leaves - 92
+`measured_at` values, 88 of them on measured envelopes and 4 on policy ones, and 94
+`expires_at` values, 88 following their own `measured_at` and 6 following the clock. A green from that
+comparison was a dated observation, not a property of the archive.
+
+It was worse than reproducibility. An envelope with `basis: "measured"` was dated by the
+build clock while citing an artefact recorded earlier: 88 of r38's envelopes carried
+`measured_at` 2026-12-27 next to a `sample_ref` naming a catalogue recorded 2026-12-26, and
+the shipped file carried both dates at once (97 occurrences of 2026-12-26, 93 of
+2026-12-27). A document claimed a measurement date it had not measured. Every earlier cut
+agreed with itself only because the build and the measurement fell on the same day.
+
+Three things fix it, and they are separate. A measured envelope is now dated by the artefact
+its own `sample_ref` names, through `_recorded_at`. A policy or derived envelope is dated by
+`_manifest_date()`, which is the newest `recorded_at` across the artefacts in
+`measurements.json` - so the anchor moves exactly when something is measured, and a rebuild
+moves nothing - with `measured_on` when the file carries no artefacts, and the constant `PINNED_DATE`
+only when there is neither an artefact nor a `measured_on`. And the expiry filler uses the same
+anchor.
+
+Three tests hold the three claims, and each one has to be read for what it establishes.
+`test_every_measured_envelope_is_dated_by_the_artefact_it_cites` is a census of the shipped
+file: 95 measured envelopes, every one agreeing with the artefact it cites.
+`test_an_artefact_recorded_after_the_measurements_file_still_dates_its_own_envelope` is the
+proof, and it needs two artefacts recorded on different days - with one date for everything,
+the anchor and the derivation agree and a test would pass with the derivation removed.
+`test_the_manifest_regenerates_identically_on_the_build_day_and_either_side` regenerates with
+the clock moved to the build day, the day after and 2027-06-01 and requires the shipped bytes
+each time.
+
+**The trade a pinned date makes, written down before it is discovered.** An envelope's
+`expires_at` is now a fixed date - ninety days after the measurement date - so it does not
+move when the manifest is regenerated. That is the correct reading: a number measured on
+26 December expires in March whether or not the file was rebuilt in January, and a package
+built long after its measurements should be honest about being stale rather than silently
+re-dating itself. The cost is that on 27 March 2027 the cost entries come back expired and unusable, so the
+operation has no usable cost left to route on - measured at that date on these bytes: the
+arithmetic itself holds, `expired` is true and `usable` is false. The answer is
+re-measurement - regenerate `measurements.json` and cut again - not a date that follows the
+clock. The capability answer already marks each cost entry `expired` from its own envelope,
+so a caller learns it from the record rather than from a failure.
+
+**And a warning that fired on every run.** A probe attempted from inside a running event
+loop created its coroutine before `asyncio.run` refused it, leaving an un-awaited one behind
+and a `RuntimeWarning` in every suite run. The loop is now checked before the coroutine
+exists, and the test that covers it asserts no such warning is raised.
+
+## 24. The note that named a probe that did not happen, and a manifest with no catalogue
+
+**`languages_note` said "catalogue-probed" on an answer that reported `live: false`.** With
+the network blocked and a readable store the answer came from the store and the note still
+claimed a probe. It now names where the languages came from: `catalogue-probed` only when a
+probe answered, `catalogue-cached` when they came from the store, `no-catalogue-yet` when
+there are none - and the per-language `note` carries the same distinction.
+`test_the_note_never_says_probed_when_nothing_probed` fails if the note claims a probe while
+`live` is false.
+
+**A manifest with no catalogue, and what raises on the app's path.** With the catalogue
+removed from `measurements.json` and the network blocked, `build_manifest` used to raise
+`ProviderError: could not list Edge voices and no cached list exists`. Nothing on the app's
+path catches it: `manifest()` and `refresh_manifest()` call `build_manifest` and neither is
+wrapped. The counts now come from the state store when it has them, and when it does not the
+refusal is named - `catalogue_unavailable`, with the provider's own error chained - because a
+manifest needs counts and this engine will not publish invented ones. That is a limit to
+know rather than a crash to discover: a bad `measurements.json` produces a named refusal from
+a call the app makes at startup, not an exception from a library call inside it.
+
+**A guard with no test is a fix the next reader deletes.** The stored-catalogue row missing
+its `id` raised a `KeyError` until the guard went in, and only the guard's existence kept it
+closed. `test_a_catalogue_row_without_an_id_does_not_raise` pins it now.
+
+**And the pinned constant is checked against the artefacts.**
+`test_the_pinned_date_is_the_latest_artefact_date` requires `PINNED_DATE` to equal the latest
+`recorded_at` in `measurements.json`, so the next re-measurement cannot leave the policy
+envelopes on an old date without a test going red.
+
+## 25. Twelve declarations, six that did not bite, and a record that cannot be half written
+
+**Six of the twelve declaration tests proved nothing until they were run by mutation.** The
+reviewer's finding was exact: five held, six did not, one had nothing to drop. Each of the six
+was rewritten and then checked by breaking the code the test is supposed to defend.
+
+- *Binaries.* The test had replaced `check_binaries` itself, so it asserted its own fake. It now
+  writes a real `ffmpeg` script on `TTS_FFMPEG` that prints `5.0`, and asserts the refusal names
+  `binary_missing` and the `6.0` it needs. `M61` (binary check disabled) turns it red.
+- *The core count.* The old test asserted that synthesis was sequential, which is a claim about
+  the code's shape rather than about what it does. It is replaced by
+  `test_declares_the_concurrency_its_own_limit_publishes`, which measures the peak number of
+  provider requests in flight and asserts it equals the manifest's `limits.max_parallel`. `M70`
+  (that limit 4 -> 8) turns it red on `(8, 4)`.
+- *Cancel granularity.* Nothing observable distinguishes a cancel that arrives between units from
+  one that arrives inside a unit, so the test does not claim it. It is now
+  `test_a_cancel_between_units_returns_no_partial_delivery`, and the coverage record says in
+  words that the granularity itself is not provable from outside the engine.
+- *The detection bound.* The test asserted a cancel was noticed within five seconds while the
+  manifest declares 100 ms. It now asserts the measured latency against
+  `manifest["cancellation"]["detection_bound_ms"]["value"] + 500`, so the number it checks is the
+  number the engine publishes.
+- *Subtitle formats.* It asserted only that the run failed. It now asserts the error code
+  `run_failed` and the sentence "no cues parsed", so a run that fails for another reason cannot
+  satisfy it.
+- *Output kinds.* It asserted that some output was written. It now compares the manifest's
+  declared `produces` list against the kinds a real run emits, including the muxed video case.
+
+**And the one with nothing to drop.** The manifest says `translates: false`, and nothing in the
+engine implements translation, so there is no enforcement to remove and no mutation that could
+prove a test of it. The coverage record says that plainly rather than counting a test that cannot
+be broken as if it had been. `test_declares_no_translation` pins the observable half: the
+subtitle the engine produces carries the source text unchanged.
+
+**`cpu_cores` was worded about the wrong thing, and the sentence now says what happens.** The
+entry read "synthesis and rendering run sequentially in one process". Rendering is sequential;
+synthesis is not - the run measured four provider requests in flight inside that one process,
+which is what `limits.max_parallel: 4` publishes. The published limit was right and the sentence
+beside it was not, and the sentence is what a reader believes, so the sentence changed rather
+than the limit: "rendering runs sequentially in one process; synthesis issues up to max_parallel
+concurrent provider requests". Naming `max_parallel` inside the sentence is the part that keeps
+the two from drifting apart again; the test that measures the peak against the limit also
+requires the name to be there, and `M71` (the name replaced with "many") turns it red.
+
+**The record cannot be half written.** One `--only` run rewrote `records/mutation-table.json`
+with two rows, and the next archive was 11 KB short of the table it claimed; a killed run left a
+source mutated and a journal behind. `tools/mutation_check.py` now refuses to write the shipped
+record unless every entry in the table ran, writes it to a temporary path and moves it into
+place, cleans that temporary up when it refuses, and a subset run must pass `--partial-record`,
+which writes `.mutation-table.partial.json` and leaves the record alone.
+`test_the_shipped_mutation_record_describes_the_whole_table` requires the row count and the row
+ids to equal the table's, and `test_a_subset_run_refuses_to_write_the_shipped_record` runs the
+guard against a copy of the tree: exit 3, the shipped record's bytes unchanged, no partial file
+written.
+
+**Two codes that a substring chooses.** `state_lock_timeout` and `state_unreadable` are picked
+out of the store's own message text, so a test can only pin that the code appears, not where it
+came from. Warnings carry no structured code the way errors do; that is a contract item and it
+goes in the revision with the other five rather than in a local patch. Until the shape changes
+the coverage record says so in words instead of implying a test proves it.
+
+## 26. A sentence the engine outgrew, and the sweep for its siblings
+
+**`cancellation.granularity` said the cancel waited for a boundary. It does not.** The claim
+lived in three shipped places and all three were false: the manifest field `mid_unit` with the
+comment behind it in `contract.py`, the vocabulary row in `ENGINE-NOTES.md`, and the sentence
+"a cancel is noticed between provider requests or between steps, never inside one: the run stops
+at the next boundary, not mid-sentence". The code denied it: `dub.py`'s watcher is documented as
+noticing "a cancel while a request is in flight, not only between cues", the same manifest's
+`detection_bound` says the cancel is "polled every 50 ms while a provider request is in flight",
+and a shipped measurement records a cancel returning while a request was in flight.
+
+The reviewer measured it instead of reading it: a provider whose `synthesize` sleeps 2.0 s per
+cue, with a cancel visible 320 ms in. The cancel became visible at +320 ms and the run returned
+cancelled with no outputs one millisecond later. The engine interrupts the request; the sentence
+said it could not. The engine was not touched - the sentence was.
+
+The true sentence now stands in all three places: a cancel lands mid-unit, it is polled during
+work (every 50 ms while a provider request is in flight, every 100 ms while an external tool
+runs) and interrupts that work rather than waiting for the next boundary, and a cancelled run
+publishes nothing partial. `test_a_cancel_interrupts_an_in_flight_request_and_publishes_nothing`
+is that measurement: a 2.0 s provider, a cancel 320 ms in, cancelled with no outputs and back in
+under 1.8 s. `M72` (the watcher stops cancelling its workers) turns it red.
+
+**The detection bound was measuring the wrong interval.** It timed the return against the moment
+the engine happened to ask, so a run that asked every two seconds looked instant. It now measures
+from the moment the cancel became available, against the number the manifest publishes.
+`M75` (the poll interval 50 ms -> 2.0 s) turns it red.
+
+**Two rows the record said it did not have, now added.** `accepts[].formats` and
+`operations[].produces` carried "no mutation row yet" in `records/code-coverage.json`. Both now
+have one: `M73` removes the parser's no-cues refusal and the `.ass` file stops failing with
+`run_failed` and "no cues parsed"; `M74` drops `report_md` from the file list and the run stops
+producing the `text` kind its `produces` list declares. The record is now stronger than the cut
+it described before this round.
+
+**The sweep, because this was the third sentence of its kind in one night.** The `cpu_cores`
+sentence, the decode clause in a `measure_failed` message, and this one are one pattern: a
+published sentence outliving the code it describes, caught every time by someone measuring. Every
+string in the manifest was read for "never", "only", "always" and "cannot". Seven were found.
+Five are statements about a measurement or a rule and stand as written. Two were checked by
+running the case rather than reading it: a `.docx` and a `.csv` fed to the engine as subtitles
+both fail with `run_failed` and "no cues parsed", which is what `scope_excluded` says they do. And
+the cost rule's "an expired envelope is never used as a number" was read against the code that
+sets `cost_state` to unknown and `usable` to false when an envelope has expired.
+
+## 27. Who measured, and the sentences cleared by reading
+
+**A date is not an identity.** `records/matrix-2026-12-26.json` said
+`"measured_on": "26 December 2026, on the tree this archive was built from"`, and both matrix
+writers wrote "a fresh run of this archive". A reader of that record could not tell whether the
+cost in front of them was measured on their machine or on the builder's, and the tree it gestures
+at travels inside the package, so it says the same thing everywhere and answers nothing.
+
+The manifest now publishes `build_identity`: the content digest of every external binary the
+engine runs, over the lines `<name> <sha256>`, ffmpeg first and ffprobe beside it because the
+duration and the track checks both come from them. It is deliberately not the build value. The
+build value is a digest over the files the package ships - what was shipped, never who measured -
+and a version string is not an identity either, since two builds of one ffmpeg version can return
+different durations for the same audio. The located path is not published: a machine path is true
+on one machine and false everywhere the manifest is read. `test_the_machine_identity_is_the_bytes_not_the_tree`
+pins the digest to the bytes (a changed binary changes the identity, and the tree hash is not
+involved); `M76` (the identity computed from the build value instead) turns it red.
+
+When no binary can be located there is no identity, and the block says so with `current: false`
+and a reason rather than inventing one.
+
+**The 26 December record is not current, and now says so.** Its machine's binary digests were
+never recorded, so it cannot be stamped: `measured_on` is null, `measured_current` is false, and
+`measured_on_reason` names what could not be found and how to re-stamp it by running
+`tools/matrix_run.py` on a machine whose binaries can be hashed. Both writers now write
+`measured_on`, `measured_current`, `measured_on_reason`, `measured_with` and `measured_at` at the
+moment they run. A row that says "I do not know whose machine this is" is honest and reads as
+not-measured-here; a row stamped with a guess is the defect the check exists to catch, and it
+would pass.
+
+**The five sentences cleared by reading, and the one that was false.** The prose sweep in section
+26 found seven strings and two were checked by running the case. The other five were cleared by a
+person reading them. One of those five was wrong, which is the whole lesson:
+
+- `verification_rule` - **false, and now fixed.** It said the audio was "compared with the report
+  within 250 ms" while the comparison outputs[].checks makes is 1 ms for a wav and 48 ms for an
+  mp3; 250 ms is the run's aggregate length error, a different check two keys away. Reading
+  `verify.py` beside the sentence did not catch it, because the number was real and belonged to
+  something else. The reviewer caught it by shortening a wav by 100 ms and watching the
+  verification fail with "tolerance 1 ms". The sentence now names the format tolerance from
+  `audio_length_tolerance` and the aggregate separately, both interpolated from
+  `AUDIO_LENGTH_TOLERANCE_MS` and `AGGREGATE_DURATION_ERROR_MS` so they cannot drift, and
+  `test_the_verification_sentence_quotes_the_tolerances_the_code_compares` holds the sentence to
+  the manifest's values and to `verify.THRESHOLDS`. `M77` (the aggregate 250 -> 500 in the
+  contract only) turns it red.
+- `disk_mb_per_minute.sample` ("published files only ..., flat from 10 to 40 minutes") - cleared
+  by reading here, then **verified by the reviewer's measurement**: flat at 4.1 across 10 and 40
+  minutes on all four basis rows.
+- `audio_length_tolerance.wav_ms` ("a wav is sample-exact: the only slack is rounding") - cleared
+  by reading here, then **verified by the reviewer's measurement**: 4250.042 ms against a report
+  of 4250.
+- `not_applicable.accepts[].codecs.audio` ("output-only") - still cleared by reading: a statement
+  about the contract's vocabulary, checked against the vocabulary.
+- `cost_rule` ("an expired envelope is never used as a number") - still cleared by reading: the
+  code sets `cost_state` to unknown and `usable` to false on an expired envelope.
+
+Two of the five now rest on a measurement and two still rest on judgement. They are listed as such
+because reading is the method that missed the first one, and a reader deserves to know which
+sentences in this document were cleared that way.

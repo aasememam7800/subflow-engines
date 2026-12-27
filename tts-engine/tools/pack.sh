@@ -46,6 +46,15 @@ with open(committed_path, encoding="utf-8") as fh:
     committed_text = fh.read()
 with open(path, encoding="utf-8") as fh:
     generated_text = fh.read()
+# `build_identity` names the machine that would render a number: the content digests of the
+# ffmpeg and ffprobe on THIS box. It is the one field that legitimately differs between the
+# archive and a reader's machine, so it is not part of "is the committed file the code's
+# answer" - and if it were, this check would refuse to pack on any box but the build box.
+# Its shape is held by tests/test_records.py instead.
+committed_text = json.dumps({k: v for k, v in json.loads(committed_text).items()
+                             if k != "build_identity"}, indent=2, ensure_ascii=False) + "\n"
+generated_text = json.dumps({k: v for k, v in json.loads(generated_text).items()
+                             if k != "build_identity"}, indent=2, ensure_ascii=False) + "\n"
 if committed_text != generated_text:
     import difflib
     diff = list(difflib.unified_diff(

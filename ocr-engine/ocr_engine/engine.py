@@ -18,7 +18,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import const, docs, envelope
-from .errors import BadJob, Cancelled, OcrEngineError
+from .errors import (BadJob, Cancelled, ImageTooLargeError, OcrEngineError,
+                     StateUnwritableError)
 from .imageops import load_frames, load_image
 from .layout import frames_to_cues
 from .pdf import PdfError, PdfiumMissing, page_count, render_pages
@@ -186,13 +187,47 @@ class OcrEngine:
         except OcrEngineError as exc:
             result["status"] = "failed"
             result["errors"] = [exc.as_error()]
+        except OSError as exc:
+            # a machine fault reported as an engine fault: a read-only state
+            # directory arrives here as PermissionError, and a caller needs the code
+            # that names the machine
+            # containment, not a substring: the temp work directory lives inside the
+            # state store and its name happens to start with the store's path, so
+            # "state in str(exc)" matched by accident and would stop matching if the
+            # prefix were renamed. The failing path is resolved and compared.
+            where = getattr(exc, "filename", None)
+            code = "internal_error"
+            if where:
+                # os.path, not pathlib: this module imports os and never Path, and
+                # the NameError from reaching for it escaped run() as a traceback -
+                # the very thing this clause exists to prevent
+                store = os.path.realpath(self.state.root)
+                failing = os.path.realpath(str(where))
+                if failing == store or failing.startswith(store + os.sep):
+                    code = "state_unwritable"
+            result["status"] = "failed"
+            result["errors"] = [{"code": code,
+                                 "detail": f"{type(exc).__name__}: {exc}"}]
         except Exception as exc:  # nothing escapes the contract as an exception
             result["status"] = "failed"
             result["errors"] = [{"code": "internal_error",
                                  "detail": f"{type(exc).__name__}: {exc}"}]
         finally:
             result["metrics"] = _metrics(started, result)
-            self._record(job_id, operation, result["status"], result["errors"])
+            try:
+                self._record(job_id, operation, result["status"], result["errors"])
+            except (StateUnwritableError, OSError) as exc:
+                # this module's first line says nothing the contract covers escapes
+                # as an exception, and recording the job is inside the contract: a
+                # read-only jobs.jsonl raised straight out of run() and the app got a
+                # traceback where it expects a result. The record is lost either way;
+                # the result now says which machine fault lost it.
+                detail = (exc.detail if isinstance(exc, StateUnwritableError)
+                          else f"the state directory {self.state.root} cannot be "
+                               f"written: {exc}")
+                result["status"] = "failed"
+                result["errors"] = list(result["errors"]) + [
+                    {"code": "state_unwritable", "detail": detail}]
             emit("done", 1, 1, "finished")
         return result
 
@@ -209,6 +244,18 @@ class OcrEngine:
             return
 
         suffix = os.path.splitext(source)[1].lower()
+        # a file the process cannot open was reported as "not an input this engine
+        # reads", which is a machine fault told as a fact about the document
+        try:
+            with open(source, "rb") as handle:
+                handle.read(1)
+        except OSError as exc:
+            result["errors"] = [{
+                "code": "input_unreadable",
+                "detail": f"{os.path.basename(source)!r} cannot be read by this "
+                          f"process: {exc}. That is a fact about the machine or the "
+                          f"permissions, not about the file's format"}]
+            return
         found = sniff_format(source)
         if found not in ACCEPTED:
             kind = OTHER_KINDS.get(suffix, "unknown")
@@ -315,7 +362,13 @@ class OcrEngine:
             expect = {"pages": total}
         else:
             total = 1
-            frames = load_frames(source)
+            try:
+                frames = load_frames(source, max_pixels=const.MAX_IMAGE_PIXELS)
+            except ImageTooLargeError as exc:
+                # the cap was declared and enforced in load_image, which this path
+                # never calls: an 11000x10000 page came back ok with no_text_found
+                result["errors"] = [exc.as_error()]
+                return
             if len(frames) > 1:
                 result["warnings"].append({
                     "code": "multi_frame_image",
@@ -603,16 +656,13 @@ class OcrEngine:
         name = os.path.basename(source)
         try:
             info = probe(source, options.get("ffmpeg"))
-        except FfmpegMissing as exc:
-            result["errors"] = [{"code": "ffmpeg_missing", "detail": str(exc)}]
-            return None
-        except NoVideoStream as exc:
-            result["errors"] = [{"code": "no_video_stream", "detail": str(exc)}]
-            return None
-        except UndecodableVideo as exc:
-            code = ("video_length_unknown" if "ffprobe" in str(exc)
-                    else "video_undecodable")
-            result["errors"] = [{"code": code, "detail": str(exc)}]
+        except VideoError as exc:
+            # the code is chosen where the reason is known, not by looking for the
+            # word "ffprobe" in a message that carries the file's own name: a file
+            # called ffprobe_session.mp4 was reported as a length problem and the
+            # same bytes under another name as undecodable
+            result["errors"] = [{"code": getattr(exc, "code", "video_undecodable"),
+                                 "detail": str(exc)}]
             return None
 
         duration = info.get("duration")
@@ -640,7 +690,31 @@ class OcrEngine:
                           f"subtitle_band reads only the bottom quarter"}]
             return None
         fps = float(options.get("fps") or const.FRAMES_PER_SECOND)
+        if not 0 < fps <= const.FRAMES_PER_SECOND:
+            # a rate the source cannot supply came back as frames_missing, which
+            # reads as a lost film rather than as a refused request
+            result["errors"] = [{
+                "code": "bad_option",
+                "detail": f"fps {fps:g} is outside the rate this engine reads at: one "
+                          f"job samples at up to {const.FRAMES_PER_SECOND:g} frames a "
+                          f"second, and a higher rate asks a source for frames it "
+                          f"does not hold"}]
+            return None
         budget = int(options.get("max_frames") or const.MAX_FRAMES)
+        if budget > const.MAX_FRAMES:
+            # a budget the caller can raise without bound is not a limit: the
+            # declaration says one job may read MAX_FRAMES frames
+            result["errors"] = [{
+                "code": "video_too_long",
+                "detail": f"max_frames {budget} is above this engine's declared "
+                          f"ceiling of {const.MAX_FRAMES} frames: the budget can be "
+                          f"lowered for one job, not raised past the limit"}]
+            return None
+        if budget < 1:
+            result["errors"] = [{
+                "code": "bad_option",
+                "detail": f"max_frames {budget} leaves no frame to read"}]
+            return None
         workers = max(1, min(int(options.get("workers") or const.DEFAULT_PARALLEL),
                              const.MAX_PARALLEL))
         window_asked = options.get("frame_window")
@@ -725,6 +799,17 @@ class OcrEngine:
                 video_seconds = (min(clip_seconds, float(window))
                                  if window is not None else clip_seconds)
                 total = int(-(-min(video_seconds, const.MAX_VIDEO_SECONDS) * fps // 1))
+                if total > budget:
+                    # the rule says past the budget the job is refused with
+                    # video_too_long; it emitted frames_missing instead, which
+                    # blames the film for a limit the engine set
+                    result["errors"] = [{
+                        "code": "video_too_long",
+                        "detail": f"{total} frames are due from {video_seconds:g} s at "
+                                  f"{fps:g} frames a second and this job may read "
+                                  f"{budget}: ask for a shorter window or raise "
+                                  f"max_frames, up to {const.MAX_FRAMES}"}]
+                    return None
                 emit("read", 0, total, f"reading {total} frame(s) of {name} at "
                                        f"{fps:g} fps in {tag}")
                 def read_one(item):

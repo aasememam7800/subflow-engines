@@ -1,4 +1,5 @@
 """The r3 round: one test per finding, named for what it would have caught."""
+import ast
 import asyncio
 import importlib
 import re
@@ -445,38 +446,48 @@ def test_an_unreadable_store_is_reported_even_when_the_run_fails_first_on_any_pl
     assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
 
 
-def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_retried(
+def test_a_state_write_waits_for_the_refusals_that_clear_and_names_the_one_that_does_not(
         tmp_path, monkeypatch):
-    """Two refusals wear the same exception and only one of them clears by waiting.
+    """Three refusals wear the same exception and only two of them clear by waiting.
 
-    A sharing violation is a reader holding the file for a moment. An access denial is
-    a permission the engine does not have: retrying it delays the same error and hides
-    which one happened. Asserted on the number of attempts, which the filesystem
-    cannot show on both platforms at once - a read-only FILE is still replaceable on
-    POSIX, where replacing needs write permission on the directory.
+    A sharing violation (32) is a reader holding the file for a moment. An access
+    denial (5) is usually the same thing: replacing a file another handle has open
+    without delete-sharing fails with ERROR_ACCESS_DENIED, and Python's open() shares
+    read and write but not delete. Treating 5 as permanent is what lost 22 of 50 state
+    updates on a Windows run, so both are waited out, bounded, and the one that never
+    clears still ends as state_unwritable. A refusal that is neither - here a missing
+    path - is reported at once: retrying it would only delay the same error.
+
+    Asserted on the number of attempts, which the filesystem cannot show on both
+    platforms at once - a read-only FILE is still replaceable on POSIX, where replacing
+    needs write permission on the directory.
     """
     path = tmp_path / "state.json"
     state.StateStore(str(path)).update({"seed": 1})
     real_replace = os.replace
     attempts = {"n": 0}
 
-    def denied(src, dst):
-        attempts["n"] += 1
-        exc = PermissionError(13, "Access is denied")
-        exc.winerror = 5                        # ERROR_ACCESS_DENIED
-        raise exc
+    def refusing(winerror, text):
+        def replace(src, dst):
+            attempts["n"] += 1
+            exc = PermissionError(13, text)
+            exc.winerror = winerror
+            raise exc
+        return replace
 
-    monkeypatch.setattr(state.os, "replace", denied)
-    started = time.time()
+    monkeypatch.setattr(state.os, "replace", refusing(3, "The system cannot find the path"))
     with pytest.raises(PermissionError) as caught:
         state.StateStore(str(path)).update({"seed": 2})
-    elapsed = time.time() - started
-    message = str(caught.value)
-    assert "state_unwritable" in message, message
-    assert str(path) in message, message
-    assert attempts["n"] == 1, f"{attempts['n']} attempts for a denied write"
-    assert elapsed < (state.READ_ATTEMPTS * state.READ_RETRY_S) / 2, (
-        f"{elapsed:.2f} s: a denied write was retried")
+    assert "state_unwritable" in str(caught.value)
+    assert attempts["n"] == 1, f"{attempts['n']} attempts for a refusal waiting cannot clear"
+
+    attempts["n"] = 0
+    monkeypatch.setattr(state.os, "replace", refusing(5, "Access is denied"))
+    with pytest.raises(PermissionError) as caught:
+        state.StateStore(str(path)).update({"seed": 2})
+    assert "state_unwritable" in str(caught.value)
+    assert attempts["n"] == state.READ_ATTEMPTS, (
+        f"{attempts['n']} attempts for an access denial that never cleared")
 
     attempts["n"] = 0
 
@@ -484,7 +495,7 @@ def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_ret
         attempts["n"] += 1
         if attempts["n"] < 3:
             exc = PermissionError(13, "The process cannot access the file")
-            exc.winerror = 32                   # ERROR_SHARING_VIOLATION
+            exc.winerror = 32
             raise exc
         return real_replace(src, dst)
 
@@ -737,10 +748,27 @@ def test_every_emitted_error_code_is_documented():
     """A code the app cannot find in the contract is a code it cannot branch on."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     emitted = set()
-    for name in ("tts_engine/contract.py", "tts_engine/dub.py"):
-        text = open(os.path.join(root, name), encoding="utf-8").read()
-        emitted.update(re.findall(r'error\(\s*"([a-z_]+)"', text))
-        emitted.update(re.findall(r'code = \("([a-z_]+)"', text))
+    package = os.path.join(root, "tts_engine")
+    for name in sorted(n for n in os.listdir(package) if n.endswith(".py")):
+        text = open(os.path.join(package, name), encoding="utf-8").read()
+        # Both shapes: an underscore code and a hyphenated one. The collector used to match
+        # only [a-z_]+, so a hyphenated code was invisible here - renaming an emitted code to
+        # `brand-new-code` left the test green while `brand_new_code` turned it red.
+        emitted.update(re.findall(r'error\(\s*"([a-z][a-z0-9_-]*)"', text))
+        # Every literal inside the assignment, not the first: the state-write code is a
+        # three-branch ternary, so one pattern per literal saw one code of the three.
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "code"
+                                                    for t in node.targets):
+                emitted.update(part.value for part in ast.walk(node.value)
+                               if isinstance(part, ast.Constant)
+                               and isinstance(part.value, str)
+                               and re.match(r"^[a-z][a-z0-9]*([_-][a-z0-9]+)+$",
+                                            part.value))
+        # A refusal raised by an exception class names its code the same way. This shape was
+        # invisible to the collector, so `bad_encoding` and `bad_timestamp` were only ever
+        # declared by hand, and a hyphenated one raised here would have shipped quietly.
+        emitted.update(re.findall(r'[A-Za-z_]*Error\(\s*"([a-z][a-z0-9_-]*)"', text))
     # Both shipped documents are read together, and this is not a loosening: the
     # contract document is the contract's text and carries no engine's vocabulary,
     # by ruling, so in practice every code below is satisfied by ENGINE-NOTES.md,
@@ -751,11 +779,18 @@ def test_every_emitted_error_code_is_documented():
     contract_text = "".join(
         open(os.path.join(root, name), encoding="utf-8").read()
         for name in ("CONTRACT.md", "ENGINE-NOTES.md"))
-    documented = set(re.findall(r"`([a-z_]+)`", contract_text))
+    documented = set(re.findall(r"`([a-z][a-z0-9_-]*)`", contract_text))
     missing = sorted(code for code in emitted if code not in documented)
     assert not missing, f"codes the code emits and the contract does not list: {missing}"
-    assert "mux" in emitted and "mux" in documented
+    # The collector's own reach, asserted on its own strings rather than by pinning a
+    # production code: a pinned code turns every rename red for the wrong reason, so a probe
+    # of this guard could not tell whether the guard or the pin had fired.
+    assert re.findall(r'error\(\s*"([a-z][a-z0-9_-]*)"', 'error("brand-new-code")') == \
+        ["brand-new-code"]
+    assert re.findall(r'error\(\s*"([a-z][a-z0-9_-]*)"', 'error("brand_new_code")') == \
+        ["brand_new_code"]
     assert "video_too_short" in emitted and "video_shorter_than_dub" in emitted
+
 
 
 def test_verification_says_what_it_proves_and_what_it_does_not(tmp_path):

@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -236,27 +237,37 @@ class Slow(ToneProvider):
     def __init__(self, delay: float = 0.35):
         super().__init__()
         self.delay = delay
+        self.started = 0
 
     async def synthesize(self, text, voice, out_path):
+        self.started += 1
         await asyncio.sleep(self.delay)
         return await super().synthesize(text, voice, out_path)
 
 
-@pytest.mark.parametrize("after_s", [1.2, 2.0])
-def test_a_cancelled_run_comes_back_cancelled_and_never_verified(tmp_path, after_s):
+@pytest.mark.parametrize("after_cues", [1, 2])
+def test_a_cancelled_run_comes_back_cancelled_and_never_verified(tmp_path, after_cues):
+    """The cancel is armed on cues started, not on a stopwatch.
+
+    A wall-clock predicate becomes a different test on a machine slow enough that the
+    preparation alone passes the threshold: the cancel then fires before the first cue and
+    the run is cancelled before any work, which is not the case this test is named for.
+    """
     src = write_srt(tmp_path / "case", SRT_MANY)
-    start = time.monotonic()
+    provider = Slow()
     with pytest.raises(RunCancelled) as err:
-        dub(src, tmp_path / "out", Slow(), max_parallel=1,
-            cancel=lambda: time.monotonic() - start > after_s)
+        dub(src, tmp_path / "out", provider, max_parallel=1,
+            cancel=lambda: provider.started >= after_cues)
+    assert provider.started >= after_cues, "the cancel fired before any cue started"
     assert "cancelled" in str(err.value)
     out = tmp_path / "out"
     assert not os.path.exists(out / "report.json"), "a cancelled run wrote a report"
     assert not os.path.exists(out / "dub.mp3"), "a cancelled run produced audio"
     with pytest.raises(FileNotFoundError):
         verify_dir(str(out))
-    # it stopped near the deadline instead of finishing the run
-    assert time.monotonic() - start < after_s + 2.0
+    # it stopped in the middle of the run instead of finishing it
+    assert provider.started < len(range(1, 8)), (
+        f"{provider.started} cues started; the run was not stopped part way")
 
 
 def test_a_cancel_that_lands_after_synthesis_still_stops_the_run(tmp_path):
@@ -299,12 +310,15 @@ def test_cancellation_is_checked_at_every_stage():
 
 
 def test_the_api_reports_cancellation_as_a_failed_outcome(tmp_path):
+    """The cancel arms on cues started, not on a stopwatch: a wall-clock predicate becomes
+    a cancel-before-any-work test on a slow machine, and every assertion here still passes."""
     src = write_srt(tmp_path / "case", SRT_MANY)
-    start = time.monotonic()
+    provider = Slow()
     request = DubRequest(subtitles=src, out_dir=str(tmp_path / "out"),
                          languages=["ar"], provider="tone", allow_script_mismatch=True)
-    result = asyncio.run(dub_async(request, Slow(),
-                                   cancel=lambda: time.monotonic() - start > 1.0))
+    result = asyncio.run(dub_async(request, provider,
+                                   cancel=lambda: provider.started >= 2))
+    assert provider.started >= 2, "the cancel fired before any cue started"
     assert result.ok is False
     assert result.cancelled is True
     assert result.outputs == {}
@@ -324,6 +338,8 @@ def test_the_cli_reports_cancellation_with_its_own_exit_code(tmp_path, monkeypat
     assert code == 3
 
 
+@pytest.mark.skipif(shutil.which("sleep") is None,
+                    reason="needs a sleep binary on PATH; Windows without Git usr/bin has none")
 def test_a_hung_subprocess_is_killed_at_its_bound():
     start = time.monotonic()
     with pytest.raises(RuntimeError) as err:
@@ -502,7 +518,10 @@ def test_the_tree_holds_only_source_tests_docs_licence_and_data():
         reason = archive_policy.refusal(rel)
         if reason:
             junk.append(f"{rel}: {reason}")
-        assert not re.match(r"^_region_[a-z]\.py$", name), rel
+        # One letter only was too narrow: archive_policy.refusal returns None for
+        # _region_aa.py and _region_a2.py, so this regex is the only thing holding the claim
+        # its test name makes. It now covers every fragment shape the name can take.
+        assert not re.match(r"^_region_[a-z0-9]+\.py$", name), rel
     assert not junk, f"unexpected files in the archive: {junk}"
 
 
@@ -1172,3 +1191,446 @@ def test_the_publish_path_retries_a_sharing_violation(tmp_path, monkeypatch):
     dub_module._publish(str(staging), str(out), "ns", report, keep_clips=False)
     assert calls["n"] >= 3
     assert (out / "dub.srt").exists()
+
+
+def test_a_live_capability_question_never_raises_and_reports_that_it_is_not_live(tmp_path):
+    """The gate measured an OSError escaping capabilities(live=True) on a blocked host.
+
+    A caller reads a record; it does not wrap a capability question in a try. Whatever
+    the engine decides, it returns: here the live probe fails, the answer comes from the
+    stored catalogue, and the record says live false rather than claiming a probe it
+    could not make.
+    """
+    class Blocked:
+        name = "edge"
+
+        async def list_voices(self):
+            raise OSError("network disabled by the conformance gate")
+
+    class Refuses:
+        name = "edge"
+
+        async def list_voices(self):
+            raise contract.ProviderError("could not list Edge voices and no cached list exists")
+
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    # A catalogue is stored first, so a failed probe has something to fall back on. That
+    # fallback is what separates the probe's own catch from the guard around the whole
+    # answer: without it, a failed probe would come back with no voices at all.
+    seeded = engine.capabilities(live=True, provider=_Voices())
+    assert seeded["live"] is True
+    for provider in (Blocked(), Refuses()):
+        answer = engine.capabilities(live=True, provider=provider)
+        assert isinstance(answer, dict)
+        assert answer["live"] is False, type(provider).__name__
+        assert [row["tag"] for row in answer["languages"]] == \
+            [tag for tag, _ in contract.PROVEN_LANGUAGES]
+        english = [row for row in answer["languages"] if row["tag"] == "en"][0]
+        assert english["voices"] and english["voices"][0]["id"] == "en-US-A", (
+            "a failed probe did not fall back to the stored catalogue")
+
+
+def test_a_capability_answer_survives_an_unwritable_store(tmp_path):
+    """The catalogue is a cache; the store is not the answer.
+
+    Three states, each one a capability question that must return rather than raise:
+    the probe succeeds and only the store fails, the probe fails and the store fails,
+    and both fail with no stored catalogue to fall back on.
+    """
+    import os
+    import stat
+
+    class Probe:
+        name = "edge"
+
+        def __init__(self, fails=False):
+            self.fails = fails
+
+        async def list_voices(self):
+            if self.fails:
+                raise OSError("network disabled by the conformance gate")
+            from tts_engine.models import Voice
+            return [Voice("en-US-A", "en-US", "Female", "A", "edge")]
+
+    directory = tmp_path / "locked"
+    os.makedirs(directory)
+    os.chmod(directory, stat.S_IRUSR | stat.S_IXUSR)
+    try:
+        engine = contract.Engine(state_path=str(directory / "state.json"))
+        answer = engine.capabilities(live=True, provider=Probe())
+        assert answer["live"] is True
+        english = [row for row in answer["languages"] if row["tag"] == "en"][0]
+        assert english["voices"] and english["voices"][0]["id"] == "en-US-A"
+        answer = engine.capabilities(live=True, provider=Probe(fails=True))
+        assert answer["live"] is False
+        assert [row["tag"] for row in answer["languages"]] == \
+            [tag for tag, _ in contract.PROVEN_LANGUAGES]
+    finally:
+        os.chmod(directory, stat.S_IRWXU)
+
+    both = tmp_path / "both"
+    both.mkdir()
+    (both / "state.json").write_text("not json at all", encoding="utf-8")
+    os.chmod(both, stat.S_IRUSR | stat.S_IXUSR)
+    try:
+        answer = contract.Engine(state_path=str(both / "state.json")).capabilities(
+            live=True, provider=Probe(fails=True))
+        assert answer["live"] is False
+        assert len(answer["languages"]) == len(contract.PROVEN_LANGUAGES)
+    finally:
+        os.chmod(both, stat.S_IRWXU)
+
+
+class _Voices:
+    """A provider whose probe answers without a network."""
+
+    name = "edge"
+
+    async def list_voices(self):
+        from tts_engine.models import Voice
+        return [Voice("en-US-A", "en-US", "Female", "A", "edge")]
+
+
+class _Refuses:
+    name = "edge"
+
+    def __init__(self, exc):
+        self.exc = exc
+
+    async def list_voices(self):
+        raise self.exc
+
+
+def _answered(answer):
+    """The record shape every capability answer must have, whatever went wrong."""
+    assert isinstance(answer, dict)
+    assert answer["live"] in (True, False)
+    assert [row["tag"] for row in answer["languages"]] == \
+        [tag for tag, _ in contract.PROVEN_LANGUAGES]
+    assert "limits" in answer and "not_applicable" in answer
+
+
+def test_capabilities_answers_with_an_unreadable_state_file(tmp_path):
+    """State 2: the store cannot be read, so nothing can be written either."""
+    import os
+    import stat
+    path = tmp_path / "state.json"
+    path.write_text('{"schema": 1, "engines": {}}', encoding="utf-8")
+    os.chmod(path, 0)
+    try:
+        _answered(contract.Engine(state_path=str(path)).capabilities(live=True, provider=_Voices()))
+    finally:
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+
+
+def test_capabilities_answers_with_no_state_path_at_all():
+    """State 3: the CLI guards a missing --state-dir; the API is a caller too."""
+    _answered(contract.Engine(state_path=None).capabilities(live=True, provider=_Voices()))
+
+
+def test_capabilities_answers_when_the_provider_raises_an_unpredicted_name(tmp_path):
+    """State 4: a caller-supplied provider refuses in a name nobody listed."""
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    for exc in (ValueError("bad"), KeyError("locale"), TimeoutError("no answer")):
+        _answered(engine.capabilities(live=True, provider=_Refuses(exc)))
+
+
+def test_capabilities_answers_inside_a_running_event_loop(tmp_path):
+    """State 5: asyncio.run cannot be called from a loop, and that is not a refusal."""
+    import asyncio
+    import warnings
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+
+    async def ask():
+        return engine.capabilities(live=True, provider=_Voices())
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        answer = asyncio.run(ask())
+    _answered(answer)
+    assert answer["live"] is False
+    assert not [w for w in caught if "never awaited" in str(w.message)], (
+        "a probe that was never attempted left an un-awaited coroutine behind")
+
+
+def test_capabilities_answers_when_the_provider_cannot_be_resolved(tmp_path):
+    """State 6: _provider() raises before any try existed."""
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"), provider_name="bogus")
+    _answered(engine.capabilities(live=True))
+
+
+def test_a_track_longer_than_the_published_limit_is_refused_whatever_sets_the_length(tmp_path):
+    """The limit is on the track, not on the subtitle timeline.
+
+    Measured on r37: three seconds of subtitles with total_ms 14460000 returned ok and
+    wrote a 14460.000042 s file, longer than the manifest says cannot exist. The boundary
+    is checked at the limit and one millisecond over, through the one function that owns
+    it, because rendering four hours to prove a refusal is not a test anyone would run.
+    """
+    import pytest as _pytest
+    from tts_engine.dub import MAX_TRACK_MS, check_track_length
+
+    check_track_length(MAX_TRACK_MS, MAX_TRACK_MS, MAX_TRACK_MS, MAX_TRACK_MS)
+    for args in ((MAX_TRACK_MS + 1, None, None), (0, MAX_TRACK_MS + 1, None),
+                 (0, None, MAX_TRACK_MS + 1)):
+        with _pytest.raises(ValueError) as caught:
+            check_track_length(*args, MAX_TRACK_MS)
+        assert "over the" in str(caught.value)
+
+    src = tmp_path / "in.srt"
+    src.write_text("1\n00:00:00,000 --> 00:00:03,000\nhello there\n", encoding="utf-8")
+    result = contract.Engine(state_path=str(tmp_path / "state.json")).run({
+        "job_id": "limit", "operation": "dub",
+        "inputs": [{"kind": "subtitles", "path": str(src)}],
+        "options": {"provider": "tone", "languages": [{"tag": "en", "voice": "tone-en"}],
+                    "total_ms": MAX_TRACK_MS + 60000},
+        "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result
+    assert any("over the" in str(e.get("detail", "")) for e in result.get("errors", [])), result
+
+
+def test_the_manifest_regenerates_identically_on_the_build_day_and_either_side(
+        tmp_path, monkeypatch):
+    """The manifest is a function of the package, not of the clock."""
+    import datetime as dt
+    import json
+    import os
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(contract.__file__)))
+    with open(os.path.join(root, "manifest.json"), encoding="utf-8") as fh:
+        shipped = fh.read()
+
+    # `build_identity` names the machine, so it is the one field that legitimately differs
+    # between the archive and any box whose ffmpeg is not the one that packed it. It is
+    # compared by shape in test_records instead; everything else here must be identical.
+    def without_machine(doc):
+        return json.dumps({k: v for k, v in doc.items() if k != "build_identity"},
+                          indent=2, ensure_ascii=False) + "\n"
+
+    shipped_rest = without_machine(json.loads(shipped))
+    for day in (dt.date(2026, 12, 26), dt.date(2026, 12, 27), dt.date(2027, 6, 1)):
+        class AnotherDay(dt.date):
+            @classmethod
+            def today(cls):
+                return day
+
+        monkeypatch.setattr(contract._dt, "date", AnotherDay)
+        generated = contract.Engine(
+            state_path=str(tmp_path / f"cold-{day}" / "state.json")).build_manifest()
+        assert without_machine(generated) == shipped_rest, day
+
+
+def test_every_measured_envelope_is_dated_by_the_artefact_it_cites(tmp_path):
+    """`measured_at` is the date the measurement was taken, not the day of the build."""
+    import json
+    import os
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(contract.__file__)))
+    with open(os.path.join(root, "measurements.json"), encoding="utf-8") as fh:
+        measurements = json.load(fh)
+    manifest = contract.Engine(
+        state_path=str(tmp_path / "cold" / "state.json")).build_manifest()
+
+    checked = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            ref = node.get("sample_ref")
+            if node.get("basis") == "measured" and ref:
+                assert ref.startswith("file:measurements.json#artefacts."), ref
+                key = ref.split("#artefacts.", 1)[1]
+                recorded = measurements["artefacts"][key]["recorded_at"]
+                assert node["measured_at"] == recorded, (key, node["measured_at"], recorded)
+                checked.append(key)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(manifest)
+    assert len(checked) >= 90, f"only {len(checked)} measured envelopes were checked"
+
+
+def test_an_artefact_recorded_after_the_measurements_file_still_dates_its_own_envelope(
+        tmp_path, monkeypatch):
+    """The date comes from the artefact, not from the measurements file's headline date."""
+    import copy
+    import json
+    import os
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(contract.__file__)))
+    with open(os.path.join(root, "measurements.json"), encoding="utf-8") as fh:
+        measurements = json.load(fh)
+    # Two artefacts measured on different days: the anchor is the newest, so only the
+    # derivation can keep the catalogue envelopes on the catalogue's own date.
+    later = copy.deepcopy(measurements)
+    later["measured_on"] = "2027-01-05"
+    later["artefacts"]["resources-ram_mb-2026-12-26"]["recorded_at"] = "2027-01-05"
+    monkeypatch.setattr(contract, "_MEASUREMENTS", later)
+    assert contract._manifest_date() == "2027-01-05"
+    manifest = contract.Engine(
+        state_path=str(tmp_path / "cold" / "state.json")).build_manifest()
+
+    dated = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            ref = node.get("sample_ref")
+            if node.get("basis") == "measured" and ref and "catalogue" in ref:
+                dated.append(node["measured_at"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(manifest)
+    assert dated, "no catalogue envelope was found"
+    assert set(dated) == {"2026-12-26"}, set(dated)
+
+
+def test_the_note_never_says_probed_when_nothing_probed(tmp_path):
+    """A note that says the catalogue was probed on an answer that reports live false is a
+    claim about a probe that did not happen."""
+    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    engine.capabilities(live=True, provider=_Voices())          # store a catalogue
+
+    blocked = engine.capabilities(live=True, provider=_Refuses(OSError("network disabled")))
+    assert blocked["live"] is False
+    assert blocked["languages_note"] != "catalogue-probed", blocked["languages_note"]
+    assert blocked["languages_note"] == "catalogue-cached"
+    assert all(row["note"] != "catalogue-probed" for row in blocked["languages"])
+
+    probed = engine.capabilities(live=True, provider=_Voices())
+    assert probed["live"] is True
+    assert probed["languages_note"] == "catalogue-probed"
+
+
+def test_a_catalogue_row_without_an_id_does_not_raise(tmp_path):
+    """A stored catalogue is a file on disk; a row missing its id is a bad file, not a crash."""
+    import json
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps({"schema": 1, "engines": {"tts": {"catalog": [
+        {"locale": "en-US", "gender": "Female", "provider": "edge"}]}}}), encoding="utf-8")
+    answer = contract.Engine(state_path=str(path)).capabilities(
+        live=True, provider=_Refuses(OSError("network disabled")))
+    _answered(answer)
+    assert answer["live"] is False
+
+
+def test_the_pinned_date_is_the_latest_artefact_date(tmp_path):
+    """PINNED_DATE is only a fallback; it must still agree with what was measured.
+
+    Today every artefact is 2026-12-26, so a constant satisfies it and nothing would catch
+    the next re-measurement leaving the policy envelopes on the old date.
+    """
+    import json
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(contract.__file__)))
+    with open(os.path.join(root, "measurements.json"), encoding="utf-8") as fh:
+        measurements = json.load(fh)
+    dates = [artefact["recorded_at"] for artefact in measurements["artefacts"].values()
+             if artefact.get("recorded_at")]
+    assert dates
+    # The anchor is derived, not literal: it is the newest measurement, so a re-measurement
+    # moves it and a rebuild does not. PINNED_DATE is only the fallback for an unreadable
+    # measurements file.
+    assert contract._manifest_date() == max(dates), (contract._manifest_date(), max(dates))
+
+
+def test_a_manifest_survives_measurements_with_no_catalogue_and_no_network(tmp_path, monkeypatch):
+    """build_manifest returns a manifest; nothing on the app's path catches an exception."""
+    import socket
+
+    monkeypatch.setattr(contract, "read_measurements",
+                        lambda: {"measured_on": "2026-12-26", "artefacts": {}})
+
+    def no_dns(*args, **kwargs):
+        raise OSError("network disabled by the conformance gate")
+
+    monkeypatch.setattr(socket, "getaddrinfo", no_dns)
+    monkeypatch.setattr(socket, "create_connection", no_dns)
+    manifest = contract.Engine(state_path=str(tmp_path / "s.json")).build_manifest()
+    # The counts say nothing was counted, and the record is still a manifest.
+    assert manifest["voices"]["total"]["value"] == 0
+    assert manifest["voices"]["total"]["basis"] == "policy"
+    assert manifest["contract_version"] == "1.4"
+
+
+def test_refresh_after_is_how_long_a_published_number_stays_usable(tmp_path):
+    """refresh_after is the envelope window in calendar days, not the catalogue interval."""
+    import datetime as dt
+
+    declared = contract.Engine(
+        state_path=str(tmp_path / "s.json")).capabilities(live=False)["refresh_after"]
+    assert declared["unit"] == "days"
+    assert declared["value"] == contract.ENVELOPE_DAYS
+
+    manifest = contract.Engine(
+        state_path=str(tmp_path / "cold" / "state.json")).build_manifest()
+    spans = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            start, end = node.get("measured_at"), node.get("expires_at")
+            if node.get("basis") in ("measured", "derived") and start and end:
+                spans.append((dt.date.fromisoformat(end[:10])
+                              - dt.date.fromisoformat(start[:10])).days)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(manifest)
+    assert spans, "no envelope carried both a measured_at and an expires_at"
+    assert set(spans) == {declared["value"]}, sorted(set(spans))
+
+
+def test_every_error_code_the_source_emits_is_declared():
+    """ERROR_CODES is the one place a reader looks; the source must not outrun it."""
+    import re as _re
+    root = os.path.dirname(os.path.dirname(os.path.abspath(contract.__file__)))
+    emitted = set()
+    for name in sorted(os.listdir(os.path.join(root, "tts_engine"))):
+        if not name.endswith(".py"):
+            continue
+        with open(os.path.join(root, "tts_engine", name), encoding="utf-8") as fh:
+            emitted |= set(_re.findall(r'error\("([a-z_]+)"', fh.read()))
+    undeclared = sorted(emitted - set(contract.ERROR_CODES))
+    assert not undeclared, f"error codes emitted and not declared: {undeclared}"
+
+
+def test_every_check_name_the_source_emits_is_declared():
+    """The verification rule tells a caller to branch on checks; they must be declared."""
+    import re as _re
+    root = os.path.dirname(os.path.dirname(os.path.abspath(contract.__file__)))
+    emitted = set()
+    for name in ("verify.py", "contract.py"):
+        with open(os.path.join(root, "tts_engine", name), encoding="utf-8") as fh:
+            text = fh.read()
+        for block in _re.findall(r'"checks": \[([^\]]*)\]', text):
+            emitted |= set(_re.findall(r'"([a-z0-9_]+)"', block))
+    declared = set(contract.CHECK_NAMES)
+    families = [n.split("<")[0] for n in declared if "<" in n]
+    undeclared = set()
+    for token in emitted:
+        if token in declared:
+            continue
+        if any(token.startswith(family) and token.endswith("ms") for family in families):
+            continue
+        undeclared.add(token)
+    assert not undeclared, f"check names emitted and not declared: {sorted(undeclared)}"
+
+
+def test_the_code_registry_holds_every_declared_vocabulary():
+    """A vocabulary added to the engine is in the registry or visibly absent from it."""
+    for name in ("NOTE_CODES", "CHECK_NAMES", "CANCELLATION_GRANULARITIES", "RUN_CODES",
+                 "PROGRESS_STAGES"):
+        declared = tuple(getattr(contract, name))
+        assert any(declared == tuple(v) for v in contract.CODE_VOCABULARIES.values()), name
+    for name, key in (("NOT_APPLICABLE", "not_applicable"), ("CODEC_ENTRIES", "codec"),
+                      ("COST_CODEC_ENTRIES", "cost_codec")):
+        values = set(getattr(contract, name).values())
+        assert values <= set(contract.CODE_VOCABULARIES[key]), name

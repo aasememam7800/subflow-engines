@@ -165,9 +165,11 @@ Four things, and they are all consequences of a test that passed for the wrong r
 `CONTRACT.md` is the shared shape: a manifest (`manifest.json`), a capability
 query, one run call, and state under the engine's own key. Every number in the
 manifest and the capability answer is a measurement envelope (`value`, `unit`,
-`basis` measured or derived, `measured_at`, `sample` or `derived_from`); fields
-that do not apply are present and empty (`limits.max_minutes: null`,
-`not_applicable: [...]`).
+`basis` measured or derived, `measured_at`, `sample` or `derived_from`).
+`limits.max_minutes` is a policy envelope of 240 minutes derived from the four-hour
+limit the engine refuses on, so a longer track is refused before any work starts;
+fields that genuinely do not apply are present and empty, each listed in
+`not_applicable` with the code that says why.
 
 ```python
 from tts_engine.contract import engine
@@ -333,7 +335,8 @@ provider (Azure Speech, ElevenLabs) or a local model (Piper, Libra) behind
   a bug, and `tests/test_contract.py` fails on one.
 - Envelopes expire 90 days after measurement or on a version change, whichever
   comes first. The capability answer marks each cost entry `expired` and carries
-  `refresh_after` (24 h).
+  `refresh_after`, the ninety-day window a published number stays usable, as a policy
+  envelope.
 - A cost envelope carries `range {low, high}` beside `value` (the median of the
   same sample set; five ok runs kept, three needed), and `tolerance` is half the
   spread. `cost_state` is `current` or `unknown`; an expired envelope is never

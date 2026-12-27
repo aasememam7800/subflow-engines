@@ -168,7 +168,13 @@ class EdgeProvider(TTSProvider):
                     ))
         dur = audio.probe_duration_ms(out_path)
         if dur <= 0:
-            raise ProviderError("Edge returned no audio")
+            # Distinguish the two: an empty file is the service returning nothing, and a
+            # file the machine cannot measure is the machine. The app reads the code.
+            if os.path.getsize(out_path) <= 0:
+                raise ProviderError("Edge returned no audio")
+            raise audio.MeasureFailed(
+                f"Edge returned {os.path.getsize(out_path)} bytes of audio and the machine "
+                f"could not measure them; nothing was published")
         if words and words[-1].start_ms > dur:
             words = [w for w in words if w.start_ms < dur]
         return SynthResult(audio_path=out_path, duration_ms=dur, words=words,

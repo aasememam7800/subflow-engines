@@ -629,6 +629,13 @@ def _check_produced(report: dict, staging: str) -> None:
     wav = os.path.join(staging, os.path.basename(report["files"]["wav"]))
     measured = audio.probe_duration_ms(wav)
     declared = report["totals"]["total_ms"]
+    if measured <= 0:
+        # A render that cannot be measured is the machine's failure, not the render's: the
+        # old message said the track "measures 0 ms", which reported a measurement that
+        # never happened and blamed the engine's own output for it.
+        raise audio.MeasureFailed(
+            f"the rendered track could not be measured against the declared {declared} ms; "
+            f"nothing was published")
     if abs(measured - declared) > 250:
         raise RuntimeError(
             f"the rendered track measures {measured} ms against the declared {declared} ms; "
@@ -752,6 +759,24 @@ def validate_file_prefix(prefix: str) -> None:
                          f"the file would go to the device instead of the disk")
 
 
+def check_track_length(subtitle_end: int, total_ms, video_ms, max_track_ms: int) -> None:
+    """Refuse a track longer than the published limit, whichever of the three sets it.
+
+    The manifest publishes a limit on the track. Checking only the subtitle timeline left
+    the other two ways to set the length open: a caller's total_ms, and a picture longer
+    than the limit, each produced a file longer than the manifest says cannot exist -
+    measured at 14460.000042 s from three seconds of subtitles.
+    """
+    if subtitle_end > max_track_ms:
+        raise ValueError(f"the subtitles run to {subtitle_end} ms, over the "
+                         f"{max_track_ms} ms limit for one run")
+    if total_ms is not None and total_ms > max_track_ms:
+        raise ValueError(f"total_ms {total_ms} is over the {max_track_ms} ms limit for one run")
+    if video_ms and video_ms > max_track_ms:
+        raise ValueError(f"the picture runs to {video_ms} ms, over the "
+                         f"{max_track_ms} ms limit for one run")
+
+
 async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
                    cancel=None, progress=None) -> dict:
     """Dub one subtitle file. Either the whole run lands, or nothing does."""
@@ -781,9 +806,7 @@ async def dub_file(srt_path: str, opts: DubOptions, provider: TTSProvider,
         warnings.append(encoding_warning)
 
     subtitle_end = max(c.end_ms for c in cues)
-    if subtitle_end > opts.max_track_ms:
-        raise ValueError(f"the subtitles run to {subtitle_end} ms, over the "
-                         f"{opts.max_track_ms} ms limit for one run")
+    check_track_length(subtitle_end, opts.total_ms, opts.video_ms, opts.max_track_ms)
     if opts.total_ms is not None and opts.total_ms < subtitle_end:
         raise ValueError(f"total_ms {opts.total_ms} is shorter than the subtitles ({subtitle_end} ms)")
 

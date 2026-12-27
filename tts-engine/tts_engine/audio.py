@@ -145,7 +145,21 @@ def _run(args: list, stdin: Optional[bytes] = None,
     return out
 
 
+class MeasureFailed(RuntimeError):
+    """The machine could not measure a file, which is not a fact about the file."""
+
+
 def probe_duration_ms(path: str) -> int:
+    """The length a container states, or 0 when it states none.
+
+    A container may carry no duration field: a valid H.264 elementary stream makes ffprobe
+    print N/A, and the rate it reports for such a stream is invented - 25/1 for a 10 fps file
+    and 20/1 for the same file read a moment later. Dividing a frame count by an invented
+    rate publishes an assumption that reads as a measurement: a genuine 2 s picture at 10 fps
+    measured 0.8 s and the run then refused it as too short. So when the field is absent there
+    is no length to be had here, 0 means "not stated", and the caller reports a measurement
+    it could not make rather than a verdict about the document.
+    """
     out = _run([ffprobe_bin(), "-v", "error", "-show_entries", "format=duration",
                 "-of", "default=noprint_wrappers=1:nokey=1", path],
                timeout=tool_timeout(PROBE_TIMEOUT_S))

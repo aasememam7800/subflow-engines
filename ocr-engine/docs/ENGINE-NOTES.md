@@ -214,8 +214,27 @@ Two things it does not reach, both declared rather than left to be discovered:
 - **The write path.** Outputs are written after the last page or frame is read, so a
   cancelled job returns `outputs: []`. Nothing half-written lands under a final name,
   and nothing read before the stop is delivered. DESIGN.md section 14.5 claimed
-  otherwise until r37.
+  otherwise until r37. In plain terms: a person who cancels a two-hour video read
+  loses every cue it had already recovered, because the engine writes at the end and
+  not as it goes. That is a real cost to the person, not a documentation tidy-up, and
+  delivering the partial reading is a change to the write path that has not been made
+  - a part file per job, promoted at the end, is the shape it would take, and it is
+  the same shape the open question about two jobs sharing an output stem needs.
 
 The kill raises `Cancelled` rather than `TesseractError` on purpose: a stopped read is
 not a broken one, and the app branches on `status`, so a cancel that surfaced as
 `tesseract_failed` would be a lie about what happened.
+
+
+## 12. The form layer, and why its failure is a declared gap
+
+`pdf.py` catches every exception from `init_forms()` because a document with no form
+is the ordinary case. The case that is not ordinary is a page that carries widgets and
+a pdfium that will not initialise the form layer: those pages read as having no form
+values, and the caller is told nothing. AUDIT section 15 records it.
+
+It stays declared rather than fixed because a distinct outcome needs a fixture that
+fails the way real forms fail, and there is none here to build honestly: a synthetic
+AcroForm that initialises cleanly would give a green test over a path it never took.
+The exposure is limited to form values - the text reading does not pass through the
+form layer - and this engine makes no claim to extract them today.

@@ -364,7 +364,11 @@ that reason, and the value has to move. Two candidates, and neither is free:
   process can still open a socket when a flag is set.
 
 The proposal sent with r37 is the first, and it is the app side's call because the
-field is what the app keys on.
+field is what the app keys on. **Decided in r38: the value is `true`.** It changed
+because it was false, not because the behaviour changed - the same single connection,
+opened under the same condition - and `resources.note` names the use for a reader who
+wants it. A deployment that gates egress on this field now over-grants instead of
+under-granting, which is the safe direction to be wrong in.
 
 
 ## 13. A warning that fired on a page with no digits
@@ -421,3 +425,25 @@ polled, so a cancel that arrives during it is honoured at the next check - 2.9 s
 `derived` from the median of `cost.read.auto` and called a worst case, which is not what
 a median of one frame is; it is now a policy envelope naming the rule the code enforces,
 one page's preparation plus one poll plus the kill of one process.
+
+
+## 15. A form pdfium will not initialise: declared, not tested
+
+`pdf.py` wraps `document.init_forms()` in a bare `except Exception` with the comment
+that a document with no form is not a failure. The catch is right for the common case
+and wrong for one: a page that carries form widgets, where pdfium fails to initialise
+the form layer, reads as a page with no form values rather than as an error. The
+person gets a document whose fields look empty, and nothing says why.
+
+It is declared rather than fixed, and the reason is the test rather than the code. A
+distinct outcome needs a fixture that reproduces the failure, and no fixture here can:
+pypdfium2 cannot author a form, and a hand-written minimal AcroForm would be a form
+whose provenance I cannot explain and which may well initialise cleanly - a test that
+passes while real forms fail is worse than a declared gap, because it looks like
+coverage. The honest state is this paragraph plus the note in ENGINE-NOTES; the day a
+real filled form fails, it becomes a test with the file that failed.
+
+What a caller can rely on: a PDF whose form layer does not initialise yields a page
+read with no form values and no error. It does not yield a wrong text reading - the
+text path does not go through the form layer - so the exposure is the form values
+alone, which this engine does not otherwise claim to extract.

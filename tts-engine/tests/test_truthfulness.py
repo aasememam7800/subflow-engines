@@ -423,11 +423,21 @@ def test_the_run_result_carries_version_not_applicable_and_routing(tmp_path):
 
 
 def test_the_shipped_manifest_equals_what_the_code_generates_from_a_cold_state(tmp_path):
-    """R11: the app reads the file, so a first run must get the code's answer."""
+    """R11: the app reads the file, so a first run must get the code's answer.
+
+    Every field but `build_identity`, which names the machine and so differs on any box whose
+    ffmpeg is not the one that packed the archive - a distro build, a static build, the Windows
+    binary the app ships. Comparing it here would make this test red for a CORRECT manifest on
+    almost every reader's machine, and a red whose normal case is "you have a different ffmpeg"
+    teaches people to ignore the one red that matters. The block is held by its own test,
+    test_the_machine_identity_is_the_bytes_not_the_tree and the shape test beside it.
+    """
     import json
     with open(os.path.join(ROOT, "manifest.json"), encoding="utf-8") as fh:
         shipped = json.load(fh)
     cold = str(tmp_path / "cold" / "state.json")
     generated = contract.Engine(state_path=cold).build_manifest()
-    assert generated == shipped, [k for k in shipped if shipped[k] != generated.get(k)]
+    differing = [k for k in shipped if k != "build_identity" and shipped[k] != generated.get(k)]
+    assert not differing, differing
+    assert generated["build_identity"] == contract.machine_identity(), "the block is not the code's answer"
     assert not os.path.exists(cold), "generating the manifest must not write state"

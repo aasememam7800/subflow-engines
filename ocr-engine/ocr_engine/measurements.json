@@ -1,6 +1,6 @@
 {
  "measurements_version": "1.0",
- "note": "One record per measurement group. sample_ref in an envelope is file:measurements.json#<id>.",
+ "note": "One record per measurement group. sample_ref in an envelope is file:measurements.json#<id>. A record carries engine_version: the version whose recogniser produced it, which the expiry rule uses.",
  "records": {
   "cost.read.named": {
    "id": "cost.read.named",
@@ -90,7 +90,8 @@
    ],
    "n": 80,
    "evidence": "80 timed reads over 9 languages and 4 conditions, every row in reports/bench9_explicit.json",
-   "how_to_reproduce": "python3 tools/bench.py .cache/corpus9 --lang per-script --workers 2"
+   "how_to_reproduce": "python3 tools/bench.py .cache/corpus9 --lang per-script --workers 2",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.en": {
    "id": "cost.read.named.en",
@@ -103,7 +104,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean latin line at 46 pt, rows in reports/bench_lang_en.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.ar": {
    "id": "cost.read.named.ar",
@@ -116,7 +118,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean arabic line at 46 pt, rows in reports/bench_lang_ar.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.fr": {
    "id": "cost.read.named.fr",
@@ -129,7 +132,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean french line at 46 pt, rows in reports/bench_lang_fr.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.de": {
    "id": "cost.read.named.de",
@@ -142,7 +146,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean german line at 46 pt, rows in reports/bench_lang_de.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.tr": {
    "id": "cost.read.named.tr",
@@ -155,7 +160,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean turkish line at 46 pt, rows in reports/bench_lang_tr.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.es": {
    "id": "cost.read.named.es",
@@ -168,7 +174,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean spanish line at 46 pt, rows in reports/bench_lang_es.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.ja": {
    "id": "cost.read.named.ja",
@@ -181,7 +188,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean japanese line at 46 pt, rows in reports/bench_lang_ja.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.ko": {
    "id": "cost.read.named.ko",
@@ -194,7 +202,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean korean line at 46 pt, rows in reports/bench_lang_ko.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.named.zh-Hans": {
    "id": "cost.read.named.zh-Hans",
@@ -207,7 +216,8 @@
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean chinese line at 46 pt, rows in reports/bench_lang_zh-Hans.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.en": {
    "id": "quality.read.named.en",
@@ -270,7 +280,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two en pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_en.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs en --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs en --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.ar": {
    "id": "quality.read.named.ar",
@@ -333,7 +344,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ar pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ar.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs ar --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs ar --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.fr": {
    "id": "quality.read.named.fr",
@@ -396,7 +408,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two fr pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_fr.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs fr --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs fr --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.de": {
    "id": "quality.read.named.de",
@@ -459,7 +472,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two de pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_de.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs de --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs de --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.tr": {
    "id": "quality.read.named.tr",
@@ -522,7 +536,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two tr pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_tr.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs tr --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs tr --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.es": {
    "id": "quality.read.named.es",
@@ -585,7 +600,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two es pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_es.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs es --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs es --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.ja": {
    "id": "quality.read.named.ja",
@@ -648,7 +664,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ja pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ja.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs ja --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs ja --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.ko": {
    "id": "quality.read.named.ko",
@@ -711,7 +728,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ko pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ko.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs ko --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs ko --reads 2",
+   "engine_version": "1.0.0"
   },
   "quality.read.named.zh-Hans": {
    "id": "quality.read.named.zh-Hans",
@@ -774,7 +792,8 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two zh-Hans pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_zh-Hans.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs zh-Hans --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs zh-Hans --reads 2",
+   "engine_version": "1.0.0"
   },
   "cost.read.auto": {
    "id": "cost.read.auto",
@@ -804,7 +823,8 @@
    ],
    "n": 20,
    "evidence": "20 timed reads in auto mode, the shipped four-model broad pass (ara, eng, jpn, kor) then a focused pass, clean line per script, rows in reports/bench_auto.json",
-   "how_to_reproduce": "python3 tools/bench_auto.py"
+   "how_to_reproduce": "python3 tools/bench_auto.py",
+   "engine_version": "1.0.0"
   },
   "cost.calibrate": {
    "id": "cost.calibrate",
@@ -817,7 +837,8 @@
    ],
    "n": 3,
    "evidence": "3 timed calibration passes: one clean image per language, nine languages, one worker, rows in reports/calibration.json",
-   "how_to_reproduce": "python3 tools/calibrate.py"
+   "how_to_reproduce": "python3 tools/calibrate.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.video_10s": {
    "id": "cost.read.video_10s",
@@ -830,7 +851,8 @@
    ],
    "n": 3,
    "evidence": "3 timed video reads through run(): a 10 s 1280x720 clip at 2 fps (20 frames), two burned-in cues, English model named, whole frame, one worker, every row in reports/bench_video_full_w1.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 1"
+   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 1",
+   "engine_version": "1.0.0"
   },
   "cost.memory": {
    "id": "cost.memory",
@@ -845,7 +867,8 @@
    "evidence": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process",
    "how_to_reproduce": "python3 tools/measure_memory.py",
    "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
-   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3"
+   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3",
+   "engine_version": "1.0.0"
   },
   "size.models.core": {
    "id": "size.models.core",
@@ -864,7 +887,8 @@
    ],
    "n": 9,
    "evidence": "tessdata directory listing, one file per model",
-   "how_to_reproduce": "python3 tools/build_envelopes.py"
+   "how_to_reproduce": "python3 tools/build_envelopes.py",
+   "engine_version": "1.0.0"
   },
   "cost.memory.peak": {
    "id": "cost.memory.peak",
@@ -879,7 +903,8 @@
    "evidence": "the peak of the run above, which is the larger of the image and video passes",
    "how_to_reproduce": "python3 tools/measure_memory.py",
    "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
-   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3"
+   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3",
+   "engine_version": "1.0.0"
   },
   "cost.read.pdf_page": {
    "id": "cost.read.pdf_page",
@@ -894,7 +919,8 @@
    ],
    "n": 5,
    "evidence": "5 timed PDF reads of a one-page Helvetica 12 pt PDF at 200 dpi, page render and OCR included, every row in reports/bench_pdf.json",
-   "how_to_reproduce": "python3 tools/bench_pdf.py"
+   "how_to_reproduce": "python3 tools/bench_pdf.py",
+   "engine_version": "1.0.0"
   },
   "cost.read.video_10s_band": {
    "id": "cost.read.video_10s_band",
@@ -907,7 +933,8 @@
    ],
    "n": 3,
    "evidence": "3 timed video reads of the same 10 s clip with frame_region subtitle_band and one worker, every row in reports/bench_video_subtitle_band_w1.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 1"
+   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 1",
+   "engine_version": "1.0.0"
   },
   "cost.read.video_10s_full_parallel": {
    "id": "cost.read.video_10s_full_parallel",
@@ -920,7 +947,8 @@
    ],
    "n": 3,
    "evidence": "3 timed video reads of the same 10 s clip, whole frame, two workers, every row in reports/bench_video_full_w2.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 2"
+   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 2",
+   "engine_version": "1.0.0"
   },
   "cost.read.video_10s_band_parallel": {
    "id": "cost.read.video_10s_band_parallel",
@@ -933,7 +961,8 @@
    ],
    "n": 3,
    "evidence": "3 timed video reads of the same 10 s clip, subtitle_band, two workers, every row in reports/bench_video_subtitle_band_w2.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 2"
+   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 2",
+   "engine_version": "1.0.0"
   },
   "quality.numerals.ar": {
    "id": "quality.numerals.ar",
@@ -1084,7 +1113,8 @@
     "arabic_page_changed": false,
     "what_it_fixes": "a run of Latin digits the Arabic model misread, where the second read agrees on length and is more confident; it does not recover Arabic-Indic digits"
    },
-   "how_to_reproduce": "python3 tools/check_digits.py && python3 tools/bench_numerals.py"
+   "how_to_reproduce": "python3 tools/check_digits.py && python3 tools/bench_numerals.py",
+   "engine_version": "1.0.0"
   }
  }
 }

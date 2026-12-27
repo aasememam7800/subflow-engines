@@ -350,9 +350,19 @@ class Tesseract:
                 image_path = tmpdir / "input.png"
                 image.save(image_path)
             else:
-                image_path = Path(image)
-                if not image_path.exists():
-                    raise TesseractError(f"image not found: {image_path}")
+                given = Path(image)
+                if not given.exists():
+                    raise TesseractError(f"image not found: {given}")
+                # the binary is given a bare name with cwd set to the work
+                # directory, so a path from outside it was not found at all:
+                # "cannot read input file". Bringing the file in keeps the argv
+                # relative, which is why the name is relative in the first place
+                # (a temp path under an Arabic Windows user name must not reach it)
+                if given.resolve().parent != Path(tmpdir).resolve():
+                    image_path = Path(tmpdir) / ("input" + given.suffix)
+                    shutil.copyfile(given, image_path)
+                else:
+                    image_path = given
             outbase = tmpdir / "out"
             # relative names with cwd set to the work directory: a temp path under
             # an Arabic Windows user name must never reach tesseract's argv

@@ -85,7 +85,15 @@ def main(argv=None):
         print("would fail on the shipped bounds (max %g, min %g over 20 characters, "
               "coverage 0.75): %d" % (MAX_CPS, MIN_CPS,
                                       sum(1 for c in cues if c["would_fail"])))
-    result = {"measured_on": "a fresh run of this archive",
+    from tts_engine import contract as _contract
+    # who measured, not just when: the content digest of the binaries that rendered
+    # these numbers, or an explicit "cannot say" - never a date dressed as an identity
+    _identity = _contract.machine_identity()
+    result = {"measured_on": _identity["identity"],
+              "measured_current": _identity["current"],
+              "measured_on_reason": _identity.get("reason"),
+              "measured_with": _identity["binaries"],
+              "measured_at": "a fresh run of this archive",
               "bounds": {"max_cps": MAX_CPS, "min_cps": MIN_CPS,
                          "min_speech_ms": MIN_SPEECH_MS},
               "samples": rows}

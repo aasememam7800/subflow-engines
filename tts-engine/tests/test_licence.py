@@ -57,5 +57,15 @@ def test_the_listed_versions_are_the_installed_ones():
 
 
 def test_no_permissive_licence_file_sneaks_in():
+    """A licence file under a name the pattern did not know is a licence nothing reviewed.
+
+    `MIT.txt` and `Apache-2.0.txt` were caught by nothing: the pattern knew only names
+    beginning licence, license, copying or copying, and the archive policy allows .txt as a
+    data file, so a permissively licensed text file could sit at the root unreviewed.
+    """
+    known = re.compile(r"(?i)^(licen[cs]e|copying)(\.|$)")
+    licence_by_another_name = re.compile(
+        r"(?i)^(mit|apache|bsd|isc|gpl|lgpl|agpl|mpl|unlicense|cc0)([-.\d]|\.|$)")
     for name in os.listdir(ROOT):
-        assert not re.match(r"(?i)^(licen[cs]e|copying)(\.|$)", name) or name == "LICENSE", name
+        assert not known.match(name) or name == "LICENSE", name
+        assert not licence_by_another_name.match(name), name

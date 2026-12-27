@@ -6,7 +6,7 @@ import os
 from functools import lru_cache
 
 from . import envelope
-from .const import MIN_SAMPLES
+from .const import ENVELOPE_DAYS, MIN_SAMPLES
 
 MEASUREMENTS_FILE = "measurements.json"
 
@@ -36,19 +36,50 @@ def median(record_id: str) -> float:
             (ordered[middle - 1] + ordered[middle]) / 2)
 
 
+def newest_recorded_at() -> str | None:
+    """The date the numbers in this package were last measured, as a plain date.
+
+    The anchor for an envelope that cites no artefact of its own. It moves when a
+    measurement moves, which is the only event that justifies renewing an expiry."""
+    dates = [str(rec.get("recorded_at") or "")[:10]
+             for rec in _document()["records"].values()]
+    dates = [date for date in dates if date]
+    return max(dates) if dates else None
+
+
 def sample_ref(record_id: str) -> str:
     return f"file:{MEASUREMENTS_FILE}#{record_id}"
 
 
+def measured_by_this_engine(rec: dict) -> bool:
+    """Whether this engine version is the one that measured the record.
+
+    expiry_rule says "90 days or an engine version change, whichever comes first",
+    and nothing compared the two: a copy with VERSION bumped to 1.0.1 rebuilt and
+    every cost row still read current, because a record carried no version to
+    compare. A record measured by another version is expired as of its own date."""
+    from .const import VERSION
+    return str(rec.get("engine_version") or "") == VERSION
+
+
 def measured_envelope(record_id: str, unit: str | None = None, *,
                       with_range: bool = False) -> dict:
+    from .const import VERSION
     rec = record(record_id)
     ordered = sorted(float(v) for v in rec["values"])
+    current = measured_by_this_engine(rec)
     env = envelope.measured(
         median(record_id), unit or rec["unit"],
-        sample=f"median of {rec['n']} ok runs: {rec['evidence']}",
+        sample=(f"median of {rec['n']} ok runs: {rec['evidence']}"
+                if current else
+                f"measured by engine {rec.get('engine_version')}, not by this one "
+                f"({VERSION}): the figure is stale until it is re-measured, so it "
+                f"expires at its own date"),
         source=MEASUREMENTS_FILE, sample_ref=sample_ref(record_id),
-        measured_at=rec["recorded_at"])
+        measured_at=rec["recorded_at"],
+        # zero days puts the expiry on the measurement's own date, which is past:
+        # the rule's second half becomes a fact rather than a sentence
+        days=ENVELOPE_DAYS if current else 0)
     if with_range:
         env["range"] = {"low": ordered[0], "high": ordered[-1]}
     return env
@@ -83,7 +114,8 @@ def cost_row(record_id: str, *, operation: str, format: str | None, intent: str,
     samples = envelope.measured(
         rec["n"], "ok runs", sample=f"the sample set behind {record_id}",
         source=MEASUREMENTS_FILE, sample_ref=sample_ref(record_id),
-        measured_at=rec["recorded_at"])
+        measured_at=rec["recorded_at"],
+        days=ENVELOPE_DAYS if measured_by_this_engine(rec) else 0)
     samples["values"] = ordered
     enough = rec["n"] >= MIN_SAMPLES
     return {
@@ -96,9 +128,14 @@ def cost_row(record_id: str, *, operation: str, format: str | None, intent: str,
         # current: the field could never become true because nothing compared it
         # with the clock. The rule (docs.py) says an expired envelope is never used
         # as a number.
-        "expired": _is_expired(rec.get("expires_at")),
-        "usable": enough and not _is_expired(rec.get("expires_at")),
-        "cost_state": ("expired" if _is_expired(rec.get("expires_at"))
+        # the row's flags read the envelope's expiry as well as a record's own
+        # override: a record measured by another engine version is expired by the
+        # envelope now, and a row that read only the override said current
+        "expired": _is_expired(rec.get("expires_at")) or _is_expired(cost["expires_at"]),
+        "usable": enough and not (_is_expired(rec.get("expires_at"))
+                                  or _is_expired(cost["expires_at"])),
+        "cost_state": ("expired" if (_is_expired(rec.get("expires_at"))
+                                     or _is_expired(cost["expires_at"]))
                        else ("current" if enough else "unknown")),
         "note": note,
         "tolerance": tolerance,

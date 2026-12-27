@@ -23,9 +23,21 @@ NOT_APPLICABLE_MANIFEST = [
 ]
 
 NOT_APPLICABLE_CAPABILITIES = [
-    {"field": "costs[].codecs",
-     "reason": "codecs describes the streams a row's conversion involves; an image "
-               "or a PDF page is not a stream, so those rows carry no codec"},
+    # one entry per row, because "costs[].codecs" reaches every row and four of the
+    # seven are video rows carrying {"video": "h264"}: the wildcard told a reader
+    # that no row carries a codec while four did. An entry may name only a path
+    # whose every value is null, so the three image and PDF rows are named one at a
+    # time - the gate wants each null explained, and a rule that names a field with
+    # a value is a false statement about the document it sits in.
+    {"field": "costs[0].codecs",
+     "reason": "this row reads one picture with the language the caller chose; a "
+               "picture is not a stream, so the row carries no codec"},
+    {"field": "costs[1].codecs",
+     "reason": "this row reads one picture in auto mode; a picture is not a stream, "
+               "so the row carries no codec"},
+    {"field": "costs[2].codecs",
+     "reason": "this row reads one rendered PDF page; a page is not a stream, so "
+               "the row carries no codec"},
     {"field": "languages[].costs[].codecs",
      "reason": "the per-language rows are image reads too: a picture is not a "
                "stream, so those rows carry no codec either"},
@@ -242,6 +254,22 @@ def manifest() -> dict:
                 {"code": "readback_failed", "note": "what was written does not match what the read said it would write"},
                 {"code": "state_recreated", "note": "the state store was missing and a new one was made"},
                 {"code": "internal_error", "note": "a defect in this engine, not in the input"},
+                {"code": "image_too_large", "note": "an image is over the declared pixel cap"},
+                {"code": "state_unwritable", "note": "the state directory could not be written"},
+                # raised by create_engine, not by run(): a caller that gets it gets an
+                # exception out of the factory, which is the one place the contract
+                # does not cover, and it is declared so the app can name it
+                {"code": "missing_state", "note": "no state location was given to create_engine"},
+                # the base class's code: every named failure carries a more specific
+                # one, so this is declared as the vocabulary's root and never raised
+                # on its own
+                {"code": "engine_error", "note": "the base code for a named failure; never raised alone"},
+                {"code": "model_version_mismatch",
+                 "note": "a model file is present and is not in the format this tesseract reads"},
+                {"code": "input_unreadable",
+                 "note": "the process could not read the input file: permissions, a lock or a fault of the machine, not a fact about its format"},
+                {"code": "input_damaged",
+                 "note": "the file is damaged or incomplete: the engine is fine, the file is not"},
             ],
             "warnings": [
                 {"code": "language_detected", "note": "no language was declared and one was guessed"},
@@ -313,7 +341,17 @@ def manifest() -> dict:
             "disk_mb_per_minute": envelope.policy(
                 0, "MB/min", rule="the models are a fixed cost and a read "
                                          "writes only its own outputs"),
-            "network": False,
+            # true because the process can open a socket, not because anything
+            # about reading changed: capabilities(live=True) makes one TCP
+            # connection to a literal address, with no payload, to prove the
+            # network is there before it answers. It said false, which a
+            # locked-down deployment reads as "safe to run with no egress", and a
+            # note in AUDIT.md is not the field the app reads. AUDIT section 12.
+            "network": True,
+            "note": ("no read, no model and no output uses the network. One use "
+                     "exists: capabilities(live=True) opens one TCP connection to a "
+                     "literal address with no payload, to prove the network is there "
+                     "before it answers; live=False never touches it"),
             "gpu": False,
             "external_binaries": [
                 f"tesseract_{const.TESSERACT_SUPPORTED_MAJORS[0]}_or_{const.TESSERACT_SUPPORTED_MAJORS[-1]}"],
@@ -561,18 +599,20 @@ def capabilities(state, live: bool = False) -> dict:
         measurements.cost_row(
             "cost.read.named", operation="read", format="image",
             intent="language_supplied", codecs=None,
-            note="one pass with the language the caller chose"),
+            note="one pass with the language the caller chose; codecs is null on "
+                 "this row because a picture is not a stream"),
         measurements.cost_row(
             "cost.read.auto", operation="read", format="image",
             intent="auto_detect", codecs=None,
             note="four models: ara, eng, jpn, kor; a broad pass over them, then a "
                  "focused pass on the script that won; it still confuses languages "
-                 "that share an alphabet"),
+                 "that share an alphabet; codecs is null because a picture is not a "
+                 "stream"),
         measurements.cost_row(
             "cost.read.pdf_page", operation="read", format="pdf",
             intent="auto_detect", codecs=None,
             note="200 dpi; one page rendered at that resolution, then read like an "
-                 "image",
+                 "image; codecs is null because a page is not a stream",
             unit="ms per page"),
         measurements.cost_row(
             "cost.read.video_10s", operation="read", format="video",

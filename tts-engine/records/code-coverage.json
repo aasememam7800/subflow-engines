@@ -1,0 +1,471 @@
+{
+  "_method": {
+    "what a proof is": "a code is behavioural when renaming the literal in every package module makes a behavioural test fail; the FAILED node id is recorded with it",
+    "proof classes": {
+      "circumstance": "the failing test names the literal in its own body, so it exercises the code",
+      "emission": "the failing test asserts that an answer carries the code's name; it does not prove the circumstance the row describes",
+      "collateral": "the failing test does not name the literal: not proof, and it is counted as unproven"
+    },
+    "what is not counted": "the manifest, build identity, archive, packer, shipped-record and coverage-record tests are excluded: any rename moves the build and turns them red for a reason that has nothing to do with the code",
+    "collection errors are INVALID": "if the package does not load after the rename the run is INVALID, never proof; a plain text replace renames identifiers too, which is how a first pass read 70 of 70 as proven",
+    "renaming rule": "only quoted string literals are rewritten",
+    "states": {
+      "behavioural": "a behavioural test went red, and the class says how strong that is",
+      "answer": "a built answer carries it and no behavioural test notices a rename",
+      "reachable-unproven": "declared and emitted, nothing pins it",
+      "unreachable": "tried and not reachable through the public API; the statement says what was tried"
+    },
+    "state warnings": "state_lock_timeout, state_unreadable and state_write are chosen by substring from the store's own message, so a constant would satisfy any test that asserts the code alone. They are pinned by a parametrized test today; the shape is the contract revision's problem and until it changes the record says so rather than pretending otherwise"
+  },
+  "codes": {
+    "cancelled": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_contract.py::test_run_cancels_before_the_next_unit - Assert..."
+    },
+    "binary_missing": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_run_codes_a_job_can_trigger_are_the_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "mux": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_mux_says_the_write_failed_not_the_picture",
+      "user_facing": "an error code in a run result"
+    },
+    "verify": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_verify_says_this_output_failed_its_own_check",
+      "user_facing": "an error code in a run result"
+    },
+    "any-time": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by manifest; visible to a caller, not a diagnosis"
+    },
+    "decoded": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "audible": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 2 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "apt-or-brew": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by manifest; visible to a caller, not a diagnosis"
+    },
+    "audio_track_matches_dub": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_video_fixtures_produce_the_video_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "bad_encoding": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r2.py::test_the_encoding_can_be_forced_and_a_wrong_choice_is_named"
+    },
+    "bad_timestamp": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r2.py::test_a_reversed_or_out_of_range_timestamp_is_refused_by_name"
+    },
+    "catalogue-cached": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by capabilities; visible to a caller, not a diagnosis"
+    },
+    "catalogue-probed": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "catalogue_unavailable": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r2.py::test_a_provider_that_fails_is_a_result_not_an_exception"
+    },
+    "cli-step": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by manifest; visible to a caller, not a diagnosis"
+    },
+    "cue_count_matches_report": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "cue_count_matches_subtitle": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_verified_dub_directory_carries_the_timing_checks_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "done": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_contract.py::test_run_returns_outputs_metrics_and_progress"
+    },
+    "duration_matches_report_within_<tol>ms": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "input_missing": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_contract_v11.py::test_a_malformed_inputs_is_a_failed_job_with_a_named_code[inputs8-input_missing]",
+      "proof": "circumstance"
+    },
+    "inputs_malformed": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_contract_v11.py::test_a_malformed_inputs_is_a_failed_job_with_a_named_code[/tmp/in.srt-inputs_malformed]",
+      "proof": "circumstance"
+    },
+    "job_malformed": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_contract_v11.py::test_a_job_that_is_not_an_object_is_a_failed_job"
+    },
+    "json_parsed": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "language": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_languages.py::test_the_public_entry_point_returns_paths_per_language"
+    },
+    "mid_unit": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by capabilities and manifest; visible to a caller, not a diagnosis"
+    },
+    "muxing": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r2.py::test_an_unknown_stage_is_refused_by_name - Assertion..."
+    },
+    "next-live-query": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by manifest; visible to a caller, not a diagnosis"
+    },
+    "no-catalogue-yet": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by capabilities; visible to a caller, not a diagnosis"
+    },
+    "no-video": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by capabilities; visible to a caller, not a diagnosis"
+    },
+    "no_language": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_run_codes_a_job_can_trigger_are_the_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "no_speakable_text": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r3.py::test_a_file_of_sound_descriptions_says_so - Assertio..."
+    },
+    "no_usable_audio": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_a_provider_that_raises_produces_no_usable_audio_not_provider_failed"
+    },
+    "non_empty": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "options_malformed": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_contract_v11.py::test_malformed_options_are_a_failed_job_too[not an object]",
+      "proof": "circumstance"
+    },
+    "output-only": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by manifest; visible to a caller, not a diagnosis"
+    },
+    "output_busy": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_two_processes_in_one_output_directory_produce_output_busy"
+    },
+    "output_slot_duplicate": {
+      "state": "unreachable",
+      "detail": "tried: two targets for one language, refused earlier as run_failed; and duplicating the builder's own reports, which leaves the run ok. The guard protects an invariant of the outputs list that the builder cannot violate.",
+      "user_facing": "an error code in a run result"
+    },
+    "parsed": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "present": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 2 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "provider_failed": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_an_unclassified_exception_from_the_run_body_is_a_provider_failed_result"
+    },
+    "provider_unavailable": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_provider_unavailable_is_about_reaching_the_provider",
+      "user_facing": "an error code in a run result"
+    },
+    "read": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "readback": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_contract.py::test_verified_is_only_set_after_a_file_is_read_back"
+    },
+    "required_keys_present": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "run_failed": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_a_directory_where_a_subtitle_file_belongs_is_a_run_failed_result"
+    },
+    "samples_present": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "starting": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_contract.py::test_run_returns_outputs_metrics_and_progress"
+    },
+    "starts_match_subtitle_within_<ms>ms": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "state_lock_timeout": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "user_facing": "reachable: another process holding the state lock produces this warning; no behavioural test pins it yet - the state_write test covers the same ternary, not this branch"
+    },
+    "state_path": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r3.py::test_a_directory_where_the_state_file_belongs_is_refused_by_name"
+    },
+    "state_unreadable": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "user_facing": "reachable: a state store that cannot be read produces this warning; no behavioural test pins it yet - the state_write test covers the same ternary, not this branch"
+    },
+    "state_write": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_the_state_warnings_are_about_the_store_not_the_delivery",
+      "user_facing": "a warning in a run result"
+    },
+    "synthesizing": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_contract.py::test_run_returns_outputs_metrics_and_progress"
+    },
+    "text-file": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by capabilities and manifest; visible to a caller, not a diagnosis"
+    },
+    "text_language_uncovered": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_text_in_a_language_no_voice_covers_is_text_language_uncovered"
+    },
+    "text_matches_report": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "timeline_ok": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_real_answer_carries_the_check_names_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "timings_in_order": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_verified_dub_directory_carries_the_timing_checks_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "track_reaches_last_cue": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r3.py::test_the_verifier_has_the_subtitle_timeline_as_a_second_reference"
+    },
+    "track_shorter_than_source": {
+      "state": "unreachable",
+      "detail": "tried: a final cue that is a sound description and is dropped, which the engine pads for; and a total_ms shorter than the subtitle timeline, refused earlier as run_failed. The delivered track is the timeline or longer by construction, so this fires only on a truncated write.",
+      "user_facing": "an error code in a run result"
+    },
+    "unsupported_operation": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_run_codes_a_job_can_trigger_are_the_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "verifying": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "video_audio_mismatch": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_video_fixtures_produce_the_video_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "video_shorter_than_dub": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r3.py::test_a_run_caught_late_has_its_own_code - AssertionE..."
+    },
+    "video_too_short": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_video_fixtures_produce_the_video_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "video_unreadable": {
+      "state": "behavioural",
+      "proof": "emission",
+      "detail": "FAILED tests/test_review5.py::test_the_video_fixtures_produce_the_video_codes_the_table_lists",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "voice_language_mismatch": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_r2.py::test_a_voice_for_another_language_is_refused_by_name"
+    },
+    "with-ffmpeg": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "carried by manifest; visible to a caller, not a diagnosis"
+    },
+    "word_timings_inside_their_cue": {
+      "state": "behavioural",
+      "detail": "FAILED tests/test_review5.py::test_a_verified_dub_directory_carries_the_timing_checks_the_table_lists",
+      "proof": "emission",
+      "proof_note": "this test shows the name is emitted in an answer; it does not prove the circumstance the row describes"
+    },
+    "writing": {
+      "state": "reachable-unproven",
+      "detail": "renamed in 1 module(s); no behavioural test failed",
+      "annotation": "declared and emitted on a path no test covers, and carried by no built answer: a name in the vocabulary with nothing behind it yet"
+    },
+    "measure_failed": {
+      "state": "behavioural",
+      "proof": "circumstance",
+      "detail": "FAILED tests/test_review5.py::test_a_measurement_the_machine_cannot_make_is_measure_failed"
+    }
+  },
+  "_totals": {
+    "behavioural": 49,
+    "circumstance": 29,
+    "emission": 20,
+    "reachable-unproven": 20,
+    "unreachable": 2,
+    "note": "behavioural is circumstance plus emission; the two are not the same claim"
+  },
+  "_declarations": [
+    {
+      "declaration": "limits.max_parallel at most four concurrent requests",
+      "test": "tests/test_declarations.py::test_declares_at_most_four_concurrent_requests",
+      "proof": "M70"
+    },
+    {
+      "declaration": "limits.max_minutes 240 refused before work",
+      "test": "tests/test_declarations.py::test_declares_a_track_longer_than_240_minutes_is_refused_before_work",
+      "proof": "M67"
+    },
+    {
+      "declaration": "resources.external_binaries ffmpeg and ffprobe at 6.0",
+      "test": "tests/test_declarations.py::test_declares_the_binaries_it_needs_and_their_minimum_version",
+      "proof": "M61"
+    },
+    {
+      "declaration": "resources.cpu_cores one process, at most the published pool",
+      "test": "tests/test_declarations.py::test_declares_the_concurrency_its_own_limit_publishes",
+      "proof": "M70"
+    },
+    {
+      "declaration": "cancellation.granularity mid_unit",
+      "test": "tests/test_declarations.py::test_a_cancel_interrupts_an_in_flight_request_and_publishes_nothing",
+      "proof": "M72: the watcher stops cancelling the workers, so the run waits for the request in flight; the test's 2.0 s provider then finishes instead of being interrupted and the status is no longer cancelled. This is the measurement the reviewer ran: cancel visible 320 ms into a 2.0 s request, run returns cancelled with no outputs inside the request"
+    },
+    {
+      "declaration": "cancellation.detection_bound_ms 100",
+      "test": "tests/test_declarations.py::test_declares_a_cancel_is_noticed_within_the_detection_bound",
+      "proof": "M75: the poll interval 50 ms -> 2.0 s, and the test measures from the moment the cancel became available rather than from the moment the engine asked, so a slow poll is a slow measurement"
+    },
+    {
+      "declaration": "translates false",
+      "test": "tests/test_declarations.py::test_declares_no_translation",
+      "proof": "nothing to drop: nothing implements translation, so there is no enforcement to remove; the test pins that the produced subtitle carries the source text"
+    },
+    {
+      "declaration": "streaming false",
+      "test": "tests/test_declarations.py::test_declares_no_streaming",
+      "proof": "M68"
+    },
+    {
+      "declaration": "accepts[].formats srt and vtt",
+      "test": "tests/test_declarations.py::test_declares_the_subtitle_formats_it_accepts",
+      "proof": "M73: the parser's no-cues refusal replaced with pass, and the .ass file with no cues no longer fails as run_failed with 'no cues parsed'"
+    },
+    {
+      "declaration": "accepts[].encodings",
+      "test": "tests/test_declarations.py::test_declares_the_encodings_it_accepts",
+      "proof": "M65"
+    },
+    {
+      "declaration": "accepts[].text_languages",
+      "test": "tests/test_declarations.py::test_declares_the_text_languages_it_covers",
+      "proof": "M69"
+    },
+    {
+      "declaration": "operations[].produces",
+      "test": "tests/test_declarations.py::test_declares_the_output_kinds_a_dub_produces",
+      "proof": "M74: report_md dropped from the file list, so the run stops producing the text kind its produces list declares"
+    }
+  ]
+}

@@ -268,19 +268,25 @@ class StateStore:
                         os.replace(tmp, self.path)
                         break
                     except PermissionError as exc:
-                        # Two different refusals wear the same exception. A sharing
-                        # violation is a reader holding the file for a moment and it
-                        # clears on its own; an access denial is a permission the
-                        # engine does not have and will not get by waiting. Only the
-                        # first is retried - retrying the second is a delay before the
-                        # same error, and it hides which one happened.
-                        if getattr(exc, "winerror", None) not in (32, 33):
+                        # Two refusals wear this exception. One is a reader holding the
+                        # file for a moment, which clears on its own; the other is a
+                        # permission the engine does not have and will not get by
+                        # waiting. Windows reports the first as a sharing violation (32)
+                        # or a lock violation (33), and - because Python's open() shares
+                        # read and write but not delete - as ERROR_ACCESS_DENIED (5) as
+                        # well, which is the common one. Treating 5 as permanent is what
+                        # refused to wait for exactly the refusal a reader produces:
+                        # measured on a Windows run as 22 lost updates in 50.
+                        # Both are waited out, bounded, and the refusal that never clears
+                        # still ends as state_unwritable with the original attached, so a
+                        # real permission problem is a third of a second slower and no
+                        # less visible than before.
+                        if (getattr(exc, "winerror", None) not in (5, 32, 33)
+                                or attempt == READ_ATTEMPTS - 1):
                             raise PermissionError(
                                 f"state_unwritable: {self.path} could not be written "
                                 f"({exc}); the store was not changed and nothing was "
                                 f"quarantined") from exc
-                        if attempt == READ_ATTEMPTS - 1:
-                            raise
                         time.sleep(READ_RETRY_S)
             finally:
                 if os.path.exists(tmp):

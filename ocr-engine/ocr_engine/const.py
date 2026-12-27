@@ -21,7 +21,10 @@ MAX_PDF_PAGES = 2000
 FRAMES_PER_SECOND = 2.0
 FRAMES_PER_SECOND_RULE = (
     "two frames a second is the rate burned-in text changes at: more repeats work "
-    "on frames that cannot differ, fewer misses a cue shorter than the interval")
+    "on frames that cannot differ, fewer misses a cue shorter than the interval. A "
+    "rate above it is refused with bad_option rather than attempted: a source asked "
+    "for more frames than it holds answers with fewer, which arrived as a "
+    "missing-frames diagnosis instead of a refusal")
 MAX_FRAMES = 3600
 # how many frames are written to disk at once while a video is read
 FRAME_WINDOW = 40

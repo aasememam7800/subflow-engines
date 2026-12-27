@@ -6,6 +6,12 @@
       "claim": "ffmpeg and ffprobe are spawned without Windows creation flags, so a console window can flash on every run",
       "why": "no Windows run here and no test that can see a console window; the flag is one argument on the subprocess call and needs the platform to prove it",
       "where": "AUDIT.md section 20, tts_engine/audio.py"
+    },
+    {
+      "id": "G2",
+      "gap": "whether msvcrt.locking on a byte range serialises two handles inside one process the way fcntl.flock does",
+      "why": "unmeasured; the Windows run that follows the winerror-5 retry answers it, and if it does not, the lock is the next finding",
+      "measured": false
     }
   ]
 }

@@ -1750,6 +1750,24 @@ def _dense_page(path, size: int = 40, step: int = 46, width: int = 1400,
     return path
 
 
+def test_a_path_outside_the_work_directory_is_read(tmp_path):
+    """ocr() ran the binary with the file's bare name and cwd set to its own work
+    directory, so a path from anywhere else failed with "cannot read input file".
+    Latent rather than live - every caller passes a PIL image - and it waited for
+    the first caller who passed a path.
+
+    Mutation: drop the copy-in and this raises TesseractError instead of reading."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    page = tmp_path / "outside.png"
+    image = Image.new("RGB", (420, 120), "white")
+    ImageDraw.Draw(image).text((20, 40), "INVOICE 4711",
+                               font=ImageFont.load_default(size=36), fill="black")
+    image.save(page)
+    result = Tesseract().ocr(page, lang="eng")
+    assert "4711" in result["text"].replace(" ", ""), result["text"]
+
+
 def test_a_cancel_kills_a_running_recogniser(tmp_path):
     """The kill itself, with no race in it: the cancel answers True on the second
     poll, which is 0.2 s after the process started, so the process is certainly
@@ -1778,24 +1796,33 @@ def test_a_cancel_kills_a_running_recogniser(tmp_path):
 
 
 def test_a_cancel_reaches_a_running_recogniser(tmp_path):
-    """The reviewer's case: a 1400x1800 dense page, a cancel that turns True after
-    1.5 s, and a read that came back status ok after 53.0 s - 39.1 s on the machine
-    that fixed it. OcrConfig.cancel was set on every job and handed to nothing:
-    _pass called tesseract.ocr without it, so the process ran to the end.
+    """The reviewer's case: a 1400x1800 dense page, a cancel, and a read that came
+    back status ok after 53.0 s - 39.1 s on the machine that fixed it.
+    OcrConfig.cancel was set on every job and handed to nothing: _pass called
+    tesseract.ocr without it, so the process ran to the end.
 
-    Measured here: the same page uncancelled reads in 11.97 s; with the cancel at
-    1.0 s the job returns cancelled at 1.64 s with "the process was stopped 0.0 s
-    into the pass".
+    The cancel asks whether a recogniser work directory exists under the state
+    directory. That is true only while tesseract is working, so the answer cannot
+    arrive before the pass starts however long preparation takes on the machine,
+    and a wall-clock bound is not what decides this test: the first version had
+    `elapsed < 15.0`, which the mutated code satisfied too - it ran 11.4 s and the
+    cancel was seen late - so the mutation came back green. What separates the two
+    behaviours is that the process was stopped, and that is asserted.
 
-    Mutation: drop cancel=self.config.cancel from pipeline._pass and this read runs
-    to the end and returns ok."""
+    Measured on the machine that fixed it: the same page uncancelled 11.97 s; with
+    the cancel at the first poll inside the pass, cancelled at 3.10 s with "the
+    process was stopped 0.0 s into the pass".
+
+    Mutation: drop cancel=self.config.cancel from pipeline._pass and no poll runs,
+    the page finishes, and the job returns ok instead of cancelled."""
     page = _dense_page(tmp_path / "dense.png")
     engine = _engine(tmp_path)
-    started = time.monotonic()
+    state = tmp_path / "state"
 
     def cancel() -> bool:
-        return time.monotonic() - started > 1.5
+        return any(True for _ in state.rglob("ocr-tess-*"))
 
+    started = time.monotonic()
     result = engine.run({"job_id": "c", "operation": "read",
                          "inputs": [{"kind": "image", "path": str(page)}],
                          "options": {"lang": "eng"},
@@ -1803,9 +1830,13 @@ def test_a_cancel_reaches_a_running_recogniser(tmp_path):
     elapsed = time.monotonic() - started
     assert result["status"] == "cancelled", (result["status"], result["errors"])
     assert [error["code"] for error in result["errors"]] == ["cancelled"], result["errors"]
+    # the stop, not a late sighting of the request: this is the half the 15 s bound
+    # could not tell apart from the read finishing on its own
+    assert "while tesseract was working" in result["errors"][0]["detail"], result["errors"]
     # a stopped read leaves nothing under a final name for the next reader
     assert result["outputs"] == [], result["outputs"]
-    assert elapsed < 15.0, elapsed
+    # a hang guard only; the assertions above are what this test is about
+    assert elapsed < 30.0, elapsed
 
 
 def test_a_requested_duration_bounds_the_read(tmp_path):
@@ -1845,6 +1876,347 @@ def test_a_requested_duration_bounds_the_read(tmp_path):
     assert "LATE" in seen["full"], seen["full"]
 
 
+def _values_at(document, path: str):
+    """Every value a not_applicable field path reaches.
+
+    `[]` expands over every row and `[n]` names one, which is how an entry can say
+    "this row carries no codec" without saying it of a row that does."""
+    import re
+
+    nodes = [document]
+    for part in path.split("."):
+        found = []
+        match = re.fullmatch(r"([^\[]+)\[(\d*)\]", part)
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            if match is None:
+                if part in node:
+                    found.append(node[part])
+                continue
+            inner = node.get(match.group(1))
+            if not isinstance(inner, list):
+                continue
+            if match.group(2) == "":
+                found.extend(inner)
+            elif int(match.group(2)) < len(inner):
+                found.append(inner[int(match.group(2))])
+        nodes = found
+    return nodes
+
+
+def test_no_not_applicable_entry_names_a_field_that_has_a_value(tmp_path):
+    """An entry said `costs[].codecs` did not apply. The path reaches all seven cost
+    rows and four of them carry {"video": "h264"}: the prose narrowed it to image and
+    PDF rows, the path did not, and a reader taking the path at face value was told
+    no row carries a codec while four did. The entry was emitted unconditionally, so
+    nothing tested anything.
+
+    The rule: no entry may name a field that publishes a value in any row its path
+    reaches. This is the class of fault that has now been found in three engines
+    with the existing checks green, so it is asserted over every entry in both
+    documents rather than over the one that was wrong.
+
+    Mutation: put the entry back and this goes red."""
+    engine = _engine(tmp_path)
+    documents = (("capabilities", engine.capabilities()),
+                 ("manifest", engine.manifest()))
+    for label, document in documents:
+        for entry in document.get("not_applicable") or []:
+            values = _values_at(document, entry["field"])
+            published = [value for value in values if value is not None]
+            assert published == [], (label, entry["field"], published[:2])
+
+
+def test_a_page_over_the_pixel_cap_is_refused_on_the_run_path(tmp_path):
+    """limits.max_image_pixels is 100 megapixels and load_image enforced it - but
+    engine.run() never calls load_image for an image: it calls load_frames, which
+    took a max_pixels argument it never read. An 11000x10000 PNG, 110,000,000
+    pixels, came back status ok with no_text_found and language_detected, and the
+    same file through load_image raised ImageTooLargeError.
+
+    Mutation: drop the cap from load_frames and this returns ok again."""
+    from PIL import Image
+
+    page = tmp_path / "huge.png"
+    # one bit a pixel: the header says how big it is, and the file stays small
+    Image.new("1", (11000, 10000), 1).save(page)
+    engine = _engine(tmp_path)
+    result = engine.run({"job_id": "huge", "operation": "read",
+                         "inputs": [{"kind": "image", "path": str(page)}],
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", (result["status"], result["warnings"])
+    assert [e["code"] for e in result["errors"]] == ["image_too_large"], result["errors"]
+    assert "110000000" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+    assert result["outputs"] == []
+
+
+def test_a_frame_budget_past_the_limit_is_refused_as_video_too_long(tmp_path):
+    """limits.max_frames is 3600 and its rule says past it the job is refused with
+    video_too_long. Two ways it was not: max_frames=5 on a 10 s clip at 2 fps (20
+    frames due) failed with frames_missing, which blames the film for a limit the
+    engine set, and max_frames=100000 was accepted, because the budget was whatever
+    the caller passed.
+
+    Mutation: drop the ceiling check and the 100000 case returns ok; drop the
+    budget check on frames due and the 5 case returns frames_missing."""
+    from tools.make_video import build
+
+    clip = build(tmp_path / "clip.mp4", [(0.5, 2.0, "SOME TEXT")],
+                 script="latin", duration=10.0)
+    engine = _engine(tmp_path)
+
+    def read(name, **options):
+        return engine.run({"job_id": name, "operation": "read",
+                           "inputs": [{"kind": "video", "path": str(clip)}],
+                           "options": {"lang": "eng", **options},
+                           "outputs_dir": str(tmp_path / f"o-{name}")})
+
+    above = read("above", max_frames=100000)
+    assert above["status"] == "failed", above["status"]
+    assert [e["code"] for e in above["errors"]] == ["video_too_long"], above["errors"]
+
+    below = read("below", max_frames=5)
+    assert below["status"] == "failed", below["status"]
+    assert [e["code"] for e in below["errors"]] == ["video_too_long"], below["errors"]
+    assert "20 frames are due" in below["errors"][0]["detail"], below["errors"][0]["detail"]
+
+
+def test_a_rate_above_the_declared_one_is_refused(tmp_path):
+    """fps=50.0 on a 3 s clip was accepted as a rate and then failed verification
+    with frames_missing: the source answered with the frames it had, and the engine
+    reported that as lost frames. limits.frames_per_second declares the rate; a
+    rate above it is now refused with bad_option, and the declaration says so.
+
+    Mutation: drop the rate guard and this returns frames_missing."""
+    from tools.make_video import build
+
+    # half a second: with the guard removed this reads 25 frames, so the mutation
+    # row costs seconds rather than the two minutes the three-second clip took
+    clip = build(tmp_path / "clip.mp4", [(0.1, 0.4, "SOME TEXT")],
+                 script="latin", duration=0.5)
+    engine = _engine(tmp_path)
+    result = engine.run({"job_id": "fast", "operation": "read",
+                         "inputs": [{"kind": "video", "path": str(clip)}],
+                         "options": {"lang": "eng", "fps": 50.0},
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result["status"]
+    assert [e["code"] for e in result["errors"]] == ["bad_option"], result["errors"]
+    assert "2 frames a second" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+
+
+def test_a_version_change_expires_the_measurements(monkeypatch):
+    """expiry_rule says "90 days or an engine version change, whichever comes
+    first", and the version half did nothing: a copy with VERSION bumped to 1.0.1
+    rebuilt and every cost row still read cost_state current, usable true,
+    expires_at 2027-03-26. A record carried no version to compare and the row's
+    flags read only a per-record override, so an engine whose recogniser changed
+    inherited the previous engine's numbers as current.
+
+    Mutation: make measured_by_this_engine return True and this goes red."""
+    from ocr_engine import const, measurements
+
+    rec = measurements.record("cost.read.auto")
+    assert measurements.measured_by_this_engine(rec) is True, rec.get("engine_version")
+    current = measurements.measured_envelope("cost.read.auto")
+    assert measurements._is_expired(current["expires_at"]) is False, current["expires_at"]
+
+    monkeypatch.setattr(const, "VERSION", "1.0.1")
+    stale = measurements.measured_envelope("cost.read.auto")
+    assert stale["expires_at"] == str(rec["recorded_at"])[:10], stale["expires_at"]
+    assert measurements._is_expired(stale["expires_at"]) is True, stale["expires_at"]
+    assert "not by this one" in stale["sample"], stale["sample"]
+
+    row = measurements.cost_row("cost.read.auto", operation="read", format="image",
+                                intent="auto_detect", codecs=None, note="a row")
+    assert row["expired"] is True, row["expired"]
+    assert row["usable"] is False, row["usable"]
+    assert row["cost_state"] == "expired", row["cost_state"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the fake ffprobe is a #!/bin/sh script; "
+                    "Windows cannot run it (WinError 193)")
+def test_an_unreadable_ffprobe_answer_is_not_a_file_with_no_video(tmp_path):
+    """ffprobe exits 0 and prints something that is not JSON. The ValueError was
+    swallowed into document = {}, which fell through to streams = [] and to
+    NoVideoStream: a valid mp4 read as "'x.mp4' holds no video stream; it carries
+    nothing at all". On a Windows app that is the message a user sees when their
+    ffprobe.exe is the wrong build or a stub.
+
+    Mutation: restore document = {} and this reports no_video_stream."""
+    import shutil as _shutil
+    from tools.make_video import build
+
+    clip = build(tmp_path / "clip.mp4", [(0.5, 2.0, "SOME TEXT")],
+                 script="latin", duration=3.0)
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    real = _shutil.which("ffmpeg")
+    assert real, "this test needs an ffmpeg on PATH"
+    _shutil.copyfile(real, binary / "ffmpeg")
+    (binary / "ffmpeg").chmod(0o755)
+    probe = binary / "ffprobe"
+    probe.write_text("#!/bin/sh\necho 'this is not json'\nexit 0\n", encoding="utf-8")
+    probe.chmod(0o755)
+
+    engine = _engine(tmp_path)
+    result = engine.run({"job_id": "p", "operation": "read",
+                         "inputs": [{"kind": "video", "path": str(clip)}],
+                         "options": {"lang": "eng",
+                                     "ffmpeg": str(binary / "ffmpeg")},
+                         "outputs_dir": str(tmp_path / "out")})
+    assert result["status"] == "failed", result["status"]
+    assert [e["code"] for e in result["errors"]] == ["video_length_unknown"], result["errors"]
+    detail = result["errors"][0]["detail"]
+    assert "no video stream" not in detail, detail
+    assert "not JSON" in detail, detail
+
+
+def test_the_error_code_does_not_depend_on_the_file_name(tmp_path):
+    """engine.py chose video_length_unknown or video_undecodable by testing
+    "ffprobe" in the exception text, and that text carries os.path.basename(path).
+    The same 300 truncated bytes named t_clip.mp4 gave video_undecodable and named
+    t_ffprobe_clip.mp4 gave video_length_unknown.
+
+    Mutation: choose the code by substring again and the two names disagree."""
+    from tools.make_video import build
+
+    whole = build(tmp_path / "whole.mp4", [(0.5, 2.0, "SOME TEXT")],
+                  script="latin", duration=3.0)
+    data = Path(whole).read_bytes()[:300]
+    engine = _engine(tmp_path)
+    codes = {}
+    for name in ("t_clip.mp4", "t_ffprobe_clip.mp4"):
+        broken = tmp_path / name
+        broken.write_bytes(data)
+        result = engine.run({"job_id": name.replace(".", "_"),
+                             "operation": "read",
+                             "inputs": [{"kind": "video", "path": str(broken)}],
+                             "options": {"lang": "eng"},
+                             "outputs_dir": str(tmp_path / f"o-{name}")})
+        assert result["status"] == "failed", (name, result["status"])
+        codes[name] = result["errors"][0]["code"]
+    assert codes["t_clip.mp4"] == codes["t_ffprobe_clip.mp4"], codes
+
+
+def test_a_state_store_that_cannot_be_written_returns_a_result(tmp_path, white_page):
+    """The module's first line says nothing the contract covers escapes as an
+    exception. Recording the job is inside the contract, and _record had no guard:
+    with jobs.jsonl read-only the call did not return a result at all, it raised
+    StateUnwritableError out of run(). On Windows that is a full disk, an antivirus
+    holding the file, or a second instance of the app.
+
+    Mutation: let StateUnwritableError past the guard and this raises instead of
+    returning."""
+    engine = _engine(tmp_path)
+    first = engine.run(_job(white_page))
+    assert first["status"] == "ok", first["errors"]
+    jobs = Path(engine.state.jobs_path)
+    assert jobs.exists(), jobs
+    jobs.chmod(0o444)
+    try:
+        result = engine.run(_job(white_page))
+    finally:
+        jobs.chmod(0o644)
+    assert result["status"] == "failed", result["status"]
+    assert "state_unwritable" in [e["code"] for e in result["errors"]], result["errors"]
+
+
+def test_an_oserror_in_the_run_names_the_machine(monkeypatch, tmp_path, white_page):
+    """With the state directory read-only the job returned failed with internal_error
+    and a PermissionError detail: a machine fault reported as an engine fault, and
+    the app branches on the code.
+
+    This drives the mapping rather than the directory, because a read-only directory
+    blocks creating a file but not appending to one that already exists - so the real
+    case needs a state missing the file and unmakeable, which the test above covers
+    through the guard. What is tested here is the clause itself: an OSError naming
+    the state store is state_unwritable.
+
+    Mutation: drop the OSError clause and this reports internal_error."""
+    from ocr_engine import engine as engine_module
+
+    engine = _engine(tmp_path)
+    where = str(Path(engine.state.root) / "costs.json")
+
+    def boom(*args, **kwargs):
+        raise PermissionError(13, "Permission denied", where)
+
+    monkeypatch.setattr(engine_module, "load_frames", boom)
+    result = engine.run(_job(white_page))
+    assert result["status"] == "failed", result["status"]
+    assert result["errors"][0]["code"] == "state_unwritable", result["errors"]
+
+
+def test_every_code_the_engine_emits_is_declared(tmp_path):
+    """image_too_large was returned by the newest refusal in r43 and appeared
+    nowhere in the manifest: the app branches on a closed list and the code was
+    outside it. The gate does not read error_codes at all, so its PASS said nothing
+    about this.
+
+    Every "code": "..." literal in the package has to be in the manifest's errors or
+    warnings. Mutation: delete the image_too_large entry and this goes red."""
+    import re
+
+    import ocr_engine
+
+    root = Path(ocr_engine.__file__).parent
+    # stage and reason codes are carried by progress events and report records, not
+    # by errors: each is named here so the exemption is a list someone can check
+    not_errors = {"ffmpeg_decode", "video_per_language", "writer", "pdf_page_render"}
+    emitted = set()
+    for path in sorted(root.glob("*.py")):
+        emitted |= set(re.findall(r'"code":\s*"([a-z_]+)"',
+                                  path.read_text(encoding="utf-8")))
+    emitted -= not_errors
+    # the exception classes carry their code as a class attribute, and as_error()
+    # builds {"code": self.code} from it: a scan of literals alone missed
+    # image_too_large entirely, and the mutation that deleted its declaration came
+    # back green until this line existed
+    for path in sorted(root.glob("*.py")):
+        emitted |= set(re.findall(r'^\s+code = "([a-z_]+)"',
+                                  path.read_text(encoding="utf-8"), re.MULTILINE))
+    engine = _engine(tmp_path)
+    manifest = engine.manifest()
+    declared = {row["code"] for row in manifest["error_codes"]["errors"]}
+    declared |= {row["code"] for row in manifest["error_codes"]["warnings"]}
+    assert emitted <= declared, sorted(emitted - declared)
+
+
+def test_a_policy_expiry_does_not_move_when_the_clock_moves(monkeypatch):
+    """`expiry(None)` was today's date plus the window, so every rebuild pushed every
+    policy envelope's expiry forward without re-measuring anything. The gate saw it
+    as a served manifest of 2027-03-27 against a regenerated 2027-03-26, on eleven
+    leaves.
+
+    A policy number has no artefact of its own, so its anchor is the package's newest
+    recorded_at: the expiry moves when a measurement moves, and not otherwise.
+
+    Mutation: pass None instead of package_anchor() and the two dates differ."""
+    import datetime as real
+
+    from ocr_engine import envelope, measurements
+
+    anchor = measurements.newest_recorded_at()
+    assert anchor, "the package carries no measurement to anchor a policy expiry to"
+    before = envelope.policy(1, "cores", rule="a stated rule")["expires_at"]
+    assert before == (real.date.fromisoformat(anchor)
+                      + real.timedelta(days=90)).isoformat(), (anchor, before)
+
+    class FakeDate(real.date):
+        @classmethod
+        def today(cls):
+            return cls(2031, 5, 4)
+
+    class Shim:
+        date = FakeDate
+        timedelta = real.timedelta
+
+    monkeypatch.setattr(envelope, "datetime", Shim())
+    after = envelope.policy(1, "cores", rule="a stated rule")["expires_at"]
+    assert after == before, (before, after)
+
+
 def test_an_expired_envelope_says_so(tmp_path):
     """`expired` was a constant False: nothing compared expires_at with the clock, so a
     row that expired in March still read current. The rule says an expired envelope is
@@ -1869,3 +2241,86 @@ def test_an_expired_envelope_says_so(tmp_path):
         assert row["cost_state"] == "expired", row
     finally:
         measurements.record = original
+
+
+# -- r52: a machine fault and a document fault, neither reported as the engine's --
+def _read_job(path, out):
+    return {"job_id": "t", "operation": "read", "inputs": [{"path": str(path)}],
+            "options": {"lang": "en"}, "outputs_dir": str(out)}
+
+
+def test_a_read_only_state_directory_is_a_machine_fault_not_an_engine_defect(tmp_path, sample):
+    """chmod 0555 on the state directory - a locked folder, a disk gone read-only.
+
+    The work directory is made BESIDE the store (state/ocr-tess-*) and not inside it
+    (state/ocr), so a containment test against the store could never match and the
+    PermissionError fell through to internal_error, whose note tells the app this
+    engine has a defect. state_unwritable is declared for exactly this case and was
+    unreachable for the most likely cause of it. The test drives the CAUSE: it chmods
+    the store's parent, not a file inside the store.
+    """
+    from ocr_engine import create_engine
+
+    item = sample("latin", "clean")
+    state = tmp_path / "state"
+    state.mkdir()
+    out_a, out_b = tmp_path / "out_a", tmp_path / "out_b"
+    out_a.mkdir()
+    out_b.mkdir()
+    engine = create_engine(state_path=str(state))
+
+    warm = engine.run(_read_job(item["file"], out_a), progress=lambda e: None,
+                      cancel=lambda: False)
+    assert warm["status"] == "ok", warm["errors"]
+
+    os.chmod(state, 0o555)
+    try:
+        result = engine.run(_read_job(item["file"], out_b), progress=lambda e: None,
+                            cancel=lambda: False)
+    finally:
+        os.chmod(state, 0o755)
+    codes = [e["code"] for e in result["errors"]]
+    assert result["status"] == "failed", result["status"]
+    assert "state_unwritable" in codes, codes
+    assert "internal_error" not in codes, codes
+
+
+def test_a_half_downloaded_image_is_a_damaged_file_not_an_engine_defect(tmp_path, sample):
+    """The ordinary case: a screenshot still downloading, cut at 200 bytes.
+
+    It sniffs as a PNG, opens, and fails on the first frame with "image file is
+    truncated". That came back as internal_error, so the app told the user the engine
+    was broken when their file was short. A synthetic bytes blob does not reach this
+    branch - it fails at open with UnidentifiedImageError - which is why the case here
+    is a real PNG cut short.
+    """
+    from ocr_engine import create_engine
+
+    item = sample("latin", "clean")
+    truncated = tmp_path / "half_downloaded.png"
+    truncated.write_bytes(Path(item["file"]).read_bytes()[:200])
+    out = tmp_path / "out"
+    out.mkdir()
+    engine = create_engine(state_path=str(tmp_path / "state"))
+    result = engine.run(_read_job(truncated, out), progress=lambda e: None,
+                        cancel=lambda: False)
+    codes = [e["code"] for e in result["errors"]]
+    assert result["status"] == "failed", result["status"]
+    assert codes == ["input_damaged"], codes
+    assert "internal_error" not in codes, codes
+
+
+def test_an_image_of_junk_bytes_is_a_damaged_file_not_an_engine_defect(tmp_path):
+    """PNG magic followed by nothing readable: opens, does not decode."""
+    from ocr_engine import create_engine
+
+    junk = tmp_path / "not_really.png"
+    junk.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 200)
+    out = tmp_path / "out"
+    out.mkdir()
+    engine = create_engine(state_path=str(tmp_path / "state"))
+    result = engine.run(_read_job(junk, out), progress=lambda e: None,
+                        cancel=lambda: False)
+    codes = [e["code"] for e in result["errors"]]
+    assert result["status"] == "failed", result["status"]
+    assert codes == ["input_damaged"], codes

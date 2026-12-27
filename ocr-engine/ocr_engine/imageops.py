@@ -14,18 +14,45 @@ from PIL import Image, ImageFilter, ImageOps
 SUPPORTED_SUFFIXES = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp", ".gif", ".ppm"}
 
 
+def _damaged(path, exc):
+    """A decode failure, named as a fact about the file.
+
+    Chosen by exception type and by whether the error carries a filename, never by
+    matching text: an UnidentifiedImageError is the bytes not being an image, and an
+    OSError with no filename is the decoder failing part way through. An OSError that
+    DOES carry a filename is a permission or path fault, which belongs to
+    input_unreadable, so it is re-raised untouched."""
+    from .errors import InputDamagedError
+
+    return InputDamagedError(
+        f"{Path(path).name} cannot be decoded as an image: {exc}. The file is damaged, "
+        f"incomplete, or not the format its name claims: that is a fact about the "
+        f"file, not a fault in this engine")
+
+
 def load_image(path: str | Path, max_pixels: int | None = None) -> Image.Image:
     from .const import MAX_IMAGE_PIXELS
     from .errors import ImageTooLargeError
 
-    img = Image.open(path)
-    cap = max_pixels or MAX_IMAGE_PIXELS
-    if img.width * img.height > cap:
-        raise ImageTooLargeError(
-            f"{Path(path).name} is {img.width}x{img.height} = "
-            f"{img.width * img.height} pixels, over this engine's cap of {cap}: "
-            f"the read would spend minutes of recogniser time on one image")
-    img.load()
+    from PIL import UnidentifiedImageError
+
+    try:
+        img = Image.open(path)
+        cap = max_pixels or MAX_IMAGE_PIXELS
+        if img.width * img.height > cap:
+            raise ImageTooLargeError(
+                f"{Path(path).name} is {img.width}x{img.height} = "
+                f"{img.width * img.height} pixels, over this engine's cap of {cap}: "
+                f"the read would spend minutes of recogniser time on one image")
+        img.load()
+    except ImageTooLargeError:
+        raise
+    except UnidentifiedImageError as exc:
+        raise _damaged(path, exc) from None
+    except OSError as exc:
+        if getattr(exc, "filename", None):
+            raise
+        raise _damaged(path, exc) from None
     # a rotated phone photo came back as gibberish with status ok
     from PIL import ImageOps
     img = ImageOps.exif_transpose(img)
@@ -39,19 +66,56 @@ def load_image(path: str | Path, max_pixels: int | None = None) -> Image.Image:
 
 def load_frames(path: str | Path, max_pixels: int | None = None) -> list[Image.Image]:
     """Every frame of a multi-frame image. A two-page TIFF used to return page one
-    and say ok, which is the worst of both: no error and missing content."""
+    and say ok, which is the worst of both: no error and missing content.
+
+    The pixel cap is enforced here, not only in load_image: the engine's image path
+    calls this function, so the cap lived in a branch nothing on that path ran. It
+    is checked at open, before a frame is decoded, so an oversized page costs a
+    header read rather than a copy of every pixel."""
     from PIL import Image, ImageOps, ImageSequence
 
+    from .const import MAX_IMAGE_PIXELS
+    from .errors import ImageTooLargeError
+
+    from PIL import UnidentifiedImageError
+
+    cap = max_pixels or MAX_IMAGE_PIXELS
     frames: list[Image.Image] = []
-    with Image.open(path) as opened:
-        for frame in ImageSequence.Iterator(opened):
-            copy = ImageOps.exif_transpose(frame.copy())
-            if copy.mode in ("RGBA", "LA", "P"):
-                copy = copy.convert("RGBA")
-                background = Image.new("RGBA", copy.size, (255, 255, 255, 255))
-                background.alpha_composite(copy)
-                copy = background
-            frames.append(copy.convert("RGB"))
+    try:
+        opened = Image.open(path)
+    except UnidentifiedImageError as exc:
+        raise _damaged(path, exc) from None
+    except OSError as exc:
+        if getattr(exc, "filename", None):
+            raise
+        raise _damaged(path, exc) from None
+    try:
+        with opened:
+            if opened.width * opened.height > cap:
+                raise ImageTooLargeError(
+                    f"{Path(path).name} is {opened.width}x{opened.height} = "
+                    f"{opened.width * opened.height} pixels, over this engine's cap of "
+                    f"{cap}: the read would spend minutes of recogniser time on one image")
+            for frame in ImageSequence.Iterator(opened):
+                copy = ImageOps.exif_transpose(frame.copy())
+                if copy.mode in ("RGBA", "LA", "P"):
+                    copy = copy.convert("RGBA")
+                    background = Image.new("RGBA", copy.size, (255, 255, 255, 255))
+                    background.alpha_composite(copy)
+                    copy = background
+                frames.append(copy.convert("RGB"))
+    except ImageTooLargeError:
+        raise
+    except UnidentifiedImageError as exc:
+        raise _damaged(path, exc) from None
+    except OSError as exc:
+        # the decode happens here, inside the iterator, not at open: a half-written
+        # PNG opens fine and fails on the first frame with "image file is truncated",
+        # which carried no filename and landed as internal_error - "a defect in this
+        # engine" told to a user whose screenshot was still downloading
+        if getattr(exc, "filename", None):
+            raise
+        raise _damaged(path, exc) from None
     return frames
 
 

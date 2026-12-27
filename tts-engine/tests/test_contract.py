@@ -43,6 +43,10 @@ def test_manifest_shape_and_numbers():
     # r34: the manifest publishes the limit the engine enforces, not an empty slot.
     published = manifest["limits"]["max_minutes"]
     assert published["value"] * 60000 == contract.MAX_TRACK_MS
+    # The tie uses floor division, so a constant that is not a whole number of minutes
+    # would publish a limit smaller than the one enforced, and a track between the two
+    # would be accepted while the published maximum says it cannot be.
+    assert contract.MAX_TRACK_MS % 60000 == 0, "the published limit would round down"
     assert published["unit"] == "minutes" and published["basis"] == "policy"
     assert any(row["field"] == "pages" for row in manifest["scope_excluded"])
     assert list(walk_numbers(manifest)) == []
@@ -359,6 +363,10 @@ def test_a_proven_language_carries_no_such_warning(tmp_path):
 
 def test_a_missing_binary_refusal_names_the_binary_and_what_to_install(tmp_path, monkeypatch):
     engine = contract.Engine(state_path=str(tmp_path / "state.json"))
+    # the override is the documented way to point at a binary, so a machine that sets it is
+    # normal; this test is about a machine with no binary at all, and must clear it first
+    monkeypatch.delenv("TTS_FFMPEG", raising=False)
+    monkeypatch.delenv("TTS_FFPROBE", raising=False)
     monkeypatch.setattr(contract.shutil, "which", lambda name: None)
     problems = engine.check_binaries()
     assert problems and all("install it" in p for p in problems)

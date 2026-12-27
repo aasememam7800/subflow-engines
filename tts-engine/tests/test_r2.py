@@ -170,12 +170,12 @@ def test_cancellation_returns_only_after_every_worker_has_stopped(tmp_path):
 
     with pytest.raises(dub.RunCancelled):
         asyncio.run(dub.dub_file(src, _opts(tmp_path / "out"), provider, cancel=cancel))
+    # in_flight == 0 at return is the join: every worker has stopped, so no cue can start
+    # afterwards. A sleep here would only have proved that nothing started within the sleep,
+    # which is the false green on exactly the machine where a straggler is most likely.
     assert provider.in_flight == 0, f"{provider.in_flight} worker(s) still running at return"
-    started_at_return = provider.started
-    time.sleep(0.3)
-    assert provider.started == started_at_return, \
-        f"{provider.started - started_at_return} cue(s) started after the caller was told"
     assert provider.started <= len(range(1, 9)), provider.started
+    assert provider.started >= stop["after"], provider.started
 
 
 # 4. Preflight ignored TTS_FFMPEG/TTS_FFPROBE and never checked the version.
@@ -580,3 +580,46 @@ def test_refresh_manifest_never_writes_beside_the_package(tmp_path):
     outcome = engine.refresh_manifest(target_dir=str(chosen))
     assert outcome["written"] == [os.path.join(str(chosen), "measurements.json"),
                                   os.path.join(str(chosen), "manifest.json")]
+
+
+def test_a_state_write_retries_the_access_denied_a_reader_causes(tmp_path, monkeypatch):
+    """A Windows refusal is not always a permission the engine will never get.
+
+    Replacing a state file another handle has open without delete-sharing fails with
+    ERROR_ACCESS_DENIED (5), and Python's open() shares read and write but not delete,
+    so 5 is what a reader holding the file produces. A single refusal must be waited
+    out; a refusal that never clears must still raise, named, rather than being
+    swallowed as if the write had landed.
+    """
+    import errno
+
+    state_path = str(tmp_path / "state.json")
+    store = state.StateStore(state_path)
+    store.update({"count": 0})
+
+    real = os.replace
+    calls = {"n": 0}
+
+    def denial():
+        exc = PermissionError(errno.EACCES, "Access is denied")
+        exc.winerror = 5
+        return exc
+
+    def once(src, dst, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise denial()
+        return real(src, dst)
+
+    monkeypatch.setattr(os, "replace", once)
+    store.update({"after": 1})
+    assert store.get().get("after") == 1, "a single access denial lost the update"
+
+    def always(src, dst, *args, **kwargs):
+        raise denial()
+
+    monkeypatch.setattr(os, "replace", always)
+    with pytest.raises(PermissionError) as caught:
+        store.update({"never": 1})
+    assert "state_unwritable" in str(caught.value)
+    assert store.get().get("after") == 1

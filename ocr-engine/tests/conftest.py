@@ -24,6 +24,71 @@ AR_CUES = [(0.5, 3.5, "مرحبا بكم في الفيديو"),
            (7.5, 9.5, "وهذا هو السطر الثالث")]
 
 
+# Every code any test sees come out of run(), collected for one assertion at the end
+# of the session. A static scan of literals misses the next shape - a code returned
+# from a helper, chosen by an if on message text, or looked up in a table - and this
+# does not care how the string was made, only that it came out.
+CODES_SEEN: set[str] = set()
+# the union is kept on disk so a suite run in several sessions still ends with one
+# accumulated set: a session here is capped at about two minutes of tests, and a
+# check that only ever saw one chunk would be checking a slice of the engine
+CODES_FILE = Path(__file__).resolve().parent.parent / ".cache" / "codes_seen.json"
+
+
+def _load_codes() -> set:
+    try:
+        return set(json.loads(CODES_FILE.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return set()
+
+
+def _save_codes(seen: set) -> None:
+    try:
+        CODES_FILE.parent.mkdir(parents=True, exist_ok=True)
+        CODES_FILE.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+    except OSError:
+        pass
+
+
+@pytest.fixture(scope="session", autouse=True)
+def record_codes():
+    from ocr_engine import engine as engine_module
+
+    original = engine_module.OcrEngine.run
+
+    def run(self, job, progress=None, cancel=None):
+        result = original(self, job, progress=progress, cancel=cancel)
+        if isinstance(result, dict):
+            for row in list(result.get("errors") or []) + list(result.get("warnings") or []):
+                if isinstance(row, dict) and row.get("code"):
+                    CODES_SEEN.add(str(row["code"]))
+        return result
+
+    CODES_SEEN.update(_load_codes())
+    engine_module.OcrEngine.run = run
+    yield
+    engine_module.OcrEngine.run = original
+    _save_codes(CODES_SEEN)
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """One assertion, at the end: every code a test saw is in the manifest."""
+    if not CODES_SEEN:
+        return
+    import ocr_engine
+
+    manifest = ocr_engine.docs.manifest()
+    declared = {row["code"] for row in manifest["error_codes"]["errors"]}
+    declared |= {row["code"] for row in manifest["error_codes"]["warnings"]}
+    seen = CODES_SEEN | _load_codes()
+    undeclared = sorted(seen - declared)
+    print(f"\ncodes seen in results so far (all sessions): {len(seen)}, "
+          f"declared in the manifest: {len(declared)}")
+    if undeclared:
+        print("UNDECLARED CODES SEEN: " + ", ".join(undeclared))
+        session.exitstatus = 1
+
+
 @pytest.fixture(scope="session")
 def corpus_dir() -> Path:
     if not (CORPUS / "manifest.json").exists():
