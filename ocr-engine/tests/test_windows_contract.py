@@ -22,6 +22,16 @@ from ocr_engine import create_engine
 
 WIN = sys.platform == "win32"
 
+# Every external process in this file is bounded. A subprocess with no timeout is the one
+# construct here that can hang forever, and on run 52050640910 a hang inside this file
+# cost the whole job its result: the step sat for 34 minutes and the job's ceiling killed
+# it, so the run could not say which question hung. These are ceilings on a hang, not
+# measurements of the work - icacls sets an ACE and ffmpeg encodes one second of colour,
+# both seconds of work on any runner - and a question that reaches one fails by name
+# rather than taking the job down with it.
+ICACLS_SECONDS = 60
+FFMPEG_SECONDS = 120
+
 
 def _png(path: Path, text: str = "Windows contract") -> Path:
     image = Image.new("RGB", (900, 260), "white")
@@ -67,8 +77,11 @@ def test_w01_a_scratch_directory_that_cannot_be_made_is_a_named_refusal(tmp_path
     folder.mkdir()
     if WIN:
         user = os.environ.get("USERNAME") or ""
-        done = subprocess.run(["icacls", str(folder), "/deny", f"{user}:(OI)(CI)(W)"],
-                              capture_output=True, text=True)
+        try:
+            done = subprocess.run(["icacls", str(folder), "/deny", f"{user}:(OI)(CI)(W)"],
+                                  capture_output=True, text=True, timeout=ICACLS_SECONDS)
+        except subprocess.TimeoutExpired:
+            pytest.fail(f"icacls did not finish within {ICACLS_SECONDS} seconds setting the ACE")
         if done.returncode != 0:
             pytest.skip(f"icacls could not set a deny-write ACE here: {done.stderr.strip()[:200]}")
     else:
@@ -213,9 +226,13 @@ def test_w09_a_short_video_is_read_under_this_platform_s_process_model(tmp_path)
     """The video path: a pool plus a subprocess, with frames still open at shutdown."""
     ffmpeg = os.environ.get("FFMPEG") or "ffmpeg"
     clip = tmp_path / "clip.mp4"
-    made = subprocess.run([ffmpeg, "-y", "-f", "lavfi", "-i",
-                           "color=c=white:s=320x120:d=1", "-pix_fmt", "yuv420p",
-                           str(clip)], capture_output=True, text=True)
+    try:
+        made = subprocess.run([ffmpeg, "-y", "-f", "lavfi", "-i",
+                               "color=c=white:s=320x120:d=1", "-pix_fmt", "yuv420p",
+                               str(clip)], capture_output=True, text=True,
+                              timeout=FFMPEG_SECONDS)
+    except subprocess.TimeoutExpired:
+        pytest.fail(f"ffmpeg did not finish within {FFMPEG_SECONDS} seconds making a one-second clip")
     if made.returncode != 0:
         pytest.skip(f"no ffmpeg to make the clip with: {made.stderr.strip()[:200]}")
     result = _read(_engine(tmp_path), clip, tmp_path, lang="eng")
