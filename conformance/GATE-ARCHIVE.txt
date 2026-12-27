@@ -86,3 +86,22 @@ cycle:
 Both were written into RULES.md earlier today, which is a tracked file inside the
 archive's tree; the check reported it as drift, correctly, and the notes moved here
 rather than the check being widened to accept them.
+
+A branch that was deleted, and what it held, so the answer is a line rather than a memory.
+
+  branch   gate-1.4.10-c25
+  head     2665ec8788df6a84edb7cf460b46c20edd4a3b31  "gate: c25_published_build reads the measurement table the engine declares"
+  base     841d9f91ce2c9ab8f2b9b8559a2f4a1a5de4de5c (main)
+  deleted  2026-12-27
+
+It was one commit ahead of main and 47 behind gate-1.4.10, and its commit was not an
+ancestor of gate-1.4.10: the c25 work was re-landed on the gate branch instead, so the
+branch held nothing the gate branch lacks (the diff is 404 lines of conformance/checks.py,
+of which gate-1.4.10 has 400 more). It is recorded here because a deleted branch is a
+question with no answer once the ref is gone, and the answer costs one line.
+
+The gate archive is built by .github/scripts/build_gate_archive.py, added with 1.4.12.
+Cuts before it were packed by hand and carry their builder's mtimes and ownership, which
+git does not record: 1.4.11 cannot be rebuilt byte for byte from its tree, and
+`build_gate_archive.py --check` says so rather than pretending otherwise. Every cut built
+by the script can be rebuilt exactly, which is what makes its digest worth signing.
