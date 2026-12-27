@@ -1,0 +1,65 @@
+Gate 1.4.13, the pointer half of the 1.4.13 motion.
+
+WHERE 1.4.12 ENDS. 1.4.12 is frozen, because a gate version is frozen the moment it
+produces a verdict. Its archive is conformance/gate-archive/
+conformance-gate-1.4.12.tar-748589c5-97963443.gz, sha256
+748589c549a1f2c3049b3c8f90b7bced0db225e7fc9a58c9762fea6466b98766, 219,220 bytes, 61
+entries, and `build_gate_archive.py --check` exits 0 on it. Every verdict this repository
+cited on formats r51 and tts r63 came from that gate.
+
+This cut's own archive is named in GATE-ARCHIVE.txt and in the commit that carries it, not
+here: the record travels inside the archive it would have to name, and a file that states
+its own container's digest is a file that can never be right in the copy that ships.
+
+This cut is the pointer half and nothing else. The silent-check half
+(6a5804b and b63a27e: a check that judges twenty entries and says nothing is
+indistinguishable from one that judged none, so the count and what was judged print on the
+failure path too) is the next cut and is not in these bytes.
+
+WHAT 1.4.13 CHANGES. One bug and one requirement, both about where a machine is named.
+
+THE DECLARED POINTER IS READ FIRST. c26 and c25 resolved the machine a document names by
+searching a list of key names the gate knew - host, hostname, machine, build, build_identity
+- and took the first that was populated. An engine that declared
+measurement_table.build_pointer and named its machine somewhere else was therefore judged
+on a guess, and a correct document could read as empty or, worse, resolve to the wrong kind
+of value. _machine_of now takes the declared pointer, resolves it, and reads the value
+there; the key list is the fallback for an engine that declares no pointer, and when the
+fallback runs the note says that the gate guessed. A pointer that is declared and resolves
+to nothing is its own finding, naming the pointer and the document: "the declared
+build_pointer names X and this document leaves it empty or absent". A pointer that resolves
+to a hostname where the rows carry a digest is a finding too, because a comparison between
+two kinds of value cannot be made and the hostname looks like an answer while a null is
+honest.
+
+THE DECLARED PATH IS READ BEFORE ANY STATE DOCUMENT, and _table_for had the same blindness:
+it looked for a table in the state the engine reported and only then at the path the engine
+declared, so an engine that ships its table in the package was judged against whatever the
+running process happened to write. The declaration is now read first, in both places.
+
+c25 REQUIRES THE DECLARATION RATHER THAN CHECKING IT WHEN PRESENT. c25 judged a current
+cost row's stamp against the identity the document names, but only once the engine had
+declared where that identity lives. An engine that published a current cost and declared no
+measurement_table.build_pointer passed by saying nothing: the comparison had a subject it
+was never told how to find. It is now a finding in its own right, raised before the identity
+comparison, and its text distinguishes "no measurement_table at all" from "no build_pointer
+in its measurement_table" so a reader learns which of the two it is.
+
+CONTRACT SECTION 6 AND RULES R22 TO R25 state the obligations the checks enforce, so the
+next engine builds to a shape instead of discovering a gate: one place and one value space,
+what an engine does when it cannot name its machine (null plus a machine-readable reason
+plus nothing published as current), what a row carries so a cost is traceable to it, and
+what a pointer resolves to.
+
+SELFTEST. The full run reports 4 NO, and all four are pre-existing contract-layer cases
+that need a contract layer this sandbox does not have (a-package-directory-names-the-same-
+layer, a-stated-implemented-version-is-used, an-environment-set-names-the-environment, the-
+live-flag-differs-and-is-not-counted). Every pointer case, every c25 case and every c26 case
+is yes, including the two new c25 directions and the case where a state document holds rows
+and a correct document read as empty.
+
+THE CUT WAS BUILT TWICE, and the reason is structural rather than an accident: the record
+names the archive and the archive carries the record, so the first build is thrown away once
+its digest is known and the second build is the one that ships. Both were built by
+.github/scripts/build_gate_archive.py on the same tree, so the second is reproducible from
+the tree by anyone; the first exists only in this sentence.
