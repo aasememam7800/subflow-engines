@@ -1,5 +1,5 @@
 # The shared engine contract
-contract_text: 6a9b9bd4aff4
+contract_text: c32a26ffd3e0
 
 **`contract_text` says which text this is.** The second line of this document is
 `contract_text: <12 hex>`: the first twelve hex digits of sha256 over this document's body -
@@ -319,6 +319,24 @@ gate reads either. Enumeration is not judgement. What a row must carry for a cos
 attributable is 6.3, and a collection that fails 6.3 is reported as failing it rather
 than being read as an empty table or as no table at all.
 
+**6.5 What a unit means.** A published cost's `unit` parses into a rate under the shared
+grammar: `s`, `ms`, `ms per <x>`, `ms_per_image`, `ms per page`, `ms per N s clip`. A row
+whose unit does not parse may be neither `usable` nor `current`, and that is one rule
+rather than two: a consumer reads `value_ms` to compare or estimate a row, so a row that is
+current with a number nobody can turn into a rate is a row that claims a measurement and
+offers nothing. The case that produced this clause published `ms/10s` on four current rows:
+a person reading the plan sentence saw a question mark where the number was, and the
+router refused the row for want of `value_ms`, so it could never be chosen. Unreadable and
+current cannot both be true.
+
+**6.6 What `measured_on` is.** `measured_on` is a field on the cost object itself, not a key
+inside `raw`, and it carries the identity of the build that measured the row in the same
+value space the build identity uses - the twelve hex digits over the tree. A provenance that
+survives only inside `raw` is a provenance no consumer reads, and it is the one per-row
+statement of where a number came from. A stamp of another shape identifies something this
+contract does not define: a forty-hex value may be a digest of something, and until the
+document says of what, a reader cannot tell whether the row is local.
+
 ## 7. An archive carries what its claims need, or the record does not make the claim
 
 An archive is read by someone who did not build it. Every claim its record makes about the
@@ -349,3 +367,19 @@ whose record makes a claim its bytes cannot support, and the reviewer's verdict 
 claims it counted and which it could not.** The reviewer is the only party holding the bytes
 and the record at the same time, so it is the only party who can make this judgement, and a
 verdict that lists what it could not run is doing the work this clause asks for.
+
+## 8. What a green run establishes, and what it does not
+
+Green here is conformance, not usefulness. A green real-engine run means the layer accepted
+the documents: the fields the contract requires are present and of the required shape, the
+units parse, the rows a cost is attributed to are verified and traceable, and the identity a
+document declares resolves. It does not mean the numbers are right, that the engine is
+useful, or that a refused property of an engine is visible here.
+
+That gap is not hypothetical. Two engines whose own reviewers refused them produced
+documents this layer accepted without a finding, because the refused properties - a
+measurement table that is a list of artefacts rather than of work, an identity rule of the
+engine's own - are invisible to a check that reads only the declaration and the files. The
+same run accepted four current rows whose unit the layer could not parse into a rate, which
+is why 6.5 exists. A reader who takes green as "this engine works" is reading a statement
+nobody made.
