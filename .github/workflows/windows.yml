@@ -164,6 +164,16 @@ jobs:
       - name: Run the engine's own test suite
         working-directory: .shipped/formats-engine
         shell: pwsh
+        # Bounded at 25 minutes, the same decision as the ocr suite's 20, and for the
+        # same reason. On run 52067483447 this step was in progress from 06:18:42 and
+        # never moved: steps 1-7 finished by 06:18:42, this one sat for 38 minutes, and
+        # the job's 50-minute ceiling killed it with no step named and no last test in
+        # the log. A bound turns that into "the action 'Run the engine's own test suite'
+        # timed out after 25 minutes" plus whatever the suite printed last, which is the
+        # difference between a hang nobody can name and a test name to chase. 25 because
+        # the suite ran to the end in about 20 on 79fb10b, and this is a ceiling on a
+        # hang rather than a target.
+        timeout-minutes: 25
         env:
           FORMATS_TEST: ${{ inputs.formats_test }}
           FORMATS_REPEAT: ${{ inputs.formats_repeat }}
