@@ -199,3 +199,31 @@ Neither reader was wrong; the repository had two states and neither sentence car
 Held by: nothing machine-checks this. The rule is that a statement about the repository says
 which commit it is a statement about, and that a verdict reporting repository state quotes both
 readings side by side when they differ rather than picking one.
+
+## 14. A required job names the version of the thing it judges, and what would make it green
+
+A job that is required but can never be green is worse than no job: it colours every run red,
+and a board that is always red teaches its readers to ignore red. The `conformance-gate-1.4.5`
+job was required for as long as it has existed and red for as long as the packages have declared
+contract 1.4: it unpacks the 1.4.5 cut of the gate, digest-pinned from `conformance/GATE-1.4.5.txt`,
+and judges packages cut for gate 1.4.17. It is not a membership refusal - c02 passes, so the gate
+accepts contract 1.4 - it is five checks (c04, c05, c06, c20) whose rules later releases changed.
+Two runs in a row, all three engines red, nobody able to say why: that is what the condition is
+for.
+
+Held by: the job is advisory from 2026-12-27, its row in the report says it is advisory and why,
+and the workflow comment states the release gap. Not machine-checked: nothing yet refuses a new
+required job that does not say which version of its subject it judges.
+
+## 15. A required job's failure message names the subject, not just the component
+
+`engine-link` failed twice with `AssertionError: formats-engine` and nothing else, and the
+Capability repr in the log is truncated, so the failing row was invisible. It cost two
+investigations and produced two wrong guesses before the row could be named by hand. A test whose
+whole complaint is the component's name sends the next reader to the engine, the layer and the
+runner at once.
+
+Held by: `tests/test_real_engines.py::test_each_engine_answers_the_capability_question` now
+asserts on the rows it found missing, printing each row's format/intent, its state, its unit and
+its reason, with the engine id, the engine version and the platform. Not machine-checked
+generally: nothing yet refuses a required job whose failure message is only a name.
