@@ -1117,6 +1117,66 @@ def _set_cases(destination, ok_all):
     checks.shipped_manifest_matches(ev, {}, check)
     cases.append(("c31-a-shipped-manifest-that-is-the-answer-passes",
                   check.status == PASS, f"c31 {check.status}"))
+    # c31 on a machine that is not the packing machine: the engine says, in its own answer,
+    # that its measurement rows are not current here (a build_identity_reason token), and the
+    # envelope leaves it derives from that fact - the expiry, the sample sentence, the note -
+    # are statements about THIS machine. The shipped manifest is a statement about the packing
+    # machine. Comparing them raw called a signed package broken on the first Windows run of
+    # this gate, so those leaves are excluded, named with both values, and counted; every
+    # other field is still compared, which the second case here proves.
+    foreign = {"frame_region": {"values": [
+        {"cost": {"expires_at": "2027-03-27", "sample": "median of 3 ok runs: 12.5 ms"}}]},
+        "measurement_table": {"build_identity_reason": "binary_missing"}}
+    root, ev = _package(empty_build, empty_build, foreign)
+    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": [],
+                   "frame_region": {"values": [
+                       {"cost": {"expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                   "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(ev, {}, check)
+    cases.append(("c31-a-foreign-machine-s-envelope-is-excluded-and-counted",
+                  check.status == PASS
+                  and any("excluded as machine-relative" in note for note in check.notes)
+                  and any("2 excluded as machine-relative" in note for note in check.notes),
+                  f"c31 {check.status}, {len(check.findings)} finding(s), "
+                  f"{[n[:60] for n in check.notes][:2]}"))
+    stale = dict(foreign)
+    stale["name"] = "answered-name"
+    root, ev = _package(empty_build, empty_build, stale)
+    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": [], "name": "shipped-name",
+                   "frame_region": {"values": [
+                       {"cost": {"expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                   "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(ev, {}, check)
+    cases.append(("c31-a-stale-field-still-fails-on-a-foreign-machine",
+                  check.status == FAIL
+                  and any(f.field == "manifest.json.name" for f in check.findings)
+                  and not any(f.field.endswith("expires_at") for f in check.findings),
+                  f"c31 {check.status}, "
+                  f"{[f.field for f in check.findings][:3]}"))
+    # and the case nobody had tested: a clock-derived leaf with no day to pin. It must not be
+    # compared at the runner's date - a correct package would red from the second day - and it
+    # must not be silently passed either, so it is excluded as undatable, named, and counted.
+    dated = {"frame_region": {"values": [
+        {"cost": {"expires_at": "2027-03-27"}}]}}
+    root, ev = _package(empty_build, empty_build, dated)
+    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": [],
+                   "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]}},
+                  handle)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches(ev, {}, check)
+    cases.append(("c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatable",
+                  check.status == PASS
+                  and any("excluded as undatable" in note for note in check.notes)
+                  and any("1 excluded as undatable" in note for note in check.notes),
+                  f"c31 {check.status}, {[n[:70] for n in check.notes][:2]}"))
 
     # the c30 flip, machine-checked rather than written: c30 is advisory only while the
     # gate's own list is the version at which it went advisory. The next bump of that

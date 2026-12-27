@@ -32,3 +32,27 @@ the record of what it did; this is the record of what the gate does now.
 
 `c23_refresh_window` and `c27_swallow_handlers` remain advisory, and `RELEASE-CONDITIONS.md`
 says so. Condition 12 - the app at 668bdb5d references `formats_engine` nowhere - is open.
+
+## The first Windows contact with c31, and what it changed
+
+c31 was written to compare the shipped manifest with the manifest the engine answers, and on
+Linux it found nothing to say about the three signed packages. On its first run on
+`windows-latest` it reported the ocr package as broken: ten leaves, `expires_at`
+`2027-03-27` shipped against `2026-12-27` answered, and `measured_on_note` and
+`build_identity_reason` present in the answer and absent from the file.
+
+Both documents were right. On Windows the engine cannot read the binary it measured
+against, so its measurement rows are not current there: the envelope it answers for a
+foreign row carries zero days, a sample sentence saying so, and a note; the shipped
+manifest was written on the machine that did measure, and says the numbers are good to
+`2027-03-27` on the installation it names. c31 compared the two raw and called a machine
+difference a package defect - the defect c05's machine-relative partition exists to
+prevent, reappearing in the check built to catch its cousin.
+
+c31 now partitions the leaves the currency test derives (`expires_at`, `sample`,
+`measured_on_note`, `build_identity_reason`, and anything under `build_identity`), prints
+each with both values, and counts them in the sentence that carries the count. Every other
+field is still compared, so a stale shipped value still fails on a foreign machine - there
+is a self-test case for exactly that. Two kinds of exclusion are counted separately, and a
+package whose date leaves were left out is told, in its own note, that its green is a
+weaker statement than a pinned one.

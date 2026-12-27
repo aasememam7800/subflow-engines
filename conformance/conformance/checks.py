@@ -2494,6 +2494,68 @@ def _shipped_manifest_path(package: str) -> str:
     return ""
 
 
+# The leaves a measurement envelope derives from whether its row is CURRENT on this machine.
+# An engine that measured a row on another installation publishes an envelope for a foreign
+# row: zero days (so expires_at is the row's own date, not the shipped one), a sample
+# sentence that says the row is foreign, and a measured_on_note saying so; when it cannot
+# read the local binary the measurement table carries a build_identity_reason token instead
+# of an identity.
+MACHINE_CURRENCY_LEAVES = ("expires_at", "sample", "measured_on_note", "build_identity_reason")
+MACHINE_RELATIVE_BLOCKS = ("build_identity",)
+# The leaves an engine derives from the day it runs. With no day pinned these cannot be
+# compared at all: the shipped value is pack-day+N and a regeneration is run-day+N, so a
+# correct package would red from the second day onward.
+CLOCK_DERIVED_LEAVES = ("expires_at",)
+_DATE_SHAPED = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
+def _date_shaped(value) -> bool:
+    return isinstance(value, str) and bool(_DATE_SHAPED.match(value))
+
+
+def _is_clock_derived(item) -> bool:
+    """Whether this difference is a day the engine derived from the clock it ran under."""
+    path, left, right = item
+    bare = path.lstrip(".")
+    if bare.split(".")[-1] in CLOCK_DERIVED_LEAVES:
+        return True
+    return _date_shaped(left) and _date_shaped(right)
+
+
+def _is_machine_currency(path: str) -> bool:
+    """Whether a leaf's value is a statement about THIS machine rather than about the package."""
+    bare = path.lstrip(".")
+    if not bare:
+        return False
+    return (bare.split(".")[-1] in MACHINE_CURRENCY_LEAVES
+            or bare.split(".")[0] in MACHINE_RELATIVE_BLOCKS)
+
+
+def _machine_currency_reason(answered, path="") -> str:
+    """What the answer itself says about its rows not being current on this machine, or ''.
+
+    Read from the document, never assumed: a package whose rows ARE current here says
+    nothing of the kind, and then nothing is excluded and this check is as sharp as before.
+    """
+    if isinstance(answered, dict):
+        for key, value in answered.items():
+            here = f"{path}.{key}" if path else key
+            if key == "build_identity_reason" and isinstance(value, str) and value:
+                return (f"the answer declares {value!r} at {here}, so its measurement rows "
+                        f"are not current on this machine")
+        for key, value in answered.items():
+            here = f"{path}.{key}" if path else key
+            found = _machine_currency_reason(value, here)
+            if found:
+                return found
+    elif isinstance(answered, list):
+        for index, value in enumerate(answered):
+            found = _machine_currency_reason(value, f"{path}[{index}]")
+            if found:
+                return found
+    return ""
+
+
 def _leaf_count(node) -> int:
     """How many declared leaves a document has, whatever its shape."""
     if isinstance(node, dict):
@@ -2576,30 +2638,77 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
         check.fail(engine, "manifest.json", "an object", type(shipped).__name__)
         return check
     differences = _leaf_differences(shipped, answered)
+    # THE MACHINE IS NOT THE PACKAGE. Some of what an engine answers is a true statement
+    # about THIS machine rather than about the package: the expiry a foreign measurement row
+    # gets, the sentence that says the row is foreign, and the token naming why the local
+    # binary could not be read. The shipped manifest is a true statement about the PACKING
+    # machine. Comparing the two raw reports a machine difference as a package defect, which
+    # is what this check did on its first Windows contact with ocr r62: ten leaves, shipped
+    # expires_at 2027-03-27 against answered 2026-12-27, and it called a signed package
+    # broken. Those leaves are partitioned out, printed with BOTH values, and counted in the
+    # sentence that carries the count. Nothing else is excluded, so a stale shipped field
+    # still fails here on a foreign machine.
+    # TWO KINDS OF EXCLUSION, COUNTED SEPARATELY, because they fail differently: a
+    # machine-relative leaf is right on any machine, while an undatable leaf is a hole that
+    # only shows when the document carries a clock-derived date. One combined "excluded"
+    # number would let the second hide behind the first.
+    clock_note = perturbation.get("clock_at") or ""
+    pinned_ok = bool(clock_note) and "no day could be pinned" not in clock_note
+    machine_reason = _machine_currency_reason(answered)
+    machine_leaves, undatable, kept = [], [], []
+    for item in differences:
+        if machine_reason and _is_machine_currency(item[0]):
+            machine_leaves.append(item)
+        elif not pinned_ok and _is_clock_derived(item):
+            undatable.append(item)
+        else:
+            kept.append(item)
+    differences = kept
+    for where, left, right in machine_leaves[:check.limit]:
+        check.note(f"excluded as machine-relative: manifest.json{where} - {left!r} shipped, "
+                   f"{right!r} answered, because {machine_reason}")
+    if len(machine_leaves) > check.limit:
+        check.note(f"... and {len(machine_leaves) - check.limit} more leaf/leaves excluded "
+                   f"as machine-relative for the same reason")
+    for where, left, right in undatable[:check.limit]:
+        check.note(f"excluded as undatable: manifest.json{where} - {left!r} shipped, "
+                   f"{right!r} answered, and no day could be pinned, so the two days are not "
+                   f"comparable and neither is called wrong")
+    if len(undatable) > check.limit:
+        check.note(f"... and {len(undatable) - check.limit} more leaf/leaves excluded as "
+                   f"undatable for the same reason")
     for where, left, right in differences[:check.limit]:
         check.fail(engine, f"manifest.json{where}",
                    "the value the engine answers from manifest()",
                    f"{left!r} shipped, {right!r} answered")
     if len(differences) > check.limit:
         check.suppressed += len(differences) - check.limit
-    # how many leaves were compared, and how many differed: the first number is the size of
-    # the question, the second is the answer. A count of differences alone reads as "1" on a
-    # clean run, which looks like a check that compared almost nothing.
+    # how many leaves were compared, how many differed, and how many were left out: the
+    # first number is the size of the question, the second is the answer, and the third is
+    # the part of the question this machine could not ask.
     compared = _leaf_count(shipped)
-    # AND HOW MANY WERE LEFT OUT, in the same sentence as the count, because a check that
-    # narrows its question without saying so turns a narrowed answer into a broad claim.
-    # This comparison excludes nothing: it holds the shipped file against the engine's own
-    # answer. The probe's expires_at exclusion is a fallback in c05's perturbation comparison
-    # when no day can be pinned, and it does NOT reach here - so the note says which check the
-    # exclusion belongs to instead of leaving a reader to assume it covers this one.
-    clock_note = perturbation.get("clock_at") or ""
-    pinned_ok = bool(clock_note) and "no day could be pinned" not in clock_note
     if pinned_ok:
         clock_text = f"at the pinned clock ({clock_note})"
-        excluded_text = "nothing was excluded from this comparison"
     else:
         clock_text = ("at the runner's date, because no day could be pinned: the document "
                       "carries neither a generated_at day nor a measured_at day")
+    parts = []
+    if machine_leaves:
+        parts.append(f"{len(machine_leaves)} excluded as machine-relative and named above, "
+                     f"because {machine_reason}")
+    if undatable:
+        parts.append(f"{len(undatable)} excluded as undatable and named above, because no day "
+                     f"could be pinned, so a shipped pack-day date and a regeneration's "
+                     f"run-day date are not comparable")
+    if parts:
+        excluded_text = "; ".join(parts) + "; nothing else was excluded"
+        if undatable:
+            excluded_text += ("; a green on this package is a WEAKER statement than a green "
+                              "on a package whose clock was pinned, because its date leaves "
+                              "were left out of the comparison")
+    elif pinned_ok:
+        excluded_text = "nothing was excluded from this comparison"
+    else:
         excluded_text = ("nothing was excluded from THIS comparison - the probe's expires_at "
                          "exclusion with no pinned day belongs to c05's perturbation "
                          "comparison, not to this one")
