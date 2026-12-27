@@ -1,15 +1,14 @@
 {
   "engine": "ocr-engine",
   "file": "ocr-engine.tar.gz",
-  "cut": "r67",
-  "build": "1.0.0+d7fb909dee53",
-  "sha256": "6645c2c7849016839d1d18c231b1fae9bfac18601d7a938f0830397aee97d3b5",
-  "bytes": 24443253,
+  "cut": "r68",
+  "build": "1.0.0+8322c2dc844c",
+  "sha256": "b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73",
+  "bytes": 24443266,
   "members": 107,
-  "root_digest": "01075afdfd3c02ae90a66707ab4d423b1774297c864a0929148beb726e6de4dc",
   "contract_version": "1.4",
   "contract_text": "cb9d5dec5674",
-  "tests_digest": "cf0fa0bdca50eedda752ebe68e5b8b2f5e43a1c17bc58c80706cc3b07e7af784",
+  "tests_digest": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c",
   "gate": {
     "version": "1.4.17",
     "sha256": "80b992338657f2e49c9585783043307b42fc2fc2c68d3575d26724e7a8ef2a8b",
@@ -26,11 +25,11 @@
     "measured_on": "these bytes, extracted clean before the run"
   },
   "signature": "approved by the engine reviewer, who computed the archive digest from the bytes",
-  "signed_at": "2026-12-27T14:16:47+0200",
+  "signed_at": "2026-12-27T14:52:49+0200",
   "supersedes": {
-    "cut": "r63",
-    "sha256": "0adff21441a948bc468ce6d23c2905d1dd54f89d1936a8d9fa5784b94cb1ecfe"
+    "cut": "r67",
+    "sha256": "6645c2c7849016839d1d18c231b1fae9bfac18601d7a938f0830397aee97d3b5"
   },
   "note": "the archive digest is the subject; the gate digest is the instrument the row was measured on. A row measured on a refused gate is not a row, so both digests are named here and neither is implied by the other.",
-  "signature_recorded_at": "REVIEWS/ocr-r67.md at this commit on cut/ocr-r67"
+  "signature_recorded_at": "REVIEWS/ocr-r68.md at this commit on cut/ocr-r67"
 }

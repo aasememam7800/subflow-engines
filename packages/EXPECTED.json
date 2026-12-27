@@ -17,10 +17,10 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r67",
-      "build": "1.0.0+d7fb909dee53",
-      "sha256": "6645c2c7849016839d1d18c231b1fae9bfac18601d7a938f0830397aee97d3b5",
-      "status": "signed: ocr r67 is signed, and its gate row is PASS on conformance gate 1.4.17 (80b99233...). No Windows result is claimed for it: the ENVIRONMENT vocabulary is a 1.4.18 condition, so until it lands a Windows FAIL there is an environment report, not a package verdict."
+      "cut": "r68",
+      "build": "1.0.0+8322c2dc844c",
+      "sha256": "b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73",
+      "status": "signed: ocr r68 is signed, and its gate row is PASS on conformance gate 1.4.17 (80b99233...). r68 is a carry-forward of r67 whose only changed members are the record and the tests digest; the Windows guard it carries lives in the test tree, which the archive does not ship, so a Windows run of this cut is what certifies it. No Windows result is claimed for it yet: the ENVIRONMENT vocabulary is a 1.4.18 condition, so until it lands a Windows FAIL there is an environment report, not a package verdict."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
