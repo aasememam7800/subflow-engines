@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import time
@@ -1175,25 +1176,148 @@ def test_build_id_follows_the_agreed_rule_exactly():
     assert hashlib.sha256(text.encode("utf-8")).hexdigest().startswith("3637ddbd6c31")
 
 
+def _slashed_strings(node, where=""):
+    """Every string VALUE in a document that begins with a slash, with its path."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield from _slashed_strings(value, f"{where}.{key}")
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _slashed_strings(value, f"{where}[{index}]")
+    elif isinstance(node, str) and node.startswith("/"):
+        yield where or "<root>", node
+
+
+def _resolves_as_pointer(document, pointer):
+    """True when the string is a JSON pointer that reaches a value in its own document."""
+    if not pointer.startswith("/"):
+        return False
+    node = document
+    for part in pointer[1:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and part.isdigit() and int(part) < len(node):
+            node = node[int(part)]
+        else:
+            return False
+    return True
+
+
 def test_no_record_names_a_path_of_the_machine_that_made_it():
     """A record that says where it ran makes the package refuse itself in someone
     else's hands: the path cannot resolve there, and a field recomputed from it moves.
 
-    This reads the record files themselves (not the writer's source), so it cannot
-    find a copy that merely documents the rule."""
+    THE RULE, NOT A PREFIX LIST. An earlier body of this test was five prefixes -
+    /workspace/, /home/, /Users/, /root/, /tmp/ - and it passed while seven
+    /usr/share/fonts paths sat in shipped reports, because /usr was not in the list. A
+    prefix list is true of the prefixes it names and false of the tree. This checks the
+    SHAPE of every string value instead: POSIX absolute, Windows drive, backslash path,
+    UNC share, home-relative tilde, file:// URL, and a relative path naming a file the
+    package does not carry. The one excuse for a leading slash is being a JSON pointer,
+    and only when the document itself declares that string as a pointer under a key
+    ending in "_pointer" - so /fonts/x.ttf in a document that happens to have a "fonts"
+    key is not excused by the key's name.
+
+    Scope, stated rather than implied: every .json under reports/ and docs/, and every
+    .md/.txt/.log under reports/. Prose under docs/ is out of scope because a path in an
+    example is not a record of where the machine keeps something; and
+    ocr_engine/measurements.json is governed by its own reproduction block, which says in
+    one place that its commands are dev-cut only and that the tools they name are not in
+    this archive."""
     root = Path(__file__).resolve().parent.parent
+    members = _package_members(root)
     bad = []
     for area in ("reports", "docs"):
         for path in sorted((root / area).rglob("*")):
-            if not path.is_file() or path.suffix not in {".json", ".md", ".txt", ".log"}:
+            if not path.is_file():
                 continue
-            if path.name.startswith("CONTRACT"):   # the contract's own quoted examples
-                continue
-            text = path.read_text(encoding="utf-8", errors="replace")
-            for marker in ("/workspace/", "/home/", "/Users/", "/root/", "/tmp/"):
-                if marker in text:
-                    bad.append(f"{path.relative_to(root).as_posix()}: {marker}")
+            under_reports = path.relative_to(root).parts[0] == "reports"
+            if path.suffix == ".json":
+                try:
+                    document = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+                except json.JSONDecodeError:
+                    bad.append(f"{path.relative_to(root).as_posix()}: not JSON")
+                    continue
+                for where, value in _slashed_strings(document):
+                    if _is_declared_pointer(document, value):
+                        continue
+                    if _machine_path(value, members):
+                        bad.append(f"{path.relative_to(root).as_posix()}: {where} = {value}")
+            elif under_reports and path.suffix in {".md", ".txt", ".log"}:
+                for number, line in enumerate(
+                        path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                    for token in line.split():
+                        if _machine_path(token.strip("`'\"()[],"), members):
+                            bad.append(f"{path.relative_to(root).as_posix()}:{number}: {token}")
     assert not bad, bad
+
+
+def _package_members(root):
+    """Every path the package carries, from the manifest's declared shipped_paths."""
+    try:
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    covered = set()
+    for entry in manifest.get("shipped_paths") or []:
+        target = root / entry
+        if target.is_file():
+            covered.add(entry)
+        elif target.is_dir():
+            for child in target.rglob("*"):
+                if child.is_file():
+                    covered.add(str(child.relative_to(root)))
+    return covered
+
+
+WINDOWS_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
+RELATIVE_FILE = re.compile(
+    r"^(?:\.{1,2}/)?[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*/[^/]+\.[A-Za-z0-9]{1,8}$")
+
+
+def _machine_path(value, members):
+    """True when the string names a place on the machine that made the record."""
+    if not isinstance(value, str) or not value:
+        return False
+    if value.startswith("file://"):
+        return True
+    if WINDOWS_DRIVE.match(value):
+        return True
+    if value.startswith("\\\\"):          # UNC share: two leading backslashes
+        return True
+    if value.startswith("~/"):
+        return True
+    if value.startswith("/"):
+        return True
+    if "\\" in value:                       # a backslash path anywhere
+        return True
+    if RELATIVE_FILE.match(value) and value not in members:
+        return True
+    return False
+
+
+def _is_declared_pointer(document, pointer):
+    """True when the document declares this string as a pointer AND it resolves.
+
+    The key's name is not evidence: a document with a "fonts" key would otherwise
+    excuse "/fonts/Noto.ttf" by coincidence."""
+    declared = {value for value in _declared_pointers(document) if isinstance(value, str)}
+    return pointer in declared and _resolves_as_pointer(document, pointer)
+
+
+def _declared_pointers(node, out=None):
+    if out is None:
+        out = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key.endswith("_pointer") and isinstance(value, str):
+                out.append(value)
+            _declared_pointers(value, out)
+    elif isinstance(node, list):
+        for value in node:
+            _declared_pointers(value, out)
+    return out
 
 
 def test_the_manifest_publishes_the_set_build_is_computed_over():
@@ -1722,7 +1846,7 @@ def test_the_digit_warning_needs_digits_on_the_page(sample, corpus_dir, tmp_path
         assert warned[0]["count"] >= 1, warned[0]
         assert result["reading"]["digits_unverified"] is True, lang
         assert result["reading"]["digits_record"] == (
-            "file:measurements.json#quality.numerals.ar"), lang
+            "file:ocr_engine/measurements.json#quality.numerals.ar"), lang
 
     # auto decides the language by a guess, so the row is asserted for agreement
     # between the flag and the warning rather than for a particular answer: an
@@ -2031,7 +2155,10 @@ def test_a_version_change_expires_the_measurements(monkeypatch):
                                 intent="auto_detect", codecs=None, note="a row")
     assert row["expired"] is True, row["expired"]
     assert row["usable"] is False, row["usable"]
-    assert row["cost_state"] == "expired", row["cost_state"]
+    # contract 1.4: an expired envelope is cost_state "unknown" with usable false. A
+    # state of its own reads better and is refused by the gate's arithmetic (c06), so
+    # this test asserted a shape the gate rejects until r55.
+    assert row["cost_state"] == "unknown", row["cost_state"]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the fake ffprobe is a #!/bin/sh script; "
@@ -2238,7 +2365,7 @@ def test_an_expired_envelope_says_so(tmp_path):
                                     codecs=None, note="expiry check")
         assert row["expired"] is True, row
         assert row["usable"] is False, row
-        assert row["cost_state"] == "expired", row
+        assert row["cost_state"] == "unknown", row
     finally:
         measurements.record = original
 
@@ -2249,6 +2376,7 @@ def _read_job(path, out):
             "options": {"lang": "en"}, "outputs_dir": str(out)}
 
 
+@pytest.mark.skipif(os.name == "nt", reason="on Windows a directory's mode does not deny writing, so this test cannot create the condition it needs: chmod 0555 leaves the directory writable, the run returns ok and the assertion would be an accusation the platform cannot support. The mapping it drives is reached on Windows through the file case beside it, where a read-only attribute does refuse the write")
 def test_a_read_only_state_directory_is_a_machine_fault_not_an_engine_defect(tmp_path, sample):
     """chmod 0555 on the state directory - a locked folder, a disk gone read-only.
 
