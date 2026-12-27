@@ -1,5 +1,5 @@
 contract_version: 1.4
-contract_text: 8a079bcd5ad8
+contract_text: b9f937eb8a40
 
 # CONTRACT 1.4 — the four changes
 
@@ -397,9 +397,14 @@ cannot do, and such a row is neither verifiable nor publishable. It is recorded 
 with the extension the catalog does not offer, the muxer that wrote the file, and the
 planner's refusal, so a reader can tell a target this build chose not to offer from one it
 cannot write. The other half of this clause follows: a published cost must be traceable to a
-verified row, and a verified row must be one the entry point can reach. It applies to a row
-that carries no measurement of its own as much as to a target the build cannot address,
-because both are rows a reader cannot attribute.
+verified row, and a verified row must be one the entry point can reach.
+
+A published cost must cite the row it came from, and the citation is what makes it
+attributable. A (format, intent) key is not an attribution on its own, because one extension
+can carry more than one muxer: `.asf` is written by both `asf` and `asf_stream`, and `.mxf` by
+both `mxf` and `mxf_opatom`, so a key can collapse a verified row and a failed one into a
+single name. Where that happens, the published cost names the record it came from and a reader
+follows the name; a published cost that names nothing is the defect, not the shared key.
 
 The pairing is the point rather than a tidy-up, and one cut shows what it does: formats went
 from 152 verified rows to 129 - minus 23 - with the same 348 keys before and after and
@@ -408,7 +413,14 @@ excluded), and c26 went from 27 findings on r53 to 3. Every one of those rows no
 three facts a reader needs: the extension the catalog does not offer, the muxer that wrote
 the file anyway, and the planner's refusal by name. It also makes "measured here" and
 "published here" the same statement, which is what a comparison across machines has to assume
-before it can compare anything.
+before it can compare anything. And which gate sees what belongs beside it: the findings
+against asf/audio, asf/video and mxf/audio exist under 1.4.11 and not under 1.4.12, because
+1.4.11 attributed by key and 1.4.12 resolves the citation, so a reader who sees 1.4.11 red and
+1.4.13 green on the same bytes is reading a gate that learned to look at the right thing
+rather than a regression. The excluded rows are the targets the planner refuses by name -
+unknown_target - bin/audio among them, because muxers_for('bin') is empty; they are not the
+asf and mxf pairs, whose published costs cite records.audit-asf-audio and
+records.audit-mxf_opatom-audio and are judged on those citations.
 
 And a caution about the number that measures it. The shared-key count follows the TABLE, not
 the answer: r52's 4 and r54's 3 both moved with the row set rather than with the fix, because
