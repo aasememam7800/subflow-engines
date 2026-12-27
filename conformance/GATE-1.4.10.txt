@@ -77,7 +77,11 @@ DOES_NOT_ESTABLISH.
    judged, and the build string rather than the version is the only thing that separates
    them: both formats trees declare 1.3.2. A reader of a CI red should check the build
    string before the verdict, and a record that quotes a board colour without the build
-   string is quoting the wrong artefact.
+   string is quoting the wrong artefact. The remedy, and it belongs beside the warning
+   rather than after it: a signed cut updates its folder in this repository in the same
+   motion as the signature, so the board always describes bytes somebody ships. Until that
+   is true, a Windows job that goes green has tested a tree nobody ships, which is the same
+   vacuity as a check that has never been shown to fail.
 
 5. c25's limit, written down rather than left implicit. c25 treats "no cost row is
    published as current" as not applicable and "the document names no rendering machine"
