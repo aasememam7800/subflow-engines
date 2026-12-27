@@ -80,9 +80,12 @@ printed, was:
 
     verdict: FAIL   pass 72  fail 6  skip 7  absent 0  not applicable 7   advisory 1   (86 checks against the engine, 7 not applicable)
 
-That line does not close: 72 + 6 + 7 + 0 is 85, and adding the 7 not applicable gives 92, while
-the line calls the total 86. The count this note stands behind is the six failing checks named
-below; the totals in that line are the gate's own arithmetic and are not a number to quote.
+That line closes once its parts are named: the gate computes the total as pass + fail + skip +
+advisory (model.py, `engine_checks`), so 72 + 6 + 7 + 0 + 1 = 86 exactly. The defect is wording,
+not counting - the advisory count prints last without being named as one of the terms, and the
+"absent" and "not applicable" terms print between the parts without saying they are outside the
+total, so a reader who adds the visible numbers gets 85. It is a 1.4.18 condition with its own
+closing event: the line names its parts and a self-test asserts that they sum.
 
 The six, by check and package: c28 on formats-engine, c28 on tts, and on ocr
 c04_not_applicable, c20_free_text, c26_foreign_table and c28. c23_refresh_window failed on ocr
@@ -90,13 +93,31 @@ too and is advisory, so it does not move the verdict.
 
 A reviewer's own fleet run on the same three archive digests printed a different verdict: 83
 pass / 3 fail / 4 skip / 3 not applicable, with only c28 failing on each engine, and ocr alone
-PASS 28/0/1/2 with c04, c20 and c26 all passing. Two runs, one gate archive, the same three
-archive digests, two verdicts - so the difference is in the invocation or the environment
-rather than in the bytes, and **which of the two it is remains open at the time of writing**.
-Whether any of the six is a property of the runner rather than of the bytes is open for the
-same reason: the gate asks each engine and judges the documents it answers on that machine, and
-c25's own note on the job's run says there is no printed host to compare against. An open
-question recorded as open is worth more than a note that resolves it by leaving it out.
+PASS 28/0/1/2 with c04, c20 and c26 all passing.
+
+The difference is the environment, and the job's own log says which part of it. Its c26 finding
+reads: "expected a cost for a row this machine measured; found the table row is stamped with
+this machine's identity (ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa) and
+the answer publishes it as not_measured_here (constructed from the engine's own pointer at
+'ocr_engine/measurements.json')". That stamp is r68's own identity, so the gate read r68's
+table. What differed is the ANSWERED document: the manifest the engine answered declares
+`binary_missing` at `measurement_table.build_identity_reason` where the shipped one has
+`<absent>`, and that one change rewrites the answered `expires_at` (2026-12-27 against a shipped
+2027-03-27), adds the `measured_on_note` sentence the shipped document does not carry, and turns
+the costs into `not_measured_here`. The path is deliberate in the gate: c31's own docstring says
+"To exercise the foreign-machine path, run the engine with its measured binary off PATH (for
+ocr, run the gate with PATH stripped of tesseract): the engine then answers for a foreign row".
+
+So the six are the runner's environment rather than the bytes. c28 is the fleet's three texts
+and is real on any machine; the four ocr failures follow from an answered document produced
+with the engine's measured binary off PATH, and they do not say anything about r68's archive.
+
+What that leaves open is a contract question rather than a runner one, and the next cut has to
+answer it: 6.2 says an engine that cannot name the machine must publish no cost row as
+`current`, which is what ocr did, and c26 fails it for not publishing a cost for a row stamped
+as its own. When the table is stamped and the binary is missing, the two rules point opposite
+ways, and the body has to say which wins - otherwise no ocr run can be green on a machine where
+the engine cannot identify its tesseract.
 
 A run handed one package cannot compare a fleet, and the check says so instead of passing: that
 is why the signature's PASS (28 pass / 0 fail / 1 skip / 2 not applicable over 29 checks
