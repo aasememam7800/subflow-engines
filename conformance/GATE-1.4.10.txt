@@ -83,6 +83,16 @@ DOES_NOT_ESTABLISH.
    is true, a Windows job that goes green has tested a tree nobody ships, which is the same
    vacuity as a check that has never been shown to fail.
 
+   The same rule, one file over, and the second time tonight that a static record went out
+   of step with the thing it describes. packages/EXPECTED.json is the authority for which
+   bytes the checks judge; when the signed cuts landed the archives moved and that file did
+   not, so tts was recorded at r45 while packages/tts-engine.zip was r58. The cost was two
+   red jobs and a gate run spent refusing to judge: conformance and engine-link both stopped
+   at "the tts-engine subject is STALE ... so no verdict was produced". So the remedy above
+   and this one are one rule with two nouns: a signed cut updates its folder and
+   packages/EXPECTED.json in the same motion as the signature. A static record of what to
+   expect is part of the cut, not a note about it.
+
 5. c25's limit, written down rather than left implicit. c25 treats "no cost row is
    published as current" as not applicable and "the document names no rendering machine"
    as a finding. The vacuous case it could have - a table with rows but none carrying a
@@ -136,6 +146,14 @@ DOES_NOT_ESTABLISH.
    already needs exactly that mechanism, so one helper serves both. A skip would be honest
    but it would leave state_unwritable unexercised on the only platform that has the ACL
    failure this code exists for.
+
+REFUSING IS THE DESIGN WORKING, not the design failing. Twice tonight a check was right
+and its input was wrong: c26 refused an engine by name rather than skipping it, and the
+subject check refused to judge bytes it was not told it was judging - "a check must not
+report on bytes other than the ones it is believed to be reporting on, so no verdict was
+produced". Both reds are the check earning its keep, and both cost a run. A record that
+counts those as failures teaches the next person to weaken the check instead of fixing the
+input.
 
 RESOLVED, and worth keeping as a resolved contradiction rather than an open one. The
 buckets step on the idle run prints the absolute working directory
