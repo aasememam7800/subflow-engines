@@ -2537,24 +2537,54 @@ def _leaves_map(node, path="", out=None) -> dict:
     return out
 
 
-def _record_present(document, record: str) -> bool:
-    """Whether this document carries the record a sample_ref names.
+def _record_status(document, record: str) -> str:
+    """Whether this document carries the record a sample_ref names: present, absent, unknown.
 
-    The measurement file keeps its records as a list of objects with an `id`, so the id is
-    looked for there first; a document that keys records by path instead is walked. Reading
-    only one of the two shapes would fail a correct package, which is the same mistake as
-    passing a wrong one.
+    A measurement file keeps its records in one of several shapes - a list under "records", a
+    dict under "records", a bare list, a bare dict, or an exact top-level key - and the id may
+    be a string or a number. Every one of those is searched, comparing str(id) to str(record),
+    and a dotted path walk is the fallback only when no exact id was found anywhere. An
+    unknown shape answers "unknown", and an unknown shape is NOT evidence of staleness: a
+    staleness rule that fails a correct package is worse than the silence it replaces, and it
+    is the reason this function answers three ways instead of two.
     """
-    if isinstance(document, dict) and isinstance(document.get("records"), list):
-        return any(isinstance(item, dict) and item.get("id") == record
-                   for item in document["records"])
+    wanted = str(record)
+
+    def _ids(items):
+        for item in items:
+            if isinstance(item, dict) and "id" in item and str(item["id"]) == wanted:
+                return True
+        return False
+
+    shapes_seen = False
+    if isinstance(document, dict):
+        shapes_seen = True
+        if wanted in document:
+            return "present"
+        records = document.get("records")
+        if isinstance(records, list):
+            shapes_seen = True
+            if _ids(records):
+                return "present"
+        elif isinstance(records, dict):
+            shapes_seen = True
+            if wanted in records or any(str(key) == wanted for key in records):
+                return "present"
+    if isinstance(document, list):
+        shapes_seen = True
+        if _ids(document):
+            return "present"
     node = document
+    walked = True
     for part in record.split("."):
         if isinstance(node, dict) and part in node:
             node = node[part]
         else:
-            return False
-    return True
+            walked = False
+            break
+    if walked:
+        return "present"
+    return "absent" if shapes_seen else "unknown"
 
 
 def _staleness_by_own_terms(root, shipped_leaves, machine_leaves, today):
@@ -2586,14 +2616,22 @@ def _staleness_by_own_terms(root, shipped_leaves, machine_leaves, today):
                 except (OSError, ValueError) as exc:
                     problem = f"the file it names could not be read ({type(exc).__name__})"
                 else:
-                    if not _record_present(document, record):
+                    status = _record_status(document, record)
+                    if status == "absent":
                         problem = f"that file carries no record {record!r}"
+                    elif status == "unknown":
+                        problem = ""
                 if problem:
                     stale.append((where, left,
                                   f"the shipped sample names {ref!r}, and {problem}, so the "
                                   f"sample is stale by its own text and not a machine "
                                   f"difference"))
     return stale
+
+
+def _in_build_identity(path: str) -> bool:
+    bare = path.lstrip(".")
+    return bool(bare) and bare.split(".")[0] in MACHINE_RELATIVE_BLOCKS
 
 
 def _is_machine_currency(path: str) -> bool:
@@ -2669,6 +2707,16 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     package ships in manifest.json is a claim, and the engine's manifest() answer is a second
     copy of that claim. Where the two differ, one of them is wrong and no check said which -
     a shipped field nobody reads is a declaration with no subject.
+
+    HOW THE ANSWER IS INJECTED, so a reviewer can run this on a cut it did not build:
+    the probe puts the engine's own answer at
+    `evidence["perturbation"]["regenerated"]["value"]`, regenerated with the clock pinned to
+    the day the document carries, and this check reads it from there. To exercise the
+    foreign-machine path, run the engine with its measured binary off PATH (for ocr, run the
+    gate with PATH stripped of tesseract): the engine then answers for a foreign row by
+    itself - `build_identity_reason: binary_missing`, the run-day expiry, and the notes - and
+    this check partitions exactly those leaves. The self-test builds the same shapes directly,
+    one case per record layout, so the rule can be attacked without an engine at all.
     """
     engine = ev["engine_id"]
     root = (ev.get("load") or {}).get("root") or ""
@@ -2728,16 +2776,29 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     # number would let the second hide behind the first.
     clock_note = perturbation.get("clock_at") or ""
     pinned_ok = bool(clock_note) and "no day could be pinned" not in clock_note
-    machine_reason = _machine_currency_reason(answered)
+    declared_reason = _machine_currency_reason(answered)
+    identity_reason = ("the build_identity block names the binaries of the machine that "
+                       "answers, which a package packed elsewhere cannot carry")
     machine_leaves, undatable, kept = [], [], []
+    identity_leaves = []
     for item in differences:
-        if machine_reason and _is_machine_currency(item[0]):
+        bare = item[0].lstrip(".")
+        if _in_build_identity(item[0]):
+            identity_leaves.append(item)
+            machine_leaves.append(item)
+        elif declared_reason and _is_machine_currency(item[0]):
             machine_leaves.append(item)
         elif not pinned_ok and _is_clock_derived(item):
             undatable.append(item)
         else:
             kept.append(item)
     differences = kept
+    reasons = []
+    if identity_leaves:
+        reasons.append(identity_reason)
+    if declared_reason:
+        reasons.append(declared_reason)
+    machine_reason = "; ".join(reasons)
     shipped_leaves = _leaves_map(shipped)
     stale = _staleness_by_own_terms(root, shipped_leaves, machine_leaves,
                                    datetime.date.today().isoformat())

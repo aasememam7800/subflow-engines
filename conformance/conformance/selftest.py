@@ -1142,17 +1142,23 @@ def _set_cases(destination, ok_all):
                   and any("2 excluded as machine-relative" in note for note in check.notes),
                   f"c31 {check.status}, {len(check.findings)} finding(s), "
                   f"{[n[:60] for n in check.notes][:2]}"))
-    stale = dict(foreign)
-    stale["name"] = "answered-name"
-    root, ev = _package(empty_build, empty_build, stale)
-    with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
+    stale_root = _tempfile.mkdtemp(dir=destination)
+    with open(os.path.join(stale_root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [], "name": "shipped-name",
-                   "frame_region": {"values": [
-                       {"cost": {"expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                   "frame_region": {"values": [{"cost": {
+                       "expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
+    stale_ev = {"engine_id": "ships-a-manifest", "load": {"root": stale_root},
+                "source": stale_root,
+                "calls": {"manifest": {"value": {
+                    "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                    "shipped_paths": [], "name": "answered-name",
+                    "frame_region": {"values": [{"cost": {
+                        "expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                    "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(ev, {}, check)
+    checks.shipped_manifest_matches(stale_ev, {}, check)
     cases.append(("c31-a-stale-field-still-fails-on-a-foreign-machine",
                   check.status == FAIL
                   and any(f.field == "manifest.json.name" for f in check.findings)
@@ -1205,6 +1211,64 @@ def _set_cases(destination, ok_all):
                      "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
     checks.shipped_manifest_matches(sample_ev, {}, check)
+    # the shapes a measurement file can keep its records in. Each of these is a CORRECT
+    # package whose sample_ref resolves, and every one of them was red by an earlier version
+    # of this rule: the rule now searches every shape and answers "unknown" rather than
+    # "absent" when it does not recognise one, because an unknown shape is not evidence of
+    # staleness.
+    _shape_cases = (
+        ("a-list-of-records-with-integer-ids", {"records": [{"id": 1}]}, "#1"),
+        ("a-document-carrying-both-shapes", {"records": [{"id": "other"}], "rec-1": {"v": 1}},
+         "#rec-1"),
+        ("a-bare-list-of-records", [{"id": "rec-1"}], "#rec-1"),
+        ("records-as-a-dict-keyed-by-id", {"records": {"rec-1": {"v": 1}}}, "#rec-1"),
+        ("a-flat-dotted-key", {"rec.1": {"v": 1}}, "#rec.1"),
+    )
+    for _label, _doc, _frag in _shape_cases:
+        _root = _tempfile.mkdtemp(dir=destination)
+        with open(os.path.join(_root, "measurements.json"), "w", encoding="utf-8") as _h:
+            json.dump(_doc, _h)
+        _ref = "file:measurements.json" + _frag
+        _shipped = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                    "shipped_paths": [], "frame_region": {"values": [{"cost": {
+                        "sample": "median of 3 ok runs: 12.5 ms", "sample_ref": _ref}}]},
+                    "measurement_table": {"build_identity_reason": "binary_missing"}}
+        _answered = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                     "shipped_paths": [], "frame_region": {"values": [{"cost": {
+                         "sample": "median of 3 ok runs: 11.1 ms", "sample_ref": _ref}}]},
+                     "measurement_table": {"build_identity_reason": "binary_missing"}}
+        with open(os.path.join(_root, "manifest.json"), "w", encoding="utf-8") as _h:
+            json.dump(_shipped, _h)
+        _ev = {"engine_id": "ships-a-manifest", "load": {"root": _root}, "source": _root,
+               "calls": {"manifest": {"value": _answered}}}
+        check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+        checks.shipped_manifest_matches(_ev, {}, check)
+        cases.append((f"c31-a-sample-ref-that-resolves-in-{_label}-is-not-stale",
+                      check.status == PASS,
+                      f"c31 {check.status}, "
+                      f"{[f.field for f in check.findings][:2]}"))
+    _root = _tempfile.mkdtemp(dir=destination)
+    with open(os.path.join(_root, "measurements.json"), "w", encoding="utf-8") as _h:
+        json.dump({"records": [{"id": "other"}]}, _h)
+    _shipped = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                "shipped_paths": [], "frame_region": {"values": [{"cost": {
+                    "sample": "median of 3 ok runs: 12.5 ms",
+                    "sample_ref": "file:measurements.json#cost.gone"}}]},
+                "measurement_table": {"build_identity_reason": "binary_missing"}}
+    _answered = dict(_shipped, frame_region={"values": [{"cost": {
+        "sample": "median of 3 ok runs: 11.1 ms",
+        "sample_ref": "file:measurements.json#cost.gone"}}]})
+    with open(os.path.join(_root, "manifest.json"), "w", encoding="utf-8") as _h:
+        json.dump(_shipped, _h)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches({"engine_id": "ships-a-manifest", "load": {"root": _root},
+                                     "source": _root,
+                                     "calls": {"manifest": {"value": _answered}}}, {}, check)
+    cases.append(("c31-a-sample-ref-that-names-no-record-in-any-shape-fails",
+                  check.status == FAIL
+                  and any(f.field.endswith(".sample") for f in check.findings),
+                  f"c31 {check.status}, "
+                  f"{(check.findings[0].found[:90] if check.findings else 'no finding')}"))
     cases.append(("c31-a-shipped-sample-naming-a-record-the-package-lacks-fails",
                   check.status == FAIL
                   and any(f.field.endswith(".sample") for f in check.findings),

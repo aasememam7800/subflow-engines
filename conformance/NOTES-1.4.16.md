@@ -1,6 +1,6 @@
-# 1.4.15, beside the digest
+# 1.4.16, beside the digest
 
-1.4.15 exists because three checks in 1.4.14 could not fail a cut, and because a correction to
+1.4.16 exists because three checks in 1.4.14 could not fail a cut, and because a correction to
 a signed cut is written beside its digest rather than inside it. 1.4.14's signature stands as
 the record of what it did; this is the record of what the gate does now.
 
@@ -15,7 +15,7 @@ the record of what it did; this is the record of what the gate does now.
 - `GATE-ARCHIVE.txt` carried a block naming the 1.4.12 archive as the tree's source, measured
   false against the tree's own members - sixteen differing files.
 
-## What 1.4.15 does instead
+## What 1.4.16 does instead
 
 - c21 reads the shipped `manifest.json` and compares its `build` to the value the tree
   produces. A package that ships no manifest at its root is a SKIP that says what was not
@@ -56,3 +56,13 @@ field is still compared, so a stale shipped value still fails on a foreign machi
 is a self-test case for exactly that. Two kinds of exclusion are counted separately, and a
 package whose date leaves were left out is told, in its own note, that its green is a
 weaker statement than a pinned one.
+
+## How a reviewer runs the foreign-machine path
+
+c31 reads the engine's answer from `evidence["perturbation"]["regenerated"]["value"]`, which
+the probe produces by regenerating the manifest with the clock pinned to the day the document
+carries. To make the engine answer for a FOREIGN machine, run it with its measured binary off
+PATH - for ocr, strip tesseract from PATH - and the engine answers with
+`build_identity_reason: binary_missing`, the run-day expiry and the notes that say so. That is
+how the Windows answer was reproduced on Linux and sent to the reviewer as a file, and it is
+what the self-test's record-shape cases stand in for when no engine is at hand.
