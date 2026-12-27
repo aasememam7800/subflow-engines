@@ -1,5 +1,5 @@
 contract_version: 1.4
-contract_text: 7d6094e28a55
+contract_text: 8a079bcd5ad8
 
 # CONTRACT 1.4 — the four changes
 
@@ -381,36 +381,40 @@ measurement it cannot attribute, and that is a finding. A document that names no
 says why, and publishes nothing current is a pass with a note: the engine has told the
 truth about what it does not know.
 
-**6.3 What a row carries.** A published cost must be traceable to the row that produced
-it. Every row a cost is attributed to carries the `format` and the `intent` the cost is
-keyed on, a `status` that says whether the measurement verified, and `measured_on` where
-the engine has an identity to stamp. A collection whose entries carry none of these is
-not a table of measurements - it lists files, not work - and no cost may be published
-from it. There is no second join path: a cost row that cannot be traced through
-`cost.sample_ref` to a verified row in the declared table is a number with no evidence,
-and the shape that makes it untraceable is the engine's to fix rather than the gate's to
-accept.
+**6.3 What a row carries, and what a row may be published for.** A published cost must be
+traceable to the row that produced it. Every row a cost is attributed to carries the `format`
+and the `intent` the cost is keyed on, a `status` that says whether the measurement verified,
+and `measured_on` where the engine has an identity to stamp. A collection whose entries carry
+none of these is not a table of measurements - it lists files, not work - and no cost may be
+published from it. There is no second join path: a cost row that cannot be traced through
+`cost.sample_ref` to a verified row in the declared table is a number with no evidence, and
+the shape that makes it untraceable is the engine's to fix rather than the gate's to accept.
 
-Two consequences follow, and they are one statement read twice. A published cost must
-name a target the entry point accepts. Where the planner refuses a target - an extension
-no muxer in the build answers to - the row behind it is a measurement of something this
-build cannot do, and such a row is neither verifiable nor publishable: the audit does not
-write it as a verified row, and the capability answer publishes no cost for it. A muxer
-that wrote a file but offers no extension the catalog can route is recorded as a note,
-naming the muxer, the extension the catalog does not offer, and the planner's refusal, so
-that a reader can tell "not offered here" from "not possible here". It follows that a row
-measured on this machine is a row published as a cost for this machine; the converse is
-the traceability rule above.
+A row may only exist for a target the entry point accepts. A target is addressed by its
+extension, and the extension map is what plan and decide read; a muxer that can write a file
+under an extension no muxer offers has produced a true measurement of something the build
+cannot do, and such a row is neither verifiable nor publishable. It is recorded as excluded,
+with the extension the catalog does not offer, the muxer that wrote the file, and the
+planner's refusal, so a reader can tell a target this build chose not to offer from one it
+cannot write. The other half of this clause follows: a published cost must be traceable to a
+verified row, and a verified row must be one the entry point can reach. It applies to a row
+that carries no measurement of its own as much as to a target the build cannot address,
+because both are rows a reader cannot attribute.
 
-That pairing is the point rather than a tidy-up. It makes "measured here" and "published
-here" the same statement, which is what any comparison across machines has to assume
-before it can compare anything: a check that reads a document's own header against its
-own rows is only meaningful if a row cannot exist without the machine that produced it.
-It also keeps the audit and the planner asking one question about one word, so the two
-cannot drift into different answers about the same muxer, which is where this went wrong.
-And the note is mandatory because a correction that removes a row and does not record why
-the row existed is a deletion: the next reader rediscovers the muxers and the same refusal
-a month later, with no record that anyone had already decided.
+The pairing is the point rather than a tidy-up, and one cut shows what it does: formats went
+from 152 verified rows to 129 - minus 23 - with the same 348 keys before and after and
+exactly 31 rows changing status (23 verified, 7 failed, 1 written_unreadable, all into
+excluded), and c26 went from 27 findings on r53 to 3. Every one of those rows now carries the
+three facts a reader needs: the extension the catalog does not offer, the muxer that wrote
+the file anyway, and the planner's refusal by name. It also makes "measured here" and
+"published here" the same statement, which is what a comparison across machines has to assume
+before it can compare anything.
+
+And a caution about the number that measures it. The shared-key count follows the TABLE, not
+the answer: r52's 4 and r54's 3 both moved with the row set rather than with the fix, because
+bin/audio's neighbour disappeared when argo_asf stopped being a verified row. A number that
+follows a set rather than a fix looks like progress and is not, which is why this clause asks
+for rows a reader can attribute rather than for a count of rows that changed.
 
 **6.4 What a pointer resolves to.** A declared pointer resolves to a populated string in
 the document at the declared `path`. A pointer that lands on null, on an absent field, or
