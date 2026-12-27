@@ -1035,7 +1035,8 @@ def _set_cases(destination, ok_all):
     # denominator to the grammar without adding its token fails this self-test before any
     # engine sees the list, and the two cannot drift again.
     contract = checks._free_text_list()
-    known = {token.lower() for token in contract["tokens"]["values"]}
+    tokens = contract["tokens"]["values"]
+    known = {token.lower() for token in tokens}
     wanted = (list(checks.UNIT_MEASURES) + list(checks.UNIT_DENOMINATORS)
               + ["clip", "clips"])
     absent = sorted({token for token in wanted if token.lower() not in known})
@@ -1044,6 +1045,39 @@ def _set_cases(destination, ok_all):
                   f"{len(set(wanted)) - len(absent)}/{len(set(wanted))} present, list "
                   f"version {contract.get('version')}"
                   + (f", absent: {absent}" if absent else "")))
+
+    # ...and the assertion that decides whether an engine can satisfy both checks: every
+    # string c29 accepts must be a RECORD under the closed list, compared the way c20
+    # compares it. A token-presence test with both sides lowercased passed while the two
+    # checks disagreed on 'kb per page', because c29 lowercases a unit and c20 does not.
+    accepted = []
+    for measure in checks.UNIT_MEASURES:
+        accepted.append(measure)
+        accepted += [f"{measure}/{d}" for d in checks.UNIT_DENOMINATORS]
+        accepted += [f"{measure} per {d}" for d in checks.UNIT_DENOMINATORS]
+        accepted += [f"{measure} per {n} s {c}" for n in ("10", "30")
+                     for c in ("clip", "clips")]
+    pool = set(tokens)
+    disagree = [unit for unit in accepted
+                if checks.unit_parses(unit)[0] and not checks._is_record(unit, pool)]
+    cases.append(("c29-every-unit-the-grammar-accepts-is-a-record-under-the-closed-list",
+                  not disagree,
+                  f"{len(accepted)} form(s) generated from the grammar, "
+                  f"{len(disagree)} not a record"
+                  + (f": {disagree[:6]}" if disagree else "")))
+
+    # the c30 flip, machine-checked rather than written: c30 is advisory only while the
+    # gate's own list is the version at which it went advisory. The next bump of that
+    # version fails this assertion, which forces the question instead of relying on someone
+    # rereading the ADVISORY comment. R30 in RULES.md is the prose half of the same rule.
+    C30_ADVISORY_LIST_VERSION = "1.3"
+    list_version = checks._free_text_list().get("version")
+    cases.append(("c30-advisory-only-while-the-list-is-the-version-that-made-it-advisory",
+                  ("c30_free_text_copy" in checks.ADVISORY)
+                  == (list_version == C30_ADVISORY_LIST_VERSION),
+                  f"list {list_version}, c30 advisory "
+                  f"{'c30_free_text_copy' in checks.ADVISORY}, "
+                  f"advisory-stage version {C30_ADVISORY_LIST_VERSION}"))
 
     # c30: a package's copy of the closed list is the gate's list
     def _c30(mutate=None, ships=True):

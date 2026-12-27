@@ -1,6 +1,9 @@
 # What each check asserts, and how it was seen to fail
 
-The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
+The gate enforces **CONTRACT v1.4**. It still reads packages declaring 1.3 and judges them
+against the rules both versions share; `spec.py` is the file that says which versions it
+implements, and this line is checked against it before every pack. Each rule and the check
+that carries it:
 
 | rule | what it says | check |
 | --- | --- | --- |
@@ -24,9 +27,12 @@ The gate enforces **CONTRACT v1.3**. Each rule and the check that carries it:
 | R17 | a verified output carries a digest and byte count the gate recomputes, and its checks enumerated; the manifest says what `verified` does and does not establish | c09, c02 |
 | R20 | `name` is an identifier: grammar, length, case, reserved words, unique in the fleet | c18 |
 | R21 | `live_volatile` declares what live may change; both directions; no timestamps in the declaration or the answer; two live=False answers identical with no field exempt; `$.live` excluded by name and said out loud; the comparison is both answers, never the manifest | c19 |
-| R22 | only the fields in `free_text.json` may carry free text | c20 |
+| R22 | only the fields in `free_text.json` may carry free text. The closed list is separately versioned and is at **1.3**: 16 fields, 92 tokens, and a reason line per token, including the tokens the grammar accepts and the list lacked, including the lowercase spellings of the byte measures | c20, c30 |
 | R23 | `build` is `<version>+<12 hex>` over exactly the declared `shipped_paths`; every line of the manifest text ends in `\n` including the last; a declared path that is absent and a shipped file that is uncovered are both findings; the contract's test vector is reproduced | c21 |
 | R18 | `min_samples` has a floor of 3, and every declared operation is priced or explained. A row that declares itself absent is not asked for samples: it has no measurement for them to sit behind | c15, c06 |
+| R28 | the contract a package ships is identified by a digest over its own body (`contract_text` in the front matter), and every package in the fleet ships the same text | c28 |
+| R29 | a published `cost.unit` is a TOKEN, not a sentence: `<measure>` alone, `<measure>/<denominator>`, `<measure> per <denominator>`, or `<measure> per N s clip`. The measures are ms, s, us, kB, MB and GB; the denominators are seconds, minutes, hours, jobs, images, pages, frames, files, units, runs, items, cues, kilobytes and megabytes, singular and plural. **The underscore spelling is refused**: `ms_per_image` is a third separator for a vocabulary that already has two, and a grammar that accepts whatever the fleet publishes grows every time somebody invents one. A row that is usable or published as current must parse; a row that publishes nothing is noted, not failed. **Which vocabulary governs:** c29 decides whether a unit parses and c20 decides whether a string is a record, and they are not two rules but one vocabulary seen twice - every form c29 accepts is a record under the closed list, which the self-test asserts over all 426 generated forms. Where they differ it is c20 that is wider (any single token with no whitespace is a record, so `ms_per_image` is not prose), never narrower, so a unit that satisfies c29 satisfies both | c29 |
+| R30 | a package's copy of the closed list is the gate's list, field for field, token for token and version for version. Advisory only while the gate's own list is version **1.3**, the version at which this check was introduced: the next bump of that version fails a self-test assertion that names this rule, so the flip is forced rather than remembered | c30 |
 
 Field names and shapes are the settled contract. Where the three engines'
 own documents disagree with it, the gate reports the disagreement; it does not
@@ -443,7 +449,32 @@ there is one, is `text` or `structured`.
 Seen to fail: `c17-non-file-kind` — a file declared with kind `report`, which the
 manifest does declare, so c16 is satisfied and c17 is the check that catches it.
 
-## The floor, and what it means for an extra field
+## c28 to c30 — what each one asserts, and how it was seen to fail
+
+The last three checks arrived with 1.4.14. Two are advisory and one is hard, and the
+difference is stated per row rather than left to the reader.
+
+| check | asserts | seen to fail |
+| --- | --- | --- |
+| c28_contract_text | the contract a package ships carries a `contract_text` digest of its own body, and every package in the fleet ships the same text | `c28-a-line-that-does-not-describe-its-own-text`, `c28-two-packages-with-different-text` — advisory |
+| c29_unit_grammar | a published unit is a token that parses into a rate, per R29 | `c29-a-usable-row-with-ms-10s-fails`, `c29-the-grammar-parses-what-it-says-and-nothing-else` — HARD |
+| c30_free_text_copy | a package's copy of the closed list is the gate's list, per R30 | `c30-a-copy-missing-a-grammar-token-names-it`, `c30-a-copy-at-an-older-list-version-fails` — advisory, with the flip asserted in the self-test |
+
+The two vocabularies for a unit were, for one hour, a contradiction rather than a tolerance:
+c29 lowercases a unit before matching a measure and c20 matches tokens case-sensitively, so
+`kb per page` parsed as a unit and was not a record, and an engine could satisfy one check and
+fail the other on the same field. The list now carries the lowercase byte measures with the
+reason on each line, and the self-test generates every form the grammar accepts and asserts
+each one is a record under the list. That is the check that would have caught it.
+
+c29 was hard before R29 existed, and it red a real package on a rule nobody had written
+down: six units on OCR, two `ms_per_image` and four `ms/10s`. That is the failure this
+document exists to prevent, and it was the reviewer's finding rather than ours. R29 now
+states the grammar as the gate enforces it, including what is refused, so the red is
+actionable. The grammar did not widen to accept the fleet's spelling: the fleet changes its
+spelling, and the numbers do not move.
+
+The floor, and what it means for an extra field
 
 A document may carry fields the contract does not name. The gate validates the
 fields it names, and it does not reject a name it does not know: a gate that did

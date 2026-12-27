@@ -48,6 +48,7 @@
    "frame",
    "frames",
    "GB",
+   "gb",
    "high",
    "hour",
    "hours",
@@ -60,6 +61,7 @@
    "job",
    "jobs",
    "kB",
+   "kb",
    "kHz",
    "kilobyte",
    "kilobytes",
@@ -67,6 +69,7 @@
    "low",
    "max",
    "MB",
+   "mb",
    "mean",
    "median",
    "megabyte",
@@ -132,8 +135,11 @@
    "megabyte": "a denominator the grammar accepts: c29 parses '<measure> per megabyte' and '<measure>/megabyte', so the token must be in the closed list or a valid unit is judged prose",
    "megabytes": "a denominator the grammar accepts: c29 parses '<measure> per megabytes' and '<measure>/megabytes', so the token must be in the closed list or a valid unit is judged prose",
    "kilobyte": "a denominator the grammar accepts: c29 parses '<measure> per kilobyte' and '<measure>/kilobyte', so the token must be in the closed list or a valid unit is judged prose",
-   "kilobytes": "a denominator the grammar accepts: c29 parses '<measure> per kilobytes' and '<measure>/kilobytes', so the token must be in the closed list or a valid unit is judged prose"
+   "kilobytes": "a denominator the grammar accepts: c29 parses '<measure> per kilobytes' and '<measure>/kilobytes', so the token must be in the closed list or a valid unit is judged prose",
+   "kb": "the lowercase spelling of kB: c29 lowercases a unit before it matches a measure, so 'kb per page' parses, while c20 matches a token case-sensitively - without this line the two checks disagree about one string, which is a contradiction and not a tolerance",
+   "mb": "the lowercase spelling of MB: c29 lowercases a unit before it matches a measure, so 'mb per page' parses, while c20 matches a token case-sensitively - without this line the two checks disagree about one string, which is a contradiction and not a tolerance",
+   "gb": "the lowercase spelling of GB: c29 lowercases a unit before it matches a measure, so 'gb per page' parses, while c20 matches a token case-sensitively - without this line the two checks disagree about one string, which is a contradiction and not a tolerance"
   }
  },
- "version": "1.2"
+ "version": "1.3"
 }

@@ -184,6 +184,54 @@ def check(archive: str) -> int:
     return 0
 
 
+STATEMENT = re.compile(r"enforces\s+\*{0,2}CONTRACT\s+v?(\d+\.\d+)", re.I)
+
+
+def check_contract_statements(root: str) -> list:
+    """A shipped document that says which contract the gate enforces must say the truth.
+
+    This is the reviewer's fourth pre-signature rule, run here so it is the gate's own check
+    before it is somebody else's. RULES.md said "the gate enforces CONTRACT v1.3" while
+    spec.py implemented 1.4, and it was byte-identical between 1.4.13 and 1.4.14, so it had
+    been stale through a signature. A check that reads only the records passes a stale book
+    every time, which is why this one reads the prose.
+    """
+    import importlib
+    import sys as _sys
+    _sys.path.insert(0, root)
+    try:
+        spec_module = importlib.import_module("conformance.spec")
+    finally:
+        _sys.path.remove(root)
+    implemented = str(getattr(spec_module, "CONTRACT_VERSION", "")).strip()
+    if not implemented:
+        return ["spec.py names no CONTRACT_VERSION, so no shipped statement can be checked "
+                "against it"]
+    problems = []
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIR_NAMES)
+        for name in sorted(files):
+            if not name.endswith((".md", ".txt")):
+                continue
+            # a record of a past cut says what was true of that cut, and is not a claim
+            # about the gate today
+            if re.match(r"GATE-1\.\d", name):
+                continue
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            try:
+                text = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            for match in STATEMENT.finditer(text):
+                found = match.group(1)
+                if found != implemented:
+                    line = text[:match.start()].count("\n") + 1
+                    problems.append(f"{rel}:{line} says the gate enforces CONTRACT v{found}; "
+                                    f"spec.py implements {implemented}")
+    return problems
+
+
 def check_against_tree(archive: str, root: str) -> int:
     """Compare the archive's members with the tree it names, byte for byte.
 
@@ -611,6 +659,12 @@ def main(argv=None) -> int:
         if report["not_exercised"]:
             print("  the record must say the self-test is incomplete and name these; "
                   "the pack refuses only on an absolute path or a missing file")
+    statements = check_contract_statements(args.root)
+    if statements:
+        raise SystemExit("the pre-pack contract-statement check refused this cut:\n  "
+                         + "\n  ".join(statements))
+    print("pre-pack contract-statement check: every shipped document names the version "
+          "spec.py implements")
     prov = update_provenance(args.root, version, args.out)
     problems = check_previous(prov, args.out)
     if problems:
