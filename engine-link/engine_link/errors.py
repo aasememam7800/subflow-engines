@@ -69,6 +69,10 @@ PLAN_INVALID = "plan_invalid"
 # kind, which the contract cannot name.
 INPUTS_COLLIDE = "inputs_collide"
 WORKSPACE_EXISTS = "workspace_exists"
+# A caller-supplied job id that is not a plain name. The id travels to the engine,
+# where it can become a filename, so a path separator or a leading dot is refused
+# here rather than trusted to the engine to refuse.
+JOB_ID_UNSAFE = "job_id_unsafe"
 RUN_RAISED = "run_raised"
 RUN_TIMED_OUT = "run_timed_out"
 RUN_TIMEOUT_INVALID = "run_timeout_invalid"

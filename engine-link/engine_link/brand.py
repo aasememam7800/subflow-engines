@@ -93,6 +93,11 @@ DEFAULT_SENTENCES: dict[str, str] = {
     "cost.unknown.undersampled": (
         "cost unknown: {samples} of the {needed} successful runs it needs"),
     "cost.unknown.none": "cost unknown: no successful run has measured it yet",
+    # A row the engine measured on another build is not a row nobody measured. The
+    # numbers exist and do not describe this build, and a person who reads "no run has
+    # measured it" will wait for a measurement that will never come.
+    "cost.unknown.elsewhere": "cost unknown: the numbers in the table were measured "
+                              "on another build and do not apply here",
     "cost.unknown.engine": (
         "cost unknown: the engine itself reports it as unknown"),
     "cost.unknown.not_estimable": (
@@ -141,6 +146,8 @@ DEFAULT_SENTENCES: dict[str, str] = {
     "option.reason.default": "the engine's declared default",
     "option.reason.only": "the only value that works for this request",
     "option.reason.unmeasured": "offered, but no successful run has measured it",
+    "option.reason.elsewhere": "offered, but the numbers in the table were measured "
+                              "on another build and do not apply here",
     "option.reason.engine_note": "the engine reports: {reason}",
     "option.reason.not_default": (
         "offered, but the engine's declared default was chosen"),
@@ -175,6 +182,18 @@ DEFAULT_SENTENCES: dict[str, str] = {
         "result; {cost}"),
     "option.workers.one": (
         "one worker: no successful run has measured a two-worker cost for this job"),
+    # The same two facts as the cost sentences: a two-worker row measured on another build
+    # is not a row nobody measured, and saying so sends someone to wait for a run that has
+    # already happened elsewhere.
+    "option.workers.one_elsewhere": (
+        "one worker: the two-worker numbers in the table were measured on another build "
+        "and do not apply here"),
+    "option.workers.one_expired": (
+        "one worker: the two-worker measurement expired on {date}"),
+    "option.workers.one_undersampled": (
+        "one worker: the two-worker cost has {samples} of the {needed} runs it needs"),
+    "option.workers.one_engine": (
+        "one worker: the engine says its two-worker cost is not current"),
     "option.workers.one_cores": (
         "one worker: this machine reports fewer than two cores"),
     "option.intent.engine": (

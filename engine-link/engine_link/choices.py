@@ -57,6 +57,10 @@ def cost_text(brand: Brand, cost: Cost | None) -> str:
         return brand.say("cost.current", value=_num(cost.unit.value_ms),
                          unit=cost.unit.human, samples=cost.samples,
                          low=_num(cost.low), high=_num(cost.high))
+    if cost.engine_state == "not_measured_here":
+        # The engine said where the numbers came from and it was not here. That is a
+        # different fact from a row nothing has measured, and the sentence says which.
+        return brand.say("cost.unknown.elsewhere")
     key = {
         "expired": "cost.unknown.expired",
         "undersampled": "cost.unknown.undersampled",
@@ -138,6 +142,10 @@ def _format_choices(brand: Brand, handle: EngineHandle, capability: Capability,
                 # reason to all of them.
                 brand.say("option.reason.engine_note", reason=cost.engine_note)
                 if not cost.usable and cost.engine_note else
+                # A row measured on another build is not a row nobody measured, and the
+                # engine said so in the row's own state. Same two facts as cost_text.
+                brand.say("option.reason.elsewhere")
+                if not cost.usable and cost.engine_state == "not_measured_here" else
                 brand.say("option.reason.unmeasured")
                 if not cost.usable else None),
             available=True,

@@ -47,7 +47,8 @@ class EngineHandle:
 
     def __init__(self, info: EngineInfo, engine: Any, entry: dict, state_dir: str,
                  notes: list[str], capability_error: EngineLinkError | None = None,
-                 state_parameter: str | None = None, fingerprint: str = ""):
+                 state_parameter: str | None = None, fingerprint: str = "",
+                 files_at_load: tuple[str, ...] = ()):
         self.info = info
         self.engine = engine
         self.entry = entry
@@ -56,6 +57,10 @@ class EngineHandle:
         self.capability_error = capability_error
         self.state_parameter = state_parameter
         self.fingerprint = fingerprint
+        # The files the package had when it was loaded, before anything in this
+        # process could write beside them. A check about "what the package ships"
+        # reads this, not the directory as it stands later.
+        self.files_at_load = files_at_load
         self._capability: Capability | None = None
         self._live_capability: Capability | None = None
 
@@ -221,6 +226,7 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
     # whatever it wrote part of the baseline — which is how a package writes code
     # at import and is never seen to change.
     digest_before = fingerprint(path)
+    files_before = files_at_load(path)
     manifest_file = os.path.join(path, MANIFEST_FILE)
     if os.path.exists(manifest_file):
         raw = _read_manifest_file(manifest_file)
@@ -295,7 +301,8 @@ def load(directory: str, state_root: str, verify: bool = True) -> EngineHandle:
             f"only into __pycache__, so these are files somebody put there. They are "
             f"part of the identity and shipping them is a finding, not a byproduct")
     handle = EngineHandle(info, engine, entry, engine_state, notes,
-                          state_parameter=parameter, fingerprint=digest_before)
+                          state_parameter=parameter, fingerprint=digest_before,
+                          files_at_load=files_before)
     if verify:
         try:
             handle.capability(live=False)
@@ -467,7 +474,36 @@ def _module_origin(module: Any) -> str:
 # ignoring it let the fingerprint call a tree unchanged after it changed. Python
 # only writes bytecode into `__pycache__`, so the component rule covers what the
 # suffix rule was reaching for and nothing more.
-IGNORED_NAMES = {"__pycache__", ".git", ".pytest_cache"}
+#
+# `.pytest_cache` used to be here and is not: a package that ships anything under
+# that name was invisible to both checks that could see it - the fingerprint called
+# the tree unchanged and the coverage check reported nothing. It is not engine
+# content, but a package that carries it is carrying files nobody declared, and the
+# honest way to keep it out of a package is not to write it (the harness runs pytest
+# with the cache provider off), not to look away from it. This skips fewer names
+# than CONTRACT.md's table lists, which is the strict direction: a tree that changed
+# can never read as unchanged.
+IGNORED_NAMES = {"__pycache__", ".git"}
+
+
+def files_at_load(directory: str) -> tuple[str, ...]:
+    """Every file in the package as it was when the layer loaded it, as POSIX paths.
+
+    Taken at the same moment as the fingerprint, before anything is imported and before
+    any tool in the process has had a chance to write. A check that judges "the package"
+    against the directory as it stands later is judging a tree some other instrument may
+    have walked through - and three times in one day a checking tool reported its own
+    footprint as a defect in the package it was measuring. This is the record of what
+    arrived.
+    """
+
+    found = []
+    for base, dirs, files in os.walk(directory):
+        dirs[:] = sorted(dirs)
+        for name in sorted(files):
+            found.append(os.path.relpath(os.path.join(base, name), directory)
+                         .replace(os.sep, "/"))
+    return tuple(sorted(found))
 
 
 def fingerprint(directory: str) -> str:

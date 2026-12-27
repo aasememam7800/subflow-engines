@@ -20,6 +20,7 @@ the whole comparison, and says so, rather than special-casing "the only engine".
 from __future__ import annotations
 
 import os
+import re
 import secrets
 from dataclasses import dataclass, field
 from typing import Iterable, Sequence
@@ -158,7 +159,7 @@ def route(handles: Sequence[EngineHandle], request: Request, brand: Brand) -> Pl
         cost_reason=(choices_module.cost_text(brand, chosen.cost) if chosen.cost
                      else brand.say("cost.unknown.none")),
         cost_note=_engine_cost_note(capability, chosen.cost),
-        job_id=request.job_id or _job_id(),
+        job_id=(check_job_id(request.job_id) if request.job_id else _job_id()),
         notes=chosen.notes,
     )
 
@@ -417,9 +418,10 @@ def decide_options(handle: EngineHandle, capability: Capability, request: Reques
         decisions.append(Decision("workers", int(workers),
                                   brand.say("option.reason.asked")))
     if workers is None and is_video and region_block.get("values"):
-        parallel = [c for c in capability.costs
-                    if c.operation == request.operation and c.usable
-                    and "two workers" in str(c.intent or "").lower()]
+        two_worker = [c for c in capability.costs
+                      if c.operation == request.operation
+                      and "two workers" in str(c.intent or "").lower()]
+        parallel = [c for c in two_worker if c.usable]
         region = str(options.get("frame_region") or "")
         if region:
             parallel = [c for c in parallel if region in str(c.intent or "").lower()] \
@@ -438,8 +440,8 @@ def decide_options(handle: EngineHandle, capability: Capability, request: Reques
             options["workers"] = 1
             decisions.append(Decision(
                 "workers", 1,
-                brand.say("option.workers.one") if not parallel
-                else brand.say("option.workers.one_cores")))
+                brand.say("option.workers.one_cores") if parallel
+                else _one_worker_reason(brand, two_worker)))
 
     # -- languages and voices ---------------------------------------------
     if request.operation == "dub" or "languages" in (request.options or {}):
@@ -616,7 +618,14 @@ def match_cost(capability: Capability, operation: str, options: dict,
         narrowed = [row for row in rows if row.format == target_format]
         if narrowed:
             rows = narrowed
-        elif any(row.format for row in rows) and input_kind is None:
+        elif any(row.format for row in rows):
+            # A format this engine has no row for. Falling back to another row's number
+            # would be a fabricated measurement: after one conversion an engine that
+            # stops declaring its other pairs leaves exactly one row, and that row's
+            # number would be shown for every format it can still produce. A format
+            # that happens to equal the input kind is no exception: an engine that keys
+            # its rows by the input kind has a row whose format IS that name, and it is
+            # found above by the format match, so reaching here means no such row.
             return None, "none"
     if input_kind:
         # Some engines key their cost rows by the input kind (an image read, a
@@ -695,6 +704,33 @@ def _choose(candidates: list[_Candidate], request: Request,
     return chosen, {"reason": reason, "others": others}
 
 
+def _one_worker_reason(brand: Brand, rows: list) -> str:
+    """Why this job runs one worker, in the vocabulary the cost sentences already use.
+
+    A two-worker row that exists and is not usable says why: measured on another build, or
+    expired, or undersampled, or contradicted by the engine's own envelope. Only a job with
+    no two-worker row at all can say nobody has measured one - and saying that about a row
+    that exists is the same false sentence the cost lines had, one dimension over.
+    """
+
+    row = rows[0] if rows else None
+    if row is None:
+        return brand.say("option.workers.one")
+    if getattr(row, "engine_state", None) == "not_measured_here":
+        return brand.say("option.workers.one_elsewhere")
+    reason = str(getattr(row, "reason", "") or "")
+    if reason == "expired":
+        return brand.say("option.workers.one_expired",
+                         date=str(getattr(row, "expires_at", "") or "?")[:10])
+    if reason == "undersampled":
+        return brand.say("option.workers.one_undersampled",
+                         samples=getattr(row, "samples", None) or 0,
+                         needed=getattr(row, "needed", None) or 0)
+    if reason == "engine":
+        return brand.say("option.workers.one_engine")
+    return brand.say("option.workers.one")
+
+
 def _rejection(brand: Brand, candidate: _Candidate) -> str:
     """Why a candidate lost, in a sentence that never calls an unknown a number."""
 
@@ -719,6 +755,42 @@ def _extension(path: str) -> str:
 
 
 _COUNTER = {"n": 0}
+
+
+# What a caller-supplied job id may be: a plain name. Letters, digits, dot, dash and
+# underscore, starting with a letter or digit so no leading dot or dash can make it
+# hidden or a switch, and short enough for a filename on every platform. The id is
+# handed to the engine, where the contract does not say what it may contain and an
+# engine may use it as a filename - so this is the layer's own refusal, not a
+# delegation. The layer's workspace name is sanitised separately; this is about the
+# value that leaves the layer.
+JOB_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+WINDOWS_DEVICE_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)})
+
+
+def check_job_id(value: str) -> str:
+    """The caller's job id if it is a plain name, or a refusal that names it.
+
+    Refused rather than rewritten: the id is how the caller correlates progress and
+    cancellation, so silently changing it would break the thing it is for. An id the
+    caller cannot have is a mistake worth hearing about.
+    """
+
+    text = str(value)
+    if not JOB_ID_PATTERN.match(text) or ".." in text:
+        raise EngineLinkError(
+            f"the job id {text!r} is not a plain name: letters, digits, dot, dash and "
+            f"underscore, starting with a letter or digit, at most 64 characters, and "
+            f"no '..'. It travels to the engine, where it may become a filename",
+            errors.JOB_ID_UNSAFE, job_id=text)
+    if text.split(".")[0].upper() in WINDOWS_DEVICE_NAMES:
+        raise EngineLinkError(
+            f"the job id {text!r} is a Windows device name, which cannot be a "
+            f"filename", errors.JOB_ID_UNSAFE, job_id=text)
+    return text
 
 
 def _job_id() -> str:

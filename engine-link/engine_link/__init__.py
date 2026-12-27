@@ -22,8 +22,8 @@ from .contract import IMPLEMENTED_CONTRACT_VERSION, SUPPORTED_CONTRACT_VERSIONS
 from .errors import EngineLinkError
 from .link import EngineLink
 from .loader import EngineHandle
-from .model import (Alternative, Capability, Cost, Decision, Plan, Quantity,
-                    RunOutcome)
+from .model import (Alternative, Capability, Cost, Decision, EngineErrorRow,
+                    EngineInfo, Output, Plan, Quantity, ReportDoc, RunOutcome)
 from .router import Request, RouteRefused
 
 __all__ = [
@@ -31,6 +31,10 @@ __all__ = [
     "IMPLEMENTED_CONTRACT_VERSION", "SUPPORTED_CONTRACT_VERSIONS",
     "Request", "RouteRefused", "Plan", "RunOutcome", "Capability", "Cost",
     "Quantity", "Decision", "Alternative",
+    # The contract dots into these four, so they are part of what it names:
+    # a result's outputs, the engine's own document, what a handle reports, and
+    # one error row with whose words its detail is.
+    "Output", "ReportDoc", "EngineInfo", "EngineErrorRow",
 ]
 
-__version__ = "1.3.30"
+__version__ = "1.3.46"

@@ -554,7 +554,12 @@ def normalize_cost(row: Mapping, needed: int, at=None) -> Cost:
     row = dict(row or {})
     envelope = envelope_dict(row.get("cost"))
     value = envelope.get("value")
-    unit = Unit.parse(envelope.get("unit"), value)
+    # The unit travels with the number, and an engine with no number to publish
+    # has no envelope to put it in: it publishes the state instead, `cost: null`
+    # with the unit beside it at row level, and that row-level unit is the same
+    # statement about the same pair. The envelope is read first and wins; the row
+    # is consulted only when the envelope states no unit at all.
+    unit = Unit.parse(envelope.get("unit") or row.get("unit"), value)
     spread = envelope.get("range") or {}
     samples = _samples_count(row.get("samples"))
     engine_state = row.get("cost_state")
