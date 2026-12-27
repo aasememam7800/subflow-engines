@@ -1,32 +1,41 @@
-"""Each file in packages/ is the cut its own record names, and says so in one place.
+"""packages/ carries the cuts their builders signed, and each builder says so in its own line.
 
 The defect this exists for: the engine-link job tested packages/formats-engine.tar.gz and
-reported a formats failure. That archive was r48 - manifest build 1.3.2+fde38766f0f2, and
-packages/EXPECTED.json said "cut r48" in its own words - while the signed cut was nine
-revisions newer. So the red was true about the bytes and silent about the cut, which is the
-same shape as a Windows job testing whatever main carried: a test reporting on a tree nobody
-is releasing.
+reported a formats failure. That archive was r48 at build 1.3.2+fde38766f0f2 while the signed
+cut was nine revisions newer, so the red was true about the bytes and silent about the cut.
 
-A rule with no check is a note. This is the check: every file packages/ names must hash to
-the digest the record names, and the build inside the archive must be the build the record
-names. A stale copy then fails as a stale copy rather than passing as a test of something
-else. It runs offline against the tree it was checked out from, because an offline job that
-tests an archive shipped in the tree is reproducible and one that fetches at test time tests
-the network as well.
+EXPECTED.json alone cannot catch that: it is one file that says what is in packages/, so a
+stale archive passes a check against its own record. What closes it is a second statement per
+engine, written by that engine's builder in the same commit that updates packages/, saying
+which cut and digest were SIGNED. One file per engine rather than one shared file, because
+three builders editing one file is a three-way merge on the thing we are trying to pin, and
+the first conflicted merge produces a line nobody wrote.
+
+The five predicates, each one a defect seen today:
+  1. the archive EXPECTED.json names is present;
+  2. its digest equals the digest packages/signed/<engine>.json records;
+  3. the build inside the archive equals the build that file records;
+  4. EXPECTED.json's cut is not OLDER than the signed cut, compared as cut numbers;
+  5. a signature for a cut with no archive in packages/ is a failure, not a warning.
+
+What it does not do: it does not check that the signature is genuine, and it does not state
+what the tests found. It states what was signed, and it fails when the subject is older than
+the signature - a stale copy fails as a stale copy instead of passing as a test of something
+else.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import os
-import subprocess
+import re
 import sys
 import tarfile
 import zipfile
 
 
 def manifest_inside(path: str) -> dict:
-    """The manifest a package carries, read from the archive rather than from a directory."""
+    """The manifest a package carries, read from the archive rather than a directory."""
     name = os.path.basename(path)
     try:
         if name.endswith(".zip"):
@@ -47,54 +56,110 @@ def manifest_inside(path: str) -> dict:
     return {}
 
 
+def cut_number(text) -> int:
+    """r48 -> 48. A cut is compared as a number, never by a file's mtime."""
+    match = re.search(r"(\d+)", str(text or ""))
+    return int(match.group(1)) if match else -1
+
+
+def read_json(path: str):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle), ""
+    except (OSError, ValueError) as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+
+
 def main(argv) -> int:
     root = argv[1] if len(argv) > 1 else "packages"
-    record_path = os.path.join(root, "EXPECTED.json")
-    with open(record_path, encoding="utf-8") as handle:
-        record = json.load(handle)
-    engines = record.get("engines") or {}
-    if not engines:
-        print(f"{record_path} names no engine, so nothing here says which bytes the checks judge")
+    expected_path = os.path.join(root, "EXPECTED.json")
+    expected, problem = read_json(expected_path)
+    if expected is None:
+        print(f"{expected_path} could not be read ({problem}), so nothing here says which "
+              f"bytes the checks judge")
         return 2
-    problems, stale = [], []
+    engines = expected.get("engines") or {}
+    if not engines:
+        print(f"{expected_path} names no engine")
+        return 2
+    signed_dir = os.path.join(root, "signed")
+    problems, summary = [], []
     for engine, entry in sorted(engines.items()):
-        path = os.path.join(root, entry.get("file", ""))
-        if not os.path.isfile(path):
-            problems.append(f"{engine}: {record_path} names {entry.get('file')!r} and it is "
+        archive_path = os.path.join(root, entry.get("file", ""))
+        if not os.path.isfile(archive_path):
+            problems.append(f"{engine}: {expected_path} names {entry.get('file')!r} and it is "
                             f"not in {root}/")
             continue
-        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
-        named = str(entry.get("sha256") or "").lower()
-        cut = entry.get("cut") or "a cut it does not name"
-        if digest != named:
-            problems.append(f"{engine}: {entry['file']} hashes to {digest} and {record_path} "
-                            f"names {named} for {cut}")
+        digest = hashlib.sha256(open(archive_path, "rb").read()).hexdigest()
+        if digest != str(entry.get("sha256") or "").lower():
+            problems.append(f"{engine}: {entry['file']} hashes to {digest} and "
+                            f"{expected_path} names {entry.get('sha256')} for "
+                            f"{entry.get('cut')}")
             continue
-        inside = manifest_inside(path)
+        inside = manifest_inside(archive_path)
         if inside.get("_error"):
             problems.append(f"{engine}: {entry['file']} could not be read: {inside['_error']}")
             continue
         build = str(inside.get("build") or "")
         if build and build != str(entry.get("build") or ""):
-            problems.append(f"{engine}: the archive is {entry['file']} and carries build "
-                            f"{build}, while {record_path} names {entry.get('build')} for {cut}")
+            problems.append(f"{engine}: {entry['file']} carries build {build} and "
+                            f"{expected_path} names {entry.get('build')} for "
+                            f"{entry.get('cut')}")
             continue
-        print(f"{engine}: {entry['file']} is {cut}, sha256 {digest[:12]}, build "
-              f"{build or '(not declared)'}")
-        if str(entry.get("status") or "").startswith("signed") and cut:
-            stale.append((engine, cut))
+        signed_path = os.path.join(signed_dir, f"{engine}.json")
+        signed, problem = read_json(signed_path)
+        if signed is None:
+            problems.append(f"{engine}: there is no signed line at {signed_path} ({problem}), "
+                            f"so nothing states which cut {entry['file']} is the signature "
+                            f"for; {expected_path} names {entry.get('cut')}")
+            continue
+        signed_cut = signed.get("cut")
+        signed_digest = str(signed.get("sha256") or "").lower()
+        signed_build = str(signed.get("build") or "")
+        if signed_digest and signed_digest != digest:
+            problems.append(f"{engine}: {entry['file']} hashes to {digest} and "
+                            f"{signed_path} records the signed digest {signed_digest} for "
+                            f"{signed_cut}")
+        if signed_build and signed_build != build:
+            problems.append(f"{engine}: {entry['file']} carries build {build} and "
+                            f"{signed_path} records {signed_build} for {signed_cut}")
+        if cut_number(entry.get("cut")) < cut_number(signed_cut):
+            problems.append(f"{engine}: {expected_path} names {entry.get('cut')} and the "
+                            f"signature is for {signed_cut}: the subject in {root}/ is OLDER "
+                            f"than the cut that was signed, so a job testing it reports on "
+                            f"bytes nobody is releasing")
+        if not signed.get("signature_recorded_at"):
+            problems.append(f"{engine}: {signed_path} does not say where the signature is "
+                            f"recorded; a durable locator is what makes the line checkable "
+                            f"by someone who is not in this conversation")
+        summary.append(f"{engine} {entry.get('cut')} sha256 {digest[:12]} build "
+                       f"{build or '(not declared)'}")
+    # predicate 5: a signature with no archive to match it
+    if os.path.isdir(signed_dir):
+        for name in sorted(os.listdir(signed_dir)):
+            if not name.endswith(".json"):
+                continue
+            engine = name[:-5]
+            if engine not in engines:
+                problems.append(f"{signed_dir}/{name} signs a cut for {engine!r} and "
+                                f"{expected_path} has no archive for it")
+    else:
+        problems.append(f"there is no {signed_dir}/ directory, so no builder has recorded "
+                        f"which cut their archive is the signature for")
+    for line in summary:
+        print(line)
     if problems:
         print("")
-        print("PACKAGES/ IS NOT THE CUTS ITS OWN RECORD NAMES, and this is the finding rather "
+        print("PACKAGES/ IS NOT THE CUTS THEIR BUILDERS SIGNED, and this is the finding rather "
               "than a detail: a job that tests one of these archives reports on bytes nobody "
-              "is releasing, which is how a Windows red about r48 was read as a red about the "
-              "signed cut.")
+              "is releasing. Each line below names the file, the digest it has and the digest "
+              "the record names.")
         for problem in problems:
             print(f"  {problem}")
         return 1
     print("")
-    print(f"every file in {root}/ is the cut {record_path} names: "
-          + ", ".join(f"{engine} {cut}" for engine, cut in stale))
+    print(f"every file in {root}/ is the cut its builder signed: " + ", ".join(
+        f"{engine} {entry.get('cut')}" for engine, entry in sorted(engines.items())))
     return 0
 
 
