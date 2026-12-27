@@ -2465,11 +2465,19 @@ def free_text_copy(ev, ctx, check: Check) -> Check:
                        "the gate's reason for the field, verbatim",
                        repr(str(copy_fields.get(name))[:120]))
     if differs:
-        # the flip condition is stated where the finding is, so it cannot drift away from
-        # the check it belongs to: advisory is a stage, not a resting place.
-        check.note("this check is advisory until every package's copy carries the list "
-                   "version the gate enforces; it goes hard the moment the four in-repo "
-                   "copies hash to the gate's list, and that is the only condition")
+        # The note describes the state the check is actually in. It used to say "advisory
+        # until every package's copy carries the list version" unconditionally - true while
+        # c30 was advisory, and a lie about whether the verdict moved once the flip fired and
+        # c30 was counted. A report must not tell a reader that a counted FAIL does not move
+        # the outcome.
+        if check.advisory:
+            check.note("this check is advisory: a difference here is reported and does not "
+                       "move the verdict, until every package's copy carries the list "
+                       "version the gate enforces")
+        else:
+            check.note("this check is hard: a difference here moves the verdict, and the "
+                       "only thing that would make it advisory again is a change to the "
+                       "ADVISORY set in checks.py")
         return check
     check.note(f"the copy at {rel} ({how}) is the gate's list, version {gate_version}: "
                f"{len(gate_fields)} field(s) and "
@@ -2578,9 +2586,13 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     # the question, the second is the answer. A count of differences alone reads as "1" on a
     # clean run, which looks like a check that compared almost nothing.
     compared = _leaf_count(shipped)
+    # the counting rule travels with the number: every scalar in the document, arrays element
+    # by element. A count without its rule cannot be reproduced by a reader who counted a
+    # different way, and that is how a number becomes an argument instead of a measurement.
     check.note(f"compared {compared} declared leaf/leaves of "
                f"{os.path.relpath(path, root)} against what the engine answers"
-               f"{pinned_where}; {len(differences)} differed")
+               f"{pinned_where}; {len(differences)} differed "
+               f"(counted as every scalar in the document, arrays element by element)")
     return check
 
 
