@@ -2461,6 +2461,11 @@ def free_text_copy(ev, ctx, check: Check) -> Check:
                        "the gate's reason for the field, verbatim",
                        repr(str(copy_fields.get(name))[:120]))
     if differs:
+        # the flip condition is stated where the finding is, so it cannot drift away from
+        # the check it belongs to: advisory is a stage, not a resting place.
+        check.note("this check is advisory until every package's copy carries the list "
+                   "version the gate enforces; it goes hard the moment the four in-repo "
+                   "copies hash to the gate's list, and that is the only condition")
         return check
     check.note(f"the copy at {rel} ({how}) is the gate's list, version {gate_version}: "
                f"{len(gate_fields)} field(s) and "
@@ -4071,7 +4076,11 @@ ALL = [
 # Reported on every run and never counted in the verdict, until the contract
 # paragraph that states the rule lands; then this set empties in the same change.
 ADVISORY = {"c23_refresh_window", "c27_swallow_handlers", "c28_contract_text",
-            # 1.4.14: the fleet's copies are at list 1.1 and the gate enforces 1.2, so
-            # every package would go red on a cut it cannot yet satisfy. Reported on
-            # every run and not counted, until the engines ship the 1.2 copy.
+            # 1.4.14: the fleet's copies are at list 1.1 and the gate enforces 1.2, so a
+            # hard check would red four of four packages on a condition none of them can
+            # satisfy - which teaches the next reader that c30 is the check that always
+            # fails. Reported on every run and not counted. IT GOES HARD when the four
+            # in-repo copies hash to the gate's list version, and that is the only
+            # condition: advisory with a named flip is a check on its way to hard,
+            # advisory without one is a check nobody finishes.
             "c30_free_text_copy"}

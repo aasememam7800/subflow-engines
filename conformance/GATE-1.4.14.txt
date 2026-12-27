@@ -154,3 +154,29 @@ not applicable 1, advisory 2, 29 checks against the engine. c29 names six units:
 costs[1] carry 'ms_per_image', an underscore form that is not a token, and costs[3] through
 costs[6] carry 'ms/10s', a number where a token belongs. costs[2] 'ms per page' parses. So the
 change is six units and not four.
+
+THE LIST THIS CUT ENFORCES IS AHEAD OF THE VERSION THE CONTRACT NAMES, and that is stated here
+rather than left to be discovered. CONTRACT.md section 3 cites the closed list as version 1.1,
+sha256 9ade02b8..., and all four in-repo copies hash to exactly that, while
+conformance/free_text.json is now version 1.2, sha256 be31dfc2..., because the grammar's own
+vocabulary was missing from it. This is not a live incompatibility and it reds nothing that
+should be green: c29 checks the gate's list against the gate's grammar, and a package's copy is
+c30's business, so a package still on 1.1 passes c29 and takes an advisory finding on c30. What
+it does mean is that a reader who ships to the contract is now conforming to a document that no
+longer describes the gate, and the widening is one-way - "image" and "clip" pass here where
+they failed there. The contract text moves to 1.2 with the next contract change, which is the
+engines' document and not the gate's, and until it does this paragraph is the record that the
+gate is ahead of the version it cites.
+
+Which list this cut's own carries, stated as a state with a number: conformance/free_text.json
+in this archive is version 1.2, 16 fields, 89 tokens, sha256 be31dfc2f561794a947896f059b461baea95dbf5303cf616c8c8cf13cd91b171.
+It supersedes version 1.1, sha256 9ade02b8699c41894b734c004cc6dd855c54a412cc14d7dd6bacd25423e868bc,
+which is the version CONTRACT.md section 3 cites and the version all four in-repo copies still
+carry (engine-link at its root, formats-engine under tools/, ocr-engine under docs/,
+tts-engine at its root - four different paths, which is why c30 reads the package's own
+shipped_paths before it looks anywhere else).
+
+c30's flip condition, stated where the check is: c30_free_text_copy is ADVISORY in this cut
+and goes hard when the four in-repo copies hash to the gate's list version, which is the only
+condition. Until then every report carries the finding and its advisory sentence, so the check
+is visible on its way to hard rather than arriving suddenly.
