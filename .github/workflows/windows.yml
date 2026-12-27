@@ -1956,9 +1956,78 @@ jobs:
             Write-Output 'the checklist file is not in this tree: the cut that carries it is not here yet, and the step above is what refuses an armed tree without it'
             exit 0
           }
-          python -m pytest tests/test_windows_contract.py --collect-only -q
-          python -m pytest tests/test_windows_contract.py -q -rs
-          $code = $LASTEXITCODE
+          # Bounded on purpose. On run 52050640910 this step was in progress for 34
+          # minutes and the job's own 30-minute ceiling killed the job while it ran: the
+          # run could not say which of the thirteen questions hung, and the suite below
+          # never started at all. A hang that costs the whole job and names nothing is a
+          # defect in this step, not in the ceiling, so collection and every question run
+          # as separate bounded processes: a question that hangs is killed and named, and
+          # the loop carries on to the next one.
+          #
+          # The bounds are a ceiling on a hang, not a measurement of the work: the
+          # engine's whole 200-test suite takes about 20 minutes, so one question past 60
+          # seconds is a finding worth printing. If a question legitimately needs longer,
+          # the log will say which one and by how much, and the number moves on that
+          # evidence rather than on a guess.
+          $perQuestion = 60
+          $totalBudget = 300
+          $clock = [System.Diagnostics.Stopwatch]::StartNew()
+          function Invoke-Bounded {
+            # stdout and stderr go to FILES, never to a pipeline. Redirecting a child to
+            # a pipe and then calling WaitForExit is the classic deadlock: the child
+            # blocks when the buffer fills and the parent waits for a child that is
+            # waiting for the parent, and the timeout never fires because it is on the
+            # wait rather than on the child. A file cannot fill, so the only thing that
+            # can block here is the question itself, which is what the bound is for.
+            param([string[]]$PyArgs, [int]$Seconds)
+            $out = Join-Path $env:RUNNER_TEMP ('bq-' + [guid]::NewGuid().ToString('N') + '.out')
+            $err = Join-Path $env:RUNNER_TEMP ('bq-' + [guid]::NewGuid().ToString('N') + '.err')
+            $p = Start-Process -FilePath 'python' -ArgumentList $PyArgs -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
+            $finished = $p.WaitForExit($Seconds * 1000)
+            if (-not $finished) {
+              try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
+              $p.WaitForExit(10000) | Out-Null
+            }
+            $text = ''
+            if (Test-Path $out) { $text += (Get-Content $out -Raw) }
+            if (Test-Path $err) { $text += (Get-Content $err -Raw) }
+            Remove-Item $out, $err -ErrorAction SilentlyContinue
+            [pscustomobject]@{ TimedOut = (-not $finished); Code = $(if ($finished) { $p.ExitCode } else { $null }); Text = $text }
+          }
+
+          $collect = Invoke-Bounded -PyArgs @('-m','pytest','tests/test_windows_contract.py','--collect-only','-q') -Seconds $perQuestion
+          Write-Output $collect.Text
+          if ($collect.TimedOut) {
+            Write-Output "collection timed out after $perQuestion seconds: the hang is in collection (an import or a conftest), not in a test"
+            Write-Error 'the twelve could not be collected on this machine'
+            exit 1
+          }
+          $ids = @($collect.Text -split "`r?`n" | Where-Object { $_ -match '::test_' })
+          Write-Output "collected $($ids.Count) question(s), expected 13"
+
+          $results = @()
+          foreach ($id in $ids) {
+            if ($clock.Elapsed.TotalSeconds -ge $totalBudget) {
+              $results += [pscustomobject]@{ Id = $id; Verdict = 'not run'; Detail = "the step's $totalBudget-second budget was spent before this question started" }
+              continue
+            }
+            $r = Invoke-Bounded -PyArgs @('-m','pytest',$id,'-q','-rs') -Seconds $perQuestion
+            $verdict = 'failed'
+            $detail = (($r.Text -split "`r?`n") | Where-Object { $_ -match 'passed|failed|error|skipped|deselected' } | Select-Object -Last 1)
+            if ($r.TimedOut) { $verdict = 'timed out'; $detail = "killed after $perQuestion seconds" }
+            elseif ($r.Code -eq 0) { $verdict = 'passed' }
+            if (-not $detail) { $detail = '' }
+            $results += [pscustomobject]@{ Id = $id; Verdict = $verdict; Detail = $detail }
+            Write-Output ("  {0,-78} {1,-10} {2}" -f $id, $verdict, $detail)
+          }
+
+          Write-Output ''
+          Write-Output 'the twelve, one line each:'
+          foreach ($row in $results) { Write-Output ("  {0,-78} {1,-10} {2}" -f $row.Id, $row.Verdict, $row.Detail) }
+          $bad = @($results | Where-Object { $_.Verdict -ne 'passed' })
+          if ($bad.Count -gt 0) {
+            Write-Output ('questions that did not pass: ' + (($bad | ForEach-Object { $_.Id + ' ' + $_.Verdict }) -join '; '))
+          }
           # The job's colour must never carry this meaning on its own: a green and a red
           # both have two possible readings unless the step says which case it is in.
           # Printed before the exit, so it appears even when a question failed.
@@ -1968,10 +2037,30 @@ jobs:
           } else {
             Write-Output 'not armed: this tree does not carry input_damaged, so none of the twelve ran'
           }
-          if ($code -ne 0) {
-            Write-Error 'at least one of the twelve Windows questions failed on Windows'
+          if ($bad.Count -gt 0) {
+            Write-Error 'at least one of the twelve Windows questions failed or timed out on Windows'
             exit 1
           }
+
+      - name: Which scripts this runner can render, as a report and not a gate
+        working-directory: ocr-engine
+        shell: pwsh
+        # Report only. The OCR corpus needs faces for Latin, Arabic and the three CJK
+        # scripts, and the question "can this machine build that corpus" is being
+        # answered by guesswork. The probe asks the machine instead of a candidate list,
+        # because a family name is not coverage: it renders a character per script and
+        # compares the pixels against that face's own missing-glyph box, so a .notdef
+        # rectangle with ink in it cannot pass as coverage. It writes nothing, changes
+        # nothing and exits 0 either way, and continue-on-error keeps the promise that
+        # nothing here can turn this job red.
+        if: always()
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Continue'
+          python ../.github/scripts/font_probe.py
+          Write-Output '--- the same answer as one JSON object ---'
+          python ../.github/scripts/font_probe.py --json
+          Write-Output "font probe exit: $LASTEXITCODE (a report, never a verdict)"
 
       - name: Run the engine's own test suite
         working-directory: ocr-engine
