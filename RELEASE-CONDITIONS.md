@@ -121,3 +121,24 @@ condition with a closing event.
 Held by: inspection of the workflow, not by a check. The `packages are the cuts their record
 names` job holds the archive side; nothing holds the folder side, and nothing needs to while
 no job reads it.
+
+## 9. The contract text is one document, and c28 compares the right part of it
+
+Measured from the three copies in this repository: `tts-engine/CONTRACT.md` and
+`ocr-engine/CONTRACT.md` are byte-identical (339 lines, c28 digest 9c9a26d8e9a9), and
+`formats-engine/CONTRACT.md` carries the same document - same title, "CONTRACT 1.4 — the four
+changes", same ten sections - with an extra paragraph on `contract_text` at character 466 and
+three further sections (6, 7, 8) appended after the shared body. So they are one document, and
+formats' copy is a superset of it.
+
+Which makes c28's fleet leg measure the wrong thing. It compares full-body digests, so a fleet
+run would report "the packages shipping different text: formats ..." - true about the bytes,
+misleading about drift, because formats has not disagreed with the contract, it has extended
+it. What the rule needs is the shared portion compared (or a canonical text shipped with the
+gate, which is the shape already on the list), with an engine's extra sections reported and
+not failed.
+
+Held by: nothing yet. c28 has reported N/A on every run so far because every run was given one
+package, so the fleet leg has never executed in anger; the first multi-package run will red
+formats for extending the document. That is the gap this line admits, and it is why c28 is
+advisory.
