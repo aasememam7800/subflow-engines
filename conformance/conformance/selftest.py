@@ -499,6 +499,89 @@ def _set_cases(destination, ok_all):
         cases.append((name, st.get("c06_cost_arithmetic") == wanted,
                       f"c06 {st.get('c06_cost_arithmetic')}, wanted {wanted}"))
 
+    # c26, built by hand rather than through the engine: the construction the reference
+    # package cannot express. An engine re-stamps the rows it publishes, so every row it
+    # serves is attributable and judged, and a mutation of it can never reach a table the
+    # leg reads and cannot judge. This ev is read by the check exactly as a probe's is.
+    #
+    # Two failures, and they are different statements. Thirty rows carrying a record id
+    # and nothing this leg joins on cannot be judged at all, so they are counted and
+    # reported once. Seven published costs with no verified row behind any of them are
+    # the answer publishing work no table accounts for, which is the reconciliation the
+    # row accounting cannot make: those thirty rows are all accounted for, and the answer
+    # is still wrong.
+    import tempfile as _tempfile
+    shaped = _tempfile.mkdtemp(dir=destination)
+    os.makedirs(os.path.join(shaped, "state"), exist_ok=True)
+    # the declaration's path is relative to the root the probe hands the engine, which
+    # is what _table_for falls back to: the state documents it reads first are the ones
+    # in the full ev, and here the table is the one at the declared path under that root
+    state_path = os.path.join(shaped, "state", "measurements.json")
+    with open(state_path, "w", encoding="utf-8") as handle:
+        json.dump({"build": {"identity": "a-machine-that-is-not-this-one"},
+                   "rows": [{"record": f"rec-{n:03d}"} for n in range(30)]}, handle)
+    ev = {
+        "engine_id": "ocr-shaped",
+        "manifest": {"measurement_table": {"path": "state/measurements.json",
+                                           "kind": "host-read"}},
+        # the answer is the one the foreign probe took: c26 reads it from the probe's
+        # own calls, which is why the seven costs live here and not at the top level
+        "foreign": {"load": {"ok": True, "root": shaped,
+                             "declared_identity": "this-machine"},
+                    "construction": "a hand-built table",
+                    "calls": {"capabilities_after_run": {"value": {"costs": [
+                        {"format": f"fmt{n}", "intent": "transform",
+                         "cost": 0.5 + n, "cost_state": "current"}
+                        for n in range(7)]}}}},
+
+        "foreign_construction": "a hand-built table",
+        # says which wording the finding uses: a fixture-built table was never served by
+        # an engine, and the sentence must not claim it was
+        "foreign_built_by_fixture": True,
+        "calls": {
+            "manifest": {"value": {"measurement_table":
+                                   {"path": "state/measurements.json"}}},
+            "capabilities_live_false": {"value":
+                                        {"state": {"files": {"measurements": state_path}}}},
+            "capabilities_after_run": {"value": {
+                "state": {"files": {"measurements": state_path}},
+                "costs": [{"format": f"fmt{n}", "intent": "transform",
+                           "cost": 0.5 + n, "cost_state": "current"}
+                          for n in range(7)]}},
+        },
+        "load": {"declared_identity": "this-machine"},
+    }
+    check = checks.Check("c26_foreign_table",
+                         "an engine publishes no cost for a table it did not measure")
+    checks.foreign_table(ev, {}, check)
+    unreadable_hits = [f for f in check.findings if f.field == "measurement_table.rows"]
+    answer_hits = [f for f in check.findings
+                   if (f.expected or "").startswith("a published cost with a verified row")]
+    cases.append(("c26-a-table-of-rows-the-leg-cannot-read",
+                  check.status == FAIL
+                  and len(unreadable_hits) == 1
+                  and "30 row(s)" in (unreadable_hits[0].found or "")
+                  and len(answer_hits) == 1
+                  and "7 cost(s)" in (answer_hits[0].found or "")
+                  and check.suppressed == 0,
+                  f"{len(unreadable_hits)} unreadable finding, "
+                  f"{len(answer_hits)} answer-side, {check.suppressed} suppressed"))
+    # and the reference still passes with its rows judged: the fixture above proves the
+    # two failures fire, this proves the change that made them fire did not red a table
+    # the engine really measured
+    report = runner.run_gate([{"id": "reference", "path": fixtures.REFERENCE}], absent=[],
+                             allow_network=False, probe_timeout=300,
+                             contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                             implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    reference_c26 = [c for c in report.engines[0].checks
+                     if c.id == "c26_foreign_table"][0]
+    judged = [n for n in reference_c26.notes if "must sum to it" in n]
+    cases.append(("c26-reference-passes-with-its-rows-judged",
+                  reference_c26.status == "pass" and not reference_c26.findings
+                  and bool(judged) and " 2 judged" in judged[0],
+                  f"c26 {reference_c26.status}, {len(reference_c26.findings)} finding(s), "
+                  f"{(judged[0][:90] if judged else 'no accounting note')}"))
+
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
