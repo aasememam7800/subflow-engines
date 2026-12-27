@@ -14,15 +14,28 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | 1.3.2+fde38766f0f2 (r48, signed) | ec8298e7c5a403989d423147d013cfd604eff5fbd591c25cd8f5a531ecc1337d |
-| tts-engine.zip | 0.4.0+d12348e01e12 (r45, signed) | 51f183feefbb199866dc21e9ec9aea4a4c1ce81297ea46765e6fbfe3690c25a0 |
-| ocr-engine.tar.gz | 1.0.0+2936eb3af2c4 (r38, signed) | f5b36d130dc7de1bc9f365296f61bfb0d4b4f088138e7f3b487017579e491997 |
+| formats-engine.tar.gz | 1.3.2+a847bdff34a6 (r63, signed) | 1ffed3633cce34520ec938968d044604056522ca8f7d81fcda691d94f75fae45 |
+| tts-engine.zip | 0.4.0+7a382298cb59 (r76, signed) | 81075726e48f0ad738940b77fa8b121eda510bcfae6d6faed6bbdfa5f845af2c |
+| ocr-engine.tar.gz | 1.0.0+fe5e13c16934 (r69, signed) | 38c9e83b3e4dcc99ca03d8075e6c37d2d2aee62050364c6e34acc7a9814f2244 |
 
-The subject is the last SIGNED cut, and all three are signed now: formats r48,
-ocr r38 and tts r45. A candidate is judged by extracting the delivered archive
+The subject is the last SIGNED cut, and all three are signed now: formats r63,
+ocr r69 and tts r76. A candidate is judged by extracting the delivered archive
 and running the gate on that; it becomes the subject when it is signed, not when
-it is judged. TTS r34 and OCR r37 were the subjects earlier tonight and are kept
-in the history of this repository's runs, not here.
+it is judged. Earlier subjects are kept in the history of this repository's runs,
+not here.
+
+All three carry one contract text, 0c095055a1ce, adopted in a single change, and
+a three-package run on conformance 1.4.18 reports c28_contract_text PASS with that
+digest on every engine: 86 pass, 0 fail, 4 skip, 0 absent, 3 not applicable over
+90 checks, zero FAIL rows. The four skips are c27_swallow_handlers on each engine
+and c17_output_file_kind on formats, so the green says nothing about swallowed
+handlers, and the run took its contract set from --contract-versions rather than
+from the layer.
+
+OCR r69 is a re-cut of a number that was signed and refused: the first r69
+(96156497) shipped reports/suite_on_archive.json, a report inside the archive
+naming another archive's digest. These bytes do not contain it, and the report
+now lives beside PROOF.md where its own tool says it belongs.
 
 **EXPECTED.json proves the subject is the one this repository says it is, not
 that the cut is good.** That stays with the builder's signature. A green verdict
