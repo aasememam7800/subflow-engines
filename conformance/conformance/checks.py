@@ -2589,10 +2589,25 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     # the counting rule travels with the number: every scalar in the document, arrays element
     # by element. A count without its rule cannot be reproduced by a reader who counted a
     # different way, and that is how a number becomes an argument instead of a measurement.
+    # AND HOW MANY WERE LEFT OUT, in the same sentence as the count. A check that excludes a
+    # field and does not say so turns a narrowed question into a broad claim: the reader sees
+    # "compared N, 0 differed" and believes N is the whole document. The probe's perturbation
+    # comparison is where the exclusions happen, so this reads them from its evidence rather
+    # than keeping a second list that can drift.
+    excluded = [str(item) for item in (perturbation.get("scope_excluded_leaves") or [])]
+    excluded += [f"{item} (machine-relative block)"
+                 for item in (perturbation.get("scope_excluded_blocks") or [])]
+    if excluded:
+        why = perturbation.get("clock_at") or "the probe stated no reason"
+        excluded_text = (f"; {len(excluded)} leaf/leaves excluded from it and named here: "
+                         f"{', '.join(excluded)} - excluded because {why}")
+    else:
+        excluded_text = "; nothing was excluded from it"
     check.note(f"compared {compared} declared leaf/leaves of "
                f"{os.path.relpath(path, root)} against what the engine answers"
                f"{pinned_where}; {len(differences)} differed "
-               f"(counted as every scalar in the document, arrays element by element)")
+               f"(counted as every scalar in the document, arrays element by element)"
+               f"{excluded_text}")
     return check
 
 
