@@ -1,6 +1,6 @@
-# 1.4.16, beside the digest
+# 1.4.17, beside the digest
 
-1.4.16 exists because three checks in 1.4.14 could not fail a cut, and because a correction to
+1.4.17 exists because three checks in 1.4.14 could not fail a cut, and because a correction to
 a signed cut is written beside its digest rather than inside it. 1.4.14's signature stands as
 the record of what it did; this is the record of what the gate does now.
 
@@ -15,7 +15,7 @@ the record of what it did; this is the record of what the gate does now.
 - `GATE-ARCHIVE.txt` carried a block naming the 1.4.12 archive as the tree's source, measured
   false against the tree's own members - sixteen differing files.
 
-## What 1.4.16 does instead
+## What 1.4.17 does instead
 
 - c21 reads the shipped `manifest.json` and compares its `build` to the value the tree
   produces. A package that ships no manifest at its root is a SKIP that says what was not
@@ -66,3 +66,28 @@ PATH - for ocr, strip tesseract from PATH - and the engine answers with
 `build_identity_reason: binary_missing`, the run-day expiry and the notes that say so. That is
 how the Windows answer was reproduced on Linux and sent to the reviewer as a file, and it is
 what the self-test's record-shape cases stand in for when no engine is at hand.
+
+## The foreign-machine verdict: a ruling, and what it costs
+
+Run end to end with the measured binary off PATH, ocr r63's verdict is FAIL - 21 pass, 3 fail,
+2 skip, 4 N/A, 1 advisory - and three of those failures are accusations against a package that
+is fine: c04 ("cost: null with no entry", twelve times), c20 (the engine's own machine note
+sitting in a free-text field), c26 (the table row stamped with this machine's identity and the
+answer publishing it as not measured here). c23 adds six advisory findings about a window that
+reads zero days because no row is current here.
+
+c26 is doing its job in that run: it DETECTED the foreign machine. It then reports the
+detection as a package defect, and a reader on windows-latest cannot tell that from "this
+package is broken". That is the same shape as an advisory check: a sentence that names a state
+without attributing the cause, and the lesson it teaches is to ignore the check.
+
+RULED: when the gate cannot measure because the capability is absent, that is an outcome of
+its own - ENVIRONMENT - named once in the report, carrying no package finding, with the
+verdict line saying which rows this machine could not judge. FAIL stays for a package that is
+wrong on the rows that could be measured. The reason is that a gate whose first Windows run
+reds a signed package for being on Windows will be worked around rather than read.
+
+NOT in this cut: the change touches the status vocabulary in model.py and the four checks that
+depend on a local measurement, and a vocabulary change made in the last hour of a cut is how
+the next defect gets in. It is the first item of 1.4.18, and until then this paragraph is the
+record that the gate knows the difference and does not yet say it.

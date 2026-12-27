@@ -8,7 +8,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -34,7 +34,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:51+00:00",
+    "generated_at": "2026-12-27T12:06:36+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -465,7 +465,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -491,7 +491,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:51+00:00",
+    "generated_at": "2026-12-27T12:06:37+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -956,7 +956,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -982,7 +982,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:52+00:00",
+    "generated_at": "2026-12-27T12:06:37+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -1462,7 +1462,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -1488,7 +1488,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:52+00:00",
+    "generated_at": "2026-12-27T12:06:38+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -1942,7 +1942,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -1968,7 +1968,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:53+00:00",
+    "generated_at": "2026-12-27T12:06:38+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -2408,7 +2408,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -2434,7 +2434,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:53+00:00",
+    "generated_at": "2026-12-27T12:06:39+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -2874,7 +2874,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -2900,7 +2900,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:54+00:00",
+    "generated_at": "2026-12-27T12:06:40+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -3359,7 +3359,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -3385,7 +3385,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:55+00:00",
+    "generated_at": "2026-12-27T12:06:40+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -3853,7 +3853,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -3879,7 +3879,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:55+00:00",
+    "generated_at": "2026-12-27T12:06:41+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -4328,7 +4328,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -4354,7 +4354,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:56+00:00",
+    "generated_at": "2026-12-27T12:06:41+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -4821,7 +4821,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -4847,7 +4847,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:56+00:00",
+    "generated_at": "2026-12-27T12:06:42+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -5323,7 +5323,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -5349,7 +5349,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:57+00:00",
+    "generated_at": "2026-12-27T12:06:43+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -5795,7 +5795,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -5821,7 +5821,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:57+00:00",
+    "generated_at": "2026-12-27T12:06:43+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -6288,7 +6288,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -6314,7 +6314,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:58+00:00",
+    "generated_at": "2026-12-27T12:06:43+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -6778,7 +6778,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -6804,7 +6804,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:58+00:00",
+    "generated_at": "2026-12-27T12:06:44+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -7244,7 +7244,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -7270,7 +7270,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:57:59+00:00",
+    "generated_at": "2026-12-27T12:06:45+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -7721,7 +7721,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -7747,7 +7747,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:00+00:00",
+    "generated_at": "2026-12-27T12:06:45+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -8192,7 +8192,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -8218,7 +8218,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:00+00:00",
+    "generated_at": "2026-12-27T12:06:46+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -8658,7 +8658,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -8684,7 +8684,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:01+00:00",
+    "generated_at": "2026-12-27T12:06:46+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -9124,7 +9124,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -9150,7 +9150,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:01+00:00",
+    "generated_at": "2026-12-27T12:06:47+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -9590,7 +9590,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -9616,7 +9616,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:02+00:00",
+    "generated_at": "2026-12-27T12:06:47+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -10056,7 +10056,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -10082,7 +10082,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:03+00:00",
+    "generated_at": "2026-12-27T12:06:48+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -10530,7 +10530,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -10556,7 +10556,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:03+00:00",
+    "generated_at": "2026-12-27T12:06:49+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -11002,7 +11002,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -11028,7 +11028,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:04+00:00",
+    "generated_at": "2026-12-27T12:06:49+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -11468,7 +11468,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -11494,7 +11494,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:04+00:00",
+    "generated_at": "2026-12-27T12:06:50+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -11936,7 +11936,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -11962,7 +11962,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:04+00:00",
+    "generated_at": "2026-12-27T12:06:50+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -12402,7 +12402,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -12428,7 +12428,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:05+00:00",
+    "generated_at": "2026-12-27T12:06:51+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -12868,7 +12868,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -12894,7 +12894,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:06+00:00",
+    "generated_at": "2026-12-27T12:06:51+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -13340,7 +13340,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -13366,7 +13366,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:06+00:00",
+    "generated_at": "2026-12-27T12:06:52+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -13826,7 +13826,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -13852,7 +13852,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:07+00:00",
+    "generated_at": "2026-12-27T12:06:52+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -14317,7 +14317,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -14343,7 +14343,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:07+00:00",
+    "generated_at": "2026-12-27T12:06:53+00:00",
     "summary": {
      "engines": 1,
      "pass": 20,
@@ -14789,7 +14789,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -14815,7 +14815,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:08+00:00",
+    "generated_at": "2026-12-27T12:06:54+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -15253,7 +15253,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -15279,7 +15279,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:09+00:00",
+    "generated_at": "2026-12-27T12:06:54+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -15719,7 +15719,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -15745,7 +15745,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:09+00:00",
+    "generated_at": "2026-12-27T12:06:55+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -16185,7 +16185,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -16211,7 +16211,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:10+00:00",
+    "generated_at": "2026-12-27T12:06:55+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -16659,7 +16659,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -16685,7 +16685,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:10+00:00",
+    "generated_at": "2026-12-27T12:06:56+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -17141,7 +17141,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -17167,7 +17167,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:11+00:00",
+    "generated_at": "2026-12-27T12:06:56+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -17627,7 +17627,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -17653,7 +17653,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:11+00:00",
+    "generated_at": "2026-12-27T12:06:57+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -18100,7 +18100,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -18126,7 +18126,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:12+00:00",
+    "generated_at": "2026-12-27T12:06:58+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -18576,7 +18576,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -18602,7 +18602,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:13+00:00",
+    "generated_at": "2026-12-27T12:06:58+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -19049,7 +19049,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -19075,7 +19075,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:13+00:00",
+    "generated_at": "2026-12-27T12:06:59+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -19513,7 +19513,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -19539,7 +19539,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:14+00:00",
+    "generated_at": "2026-12-27T12:06:59+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -19979,7 +19979,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -20005,7 +20005,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:14+00:00",
+    "generated_at": "2026-12-27T12:07:00+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -20445,7 +20445,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -20471,7 +20471,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:15+00:00",
+    "generated_at": "2026-12-27T12:07:00+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -20911,7 +20911,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -20937,7 +20937,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:15+00:00",
+    "generated_at": "2026-12-27T12:07:01+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -21377,7 +21377,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -21403,7 +21403,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:16+00:00",
+    "generated_at": "2026-12-27T12:07:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -21854,7 +21854,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -21880,7 +21880,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:17+00:00",
+    "generated_at": "2026-12-27T12:07:02+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -22337,7 +22337,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -22363,7 +22363,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:17+00:00",
+    "generated_at": "2026-12-27T12:07:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -22809,7 +22809,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -22835,7 +22835,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:18+00:00",
+    "generated_at": "2026-12-27T12:07:03+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -23275,7 +23275,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -23301,7 +23301,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:18+00:00",
+    "generated_at": "2026-12-27T12:07:04+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -23741,7 +23741,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -23767,7 +23767,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:19+00:00",
+    "generated_at": "2026-12-27T12:07:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -24207,7 +24207,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -24233,7 +24233,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:19+00:00",
+    "generated_at": "2026-12-27T12:07:05+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -24674,7 +24674,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -24700,7 +24700,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:20+00:00",
+    "generated_at": "2026-12-27T12:07:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -25140,7 +25140,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -25166,7 +25166,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:21+00:00",
+    "generated_at": "2026-12-27T12:07:06+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -25606,7 +25606,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -25632,7 +25632,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:21+00:00",
+    "generated_at": "2026-12-27T12:07:07+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -26072,7 +26072,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -26098,7 +26098,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:22+00:00",
+    "generated_at": "2026-12-27T12:07:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -26645,7 +26645,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -26671,7 +26671,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:22+00:00",
+    "generated_at": "2026-12-27T12:07:08+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -27216,7 +27216,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -27242,7 +27242,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:23+00:00",
+    "generated_at": "2026-12-27T12:07:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -27680,7 +27680,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -27706,7 +27706,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:23+00:00",
+    "generated_at": "2026-12-27T12:07:09+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -28144,7 +28144,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -28170,7 +28170,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:24+00:00",
+    "generated_at": "2026-12-27T12:07:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -28608,7 +28608,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -28634,7 +28634,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:25+00:00",
+    "generated_at": "2026-12-27T12:07:10+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -29072,7 +29072,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -29098,7 +29098,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:25+00:00",
+    "generated_at": "2026-12-27T12:07:11+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -29536,7 +29536,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -29562,7 +29562,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:26+00:00",
+    "generated_at": "2026-12-27T12:07:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -30000,7 +30000,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -30026,7 +30026,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:26+00:00",
+    "generated_at": "2026-12-27T12:07:12+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -30464,7 +30464,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -30490,7 +30490,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:27+00:00",
+    "generated_at": "2026-12-27T12:07:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -30928,7 +30928,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -30954,7 +30954,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:28+00:00",
+    "generated_at": "2026-12-27T12:07:13+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -31387,12 +31387,12 @@
      "engine": "c16-relative-output-escape",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-v5uphea7/out-transform-text)",
-     "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-v5uphea7/escaped.txt'"
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-p640lwd6/out-transform-text)",
+     "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-p640lwd6/escaped.txt'"
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -31418,7 +31418,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:28+00:00",
+    "generated_at": "2026-12-27T12:07:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -31634,8 +31634,8 @@
          {
           "engine": "c16-relative-output-escape",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-v5uphea7/out-transform-text)",
-          "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-v5uphea7/escaped.txt'",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-p640lwd6/out-transform-text)",
+          "found": "output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-p640lwd6/escaped.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
          }
@@ -31856,7 +31856,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -31882,7 +31882,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:29+00:00",
+    "generated_at": "2026-12-27T12:07:14+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -32315,12 +32315,12 @@
      "engine": "c16-output-outside",
      "field": "run.outputs[0].path",
      "path": "run.outputs[0].path",
-     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-3hz44wp5/out-transform-text)",
+     "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-t10ty9i6/out-transform-text)",
      "found": "output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'"
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -32346,7 +32346,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:29+00:00",
+    "generated_at": "2026-12-27T12:07:15+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -32562,7 +32562,7 @@
          {
           "engine": "c16-output-outside",
           "field": "run.outputs[0].path",
-          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-3hz44wp5/out-transform-text)",
+          "expected": "a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-t10ty9i6/out-transform-text)",
           "found": "output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'",
           "path": "run.outputs[0].path",
           "check": "c16_output_slots"
@@ -32800,7 +32800,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -32826,7 +32826,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:30+00:00",
+    "generated_at": "2026-12-27T12:07:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -33280,7 +33280,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -33306,7 +33306,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:30+00:00",
+    "generated_at": "2026-12-27T12:07:16+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -33746,7 +33746,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -33772,7 +33772,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:31+00:00",
+    "generated_at": "2026-12-27T12:07:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -34210,7 +34210,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -34236,7 +34236,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:32+00:00",
+    "generated_at": "2026-12-27T12:07:17+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -34674,7 +34674,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -34700,7 +34700,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:32+00:00",
+    "generated_at": "2026-12-27T12:07:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -35179,7 +35179,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -35205,7 +35205,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:33+00:00",
+    "generated_at": "2026-12-27T12:07:18+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -35696,7 +35696,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -35722,7 +35722,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:33+00:00",
+    "generated_at": "2026-12-27T12:07:19+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -36179,7 +36179,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -36205,7 +36205,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:34+00:00",
+    "generated_at": "2026-12-27T12:07:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 23,
@@ -36667,7 +36667,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -36693,7 +36693,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:34+00:00",
+    "generated_at": "2026-12-27T12:07:20+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -37147,7 +37147,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -37173,7 +37173,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:35+00:00",
+    "generated_at": "2026-12-27T12:07:21+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -37636,7 +37636,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -37662,7 +37662,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:36+00:00",
+    "generated_at": "2026-12-27T12:07:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -38122,7 +38122,7 @@
      "field": "run.inputs",
      "path": "run.inputs",
      "expected": "the declared shape, list of {kind, path}",
-     "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-bm6m15sr/input.txt'})"
+     "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-rm97xq9b/input.txt'})"
     },
     {
      "check": "c14_job_inputs",
@@ -38134,7 +38134,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -38160,7 +38160,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:36+00:00",
+    "generated_at": "2026-12-27T12:07:22+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -38353,7 +38353,7 @@
           "engine": "c14b-harness-sends-mapping",
           "field": "run.inputs",
           "expected": "the declared shape, list of {kind, path}",
-          "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-bm6m15sr/input.txt'})",
+          "found": "a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-rm97xq9b/input.txt'})",
           "path": "run.inputs",
           "check": "c14_job_inputs"
          },
@@ -38595,7 +38595,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -38621,7 +38621,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:37+00:00",
+    "generated_at": "2026-12-27T12:07:23+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -39041,7 +39041,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -39067,7 +39067,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:38+00:00",
+    "generated_at": "2026-12-27T12:07:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -39487,7 +39487,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -39513,7 +39513,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:38+00:00",
+    "generated_at": "2026-12-27T12:07:24+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -39935,7 +39935,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -39961,7 +39961,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:39+00:00",
+    "generated_at": "2026-12-27T12:07:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -40383,7 +40383,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -40409,7 +40409,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:39+00:00",
+    "generated_at": "2026-12-27T12:07:25+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -40830,7 +40830,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -40856,7 +40856,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:40+00:00",
+    "generated_at": "2026-12-27T12:07:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -41276,7 +41276,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -41302,7 +41302,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:40+00:00",
+    "generated_at": "2026-12-27T12:07:26+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -41722,7 +41722,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -41748,7 +41748,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:41+00:00",
+    "generated_at": "2026-12-27T12:07:27+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -42193,7 +42193,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -42214,7 +42214,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:42+00:00",
+    "generated_at": "2026-12-27T12:07:28+00:00",
     "summary": {
      "engines": 1,
      "pass": 21,
@@ -42657,7 +42657,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -42683,7 +42683,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:42+00:00",
+    "generated_at": "2026-12-27T12:07:28+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -43103,7 +43103,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -43129,7 +43129,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:43+00:00",
+    "generated_at": "2026-12-27T12:07:29+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -43549,7 +43549,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -43575,7 +43575,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:43+00:00",
+    "generated_at": "2026-12-27T12:07:29+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -43995,7 +43995,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -44021,7 +44021,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:44+00:00",
+    "generated_at": "2026-12-27T12:07:30+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -44441,7 +44441,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -44467,7 +44467,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:44+00:00",
+    "generated_at": "2026-12-27T12:07:30+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -44887,7 +44887,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -44913,7 +44913,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:45+00:00",
+    "generated_at": "2026-12-27T12:07:31+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -45333,7 +45333,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -45359,7 +45359,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:45+00:00",
+    "generated_at": "2026-12-27T12:07:32+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -45779,7 +45779,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -45805,7 +45805,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:46+00:00",
+    "generated_at": "2026-12-27T12:07:32+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -46225,7 +46225,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -46251,7 +46251,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:47+00:00",
+    "generated_at": "2026-12-27T12:07:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -46671,7 +46671,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -46697,7 +46697,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:47+00:00",
+    "generated_at": "2026-12-27T12:07:33+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -47117,7 +47117,7 @@
    "ok": true,
    "findings": [],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -47143,7 +47143,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:48+00:00",
+    "generated_at": "2026-12-27T12:07:34+00:00",
     "summary": {
      "engines": 1,
      "pass": 25,
@@ -47614,7 +47614,7 @@
     }
    ],
    "report": {
-    "gate_version": "1.4.16",
+    "gate_version": "1.4.17",
     "contract": {
      "available": true,
      "versions": [
@@ -47640,7 +47640,7 @@
      "older_than_the_gate": ""
     },
     "gate_error": "",
-    "generated_at": "2026-12-27T11:58:48+00:00",
+    "generated_at": "2026-12-27T12:07:34+00:00",
     "summary": {
      "engines": 1,
      "pass": 24,
@@ -48514,6 +48514,21 @@
    "detail": "c31 fail, '2026-01-01' shipped: the shipped date '2026-01-01' is earlier than 2026-12-27, so the shi"
   },
   {
+   "case": "c31-a-sample-ref-that-resolves-in-a-record-nested-two-levels-down-is-not-stale",
+   "ok": true,
+   "detail": "c31 pass, []"
+  },
+  {
+   "case": "c31-a-sample-ref-that-resolves-in-an-id-in-a-field-not-called-id-is-not-stale",
+   "ok": true,
+   "detail": "c31 pass, []"
+  },
+  {
+   "case": "c31-a-sample-ref-that-resolves-in-a-capitalised-records-key-is-not-stale",
+   "ok": true,
+   "detail": "c31 pass, []"
+  },
+  {
    "case": "c31-a-sample-ref-that-resolves-in-a-list-of-records-with-integer-ids-is-not-stale",
    "ok": true,
    "detail": "c31 pass, []"
@@ -48537,6 +48552,11 @@
    "case": "c31-a-sample-ref-that-resolves-in-a-flat-dotted-key-is-not-stale",
    "ok": true,
    "detail": "c31 pass, []"
+  },
+  {
+   "case": "c31-a-shape-the-rule-cannot-read-is-counted-and-named-not-silent",
+   "ok": true,
+   "detail": "c31 pass, ['excluded as machine-relative: manifest.json.frame_region.values[0].cos', 'could not check staleness: manifest.json.frame_region.values[0].cost.s']"
   },
   {
    "case": "c31-a-sample-ref-that-names-no-record-in-any-shape-fails",
@@ -48580,8 +48600,8 @@
   }
  ],
  "all_ok": true,
- "gate_version": "1.4.16",
- "generated_at": "2026-12-27T11:59:11+00:00",
+ "gate_version": "1.4.17",
+ "generated_at": "2026-12-27T12:07:57+00:00",
  "cases_not_exercised": [],
  "conditions": "cut on a box with the contract layer, every case exercised"
 }

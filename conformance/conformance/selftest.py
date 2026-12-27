@@ -1217,6 +1217,9 @@ def _set_cases(destination, ok_all):
     # "absent" when it does not recognise one, because an unknown shape is not evidence of
     # staleness.
     _shape_cases = (
+        ("a-record-nested-two-levels-down", {"a": {"b": {"rec-1": {}}}}, "#rec-1"),
+        ("an-id-in-a-field-not-called-id", {"records": [{"name": "rec-1"}]}, "#rec-1"),
+        ("a-capitalised-records-key", {"Records": [{"id": "rec-1"}]}, "#rec-1"),
         ("a-list-of-records-with-integer-ids", {"records": [{"id": 1}]}, "#1"),
         ("a-document-carrying-both-shapes", {"records": [{"id": "other"}], "rec-1": {"v": 1}},
          "#rec-1"),
@@ -1247,6 +1250,30 @@ def _set_cases(destination, ok_all):
                       check.status == PASS,
                       f"c31 {check.status}, "
                       f"{[f.field for f in check.findings][:2]}"))
+    _unknown_root = _tempfile.mkdtemp(dir=destination)
+    with open(os.path.join(_unknown_root, "measurements.json"), "w", encoding="utf-8") as _h:
+        _h.write('"just a string"\n')   # valid JSON, and a shape no rule recognises
+    _unknown_shipped = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                        "shipped_paths": [], "frame_region": {"values": [{"cost": {
+                            "sample": "median of 3 ok runs: 12.5 ms",
+                            "sample_ref": "file:measurements.json#cost.read"}}]},
+                        "measurement_table": {"build_identity_reason": "binary_missing"}}
+    _unknown_answered = dict(_unknown_shipped, frame_region={"values": [{"cost": {
+        "sample": "median of 3 ok runs: 11.1 ms",
+        "sample_ref": "file:measurements.json#cost.read"}}]})
+    with open(os.path.join(_unknown_root, "manifest.json"), "w", encoding="utf-8") as _h:
+        json.dump(_unknown_shipped, _h)
+    check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
+    checks.shipped_manifest_matches({"engine_id": "ships-a-manifest",
+                                     "load": {"root": _unknown_root}, "source": _unknown_root,
+                                     "calls": {"manifest": {"value": _unknown_answered}}},
+                                    {}, check)
+    cases.append(("c31-a-shape-the-rule-cannot-read-is-counted-and-named-not-silent",
+                  check.status == PASS
+                  and any("could not check staleness" in note for note in check.notes)
+                  and any("1 sample_ref(s) could not be checked at all" in note
+                          for note in check.notes),
+                  f"c31 {check.status}, {[n[:70] for n in check.notes][:2]}"))
     _root = _tempfile.mkdtemp(dir=destination)
     with open(os.path.join(_root, "measurements.json"), "w", encoding="utf-8") as _h:
         json.dump({"records": [{"id": "other"}]}, _h)

@@ -2540,51 +2540,32 @@ def _leaves_map(node, path="", out=None) -> dict:
 def _record_status(document, record: str) -> str:
     """Whether this document carries the record a sample_ref names: present, absent, unknown.
 
-    A measurement file keeps its records in one of several shapes - a list under "records", a
-    dict under "records", a bare list, a bare dict, or an exact top-level key - and the id may
-    be a string or a number. Every one of those is searched, comparing str(id) to str(record),
-    and a dotted path walk is the fallback only when no exact id was found anywhere. An
-    unknown shape answers "unknown", and an unknown shape is NOT evidence of staleness: a
-    staleness rule that fails a correct package is worse than the silence it replaces, and it
-    is the reason this function answers three ways instead of two.
+    "absent" is a claim, so it is made only for a shape this rule recognises and searched
+    completely: a list of records that all carry an "id", a dict keyed by id, or an exact key.
+    Every other shape answers "unknown" - a "records" key holding something else, records
+    whose id lives in a field not called "id", a capitalised key, a record nested deeper, a
+    bare scalar - because a shape this rule does not understand is not evidence that the
+    record is missing. An earlier version answered "absent" for every container, which red
+    three shapes of a correct package, and answered "unknown" only for a bare string, which is
+    a third value that never fired.
     """
     wanted = str(record)
-
-    def _ids(items):
-        for item in items:
-            if isinstance(item, dict) and "id" in item and str(item["id"]) == wanted:
-                return True
-        return False
-
-    shapes_seen = False
     if isinstance(document, dict):
-        shapes_seen = True
         if wanted in document:
             return "present"
         records = document.get("records")
         if isinstance(records, list):
-            shapes_seen = True
-            if _ids(records):
-                return "present"
-        elif isinstance(records, dict):
-            shapes_seen = True
-            if wanted in records or any(str(key) == wanted for key in records):
-                return "present"
+            if not all(isinstance(item, dict) and "id" in item for item in records):
+                return "unknown"
+            return "present" if any(str(item["id"]) == wanted for item in records) else "absent"
+        if isinstance(records, dict):
+            return "present" if any(str(key) == wanted for key in records) else "absent"
+        return "unknown"
     if isinstance(document, list):
-        shapes_seen = True
-        if _ids(document):
-            return "present"
-    node = document
-    walked = True
-    for part in record.split("."):
-        if isinstance(node, dict) and part in node:
-            node = node[part]
-        else:
-            walked = False
-            break
-    if walked:
-        return "present"
-    return "absent" if shapes_seen else "unknown"
+        if not all(isinstance(item, dict) and "id" in item for item in document):
+            return "unknown"
+        return "present" if any(str(item["id"]) == wanted for item in document) else "absent"
+    return "unknown"
 
 
 def _staleness_by_own_terms(root, shipped_leaves, machine_leaves, today):
@@ -2596,7 +2577,7 @@ def _staleness_by_own_terms(root, shipped_leaves, machine_leaves, today):
     shipped document's own terms - no reference to the answer at all - and a leaf that fails
     here is reported as a finding rather than passed as a machine difference.
     """
-    stale = []
+    stale, unknown = [], []
     for where, left, right in machine_leaves:
         bare = where.lstrip(".")
         last = bare.split(".")[-1]
@@ -2626,7 +2607,9 @@ def _staleness_by_own_terms(root, shipped_leaves, machine_leaves, today):
                                   f"the shipped sample names {ref!r}, and {problem}, so the "
                                   f"sample is stale by its own text and not a machine "
                                   f"difference"))
-    return stale
+                elif status == "unknown":
+                    unknown.append((where, ref))
+    return stale, unknown
 
 
 def _in_build_identity(path: str) -> bool:
@@ -2800,8 +2783,8 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
         reasons.append(declared_reason)
     machine_reason = "; ".join(reasons)
     shipped_leaves = _leaves_map(shipped)
-    stale = _staleness_by_own_terms(root, shipped_leaves, machine_leaves,
-                                   datetime.date.today().isoformat())
+    stale, unknown = _staleness_by_own_terms(root, shipped_leaves, machine_leaves,
+                                            datetime.date.today().isoformat())
     for where, left, reason in stale[:check.limit]:
         check.fail(engine, f"manifest.json{where}",
                    "a shipped value that is true on the machine that packed it",
@@ -2813,6 +2796,13 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
     if len(machine_leaves) > check.limit:
         check.note(f"... and {len(machine_leaves) - check.limit} more leaf/leaves excluded "
                    f"as machine-relative for the same reason")
+    for where, ref in unknown[:check.limit]:
+        check.note(f"could not check staleness: manifest.json{where} - its sample_ref is "
+                   f"{ref!r} and the document it names is in a shape this rule does not "
+                   f"recognise, so nothing is claimed about it either way")
+    if len(unknown) > check.limit:
+        check.note(f"... and {len(unknown) - check.limit} more sample_ref(s) could not be "
+                   f"checked for the same reason")
     for where, left, right in undatable[:check.limit]:
         check.note(f"excluded as undatable: manifest.json{where} - {left!r} shipped, "
                    f"{right!r} answered, and no day could be pinned, so the two days are not "
@@ -2845,6 +2835,11 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
         parts.append(f"{len(undatable)} excluded as undatable and named above, because no day "
                      f"could be pinned, so a shipped pack-day date and a regeneration's "
                      f"run-day date are not comparable")
+    if unknown:
+        parts.append(f"{len(unknown)} sample_ref(s) could not be checked at all, because the "
+                     f"document's shape is not one this rule recognises, and they are named "
+                     f"above: a check that could not ask is not the same as one that asked "
+                     f"and found nothing")
     if parts:
         excluded_text = "; ".join(parts) + "; nothing else was excluded"
         if undatable or machine_leaves:

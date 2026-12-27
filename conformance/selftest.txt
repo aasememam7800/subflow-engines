@@ -1,11 +1,11 @@
-conformance gate 1.4.16 self-test
-generated_at: 2026-12-27T11:59:11+00:00
+conformance gate 1.4.17 self-test
+generated_at: 2026-12-27T12:07:57+00:00
 cases: 102   cases_ok: 102   cases_not_exercised: 0
-assertions: 95   assertions_ok: 95
+assertions: 99   assertions_ok: 99
 conditions: cut on a box with the contract layer, every case exercised
 fixtures: <path>/gate-fixtures (every machine path in this file is a shape: the last two components under <path>)
 
-conformance gate 1.4.16 self-test
+conformance gate 1.4.17 self-test
 fixtures: <path>/gate-fixtures
 
 case                              expects                     failing checks                          ok
@@ -512,8 +512,8 @@ what each broken variant made the gate say:
 
   c16-relative-output-escape  ->  c16_output_slots
     c16_output_slots: c16-relative-output-escape field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-v5uphea7/out-transform-text)
-      found    output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-v5uphea7/escaped.txt'
+      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-p640lwd6/out-transform-text)
+      found    output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-p640lwd6/escaped.txt'
 
   c16-undeclared-kind  ->  c16_output_slots
     c16_output_slots: c16-undeclared-kind field=run.outputs[0].kind at=run.outputs[0].kind
@@ -522,7 +522,7 @@ what each broken variant made the gate say:
 
   c16-output-outside  ->  c16_output_slots
     c16_output_slots: c16-output-outside field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-3hz44wp5/out-transform-text)
+      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-t10ty9i6/out-transform-text)
       found    output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'
 
   c02d-previous-contract-version-1-3  ->  c02_required_fields
@@ -619,7 +619,7 @@ what each broken variant made the gate say:
   c14b-harness-sends-mapping  ->  c14_job_inputs
     c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
       expected the declared shape, list of {kind, path}
-      found    a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-bm6m15sr/input.txt'})
+      found    a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-rm97xq9b/input.txt'})
     c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
       expected a named refusal of a mapping-shaped inputs (contract v1.3 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
@@ -720,11 +720,15 @@ contract 1.4: one variant per check, each must fail its own
   c31-a-foreign-machine-s-envelope-is-excluded-and-countedyes   c31 pass, 0 finding(s), ['excluded as machine-relative: manifest.json.frame_region.val', 'excluded as machine-relative: manifest.json.frame_region.val']
   c31-a-stale-field-still-fails-on-a-foreign-machine  yes   c31 fail, ['manifest.json.name']
   c31-a-shipped-date-that-expired-everywhere-fails-on-a-foreign-machineyes   c31 fail, '2026-01-01' shipped: the shipped date '2026-01-01' is earlier than 2026-12-27, so the shi
+  c31-a-sample-ref-that-resolves-in-a-record-nested-two-levels-down-is-not-staleyes   c31 pass, []
+  c31-a-sample-ref-that-resolves-in-an-id-in-a-field-not-called-id-is-not-staleyes   c31 pass, []
+  c31-a-sample-ref-that-resolves-in-a-capitalised-records-key-is-not-staleyes   c31 pass, []
   c31-a-sample-ref-that-resolves-in-a-list-of-records-with-integer-ids-is-not-staleyes   c31 pass, []
   c31-a-sample-ref-that-resolves-in-a-document-carrying-both-shapes-is-not-staleyes   c31 pass, []
   c31-a-sample-ref-that-resolves-in-a-bare-list-of-records-is-not-staleyes   c31 pass, []
   c31-a-sample-ref-that-resolves-in-records-as-a-dict-keyed-by-id-is-not-staleyes   c31 pass, []
   c31-a-sample-ref-that-resolves-in-a-flat-dotted-key-is-not-staleyes   c31 pass, []
+  c31-a-shape-the-rule-cannot-read-is-counted-and-named-not-silentyes   c31 pass, ['excluded as machine-relative: manifest.json.frame_region.values[0].cos', 'could not check staleness: manifest.json.frame_region.values[0].cost.s']
   c31-a-sample-ref-that-names-no-record-in-any-shape-failsyes   c31 fail, 'median of 3 ok runs: 12.5 ms' shipped: the shipped sample names 'file:measurements.json#c
   c31-a-shipped-sample-naming-a-record-the-package-lacks-failsyes   c31 fail, 'median of 3 ok runs: 12.5 ms' shipped: the shipped sample names 'file:measurements.json#c
   c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatableyes   c31 pass, ['excluded as undatable: manifest.json.frame_region.values[0].cost.expir', 'compared 4 declared leaf/leaves of manifest.json against what the engi']
@@ -734,5 +738,5 @@ contract 1.4: one variant per check, each must fail its own
   c30-a-copy-at-an-older-list-version-fails           yes   c30 fail, '1.1'
   c30-a-package-with-no-copy-is-not-applicable-and-not-a-passyes   c30 not_applicable
 
-assertions: 95 cases, 95 ok
+assertions: 99 cases, 99 ok
 result: every check was seen to fail on its own variant

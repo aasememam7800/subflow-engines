@@ -32,7 +32,7 @@ that carries it:
 | R18 | `min_samples` has a floor of 3, and every declared operation is priced or explained. A row that declares itself absent is not asked for samples: it has no measurement for them to sit behind | c15, c06 |
 | R28 | the contract a package ships is identified by a digest over its own body (`contract_text` in the front matter), and every package in the fleet ships the same text | c28 |
 | R29 | a published `cost.unit` is a TOKEN, not a sentence: `<measure>` alone, `<measure>/<denominator>`, `<measure> per <denominator>`, or `<measure> per N s clip`. The measures are ms, s, us, kB, MB and GB; the denominators are seconds, minutes, hours, jobs, images, pages, frames, files, units, runs, items, cues, kilobytes and megabytes, singular and plural. **The underscore spelling is refused**: `ms_per_image` is a third separator for a vocabulary that already has two, and a grammar that accepts whatever the fleet publishes grows every time somebody invents one. A row that is usable or published as current must parse; a row that publishes nothing is noted, not failed. **Which vocabulary governs:** c29 decides whether a unit parses and c20 decides whether a string is a record, and they are not two rules but one vocabulary seen twice - every form c29 accepts is a record under the closed list, which the self-test asserts over all 426 generated forms. Where they differ it is c20 that is wider (any single token with no whitespace is a record, so `ms_per_image` is not prose), never narrower, so a unit that satisfies c29 satisfies both | c29 |
-| R30 | a package's copy of the closed list is the gate's list, field for field, token for token and version for version. The note is not compared: a copy that is the gate's list with the package's own note passes. **Hard since 1.4.16** - a difference here moves the verdict - and the self-test assertion `c30-is-hard-not-advisory` fails if anyone puts it back into the ADVISORY set | c30 |
+| R30 | a package's copy of the closed list is the gate's list, field for field, token for token and version for version. The note is not compared: a copy that is the gate's list with the package's own note passes. **Hard since 1.4.17** - a difference here moves the verdict - and the self-test assertion `c30-is-hard-not-advisory` fails if anyone puts it back into the ADVISORY set | c30 |
 
 Field names and shapes are the settled contract. Where the three engines'
 own documents disagree with it, the gate reports the disagreement; it does not
@@ -451,14 +451,14 @@ manifest does declare, so c16 is satisfied and c17 is the check that catches it.
 
 ## c28 to c30 — what each one asserts, and how it was seen to fail
 
-The last three checks arrived with 1.4.14. As of 1.4.16 one is advisory and two are hard,
+The last three checks arrived with 1.4.14. As of 1.4.17 one is advisory and two are hard,
 and the difference is stated per row rather than left to the reader.
 
 | check | asserts | seen to fail |
 | --- | --- | --- |
 | c28_contract_text | the contract a package ships carries a `contract_text` digest of its own body, and every package in the fleet ships the same text | `c28-a-line-that-does-not-describe-its-own-text`, `c28-two-packages-with-different-text` — advisory |
 | c29_unit_grammar | a published unit is a token that parses into a rate, per R29 | `c29-a-usable-row-with-ms-10s-fails`, `c29-the-grammar-parses-what-it-says-and-nothing-else` — HARD |
-| c30_free_text_copy | a package's copy of the closed list is the gate's list, per R30 | `c30-a-copy-missing-a-grammar-token-names-it`, `c30-a-copy-at-an-older-list-version-fails` — HARD since 1.4.16, with the flip asserted in the self-test |
+| c30_free_text_copy | a package's copy of the closed list is the gate's list, per R30 | `c30-a-copy-missing-a-grammar-token-names-it`, `c30-a-copy-at-an-older-list-version-fails` — HARD since 1.4.17, with the flip asserted in the self-test |
 
 The two vocabularies for a unit were, for one hour, a contradiction rather than a tolerance:
 c29 lowercases a unit before matching a measure and c20 matches tokens case-sensitively, so

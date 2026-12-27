@@ -7,8 +7,7 @@ all of them; the signature names a head and one of these digests.
 1.4.12	conformance-gate-1.4.12.tar-748589c5-97963443.gz	sha256 748589c549a1f2c3049b3c8f90b7bced0db225e7fc9a58c9762fea6466b98766	219220 bytes
 1.4.13	conformance-gate-1.4.13.tar-9c631bd2-b8ba07df.gz	sha256 9c631bd26b66dc232dfaab9b16d963466ea3c0a8f383c6cb54d870be1716065c	227073 bytes
 1.4.14	conformance-gate-1.4.14.tar-6c6b69c3-9222ec50.gz	sha256 6c6b69c3b03fbdb3746fad7b017912a43f069f80ca8c35e722932d8c222bbaa4	264768 bytes
-1.4.15	conformance-gate-1.4.15.tar-4ab5a942-d3e4b1be.gz	sha256 4ab5a94269f05f4fa665174076c2ad61e921f7c446f1f7a5c10a46f8e1057d34	274841 bytes
-1.4.16	conformance-gate-1.4.16.tar-5890faa5-ba1cf5b5.gz	sha256 5890faa594ab1d8822c9410377d2f497feb26d062d5a7678cef8516f4c8c5202	276282 bytes
+1.4.17	conformance-gate-1.4.17.tar-80b99233-3dbf31cb.gz	sha256 80b992338657f2e49c9585783043307b42fc2fc2c68d3575d26724e7a8ef2a8b	278009 bytes
 1.4.6	conformance-gate-1.4.6.tar-c8ddfd04-318f39f9.gz	sha256 c8ddfd04d78380ed0ca77385ebfaef96d4ec4076703478c6c70c071e7008e4f4	152200 bytes
 1.4.7	conformance-gate-1.4.7.tar-03d79e89-ff145dd3.gz	sha256 03d79e89aff145dd3fc6125d9bb390ed67bacd975e7974e99f3ff9f880990e89	156530 bytes
 1.4.8	conformance-gate-1.4.8.tar-2b8b0bfb-7cd15d55.gz	sha256 2b8b0bfb7cd15d5577aab1089ff1b4c73ea43307f8958dfceb9bab22ab0c6041	159762 bytes

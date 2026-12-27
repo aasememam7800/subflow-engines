@@ -527,6 +527,27 @@ def previous_cut(out_dir: str, version: str):
     return best[1:] if best else None
 
 
+def refused_cuts(out_dir: str, version: str):
+    """Archives in out_dir/refused that are cuts before this one, with digests.
+
+    A cut that was refused unsigned is evidence, so it is kept rather than deleted, and it is
+    NOT a predecessor: a supersedes chain that names an unreviewed build makes that build the
+    parent of a signed one. The line says refused and names the digest, in the same sentence,
+    rather than leaving the reader to find a note three files away.
+    """
+    refused_dir = os.path.join(out_dir, "refused")
+    found = []
+    if not os.path.isdir(refused_dir):
+        return found
+    for name in sorted(os.listdir(refused_dir)):
+        if not name.endswith(".gz") or ".tar-" not in name:
+            continue
+        path = os.path.join(refused_dir, name)
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        found.append((name, digest, os.path.getsize(path)))
+    return found
+
+
 def update_provenance(root: str, version: str, out_dir: str, entries=None) -> dict:
     """Write the header GATE-ARCHIVE.txt can honestly carry from inside the archive.
 
@@ -550,6 +571,10 @@ def update_provenance(root: str, version: str, out_dir: str, entries=None) -> di
     if previous:
         block.append(f"  supersedes  {previous[0]}")
         block.append(f"              sha256 {previous[1]}, {previous[2]:,} bytes")
+    for name, digest, size in refused_cuts(out_dir, version):
+        block.append(f"  refused     {name}")
+        block.append(f"              sha256 {digest}, {size:,} bytes - cut and refused unsigned, "
+                     f"so it is NOT a predecessor of this one")
     block.append("")
     block.append("This file names the cut before it and not itself: a file inside a container")
     block.append("cannot state the container's digest and be right, which is how 1.4.12 shipped")
