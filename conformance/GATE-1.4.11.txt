@@ -1,0 +1,227 @@
+Gate 1.4.11, the record of a check that stopped letting an unattributable row pass.
+
+WHERE 1.4.10 ENDS. 1.4.10 is frozen, because a gate version is frozen the moment it
+produces a verdict. Its archive is conformance/gate-archive/
+conformance-gate-1.4.10.tar-0c07185d-21af8573.gz, sha256
+0c07185d21af85739d7b2fc7c3090be1b25f69f7c34e6d4ed5517a3c7b5703a5. Every verdict this
+repository cites on formats r48, formats r49 and ocr r53 came from that gate, c26's
+refusals included. Editing it in place would leave two different gates both calling
+themselves 1.4.10 and break the chain from verdict to gate.
+
+THIS GATE. conformance/gate-archive/conformance-gate-1.4.11.tar-5b5010fd-e0bf5d79.gz,
+sha256 5b5010fde0bf5d79d07bf626a28bb0bafeea40385821b242e1caa715381d8e72, 199,171
+bytes, 60 entries, cut from this tree and verified by unpacking into a clean directory
+and asking it its version: "conformance gate 1.4.11". Everything this repository records from this commit on is
+1.4.11's.
+
+WHAT CHANGED, AND WHY IT IS A VERSION RATHER THAN AN EDIT. c26_foreign_table's third
+leg judged three kinds of row: a row with no verified measurement, a row this machine
+measured, and a row another machine measured. A verified row that could not be
+attributed to any machine was not a fourth case; it fell into "another machine" and
+the only thing that branch can report is a published cost that should not be there. So
+a row whose stamp was the empty string was silently clean, and an engine that declined
+to say which machine measured a row it had proved got a cleaner verdict than it earned.
+
+The evidence is formats r49's own table: 348 rows, 93 of them carrying the literal
+empty string in measured_on and 255 stamped 424aaf08a1a1fbff. c26 named three rows,
+all of them stamped with the machine the gate was running on; the 93 unstamped rows it
+could not name and did not report. Under 1.4.10 those 93 rows were clean by
+construction. Under 1.4.11 each one is a finding in its own right, with text that says
+which of the two cases it is: an empty string, which is an engine declining to say, or
+an absent field, which is an engine saying nothing. Those are different statements and
+they now read differently.
+
+CONSEQUENCE FOR THE NEXT CUT. Formats r50 is being verified under 1.4.10, so its
+verdict is a 1.4.10 verdict, and a c26 pass there is not a pass under 1.4.11. r50 needs
+a second gate run when this archive is in hand, and the record carries both verdicts
+with their gate digests. If r50 passes 1.4.10 and fails 1.4.11 on unattributable rows,
+that is the check working and not a regression, and it should be read in those words
+rather than as a cut that broke.
+
+WHAT IS NOT IMPLEMENTED, and cannot be under one of the two constructions. A stamp that
+names no machine is a third case, and it is definable only under a foreign_fixture
+construction, where the engine ships a document naming a real foreign machine and a
+row's stamp can be compared against it. Under a build_pointer the constructed
+document's identity is a build string, so a legitimately foreign row is unattributable
+by design and the rule would red the reference fixture; that was tried, and it did.
+Anyone who wants that case has to take the fixture route.
+
+THE ARCHIVE'S OWN DEFECT, FOUND BY CUTTING IT. The first 1.4.11 archive came out at
+1,443,152 bytes against 1.4.10's 182,510, because the packer's SKIP_DIRS did not
+exclude conformance/gate-archive: every cut swept the archives it superseded into
+itself. A digest that grows with history cannot be compared across cuts, and comparing
+cuts is the only thing a digest is for. So gate-archive and the two older snapshots
+committed in the tree (gate-1.4.5, gate-1.4.6) are now excluded, and verify() refuses a
+cut that carries any archive inside it - the check that keeps the fix from being
+undone by the next packer change. The re-cut is 199,171 bytes and 60 entries, against
+1,443,152 and 70 for the first attempt; that pair is the evidence the fix worked. The
+first archive, 94844a52..., is superseded and its commit message is GitHub's default;
+it stays in the log and nobody should cite it.
+
+The first fix would have been half a fix. Excluding gate-archive alone would have left
+the two snapshot archives in gate-1.4.5/ and gate-1.4.6/ inside the new one, so the
+digest would still have carried history, just more slowly. The refusal in verify() is
+what found them, and it is the reason the fix is a refusal rather than a test: a test
+asserts that one archive was clean, and a refusal means no archive can be blessed while
+it carries another.
+
+A CORRECTION, because it was said once and it is wrong. 1.4.10's 182,510 bytes does not
+carry 1.4.9's archive: its 48 entries include no nested archive at all. 1.4.10 is lean,
+not fat, and its size and this one's (199,171) are close because both are the gate
+itself. The archive that was fat was the first 1.4.11 cut, and only for the minutes
+between its cut and this re-cut.
+
+A SECOND c26 DEFECT, found on formats r50's real bytes and fixed in the same version.
+Rows are keyed by (format, intent), and two muxers can share one extension: one verified
+and publishing a cost, one not verified. Keyed only on the pair, the unverified row read
+as published by its neighbour's measurement, and c26 attributed one row's evidence to
+another. On r50 that produced four findings - asf/audio and asf/video against a
+written_unreadable neighbour, mxf/audio against mxf_opatom/audio, bin/audio against
+argo_asf/audio - and the document was right in all four, because the entry names the
+verified row that produced it in cost.sample.
+
+The fix is not a loosening: a row that shares its key with a verified row is reported as
+unattributable and counted, never judged by the neighbour's evidence. Four such rows in a
+table of 348 is a finding to report; the same condition at 348 of 348 is the vacuity
+guard firing. Two defects, one accounting.
+
+Both c26 defects tonight have the same shape as everything else in this record: the check
+is arithmetically correct about something smaller than the thing it names. The first
+judged no rows at all and passed; this one judged a row by another row's evidence.
+
+ONE MORE, from the same report and not about c26. With shim binaries the suite fails at
+tests/test_engine.py:5011, test_a_row_its_own_muxer_wrote_is_published_as_a_cost: on a
+foreign build the engine withholds the table's costs and publishes only what it measures
+live, so a test asserting that a shipped table row is published cannot hold there. That
+test only passes on a machine that measured the table, which means the suite cannot be run
+shimmed in CI as things stand.
+
+A THIRD VACUITY, and the narrowness of the guard that closes it. c26 passed on the OCR
+engine's shape - "30 row(s) in the constructed table: 0 measured here, 0 measured
+elsewhere, 30 with no verified row; the answer publishes 7 cost(s) over 7 row(s)" - with
+zero rows judged in either direction, because the leg joins on format, intent and
+status == "verified" and those rows carry none of them. The guard now makes a
+constructed table that has rows and yields no judged row a finding.
+
+Two things about that guard worth having in writing. The constructed document must be
+built by hand in the fixture rather than written through the engine under test, because
+an engine re-stamps the row it publishes and a re-stamped row is always attributable,
+so the guard stays quiet on any mutation of the reference fixture. And the "with no
+verified measurement" branch is unreachable for any engine that stamps: the guard is
+the only thing standing between a stamping engine and a table it never read.
+
+That makes three vacuities tonight with one shape between them: a skip that read as a
+pass, an empty string that read as a foreign machine, and a table with rows that joined
+to nothing. Each was a check reporting on a set it never reached.
+
+And the OCR engine's real foreign behaviour is the opposite of what c26 wants anyway:
+the reviewer rewrote build to 0.0.0+000000000000 and drove capabilities(live=False),
+and the engine published all seven cost rows marked cost_state "expired" and usable
+false. It expires a foreign table rather than withholding its cost, and c26's rule is
+that a row measured elsewhere must not carry a cost. When c26 can read that table it
+will find a real defect - which is exactly what should happen, and exactly what it
+cannot do today.
+
+NOT A BASELINE. The baseline rule is the newest commit where every required check is
+green. 3f46286 is red on conformance (the archive drift above) and on engine-link (one
+real-engine test), so it is not a baseline and must not be promoted to one; the reds
+are understood and that does not make them green.
+
+THE SELFTEST IS THE EVIDENCE FOR THE CHANGE, not the review. The reference fixture
+passes c26 with no findings, the new variant c26-verified-row-with-an-empty-stamp fails
+c26 with exactly the new finding and nothing else except c04, which is declared at
+construction as an expected companion because an unattributable row publishes no cost
+and a path that reached a value now reaches a null. All 102 cases of
+python3 -m conformance.selftest behave: "result: every check was seen to fail on its
+own variant".
+
+WHAT C26 SAYS ABOUT r50, RE-RUN UNDER THIS CHECK RATHER THAN QUOTED FROM THE LAST ONE.
+A record that carries an earlier check's numbers under this check's heading is the same
+defect this version exists to close, so the run was repeated with the code as it now
+stands, against the formats archive sha256
+f98d48fa3319754f3fba15f413decbfe8dc093c0aa6bf14fcfcf641d725e5056 (246,005 B, 49 entries):
+
+  c26 fail, 4 findings, 0 suppressed. asf/audio and asf/video (written_unreadable),
+  mxf/audio and bin/audio (failed), each "a row judged on its own measurement rather
+  than a neighbour's".
+  348 row(s), and these must sum to it: 152 judged on their own measurement (152 here,
+  0 on the machine the document names), 192 unverified and publishing no cost, 0
+  unreadable (no field the leg joins on), 0 verified with no machine stamp, 4 sharing a
+  key with a verified row and judged by nobody. 152+192+0+0+4 = 348.
+  the answer publishes 149 cost(s) and every one of them has a verified row behind it -
+  a positive statement about this answer, and not the same statement as the row
+  accounting above being complete.
+
+That last line is the answer-side reconciliation, and it is new here. The row accounting
+says every row was accounted for; it cannot say every published cost was earned. On r50
+both are true, and they are reported as two statements because a zero in one is not a
+zero in the other.
+
+ONE ACCOUNT PER TABLE. The leg used to print a second, shorter summary of the same rows
+("152 measured here, 0 measured elsewhere, 192 with no verified row"), which added to
+344 against a table of 348: the four shared-key rows sat inside the 192 and had no
+bucket of their own, so a reader adding its numbers found four rows missing and nothing
+explaining them. Two accounts of one table, one of which does not close, is worse than
+either alone. Both short summaries are gone. What remains is the five-bucket accounting,
+which partitions the rows, and the answer-side note.
+
+THE FAILING CASE FOR THE ANSWER SIDE, and the reason it is built by hand. The reference
+package re-stamps the row it publishes, so every row it serves is attributable and
+judged, and no mutation of it can reach a table the leg reads and cannot judge. The
+fixture therefore constructs the ev the check reads, exactly as a probe's: a state file
+at the declared path under the probe's root, thirty rows of {"record": "rec-000"} and
+nothing else, a build identity that is not this machine's, and a foreign answer
+publishing seven costs. It fails twice, and the two sentences are different statements:
+
+  costs | a published cost with a verified row behind it
+    the answer publishes 7 cost(s) and no verified row in the table accounts for any of
+    them (fmt0/transform ... fmt6/transform), so those costs were published by nothing
+    this check can see (built by the gate's fixture and not served by the engine, a
+    table at 'state/measurements.json')
+  measurement_table.rows | a row carrying the fields this check joins on
+    30 row(s) in the constructed table carry no format, no intent and no status ... (the
+    first is row 0; built by the gate's fixture and not served by the engine ...)
+
+  status fail, 2 findings, 0 suppressed, and the sum guard does not fire: all thirty rows
+  are accounted for, the accounting is complete, and the answer is still wrong.
+
+The thirty unreadable rows are reported as one finding carrying the count, not as thirty.
+Thirty per-row findings carried identical text and no row index, so they said one thing
+between them, and the check's finding budget is twelve: the twelfth would have suppressed
+the answer-side finding, which is the one that cannot be derived from the accounting. The
+answer-side finding is emitted before the row loop for the same reason, and when the
+budget does bite the check says so in a note - "the finding list is truncated: N
+finding(s) are printed and M more were suppressed by this check's 12-finding budget" -
+because a note is not a finding and the cap cannot take it away. A budget that drops
+findings silently turns thirty-one findings into eleven and reads as a shorter list
+rather than a truncated one.
+
+Selftest after all of it: 102 cases, all_ok true, exit 0, "result: every check was seen
+to fail on its own variant", including the two new cases c26-a-table-of-rows-the-leg-
+cannot-read and c26-reference-passes-with-its-rows-judged. One older fixture declared a
+new companion rather than being left unexplained: c24-not-applicable-while-published
+appends a cost row for mp3 that no row of the table measured, which is exactly what the
+answer side now reports, so it expects c26 as well - the same disclosure its sibling
+c24-path-reaches-many-some-published already made.
+
+THE TWELVE ARE BOUNDED NOW, and that is a change to the harness rather than to a ceiling.
+Run 52050640910's ocr job was killed at its own 30-minute ceiling while the twelve step
+was in progress (step 11 in_progress from 03:29:16, cancelled 04:03:00, check-run
+annotation "The job has exceeded the maximum execution time of 30m0s"). A hang that
+costs the whole job and names nothing is a defect in the step, not in the ceiling, so
+the step now runs collection and each collected node id as separate bounded processes:
+60 seconds per question, 300 seconds for the step, a question that hangs is killed and
+named, and the loop carries on. The step prints the collected count against the expected
+13, one line per question, and the armed or not-armed line as before. The engine's own
+test file bounds its two external processes too - icacls at 60 seconds, the ffmpeg clip
+at 120 - because a subprocess with no timeout is the one construct in it that can hang
+forever. None of this has run on Windows yet: this machine has no pwsh, so the
+PowerShell is reasoned and parsed, not executed, and the first Windows run is its test.
+
+THE TWELVE STILL HAVE NO MEASUREMENT. Run 52050640910's log for that job does not exist:
+the checks URL mints a fresh signed blob URL and the blob host answers BlobNotFound,
+which is a missing object rather than a refusal, and what a job killed at its ceiling
+leaves behind. So which of the thirteen hung, and what the collect-only count was, are
+unrecoverable from that run, and this record says so rather than leaving them open. The
+head also carries no font probe - .github/scripts/font_probe.py and its step are not
+committed at 3f46286 - so there is no probe JSON from that run either.
