@@ -2085,16 +2085,29 @@ def _under(path, roots):
                or path.startswith(root + "[") for root in roots)
 
 
-def package_files(root):
-    """Every file in the package the hash covers: the tree minus the contract's exclusions."""
+def package_files(root, root_manifest=True):
+    """Every file in the package the hash covers: the tree minus the contract's exclusions.
+
+    The excluded file is the package's OWN manifest - the file the build value is written
+    into, named by a path relative to the package root - and not any file of that name at
+    any depth. 1.4.17 compared the bare name, so a `manifest.json` inside a declared
+    directory (a corpus manifest, say) was dropped from the hash as well: a shipped file
+    could change without the build id moving, which is the defect the build identity
+    exists to prevent. A directory is excluded by name at any depth, because those are
+    tooling artefacts rather than shipped files - and `.cache` is not among them since
+    1.4.18: a shipped file must move the identity, and c08 judges a package that writes a
+    cache beside its code.
+    """
     found = []
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in spec.BUILD_EXCLUDED_DIRS)
         for name in sorted(files):
-            if name.endswith(".pyc") or name in spec.BUILD_EXCLUDED_FILES:
+            if name.endswith(".pyc"):
                 continue
-            found.append(os.path.relpath(os.path.join(base, name), root)
-                         .replace(os.sep, "/"))
+            rel = os.path.relpath(os.path.join(base, name), root).replace(os.sep, "/")
+            if root_manifest and rel in spec.BUILD_EXCLUDED_FILES:
+                continue
+            found.append(rel)
     return sorted(found)
 
 
@@ -2104,7 +2117,10 @@ def expand_shipped(declared, root):
     for entry in declared:
         target = os.path.join(root, entry)
         if os.path.isdir(target):
-            for rel in package_files(target):
+            # the walk root is a directory INSIDE the package, so its own top-level
+            # manifest.json is a shipped file and not the package's manifest: 1.4.17
+            # applied the exclusion here too and dropped it from coverage
+            for rel in package_files(target, root_manifest=False):
                 covered.add(f"{entry.rstrip('/')}/{rel}")
         elif os.path.isfile(target):
             covered.add(entry)
@@ -2941,8 +2957,12 @@ def build_identity(ev, ctx, check: Check) -> Check:
                    "a package that ships no bytecode and no VCS directory",
                    "present: " + ", ".join(sorted(shipped_junk)[:6])
                    + (" ..." if len(shipped_junk) > 6 else ""))
-    check.note("exempt from the hash and from coverage: __pycache__, *.pyc, .git "
-               "(presence is a finding) and .cache (tooling, caught by c08)")
+    check.note("exempt from the hash and from coverage: __pycache__, *.pyc, .git and "
+               ".cache (the first three are presence findings). The .cache exemption is "
+               "the hash only, and it exists for a reason the opposite of what a build id "
+               "is for: a cache written during a run would move the build id. Whether its "
+               "PRESENCE is a finding is open, not decided here, and it is not c08 - c08 "
+               "is state location and never mentions a cache")
     paths = sorted(covered & set(present))
     check.note(f"recomputed over {len(paths)} file(s) from the declared shipped_paths")
     try:

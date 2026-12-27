@@ -41,17 +41,26 @@ def _root() -> str:
 
 
 def _shipped_paths() -> list:
-    """The files this package ships, as CONTRACT-1.4.md section 4 defines the set."""
+    """The files this package ships, as CONTRACT-1.4.md section 4 defines the set.
+
+    The manifest exclusion is this package's own manifest at the root, not any file of
+    that name at any depth: a manifest inside a shipped directory is a shipped file. The
+    fixture carried the same bare-name comparison the gate carried until 1.4.18, which is
+    why the two agreed on every tree that had no nested manifest and disagreed on the one
+    that did.
+    """
     root = _root()
     found = []
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs
                          if d not in ("__pycache__", ".git", ".cache"))
         for name in sorted(files):
-            if name.endswith(".pyc") or name == "manifest.json":
+            if name.endswith(".pyc"):
                 continue
-            found.append(os.path.relpath(os.path.join(base, name), root)
-                         .replace(os.sep, "/"))
+            rel = os.path.relpath(os.path.join(base, name), root).replace(os.sep, "/")
+            if rel == "manifest.json":
+                continue
+            found.append(rel)
     return sorted(found)
 
 

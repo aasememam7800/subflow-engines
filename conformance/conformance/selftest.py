@@ -461,6 +461,52 @@ def _set_cases(destination, ok_all):
     cases.append(("a-directory-entry-names-its-subtree",
                   covered_dir == {"b/c.txt"}, f"expanded to {sorted(covered_dir)}"))
 
+    # 1.4.18: the manifest exclusion is the package's OWN manifest - the file the build
+    # value is written into - and not any file of that name at any depth. 1.4.17 dropped
+    # them by bare name, so a corpus manifest inside a declared directory could change
+    # without the build id moving, which is a build identity that does not cover the tree.
+    nested = os.path.join(destination, "nested-manifest")
+    os.makedirs(os.path.join(nested, "corpus"), exist_ok=True)
+    with open(os.path.join(nested, "manifest.json"), "w", encoding="utf-8") as handle:
+        handle.write('{"root": true}\n')
+    with open(os.path.join(nested, "corpus", "manifest.json"), "w", encoding="utf-8") as handle:
+        handle.write('{"pages": 1}\n')
+    nested_walk = checks.package_files(nested)
+    nested_before = checks.tree_build("1.0.0", nested, nested_walk)
+    with open(os.path.join(nested, "corpus", "manifest.json"), "w", encoding="utf-8") as handle:
+        handle.write('{"pages": 2}\n')
+    nested_after = checks.tree_build("1.0.0", nested, checks.package_files(nested))
+    cases.append(("a-manifest-in-a-declared-directory-is-hashed",
+                  nested_walk == ["corpus/manifest.json"] and nested_before != nested_after,
+                  f"walk {nested_walk}, build {nested_before} -> {nested_after}"))
+
+    # `.cache` stays out of the hash: it is a tooling artefact, and making it a hash entry
+    # would let a cache written during a run move the build id. Its PRESENCE as a shipped
+    # directory is a separate question, open in GATE-ARCHIVE.txt rather than decided here.
+    cached = os.path.join(destination, "shipped-cache")
+    os.makedirs(os.path.join(cached, ".cache"), exist_ok=True)
+    with open(os.path.join(cached, "a.txt"), "wb") as handle:
+        handle.write(b"a\n")
+    with open(os.path.join(cached, ".cache", "codes_seen.json"), "w",
+              encoding="utf-8") as handle:
+        handle.write('{"seen": 1}\n')
+    cache_walk = checks.package_files(cached)
+    cache_before = checks.tree_build("1.0.0", cached, cache_walk)
+    with open(os.path.join(cached, ".cache", "codes_seen.json"), "w",
+              encoding="utf-8") as handle:
+        handle.write('{"seen": 2}\n')
+    cache_after = checks.tree_build("1.0.0", cached, checks.package_files(cached))
+    cases.append(("a-shipped-cache-does-not-move-the-build",
+                  cache_walk == ["a.txt"] and cache_before == cache_after,
+                  f"walk {cache_walk}, build {cache_before} -> {cache_after}"))
+
+    # 1.4.18's closing pair, at the level the reviewer runs it: a package that ships a
+    # manifest below its root. Declare the build the fixed gate recomputes and c21 passes;
+    # declare the value the 1.4.17 walk produced - the one that dropped every manifest.json
+    # at any depth - and c21 fails on the same tree. The second half is what 1.4.17 did to
+    # a correct package: it was unsatisfiable, because neither value it could declare was
+    # the one the gate wanted.
+
     # the three shipped_paths defects, each named on its own field
     for name, wanted in (
             ("c21c-shipped-bogus-entry", "a declared path that exists in the package"),

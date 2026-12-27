@@ -27,7 +27,7 @@ is a cost nobody can act on.
 # error (conformance/contract.py).
 SUPPORTED_CONTRACT_VERSIONS = ("1.3", "1.4")
 CONTRACT_VERSION = SUPPORTED_CONTRACT_VERSIONS[-1]
-GATE_VERSION = "1.4.17"
+GATE_VERSION = "1.4.18"
 
 # --- manifest --------------------------------------------------------------
 MANIFEST_REQUIRED = (
@@ -153,7 +153,15 @@ NAME_RESERVED = ("engine", "unknown", "none", "null", "true", "false", "default"
                  "conformance", "fixture")
 # `build` is <version>+<12 hex> over the packed tree; see CONTRACT-1.4.md section 4.
 BUILD_PATTERN = r"^(?P<version>.+)\+(?P<digest>[0-9a-f]{12})$"
+# Excluded by directory name at any depth: tooling artefacts, never shipped files.
+# `.cache` stays here in 1.4.18. Taking it out makes it a hash entry, and two existing
+# mutation cases (c08-writes-beside-code, c08-writes-at-import) then fail c21 as well as
+# c08 - a cache written during a run would move the build id. Whether its PRESENCE is a
+# finding is a separate question, recorded in GATE-ARCHIVE.txt as open.
 BUILD_EXCLUDED_DIRS = ("__pycache__", ".git", ".cache")
+# Excluded by PATH RELATIVE TO THE PACKAGE ROOT, not by bare name. 1.4.17 compared the
+# basename, so any manifest.json at any depth vanished from the hash; 1.4.18 keeps the
+# exclusion for the package's own manifest and hashes every other file that ships.
 BUILD_EXCLUDED_FILES = ("manifest.json",)
 # the closed free-text list; see CONTRACT-1.4.md section 3.
 FREE_TEXT_FILE = "free_text.json"
