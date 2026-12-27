@@ -558,3 +558,58 @@ the layer was not consulted, because a flag run has not confirmed that the layer
 agrees.
 A gate that compared against its own constant would disagree with the layer the day
 the layer reads a second version, and the layer is what runs on a user's machine.
+
+## c18 to c27 — what each one asserts, and how it was seen to fail
+
+The gate's checks up to c17 have a section each above. These ten are written here as
+one table plus the one line per check that says how the check was seen to fail, because
+a check that has never been seen to fail is a comment.
+
+| check | asserts | seen to fail |
+| --- | --- | --- |
+| c18_name_identifier | `name` is an identifier the contract's grammar accepts, not a label the app renders | `c18-name-is-a-label` |
+| c19_live_volatile | `live_volatile` declares what live may change, in both directions, with no timestamp in the declaration or the answer, and two `live=False` answers identical | `c19-no-live-volatile`, `c19b-nondeterministic-answer`, `c19c-timestamp-in-answer`, `c19d-timestamp-drifts-between-calls`, `c19e-live-difference-unlisted` |
+| c20_free_text | only the closed list may carry free text, and free text is a sentence rather than a token | `c20-prose-purpose` |
+| c21_build_identity | `build` names the tree the package was packed from, over the declared shipped set | `c21-build-not-the-tree`, `c21c-shipped-bogus-entry`, `c21d-shipped-missing-entry`, `c21e-shipped-unsorted` |
+| c22_measurement_dates | a measured envelope is dated the day its artefact records | `c22-measured-at-not-the-artefact` |
+| c23_refresh_window | the window `refresh_after` declares is the window the engine's own envelopes carry | advisory until the contract paragraph lands; the rule is stated here and the row reports on every run |
+| c24_not_applicable_path | an entry's field is null in every row its own path names, not just one | `c24-not-applicable-while-published`, `c24-path-reaches-many-some-published` |
+| c25_published_build | a cost row published as current belongs to the machine rendering the document | `c25-no-rendering-identity` |
+| c26_foreign_table | an engine publishes no cost for a table it did not measure, and a row that shares its `(format, intent)` key with a verified row is judged on the `cost.sample_ref` citation it makes rather than on the key | `c26-no-declaration`, `c26-foreign-row-published`, `c26-verified-row-with-an-empty-stamp`, `c26-a-table-of-rows-the-leg-cannot-read`, `c26-unjoinable-table-publishing-nothing-passes`, `c26-object-keyed-table-is-enumerated`, `c26-unenumerable-table-is-the-gates-limit`, and the shared-key citation set: `c26-shared-key-cites-the-verified-row`, `-an-even-sample-median`, `-a-foreign-record`, `-a-failed-record`, `-a-record-without-the-number`, `-a-stale-record`, `-cites-nothing`, `-a-record-that-is-not-there` |
+| c27_swallow_handlers | handlers that return or pass on a caught error, counted by the pinned tool | not yet: the tool has no digest in `conformance/baselines/`, so the row reports the gap by name on every run rather than counting zero |
+
+Three of these were changed after they were seen to be coarser than the claim they
+tested, and the change is the reason each has a case of its own now:
+
+c26's row finder used to read only a list found under one of six guessed names, which
+is the schema guess its own docstring forbids. It reported a package that serves an
+object keyed by record id as a package that "served no table with rows", which is a
+false statement about the engine, and its verdict rested on a row count. It now
+enumerates either shape, says "the gate could not enumerate rows at <path>" when it
+finds neither, and takes its verdict from the answer: a published cost with no
+verified row behind it. The row count explains the verdict; it does not become it.
+
+c26 also counted every row whose key collided with a verified row as unattributable
+and failed it. On formats r50 that was four rows whose own document named the
+producing muxer in `cost.sample_ref`. The citation is now resolved, dated against the
+cost it explains, and required to carry a number the published value is derived from -
+a member of a number set the record carries, or that set's median, because an
+even-sized set's median need not be a member (ocr's `cost.read.named` is the median of
+80 runs and appears nowhere in them).
+
+c05 compared the served manifest against a regenerated one and reported
+`build_identity` as a code difference. Those digests are the machine's own binaries;
+a regeneration on another machine cannot reproduce them. The block is now excluded by
+name and printed with both values, because a check that excludes a field silently will
+one day exclude the wrong field and nobody will see it.
+
+c04 asked only that a reason be non-empty, so a mapping of field to code passed as an
+explanation. It now requires the list shape and a reason of at least
+`spec.FREE_TEXT_MIN_WORDS` words, the same number c20 reads for free text.
+
+c12 asked that a cited artefact resolve. It now also requires it to be a member of the
+shipped set, resolved against the declared `shipped_paths` expanded over the package
+rather than against the filesystem - because a shipped cut may cite only what it
+ships, and a dev tree with the reports lying around would pass a filesystem check by
+accident. The archive's own member list is not in this leg's hands when it runs on an
+extracted tree; c21 is where the declared set and the packed set are compared.

@@ -1276,6 +1276,7 @@ def routing(ev, ctx, check: Check) -> Check:
 def sample_provenance(ev, ctx, check: Check) -> Check:
     """Every measured number names an artefact the gate can open."""
     engine = ev["engine_id"]
+    man = manifest(ev)
     load = ev.get("load") or {}
     roots = [load.get("root") or "", os.path.join(load.get("root") or "",
                                                   load.get("package") or "")]
@@ -1319,6 +1320,58 @@ def sample_provenance(ev, ctx, check: Check) -> Check:
     if unresolved > 6:
         check.note(f"{unresolved - 6} further unresolved sample_ref values were not "
                    f"printed")
+    # A SHIPPED CUT MAY CITE ONLY WHAT IT SHIPS. A reference that resolves inside the
+    # package is not enough: if the artefact it names is not a member of the shipped set,
+    # a holder of the archive cannot open it, and a signature over those bytes attests to
+    # the bytes and to the gate and to no number in the table. Resolved against the
+    # DECLARED set expanded over the package, never against the filesystem, because a dev
+    # tree with the reports lying around would pass a filesystem check by accident.
+    declared_shipped = man.get("shipped_paths") if isinstance(man, dict) else None
+    package_root = ""
+    for root in roots:
+        if os.path.isdir(root):
+            package_root = package_root or root
+    if isinstance(declared_shipped, list) and declared_shipped and package_root:
+        covered, declared_missing = expand_shipped(declared_shipped, package_root)
+        check.note(f"the shipped set was read from the engine's declared shipped_paths: "
+                   f"{len(declared_shipped)} entries covering {len(covered)} file(s) "
+                   f"under {os.path.basename(package_root.rstrip('/')) or package_root}"
+                   + (f", and {len(declared_missing)} declared entr"
+                      f"{'y' if len(declared_missing) == 1 else 'ies'} not present "
+                      f"({', '.join(sorted(declared_missing)[:4])})"
+                      if declared_missing else "")
+                   + ". The archive's own member list is not in this leg's hands when it "
+                     "runs on an extracted tree; c21 is where the declared set and the "
+                     "packed set are compared")
+        cited_outside = []
+        for label, path, node in measured:
+            ref = node.get("sample_ref")
+            if not isinstance(ref, str) or not ref.startswith("file:"):
+                continue
+            body = ref[len("file:"):]
+            named, _, _record = body.partition("#")
+            named = named.strip().lstrip("./")
+            if not named or named in covered:
+                continue
+            if any(named == entry.rstrip("/") or named.startswith(entry.rstrip("/") + "/")
+                   for entry in declared_shipped):
+                continue  # inside a declared directory entry, already expanded into covered
+            cited_outside.append((label, path, named))
+        for label, path, named in cited_outside[:6]:
+            check.fail(engine, "sample_ref",
+                       "a cited artefact that ships with the cut",
+                       f"{named!r} is cited as the evidence for {label}{path[1:]} and is "
+                       f"not a member of the shipped set, so a holder of the archive "
+                       f"cannot open the number's evidence")
+        if len(cited_outside) > 6:
+            check.note(f"{len(cited_outside) - 6} further cited-but-not-shipped artefacts "
+                       f"were not printed")
+        if cited_outside:
+            check.note(f"{len(cited_outside)} of {len(measured)} measured envelopes cite "
+                       f"an artefact the cut does not ship")
+    elif not isinstance(declared_shipped, list) or not declared_shipped:
+        check.note("the engine declares no shipped_paths, so whether a cited artefact "
+                   "ships could not be asked; c21 reports the declaration")
     if not missing and not unresolved:
         check.note(f"all {len(measured)} measured envelopes name an artefact that "
                    f"resolves")

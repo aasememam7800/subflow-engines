@@ -832,6 +832,43 @@ def _set_cases(destination, ok_all):
                   f"{len([f for f in sentence.findings if 'sentence' in (f.expected or '')])} "
                   f"sentence finding(s)"))
 
+    # c12's shipped-evidence rule: a cut may cite only what it ships. A reference that
+    # resolves inside the package is not enough - if the artefact is not a shipped member,
+    # a holder of the archive cannot open the evidence behind the number.
+    def _c12(shipped):
+        root = _tempfile.mkdtemp(dir=destination)
+        with open(os.path.join(root, "measurements.json"), "w", encoding="utf-8") as h:
+            json.dump({"records": {"r1": {
+                "recorded_at": "2026-12-27", "evidence": "one run",
+                "how_to_reproduce": "python -m engine measure"}}}, h)
+        envelope = {"value": 1.0, "unit": "s", "basis": "measured",
+                    "measured_at": "2026-12-27", "sample": "median of 3 ok runs",
+                    "sample_ref": "file:measurements.json#records.r1"}
+        ev = {"engine_id": "cited", "load": {"root": root},
+              "calls": {"manifest": {"value": {"shipped_paths": shipped,
+                                               "cost": envelope}},
+                        "capabilities_live_false": {"value": {}}},
+              "state": {}}
+        check = checks.Check("c12_sample_provenance",
+                             "every measured number names an artefact that resolves")
+        checks.sample_provenance(ev, {}, check)
+        return check
+
+    outside = _c12(["manifest.json"])
+    cases.append(("c12-a-cited-artefact-that-does-not-ship",
+                  outside.status == FAIL
+                  and any("is not a member of the shipped set" in (f.found or "")
+                          for f in outside.findings),
+                  f"c12 {outside.status}, "
+                  f"{(outside.findings[0].found[:60] if outside.findings else 'no finding')}"))
+    inside = _c12(["manifest.json", "measurements.json"])
+    cases.append(("c12-a-cited-artefact-that-ships",
+                  not any("is not a member of the shipped set" in (f.found or "")
+                          for f in inside.findings),
+                  f"c12 {inside.status}, "
+                  f"{len([f for f in inside.findings if 'shipped set' in (f.found or '')])} "
+                  f"shipped-set finding(s)"))
+
     for name, ok, detail in cases:
         print(f"  {name:<52}{'yes' if ok else 'NO'}   {detail}")
         ok_all = ok_all and ok
