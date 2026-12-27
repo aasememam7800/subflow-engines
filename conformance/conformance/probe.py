@@ -186,6 +186,24 @@ def _regenerate(engine):
     return "manifest()", engine.manifest()
 
 
+def _declared_identity(obj):
+    """The identity the engine declares for the machine it is running on, if any.
+
+    Recorded, never trusted: c25's second leg compares the document's own rendering
+    identity against this one, and an engine that declares its identity wrongly
+    passes that leg. It is here because it is the only thing that can catch a
+    document that is internally consistent and names the wrong host.
+    """
+    for name in ("build_identity", "host_identity", "live_identity"):
+        try:
+            value = getattr(obj, name, None)
+        except Exception:
+            continue
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
 def gather(path: str, engine_id: str, allow_network: bool,
            job_override: dict | None, input_shape: str = "list") -> dict:
     evidence = {"engine_id": engine_id, "source": os.path.abspath(path),
@@ -214,6 +232,7 @@ def gather(path: str, engine_id: str, allow_network: bool,
                         "state_dir": engine.state_dir()}
     if engine.object is None:
         return evidence
+    evidence["load"]["declared_identity"] = _declared_identity(engine.object)
 
     # --- the three calls ------------------------------------------------
     manifest = _safe(evidence["calls"], "manifest", engine.manifest)

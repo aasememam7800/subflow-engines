@@ -129,6 +129,7 @@ class _Engine:
         self.state_path = state_path
         self.store = store or os.path.dirname(os.path.abspath(self.state_path))
         self._seed_state()
+        self._seed_audit()
 
     # -- documents ------------------------------------------------------
     def manifest(self) -> dict:
@@ -217,6 +218,28 @@ class _Engine:
         os.makedirs(os.path.dirname(os.path.abspath(self.state_path)), exist_ok=True)
         with open(self.state_path, "w", encoding="utf-8") as handle:
             json.dump(data, handle, indent=1)
+
+    def audit_path(self) -> str:
+        """Where this engine keeps its table of measurements."""
+        return os.path.join(self.store, "audit.json")
+
+    def _seed_audit(self) -> None:
+        """The measurement table, written into the store from the packaged copy.
+
+        It is seeded rather than read from the package so that the table an engine
+        publishes is one it owns and can be judged on, and it is copied rather than
+        generated so that a mutation of the packaged table is the document the gate
+        sees.
+        """
+        source = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "audit.json")
+        with open(source, "r", encoding="utf-8") as handle:
+            document = json.load(handle)
+        document = _apply(document, self.mutation, "audit")
+        target = self.audit_path()
+        os.makedirs(os.path.dirname(os.path.abspath(target)), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as handle:
+            json.dump(document, handle, indent=1)
 
     def _read_state(self) -> dict:
         try:

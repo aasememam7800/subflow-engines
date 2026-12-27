@@ -2461,17 +2461,30 @@ def not_applicable_path(ev, ctx, check: Check) -> Check:
 
 
 # -- 25 --------------------------------------------------------------------
-_MACHINE_KEYS = ("host_identity", "build_identity", "rendered_on", "machine_identity",
-                 "machine")
+# The identity a document prints for the machine rendering it. Read from the
+# document, never from the engine's code and never from the caller's word: the
+# rule this check enforces is internal consistency, so the value it compares
+# against has to be one the document says about itself.
+_MACHINE_KEYS = ("host_identity", "build_identity", "rendered_on",
+                 "machine_identity")
 _MACHINE_IN_BUILD = ("identity", "host_identity", "build_identity", "rendered_on")
+# the field a row stamps itself with. measured_on is the name the engines use; it
+# is the only one, and the refusal says so by name rather than guessing at others.
+_STAMP_KEYS = ("measured_on",)
+# the fields a row may name the format it produced in, and the intent it served:
+# the two the contract's own cost rows are keyed on, which is how a published cost
+# is traced back to the row that measured it.
+_FORMAT_KEYS = ("format", "extension", "output_format", "target")
+_ROW_KEYS = ("results", "records", "rows", "measurements", "checks", "entries")
 
 
 def _json_documents(ev, limit_files: int = 60):
     """The engine's own JSON documents, as (path relative to the package, object).
 
     A document that is not valid JSON, or is larger than a table of measurements
-    has any reason to be, is skipped rather than guessed at: the caller names the
-    file it read, so a skip is visible as a file that never appears in a note.
+    has any reason to be, is skipped rather than guessed at: every note that names
+    a document names the file it read, so a skip is visible as a file that never
+    appears.
     """
     root = str((ev.get("load") or {}).get("root") or "").strip()
     if not root or not os.path.isdir(root):
@@ -2500,51 +2513,148 @@ def _json_documents(ev, limit_files: int = 60):
     return found
 
 
-def _document_machine(ev):
-    """The identity a document reports for the machine that rendered it, if any.
+def _state_documents(ev):
+    """The JSON documents the engine itself declares it keeps, in name order.
 
-    Read from the document, never from the engine's code or from the caller's
-    word: the rule this check enforces is internal consistency, so the value it
-    compares against has to be one the document prints about itself.
+    The capability answer's `state.files` is the engine naming its own tables, so
+    it comes before any search of the package: a document an engine declares is one
+    it stands behind, and a document the gate found by walking is one it guessed at.
     """
-    for where, document in _json_documents(ev):
-        if not isinstance(document, dict):
+    caps = capabilities(ev)
+    files = (caps.get("state") or {}).get("files")
+    out = []
+    if not isinstance(files, dict):
+        return out
+    for name in sorted(files):
+        path = files[name]
+        if not isinstance(path, str) or not path.endswith(".json"):
             continue
-        for key in _MACHINE_KEYS:
-            value = document.get(key)
+        try:
+            if os.path.getsize(path) > 8_000_000:
+                continue
+            with open(path, "r", encoding="utf-8") as handle:
+                out.append((f"state.files[{name!r}]", json.load(handle)))
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+def _rows_of(document):
+    """Every row the document publishes, as (key, index, row)."""
+    if not isinstance(document, dict):
+        return []
+    out = []
+    for key in _ROW_KEYS:
+        rows = document.get(key)
+        if isinstance(rows, list):
+            for index, row in enumerate(rows):
+                if isinstance(row, dict):
+                    out.append((key, index, row))
+    return out
+
+
+def _machine_of(document):
+    """(identity, where) as the document prints it, or (None, "")."""
+    if not isinstance(document, dict):
+        return None, ""
+    for key in _MACHINE_KEYS:
+        value = document.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip(), key
+    build = document.get("build")
+    if isinstance(build, dict):
+        for key in _MACHINE_IN_BUILD:
+            value = build.get(key)
             if isinstance(value, str) and value.strip():
-                return value.strip(), f"{where} {key}"
-        build = document.get("build")
-        if isinstance(build, dict):
-            for key in _MACHINE_IN_BUILD:
-                value = build.get(key)
-                if isinstance(value, str) and value.strip():
-                    return value.strip(), f"{where} build.{key}"
+                return value.strip(), f"build.{key}"
     return None, ""
+
+
+def _measurement_table(ev):
+    """The document carrying the rows and the machine that rendered them.
+
+    Declared state first, the package second: an engine whose state declaration is
+    broken or unreadable is c08's finding, and this check must not turn it into a
+    silent pass by finding nothing to judge.
+    """
+    candidates = _state_documents(ev) + _json_documents(ev)
+    fallback = None
+    for where, document in candidates:
+        rows = _rows_of(document)
+        if not rows:
+            continue
+        host, host_where = _machine_of(document)
+        if host is not None:
+            return where, host_where, host, rows
+        if fallback is None:
+            fallback = (where, "", None, rows)
+    if fallback:
+        return fallback
+    return "", "", None, []
+
+
+def _stamp(row):
+    for key in _STAMP_KEYS:
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _format_of(row):
+    for key in _FORMAT_KEYS:
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+# keys whose number is an identifier rather than a measurement: a row index or a
+# version is not work that was done, so a row carrying only those has not measured
+# anything and is not asked for a stamp.
+_IDENTIFIER_KEYS = ("id", "index", "position", "row", "line", "seq", "version")
+
+
+def _carries_a_measurement(node, depth: int = 0) -> bool:
+    """Does this row carry a number greater than zero anywhere below it?
+
+    That is what makes a row a measurement rather than a row that was excluded
+    before anything was run: an excluded row's attempts, elapsed seconds and byte
+    counts are all zero. The predicate is about the row's own numbers, not about a
+    status word, so it does not need to know any engine's vocabulary.
+    """
+    if depth > 4 or isinstance(node, bool):
+        return False
+    if isinstance(node, (int, float)):
+        return node > 0
+    if isinstance(node, (str, bytes)) or node is None:
+        return False
+    if isinstance(node, list):
+        return any(_carries_a_measurement(item, depth + 1) for item in node)
+    if isinstance(node, dict):
+        return any(_carries_a_measurement(value, depth + 1)
+                   for name, value in node.items()
+                   if str(name).lower() not in _IDENTIFIER_KEYS)
+    return False
 
 
 def _nearest_stamp(ev):
     """The closest thing to a machine stamp the documents carry, and where.
 
-    Used only when no document names a rendering machine: it lets the finding
-    say what the engine's vocabulary does hold, in its own words, instead of
-    only what is missing.
+    Used only when no document names a rendering machine: it lets the finding say
+    what the engine's vocabulary does hold, in its own words, instead of only what
+    is missing.
     """
-    for where, document in _json_documents(ev):
+    for where, document in _state_documents(ev) + _json_documents(ev):
         if not isinstance(document, dict):
             continue
         value = document.get("measured_on")
         if isinstance(value, str) and value.strip():
             return value.strip(), f"{where} measured_on"
-        for key in ("results", "records", "rows"):
-            rows = document.get(key)
-            if not isinstance(rows, list):
-                continue
-            for row in rows[:200]:
-                if isinstance(row, dict):
-                    value = row.get("measured_on")
-                    if isinstance(value, str) and value.strip():
-                        return value.strip(), f"{where} {key}[].measured_on"
+        for key, index, row in _rows_of(document):
+            value = row.get("measured_on")
+            if isinstance(value, str) and value.strip():
+                return value.strip(), f"{where} {key}[{index}].measured_on"
     return None, ""
 
 
@@ -2552,22 +2662,30 @@ def published_build(ev, ctx, check: Check) -> Check:
     """A cost row published as current belongs to the machine rendering it.
 
     Three identities live in a formats document and none of them is the package
-    build: the identity of the machine that measured a row (measured_on), the
-    identity the document reports for the machine rendering it (build.identity
-    here, host_identity or rendered_on elsewhere), and the package build string.
-    Comparing a row against the package build reds every cut ever signed,
-    including the one whose own table those rows came from, so that is not the
-    comparison. The one that means something needs no trust: a document that
-    prints the identity of the machine rendering it must not publish a current
-    row stamped with a different one. A row from one machine appearing under
-    another machine's header is the state this check exists to catch, and until
-    1.4.10 nothing compared the two.
+    build: the machine that measured a row (measured_on), the machine the document
+    reports as rendering it (build.identity here, host_identity or rendered_on
+    elsewhere), and the package build string. Comparing a row against the package
+    build reds every cut ever signed, including the one whose own table those rows
+    came from, so that is not the comparison. The one that means something needs no
+    trust: a document that prints the identity of the machine rendering it must not
+    publish a cost from a row stamped with a different one. Until 1.4.10 nothing
+    compared the two, and a row from one machine appearing under another machine's
+    header went unnoticed.
 
-    A document that prints no rendering identity at all cannot be judged this
-    way, and that is a finding rather than a pass: the reader cannot tell the
-    owner from the renderer, and neither can a check. The finding names what the
-    document's own vocabulary does hold, so the next person knows what that
-    engine would have to add.
+    The rows judged are the rows that carry a measurement, not every row in the
+    table: a row excluded before anything was run has no work to attribute, and a
+    row that reports attempts and seconds must say which machine spent them. That
+    is a fact about the row's own numbers, so it needs no engine's status word, and
+    it is the half that catches a measured row carrying no stamp at all.
+
+    A document that prints no rendering identity cannot be judged this way, and
+    that is a finding as well: the finding names what the document's own vocabulary
+    does hold, so the next person knows what that engine would have to add.
+
+    Two legs, and the record says which ran. Leg one is internal consistency, above.
+    Leg two is the identity the engine declares for itself when it loads: weaker,
+    because an engine that declares its identity wrongly passes it, but it catches a
+    document that is internally consistent and reports the wrong host.
     """
     engine = ev["engine_id"]
     caps = capabilities_for_costs(ev)
@@ -2581,23 +2699,23 @@ def published_build(ev, ctx, check: Check) -> Check:
         check.not_applicable(f"none of the {len(costs)} cost rows is published as "
                              "current, so no row claims to describe this machine")
         return check
-    host, where = _document_machine(ev)
-    stamped = [row for row in current
-               if isinstance(row.get("measured_on"), str) and row["measured_on"].strip()]
-    unstamped = [row for row in current if row not in stamped]
+    declared = str((ev.get("load") or {}).get("declared_identity") or "").strip()
+    where, host_where, host, rows = _measurement_table(ev)
     if host is None:
+        stamped = [row for _, _, row in rows if _stamp(row)]
         nearest, nearest_where = _nearest_stamp(ev)
         vocabulary = (f"; the nearest machine-facing stamp its documents carry is "
                       f"{nearest!r} at {nearest_where}"
                       if nearest else
-                      "; no document in the package carries a machine stamp of any kind")
+                      "; no document in the package carries a machine stamp of any "
+                      "kind")
         if stamped:
             check.fail(engine, "measured_on",
                        "the document to name the machine that rendered it, so its "
                        "stamped rows can be told from another machine's",
-                       f"{len(stamped)} of {len(current)} current rows are stamped with a "
-                       f"machine identity and no document in the package names the "
-                       f"machine rendering them{vocabulary}")
+                       f"{len(stamped)} of {len(rows)} rows in {where or 'the package'} "
+                       f"are stamped with a machine identity and no document names "
+                       f"the machine rendering them{vocabulary}")
         else:
             check.fail(engine, "host_identity",
                        "an identity for the machine that rendered the document, and a "
@@ -2608,23 +2726,57 @@ def published_build(ev, ctx, check: Check) -> Check:
         check.note(f"{len(current)} of {len(costs)} rows judged as current, "
                    f"{len(stamped)} stamped, 0 compared: there is no printed host to "
                    "compare against")
+        check.note("leg 1 (internal consistency) could not run; leg 2 (the engine's "
+                   f"declared identity) {'was not reached' if not declared else 'was not reached either'}")
         return check
-    wrong = [row for row in stamped if row["measured_on"].strip() != host]
-    for row in wrong[:6]:
-        check.fail(engine, f"costs[{row.get('format')}/{row.get('intent')}]",
-                   f"a current cost measured on the machine rendering this document "
-                   f"({host}, from {where})",
-                   f"published as current, measured on {row['measured_on'].strip()}")
+
+    measured = [(key, index, row) for key, index, row in rows
+                if _carries_a_measurement(row)]
+    wrong = [(key, index, row) for key, index, row in measured
+             if _stamp(row) and _stamp(row) != host]
+    unstamped = [(key, index, row) for key, index, row in measured if not _stamp(row)]
+    for key, index, row in wrong[:6]:
+        named = _format_of(row) or f"{key}[{index}]"
+        check.fail(engine, f"{named}/{row.get('intent')}" if row.get("intent") else named,
+                   f"a row carrying a measurement, measured on the machine rendering "
+                   f"this document ({host}, from {where} {host_where})",
+                   f"measured on {_stamp(row)}")
     if len(wrong) > 6:
         check.note(f"{len(wrong) - 6} further rows carry another machine's stamp")
-    if unstamped:
-        check.fail(engine, "costs[].measured_on",
-                   f"the machine a current cost was measured on ({host}, from {where})",
-                   f"{len(unstamped)} current row(s) name no measured_on")
-    check.note(f"the document reports its rendering machine at {where}: {host}")
-    check.note(f"{len(current)} of {len(costs)} rows are current, "
-               f"{len(current) - len(wrong) - len(unstamped)} agree with that identity, "
-               f"{len(wrong)} stamped with another machine, {len(unstamped)} with none")
+    for key, index, row in unstamped[:6]:
+        named = _format_of(row) or f"{key}[{index}]"
+        check.fail(engine, f"{named}.measured_on",
+                   f"the machine a measured row was taken on ({host}, from {where} "
+                   f"{host_where})",
+                   "carries a measurement and no measured_on")
+    if len(unstamped) > 6:
+        check.note(f"{len(unstamped) - 6} further measured rows carry no stamp")
+    check.note(f"the document reports its rendering machine at {where} {host_where}: "
+               f"{host}")
+    check.note(f"{len(rows)} row(s) in {where}, {len(measured)} carrying a "
+               f"measurement, {len(measured) - len(unstamped)} stamped: "
+               f"{len(measured) - len(wrong) - len(unstamped)} agree with that identity, "
+               f"{len(wrong)} stamped with another machine, {len(unstamped)} carrying a "
+               f"measurement and no stamp; the other {len(rows) - len(measured)} row(s) "
+               f"carry no measurement and are not asked for one")
+    # leg two: the identity the engine declares for itself. Weaker than the first
+    # leg, because an engine that declares its identity wrongly passes it, and
+    # worth running because it catches a document that is internally consistent and
+    # names the wrong host.
+    if declared:
+        if declared != host:
+            check.fail(engine, "host_identity",
+                       f"the document and the engine to name the same rendering "
+                       f"machine ({declared}, the identity the engine declares)",
+                       f"the document reports {host} at {where} {host_where} and the "
+                       f"engine declares {declared}: one of the two is wrong and a "
+                       f"reader cannot tell which")
+        else:
+            check.note(f"leg 2 ran: the engine declares {declared}, the same identity "
+                       f"the document reports")
+    else:
+        check.note("leg 2 did not run: the engine declares no identity of its own "
+                   "when it loads, so only internal consistency was judged")
     return check
 
 

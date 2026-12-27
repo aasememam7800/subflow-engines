@@ -77,6 +77,31 @@ MUTATIONS = [
                 "c04 cannot see, because one null satisfies c04",
     },
     {
+        "name": "c25-row-from-another-machine",
+        "check": "c25_published_build",
+        "doc": "audit", "path": "/results/0/measured_on",
+        "value": "0123456789abcdef",
+        "note": "a row publishing a current cost is stamped with a machine that is not "
+                "the one the document says rendered it: a row from one machine under "
+                "another machine's header, which nothing compared before 1.4.10",
+    },
+    {
+        "name": "c25-row-without-a-stamp",
+        "check": "c25_published_build",
+        "doc": "audit", "path": "/results/0/measured_on",
+        "value": "",
+        "note": "a row publishing a current cost carries no stamp at all, so a reader "
+                "cannot tell which machine measured it and neither can a check",
+    },
+    {
+        "name": "c25-no-rendering-identity",
+        "check": "c25_published_build",
+        "doc": "audit", "op": "delete", "path": "/build/identity",
+        "note": "the document publishes costs, stamps its rows, and names no rendering "
+                "machine: the finding has to quote the engine's own vocabulary back to "
+                "it rather than say a field is missing",
+    },
+    {
         "name": "c06c-no-sample-values",
         "check": "c06_cost_arithmetic",
         "doc": "capabilities", "op": "delete", "path": "/costs/0/samples/values",

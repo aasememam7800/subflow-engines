@@ -127,6 +127,32 @@ def manifest() -> dict:
     return doc
 
 
+def audit_table(state: dict | None = None) -> dict:
+    """The table of measurements, saying which machine measured each row.
+
+    Two identities live in this document and neither is the package build: the
+    machine rendering it, at build.identity, and the machine that measured a row,
+    at measured_on. A row stamped with one and published under the other is the
+    state c25 exists to catch, so the conformant fixture has to carry both.
+    """
+    values = _sample_values(state or {})
+    return {
+        "schema": "fixture-engine/audit/1",
+        "build": {"identity": const.HOST_IDENTITY},
+        "recorded_at": spec.BUILD_DAY + "T04:05:00+00:00",
+        "results": [
+            {"format": "txt",
+             "intent": "text",
+             "status": "verified",
+             "measured_by": "gate fixture",
+             "measured_on": const.HOST_IDENTITY,
+             "attempts": len(values),
+             "elapsed_s": 0.02,
+             "recorded_at": spec.BUILD_DAY + "T04:05:00+00:00"},
+        ],
+    }
+
+
 def capabilities(state: dict | None = None, store: str | None = None) -> dict:
     state = state or {}
     return {
@@ -142,8 +168,13 @@ def capabilities(state: dict | None = None, store: str | None = None) -> dict:
                    "max_minutes": None},
         "state": {"store": store or state.get("store") or "fixture-state",
                   "key": const.ID,
+                  # every file this engine keeps, declared: the audit table is a
+                  # measurement table, and c25 reads it through this declaration
+                  # rather than guessing where an engine keeps its numbers
                   "files": {"state": os.path.join(store or "fixture-state",
-                                                  "engine-state.json")}},
+                                                  "engine-state.json"),
+                            "audit": os.path.join(store or "fixture-state",
+                                                  "audit.json")}},
         "streaming": False,
         "translates": False,
         "cancellation": {"granularity": "between_units",
