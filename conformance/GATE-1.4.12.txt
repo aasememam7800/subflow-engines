@@ -24,6 +24,18 @@ archive names the cut before this one, which is the same one-step lag every cut 
 and it is why the workflow skips these two files when it compares tree to archive. What the
 cut was asked, by unpacking it into a clean directory: "conformance gate 1.4.12".
 
+THIS CUT WAS BUILT TWICE BEFORE IT WAS ANNOUNCED, and the record says so on purpose. The
+first build (e67de1d9) was correct as a gate and wrong as a document: its row accounting
+still said the four shared-key rows were "judged by nobody", which was true under 1.4.11 and
+false the moment c26 began judging them on the citation their cost makes. A note that
+describes the previous behaviour is the same class of defect as a check that tests the wrong
+claim, and it is the note a reader uses to see that every row is accounted for, so the tree
+was fixed and the archive rebuilt rather than the note left standing. The first build is
+deleted; two archives called 1.4.12 and both current is the confusion this file's neighbour
+warns about. A cut that quietly changes its digest teaches a reader to distrust the digest; a
+cut that says "the first build's note was wrong, here is the second" teaches them to check
+it, which is the habit worth having.
+
 WHAT CHANGED IN KIND, not only in content. From this cut forward the archive is the output
 of a named procedure (`.github/scripts/build_gate_archive.py`) on a named tree, and its
 digest means "this procedure on this tree": fixed owner, fixed mtime, sorted names, gzip
