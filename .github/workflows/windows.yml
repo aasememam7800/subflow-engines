@@ -2057,10 +2057,30 @@ jobs:
         continue-on-error: true
         run: |
           $ErrorActionPreference = 'Continue'
-          python ../.github/scripts/font_probe.py
+          $text = python ../.github/scripts/font_probe.py 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $text
           Write-Output '--- the same answer as one JSON object ---'
-          python ../.github/scripts/font_probe.py --json
-          Write-Output "font probe exit: $LASTEXITCODE (a report, never a verdict)"
+          $json = python ../.github/scripts/font_probe.py --json 2>&1 | Out-String
+          $jsonCode = $LASTEXITCODE
+          Write-Output $json
+          Write-Output "font probe exit: $code / $jsonCode (a report, never a verdict)"
+          # continue-on-error keeps this job green, which is what this step is for - but
+          # a probe that crashes and a probe that answers must not both read as "success".
+          # On run 52067483447 both invocations crashed on a two-value unpack and the
+          # step was green, so its green was evidence of nothing. The step now fails
+          # loudly (still without reddening the job) when the probe answers with nothing.
+          if ($code -ne 0 -or $jsonCode -ne 0) {
+            Write-Output "font probe: the probe exited $code / $jsonCode and produced no answer"
+            Write-Error 'the font probe did not answer'
+            exit 1
+          }
+          if ($json.Trim().Length -lt 20) {
+            Write-Output 'font probe: the JSON object is empty'
+            Write-Error 'the font probe answered with nothing'
+            exit 1
+          }
+          Write-Output "font probe: answered, $($json.Trim().Length) characters of JSON"
 
       - name: Run the engine's own test suite
         working-directory: ocr-engine
