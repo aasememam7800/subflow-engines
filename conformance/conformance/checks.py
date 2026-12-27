@@ -12,7 +12,7 @@ import json
 import os
 import re
 
-from . import envelope, provenance, router, spec
+from . import envelope, probe, provenance, router, spec
 from .model import FAIL, PASS, SKIP, Check
 
 
@@ -719,7 +719,19 @@ def cost_arithmetic(ev, ctx, check: Check) -> Check:
         check.fail(engine, f"costs[{operation}]",
                    "a cost envelope for this operation, or a not_applicable entry with "
                    "a reason", "neither")
-    now = datetime.datetime.now(datetime.timezone.utc)
+    day = _judge_day(ev)
+    if day is None:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        check.note(f"no day could be pinned from this document - it carries no generated_at "
+                   f"and no measured_at - so expiry is judged at the runner's date, "
+                   f"{now.date().isoformat()}, which is a fact about the run and not about "
+                   f"these bytes")
+    else:
+        now = datetime.datetime.combine(day, datetime.time(0, 0),
+                                        tzinfo=datetime.timezone.utc)
+        check.note(f"expiry is judged at {day.isoformat()}, the day this document names, and "
+                   f"not at the runner's date: an envelope that expires later is not a defect "
+                   f"in these bytes")
     for index, row in enumerate(costs):
         label = f"costs[{index}]"
         if not isinstance(row, dict):
@@ -761,6 +773,29 @@ def declared_absent(row: dict, caps: dict | None = None) -> bool:
         if named and operation not in named:
             return False
     return True
+
+
+def _judge_day(ev):
+    """The day a verdict is judged at: the document's own, never the runner's.
+
+    A verdict must be a function of the bytes. An envelope that has expired is a fact about
+    the envelope, and whether it is expired RIGHT NOW is a fact about the clock; a verdict
+    may not be the second one. So the comparison runs at the day the document names - its
+    generated_at day first, else its last measured_at day - and where neither exists the
+    runner's date is used and the note says so.
+    """
+    man = manifest(ev)
+    try:
+        day = probe.generated_day(man)
+    except Exception:
+        day = None
+    if day is None:
+        try:
+            days = probe.measurement_days(man)
+        except Exception:
+            days = []
+        day = days[-1] if days else None
+    return day
 
 
 def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
@@ -825,8 +860,18 @@ def _judge_cost_row(engine: str, row: dict, label: str, check: Check,
                 moment = moment.replace(tzinfo=datetime.timezone.utc)
             if moment < now:
                 check.fail(engine, f"{label}.expired",
-                           f"expired true, because expires_at {expires} has passed",
+                           f"expired true, because expires_at {expires} has passed at "
+                           f"{now.date().isoformat()}, the day this document names",
                            "expired false")
+            elif moment < datetime.datetime.now(datetime.timezone.utc):
+                # expired as of the run, not as of the document's own day: a dated advisory,
+                # because the envelope was alive when the package was packed and its expiry
+                # is a fact about today rather than about these bytes
+                check.note(f"{label}: expires_at {expires} has passed as of "
+                           f"{datetime.datetime.now(datetime.timezone.utc).date().isoformat()} "
+                           f"(the runner's date) and had not passed at "
+                           f"{now.date().isoformat()} (this document's day); reported here as "
+                           f"a fact about the clock, not a finding about the bytes")
         except (ValueError, TypeError):
             check.fail(engine, f"{label}.cost.expires_at", "an ISO date", repr(expires))
 
@@ -1290,7 +1335,13 @@ def routing(ev, ctx, check: Check) -> Check:
     request = pairs["request"]
     checks = []
     for name, engines in pairs["scenarios"].items():
-        decision = router.route(request, engines, mode=mode)
+        # the routing verdict is judged at the day the documents name, not at the runner's
+        # date: an expired cost stops being usable, and that would move a verdict about bytes
+        judged = _judge_day(ev)
+        judged_now = (datetime.datetime.combine(judged, datetime.time(0, 0),
+                                                tzinfo=datetime.timezone.utc)
+                      if judged else None)
+        decision = router.route(request, engines, mode=mode, now=judged_now)
         checks.append((name, decision))
         for candidate in decision["candidates"]:
             if candidate["cost_state"] != "usable" and candidate["estimated_cost"] is not None:
