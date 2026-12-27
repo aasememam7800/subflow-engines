@@ -2968,6 +2968,26 @@ def foreign_table(ev, ctx, check: Check) -> Check:
     return check
 
 
+# -- 27 --------------------------------------------------------------------
+def swallow_handlers(ev, ctx, check: Check) -> Check:
+    """Handlers that return or pass on a caught error, counted by the pinned tool.
+
+    The count is not implemented here, and that is the decision rather than an
+    omission: a second implementation of another agent's sweep would disagree with
+    theirs over a token and cost a round to reconcile, and two counts of the same
+    surface are worse than one count and a named gap. The gate calls their tool by
+    digest once the digest is pinned in conformance/baselines/, and until then this
+    row says so by name on every run. A row that is absent and a row that counted
+    zero look the same in a report that leaves it out, which is why it is here.
+    """
+    check.skip("the handler sweep tool is not wired into this gate: no digest is "
+               "pinned in conformance/baselines/, so the count of handlers that "
+               "return or pass on a caught error was not made here. It is reported "
+               "rather than omitted, because a count nobody made and a count of zero "
+               "look the same in a report that leaves the row out")
+    return check
+
+
 ALL = [
     ("c01_calls_exist", "the three calls exist and answer", calls_exist),
     ("c02_required_fields", "required field names are present", required_fields),
@@ -3011,8 +3031,10 @@ ALL = [
                             "rendering the document", published_build),
     ("c26_foreign_table", "an engine publishes no cost for a table it did not "
                           "measure", foreign_table),
+    ("c27_swallow_handlers", "handlers that return or pass on a caught error, counted "
+                             "by the pinned tool", swallow_handlers),
 ]
 
 # Reported on every run and never counted in the verdict, until the contract
 # paragraph that states the rule lands; then this set empties in the same change.
-ADVISORY = {"c23_refresh_window"}
+ADVISORY = {"c23_refresh_window", "c27_swallow_handlers"}

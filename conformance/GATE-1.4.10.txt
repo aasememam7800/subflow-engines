@@ -1,0 +1,104 @@
+Gate 1.4.10, the archive this repository's conformance tree now corresponds to.
+
+archive: conformance/gate-archive/conformance-gate-1.4.10.tar-0c07185d-21af8573.gz
+sha256: 0c07185d21af85739d7b2fc7c3090be1b25f69f7c34e6d4ed5517a3c7b5703a5
+bytes: 182510
+unpacks to: gate-1.4.10/
+gate reports: GATE_VERSION 1.4.10 (printed by the job from the unpacked package, not from this file)
+contract set: judges 1.3 to 1.4, implemented 1.4
+
+The hash is the identity, not the version: two archives have carried one version number
+in this workstream, and the conformance job fails if the archive on disk does not hash to
+the value above.
+
+WHAT 1.4.10 CHANGES.
+
+Two new required checks, one changed rule and one advisory row.
+
+c25_published_build: a row that carries a measurement must be stamped with the identity
+the document reports for the machine rendering it, and a cost row published as current
+that names a machine must name that one. The table is read where the engine declares it,
+in state.files, and the package is only a fallback. A row is judged by its own numbers -
+attempts and seconds - so the same check runs against three engines whose vocabulary
+differs. Two legs: internal consistency, which needs no trust, and the identity the
+engine declares for itself at load, which is weaker because an engine that declares its
+identity wrongly passes it.
+
+c26_foreign_table: the engine declares measurement_table {path, kind, foreign_fixture?,
+build_pointer?}; the gate constructs a second document from that declaration and nothing
+else, probes the same package against it, and judges what the engine publishes. A row
+measured on this machine must be published as a cost, a row measured elsewhere must not
+be, and a row with no verified measurement must not be either. An engine that declares
+neither construction is refused by name at fail weight.
+
+c24_not_applicable_path now reports an entry whose path reaches no value in the document
+it sits in. A path that reaches nothing and a path that reaches only nulls both published
+no value and both used to read as agreement.
+
+c27_swallow_handlers is advisory and says "the handler sweep tool is not wired" by name:
+the count is the reviewer's tool's, not a second implementation here, and no digest is
+pinned in conformance/baselines/ yet.
+
+WHAT 1.4.10 FINDS ON THE THREE SIGNED CUTS AND ON THE REPO TREES, measured on this box.
+
+  formats (repo tree, 1.3.2)  c24 PASS  c25 PASS  c26 FAIL "no measurement_table declaration"
+                             c25: 348 rows in state.files['audit'], 255 carrying a
+                             measurement, 255 stamped, all equal to build.identity
+                             424aaf08a1a1fbff, 0 with another machine, 0 with none;
+                             the other 93 rows carry no measurement. Leg 2 ran: the
+                             engine declares 424aaf08a1a1fbff.
+  ocr (repo tree)            c24, c25, c26 red, plus c05 and c21 which are the stale tree
+  reference fixture          PASS, 25 checks, 1 not applicable, 1 advisory skip
+
+DOES_NOT_ESTABLISH.
+
+1. The constructed foreign leg establishes the internal consistency of the engine's own
+   declaration: that the engine, given a table it did not measure, withholds the rows it
+   did not measure and publishes the rows it did. It does not establish that the engine's
+   real foreign output matches the construction. The construction is the engine's own
+   fixture or one pointer rewritten; a real foreign machine produces a document nobody
+   constructed, and this leg says nothing about that document beyond the rule it applies.
+
+2. The local leg on a host other than the machine that measured the table IS the engine's
+   real foreign output. That reverses the obvious weighting and it is the reason the local
+   leg is worth more than it looks: on a runner that did not measure the table, every row
+   the engine withholds is a real withholding, and every row it publishes is a real claim
+   about that runner.
+
+3. On a real foreign host the entry that fires on formats is
+   costs_not_measured[].intent, 3 of 4 rows - not the three costs[] entries on the
+   six-defect list. On an all-foreign table those three are true and this one is not,
+   which is why it is the one that fires where it matters. A fix that removes only
+   costs[].cost, costs[].tolerance and costs[].samples leaves c24 red on every foreign
+   host, and the check will look wrong when it is right.
+
+4. The repository's engine folders lag the signed cuts - formats by five cuts, ocr by more
+   than twelve - so a red on the CI board may be about bytes older than the cut being
+   judged, and the build string rather than the version is the only thing that separates
+   them: both formats trees declare 1.3.2. A reader of a CI red should check the build
+   string before the verdict, and a record that quotes a board colour without the build
+   string is quoting the wrong artefact.
+
+5. c25's limit, written down rather than left implicit. c25 treats "no cost row is
+   published as current" as not applicable and "the document names no rendering machine"
+   as a finding. The vacuous case it could have - a table with rows but none carrying a
+   measurement - cannot publish a current cost and therefore cannot be judged as a pass
+   on a published cost. That is a decision, not a hole, and it is written here because
+   the same limit left implicit is a hole someone finds in six months.
+
+RESOLVED, and worth keeping as a resolved contradiction rather than an open one. The
+buckets step on the idle run prints the absolute working directory
+(D:\a\subflow-engines\subflow-engines\.shipped\formats-engine), the absolute path it
+reads (data\audit.json under that directory) and Test-Path -LiteralPath answering True,
+then 111 of 358 rows not verifying: muxer_refused 64 (subtitle 55, video 3, audio 6),
+no_encoder 27 (video 10, subtitle 8, audio 9), readback_failed 16 (video 5, subtitle 9,
+audio 2). The message that said that file was never produced is contradicted by the step
+that reads it, on the same runner, in the same job.
+
+OPEN, and it belongs to cancellation's owner rather than to the gate. The cancellation
+test does not print the value it asserts on, so the idle set gives three passes with no
+visible measurement (pytest durations 8.084, 7.962 and 7.934 s, which are the whole test
+and not the measured cancel latency) and the loaded set gives a failure at 8.265 s. The
+instrument cannot be judged from the logs alone until the test prints the number it
+asserts on, and comparing a pytest duration with an assertLess on an internal measurement
+is reading a number off one artefact and reporting it as a result about another.

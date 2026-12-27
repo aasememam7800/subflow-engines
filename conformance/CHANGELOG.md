@@ -1,5 +1,61 @@
 # Changes an engine has to make
 
+## 1.4.10 — a document's rows belong to the machine that measured them, and a foreign table is judged
+
+- **c25_published_build, new and required.** A row that carries a measurement must be
+  stamped with the identity the document reports for the machine rendering it
+  (`build.identity` here, `host_identity` or `rendered_on` elsewhere), and a cost row
+  published as current that names a machine must name that one. Until 1.4.10 nothing
+  compared the two: the engine compared its table header against the live machine at
+  runtime, and neither the document nor the gate asked whether a row's stamp agreed with
+  the header it sits under.
+- **The table is the document, and it is read where the engine says it is.** c25 reads
+  the tables the capability answer declares in `state.files`, and falls back to the
+  package only when nothing is declared, so a broken declaration stays c08's finding
+  rather than becoming a silent pass here. A package search first would have found the
+  copy the engine shipped, which is the document before whatever the engine did to its
+  own copy.
+- **A row is judged by its own numbers.** A row that reports attempts and seconds must
+  say which machine spent them; a row excluded before anything ran reports zero and is
+  not asked for a stamp. That predicate needs no engine's status word, which is what
+  lets the same check run against three engines whose vocabulary differs.
+- **Two legs, and the record says which ran.** Leg one is internal consistency and needs
+  no trust. Leg two is the identity the engine declares for itself at load, recorded by
+  the probe: weaker, because an engine that declares its identity wrongly passes it, and
+  worth running because it catches a document that is internally consistent and names
+  the wrong host.
+- **The finding quotes the engine's own vocabulary.** An engine whose documents name no
+  rendering machine is a finding, not a pass, and the text says what its nearest
+  machine-facing stamp is and where. On the repo trees at 841d9f9 that is ocr: "no
+  document in the package names a rendering machine, and 7 of 7 rows are published as
+  current with nothing saying which machine measured them".
+- **c26_foreign_table, new and required.** The engine declares
+  `measurement_table: {path, kind: host-read|packaged, foreign_fixture?, build_pointer?}`.
+  The gate constructs a second document from that declaration alone - the engine's own
+  fixture, or a build pointer rewritten to a build no host recognises - probes the same
+  package against it, and judges what the engine publishes: a row measured on this
+  machine must be published as a cost, a row measured elsewhere must not be, and a row
+  with no verified measurement must not be either. An engine that declares neither
+  construction is refused by name at fail weight, and the text says "no measurement_table
+  declaration": a skip and a pass look the same to a reader, and the difference here is
+  the whole point of the leg.
+- **c24 counts what its path reached.** An entry whose path reaches no value in the
+  document it sits in is now a finding. A path that reaches nothing and a path that
+  reaches only nulls both published no value and both used to read as agreement; they
+  are not the same statement, and the difference is what hid a broken resolver behind a
+  green in a reviewer's own tool for a whole round.
+- **c27_swallow_handlers, new and advisory.** The count of handlers that return or pass
+  on a caught error is made by the reviewer's tool, not by a second implementation in
+  this gate. No digest is pinned in conformance/baselines/ yet, so the row says "the
+  handler sweep tool is not wired" by name on every run. It is advisory: it reports and
+  does not move the verdict.
+- **The weights are unchanged and stated, because they were asked about.** A skip never
+  counts as a pass and is printed on the verdict line beside the fail count; an advisory
+  finding is counted on its own and excluded from the verdict; a check that cannot run
+  for a reason the engine owns is a fail with the reason, not a skip. c26 is the case
+  that made this explicit: an engine that does not say where its table is does not get
+  an overall green.
+
 ## 1.4.9 — a row-level fact stated at shape level is now a finding
 
 - **c24_not_applicable_path, new and required.** A `not_applicable` entry names a field path and
