@@ -368,6 +368,112 @@ def check_records(root: str, version: str, case_names=None) -> list:
                             "a case set cannot")
     return problems
 
+def previous_cut(out_dir: str, version: str):
+    """The newest archive in the directory that is not this version, with its digest."""
+    def as_tuple(text):
+        try:
+            return tuple(int(part) for part in text.split("."))
+        except ValueError:
+            return (0,)
+    here = as_tuple(version)
+    best = None
+    for name in sorted(os.listdir(out_dir)) if os.path.isdir(out_dir) else []:
+        if not name.endswith(".gz") or ".tar-" not in name:
+            continue
+        their = name.split("-gate-")[-1].split(".tar-")[0]
+        if as_tuple(their) >= here:
+            continue
+        path = os.path.join(out_dir, name)
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        # the highest version below this one, not the newest mtime: a checkout gives every
+        # archive the same mtime, and picking by time named 1.4.9 as the cut before 1.4.13
+        if best is None or as_tuple(their) > as_tuple(best[0]):
+            best = (their, name, digest, os.path.getsize(path))
+    return best[1:] if best else None
+
+
+def update_provenance(root: str, version: str, out_dir: str, entries=None) -> dict:
+    """Write the header GATE-ARCHIVE.txt can honestly carry from inside the archive.
+
+    A version string and a member count do not change when the file is written into the
+    archive, so the file can state them about itself. Its own digest it cannot: writing the
+    digest changes the archive and therefore the digest, which is how 1.4.12 came to ship the
+    digest it had before the file was added. So the file names the cut before it, and the
+    digest of this cut lives in the archive's name, in MANIFEST.txt outside every archive, and
+    in the signature.
+    """
+    previous = previous_cut(out_dir, version)
+    count = entries if entries else len(members(root)) + 6
+    path = os.path.join(root, "GATE-ARCHIVE.txt")
+    body = ""
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as handle:
+            body = handle.read()
+    block = [f"gate {version}, and this file travels inside it.", ""]
+    block.append(f"  version  {version}  (conformance/conformance/spec.py, GATE_VERSION)")
+    block.append(f"  entries  {count} members, counted by the packer")
+    if previous:
+        block.append(f"  supersedes  {previous[0]}")
+        block.append(f"              sha256 {previous[1]}, {previous[2]:,} bytes")
+    block.append("")
+    block.append("This file names the cut before it and not itself: a file inside a container")
+    block.append("cannot state the container's digest and be right, which is how 1.4.12 shipped")
+    block.append("the digest it had before this file was added. This cut's own digest is in the")
+    block.append("archive's name, in MANIFEST.txt beside the archives, and in the signature.")
+    block.append("")
+    marker = "\n## "
+    rest = body
+    if body.startswith("gate ") and "\n## " in body:
+        rest = body[body.index(marker):]
+    elif body.startswith("gate ") and "\n\n" in body:
+        rest = body[body.index("\n\n") + 2:]
+    text = "\n".join(block) + ("\n" + rest.lstrip("\n") if rest else "")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return {"version": version, "entries_estimate": count, "previous": previous}
+
+
+def write_manifest(out_dir: str, built: dict, root: str) -> str:
+    """One line per archive, outside every archive, so it can be right about all of them."""
+    rows = []
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".gz"):
+            continue
+        path = os.path.join(out_dir, name)
+        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        version = name.split("-gate-")[-1].split(".tar-")[0]
+        rows.append(f"{version}\t{name}\tsha256 {digest}\t{os.path.getsize(path)} bytes")
+    path = os.path.join(out_dir, "MANIFEST.txt")
+    header = ["Every gate archive in this directory, with the digest of its own bytes.",
+              "This file is not a member of any archive, which is why it can be right about",
+              "all of them; the signature names a head and one of these digests.", ""]
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(header) + "\n".join(rows) + "\n")
+    if not any(built["name"] in row for row in rows):
+        raise SystemExit("the archive just built is not in MANIFEST.txt; refusing to leave "
+                         "a directory whose provenance file does not name its newest member")
+    return path
+
+
+def check_previous(prov: dict, out_dir: str) -> list:
+    """The previous cut a file names must exist and hash to the digest it states."""
+    problems = []
+    previous = prov.get("previous")
+    if not previous:
+        return problems
+    name, digest, _size = previous
+    path = os.path.join(out_dir, name)
+    if not os.path.exists(path):
+        problems.append(f"GATE-ARCHIVE.txt names {name} as the cut before this one, and it "
+                        f"is not in {out_dir}")
+    else:
+        actual = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if actual != digest:
+            problems.append(f"GATE-ARCHIVE.txt states sha256 {digest} for {name}, and the "
+                            f"file hashes to {actual}")
+    return problems
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default="conformance")
@@ -402,7 +508,28 @@ def main(argv=None) -> int:
         if report["not_exercised"]:
             print("  the record must say the self-test is incomplete and name these; "
                   "the pack refuses only on an absolute path or a missing file")
-    built = build(args.root, args.out, version)
+    prov = update_provenance(args.root, version, args.out)
+    problems = check_previous(prov, args.out)
+    if problems:
+        raise SystemExit("the pre-pack provenance check refused this cut:\n  "
+                         + "\n  ".join(problems))
+    first = build(args.root, args.out, version)
+    # the file states the archive's member count, and a count is not self-referential: writing
+    # it changes the digest and not the count. So the count from the first build goes into the
+    # file and the second build is the one that ships, exactly as a cut whose record names the
+    # cut before it is built twice for the same reason.
+    if str(first["entries"]) not in open(os.path.join(args.root, "GATE-ARCHIVE.txt"),
+                                         encoding="utf-8").read().split("\n")[3]:
+        update_provenance(args.root, version, args.out, entries=first["entries"])
+        built = build(args.root, args.out, version)
+        if built["entries"] != first["entries"]:
+            raise SystemExit("the entry count changed between the two builds, so the file's "
+                             "own statement about it cannot be true")
+        print("built twice: the first build counted the members, the second ships")
+    else:
+        built = first
+    manifest = write_manifest(args.out, built, args.root)
+    print(f"manifest: {manifest}")
     print(f"{built['name']}\n  sha256  {built['sha256']}\n  size    {built['size']:,} bytes\n"
           f"  files   {built['files']}\n  entries {built['entries']}\n  tree    {built['tree']}")
     return 0
