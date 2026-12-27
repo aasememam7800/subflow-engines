@@ -1,0 +1,8 @@
+{
+ "engine": "ocr-engine",
+ "cut": "r62",
+ "sha256": "b8f6ff39fd37b4b817c71637cdb9243c31077fe8803a0d4f4dbecb2ab49a4b4a",
+ "build": "1.0.0+212896dde409",
+ "signature_recorded_at": "REVIEWS/ocr-r62.md, added in commit f1e89d1 (gate-1.4.14 branch)",
+ "caveat": "this archive ships no tests, so the suite number in its verdict is a fact about the builder's tree and not about these bytes; r63 adds tests_digest to the manifest to make the tests attributable. A reader comparing this cut with formats r61 is comparing two different depths of check."
+}

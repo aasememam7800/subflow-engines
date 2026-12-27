@@ -1,0 +1,7 @@
+{
+ "engine": "formats-engine",
+ "cut": "r61",
+ "sha256": "f7c2e5881a5a5ef88af71ae9ed7439027a2deff247b6ef9e1eb97c33a17a9fd7",
+ "build": "1.3.2+92a23d6acdd9",
+ "signature_recorded_at": "REVIEWS/formats-r61.md, added in commit f1e89d1 (gate-1.4.14 branch)"
+}

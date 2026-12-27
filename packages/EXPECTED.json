@@ -1,27 +1,27 @@
 {
-  "note": "The authority for which bytes the checks judge. A package that no longer matches its recorded digest is a STALE SUBJECT: the gate would pass a previous cut while a reader takes it as a verdict on the current one. The extraction steps fail on a mismatch instead.",
-  "engines": {
-    "formats-engine": {
-      "file": "formats-engine.tar.gz",
-      "cut": "r48",
-      "build": "1.3.2+fde38766f0f2",
-      "sha256": "ec8298e7c5a403989d423147d013cfd604eff5fbd591c25cd8f5a531ecc1337d",
-      "status": "signed: formats r48 is signed; its Windows leg is measured by the formats job, not by this gate"
-    },
-    "tts-engine": {
-      "file": "tts-engine.zip",
-      "cut": "r58",
-      "build": "0.4.0+244c74b2d07e",
-      "sha256": "44a8d355653c63c5b254e8e65f6f9f002ae9a7b6708fb363dfdca8bc7c4aef56",
-      "status": "signed: tts r58 is signed. Windows has never been run on any tts cut, so a green here is consistency and the signature, not a Windows result. The identity block names the binaries that rendered the numbers, not whether they are the reader's."
-    },
-    "ocr-engine": {
-      "file": "ocr-engine.tar.gz",
-      "cut": "r52",
-      "build": "1.0.0+39937e4a47cf",
-      "sha256": "91d7a3d6135570468a73108ba572c5321ff48010c51cc021e11ba8fc7ff9627e",
-      "status": "signed: ocr r52 shipped is signed, and this is the shipped archive, not the dev tree the ocr-engine/ folder carries. The twelve Windows questions are run by the ocr job, not by this gate."
-    }
+ "note": "The authority for which bytes the checks judge. A package that no longer matches its recorded digest is a STALE SUBJECT: the gate would pass a previous cut while a reader takes it as a verdict on the current one. The extraction steps fail on a mismatch instead.",
+ "engines": {
+  "formats-engine": {
+   "file": "formats-engine.tar.gz",
+   "cut": "r61",
+   "build": "1.3.2+92a23d6acdd9",
+   "sha256": "f7c2e5881a5a5ef88af71ae9ed7439027a2deff247b6ef9e1eb97c33a17a9fd7",
+   "status": "signed: formats r61 is signed; its verdict is REVIEWS/formats-r61.md. The Windows leg for this cut has not been run - every formats Windows result before it was a result about r48 - so a green suite here would be the first statement about the cut itself."
   },
-  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
+  "tts-engine": {
+   "file": "tts-engine.zip",
+   "cut": "r58",
+   "build": "0.4.0+244c74b2d07e",
+   "sha256": "44a8d355653c63c5b254e8e65f6f9f002ae9a7b6708fb363dfdca8bc7c4aef56",
+   "status": "signed: tts r58 is signed. Windows has never been run on any tts cut, so a green here is consistency and the signature, not a Windows result. The identity block names the binaries that rendered the numbers, not whether they are the reader's."
+  },
+  "ocr-engine": {
+   "file": "ocr-engine.tar.gz",
+   "cut": "r62",
+   "build": "1.0.0+212896dde409",
+   "sha256": "b8f6ff39fd37b4b817c71637cdb9243c31077fe8803a0d4f4dbecb2ab49a4b4a",
+   "status": "signed: ocr r62 is signed; its verdict is REVIEWS/ocr-r62.md. The archive ships no tests, so its suite number is a fact about the builder tree rather than about these bytes - r63 adds tests_digest to make the tests attributable."
+  }
+ },
+ "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
 }
