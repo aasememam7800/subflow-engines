@@ -8,6 +8,7 @@ they are not there: the layer's own behaviour is proven with the stubs.
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import shutil
@@ -172,6 +173,17 @@ def _load_stub(path: str, package: str):
 
     if path not in sys.path:
         sys.path.insert(0, path)
+    # A stub package is written into a directory sys.path has already scanned, and the
+    # finder caches that listing, so the same test passes ten times and then fails once
+    # with ModuleNotFoundError naming the stub. Measured on its own, because neither suite
+    # could make it repeat at will (0 in 20 here both ways, an erratic 2 in 8, 2 in 20 and
+    # 1 in 10 on the review's machine): four packages created and
+    # imported in one process, ten times over, gave 28 failures without this line and none
+    # with it. The comparison that stays stale is the checker's, not either disk's - on
+    # Python 3.10.12 FileFinder caches the directory mtime as a float in seconds.
+    # ENGINE-NOTES.md has the full account, including the same boundary at loader.py:430
+    # and :454 and why the remedy there is one helper rather than one line.
+    importlib.invalidate_caches()
     module = __import__(package)
     return module.StubEngine(state_location=os.path.join(path, ".discover"))
 

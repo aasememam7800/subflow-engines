@@ -237,6 +237,77 @@ def test_one_worker_stays_when_no_two_worker_cost_is_current(stub_dir, state_roo
     assert plan.options["workers"] == 1
 
 
+def test_the_worker_choice_says_which_kind_of_unmeasured_it_is(stub_dir, state_root, brand):
+    """One worker, and why: no two-worker row at all, or one measured elsewhere.
+
+    The two facts are different and a person acts differently on them - the first says
+    nobody has measured this, the second says somebody did, on another build. The sentence
+    used to be the first in both cases.
+    """
+
+    region = {"default": "full", "values": [
+        {"id": "full", "purpose": "the whole frame",
+         "cost": {"value": 100.0, "unit": "ms per 10 s clip", "basis": "measured",
+                  "expires_at": FUTURE}}]}
+
+    def workers_reason(costs, name="alpha"):
+        link = build(stub_dir, state_root, brand, dict(
+            name="a", id=name, accepts_kind="video", accepts_formats=["mp4"],
+            operation="read", frame_region=region, costs=costs))
+        plan = link.route(Request("read", {"video": inp("clip.mp4")}))
+        assert plan.options["workers"] == 1, plan.options
+        return [d for d in plan.decisions if d.dimension == "workers"][0].reason
+
+    elsewhere_row = row(60.0, unit="ms per 10 s clip", operation="read", format="video",
+                        intent="full frame, two workers")
+    elsewhere_row["cost"] = None
+    elsewhere_row["samples"] = None
+    elsewhere_row["tolerance"] = None
+    elsewhere_row["usable"] = False
+    elsewhere_row["cost_state"] = "not_measured_here"
+    elsewhere_row["note"] = None
+
+    one_worker_row = row(100.0, unit="ms per 10 s clip", operation="read",
+                         format="video", intent="full frame, one worker")
+
+    expired_row = row(60.0, unit="ms per 10 s clip", operation="read", format="video",
+                      intent="full frame, two workers")
+    expired_row["cost"]["expires_at"] = PAST
+    expired_row["usable"] = False
+    expired_row["cost_state"] = "current"
+    expired_row["note"] = None
+
+    contradicted_row = row(60.0, unit="ms per 10 s clip", operation="read",
+                           format="video", intent="full frame, two workers")
+    contradicted_row["cost"]["expires_at"] = PAST      # the envelope says expired
+    contradicted_row["cost_state"] = "current"          # the engine says it is current
+
+    assert workers_reason([one_worker_row]) == brand.say("option.workers.one")
+    assert workers_reason([one_worker_row, elsewhere_row]) == \
+        brand.say("option.workers.one_elsewhere")
+    # A row that exists and expired is not a row nobody measured, and the sentence says
+    # which, in the same words the cost line for that row uses.
+    expired = workers_reason([one_worker_row, expired_row])
+    assert expired == brand.say("option.workers.one_expired",
+                                date=str(expired_row["cost"]["expires_at"])[:10]), expired
+    assert "no successful run" not in expired, expired
+    # A row the engine calls current while its own envelope has expired says the envelope's
+    # fact, which is the expired sentence: the expiry is what a person can act on.
+    assert workers_reason([one_worker_row, contradicted_row]) == \
+        brand.say("option.workers.one_expired",
+                  date=str(contradicted_row["cost"]["expires_at"])[:10])
+
+    # A row the engine says is not current, with an envelope that would have been: the
+    # engine's own verdict is the fact, and it is the fourth sentence.
+    stale_row = row(60.0, unit="ms per 10 s clip", operation="read", format="video",
+                    intent="full frame, two workers")
+    stale_row["usable"] = False
+    stale_row["cost_state"] = "stale"
+    stale_row["note"] = None
+    assert workers_reason([one_worker_row, stale_row]) == \
+        brand.say("option.workers.one_engine")
+
+
 def test_a_provider_is_only_a_decision_when_there_is_a_choice(stub_dir, state_root, brand):
     one = build(stub_dir, state_root, brand, dict(
         name="a", id="alpha",
@@ -417,3 +488,167 @@ def test_a_row_that_is_usable_but_carries_no_number_is_never_the_cheapest(
                                                  ["mp4", "mkv"], brand)
     assert fmt == "mp4"
     assert "cheapest" not in decision.reason, decision.reason
+
+
+def test_a_caller_supplied_job_id_that_is_not_a_plain_name_is_refused(
+        stub_dir, state_root, brand):
+    """The id travels to the engine, where the contract does not say what it may be.
+
+    OCR's signed cut accepted `../../escape` as a job id and wrote outside its outputs
+    directory, and `/tmp/abs_escape` and wrote there. The engine now refuses both; this
+    is the layer refusing first, because the engine's refusal is the last line and not
+    the first. Refused rather than rewritten: the id is how a caller correlates
+    progress and cancellation, so silently changing it breaks what it is for.
+    """
+
+    from engine_link import errors as errors_module
+
+    link = build(stub_dir, state_root, brand, dict(name="a", id="alpha"))
+    for bad in ("../../escape", "/tmp/abs_escape", "..", ".hidden", "CON", "a" * 65,
+                "with space", "with/slash", "with\\backslash"):
+        with pytest.raises(EngineLinkError) as caught:
+            link.route(Request(operation="echo", inputs={"text": inp("in.txt")},
+                               job_id=bad))
+        assert caught.value.code == errors_module.JOB_ID_UNSAFE, bad
+        assert caught.value.fields.get("job_id") == bad, bad
+
+    # A plain name is kept exactly, and no id at all is generated.
+    plan = link.route(Request(operation="echo", inputs={"text": inp("in.txt")},
+                              job_id="job-42"))
+    assert plan.job_id == "job-42"
+    generated = link.route(echo())
+    assert generated.job_id.startswith("job-")
+    assert generated.job_id != "job-42"
+
+
+def test_a_format_with_no_row_of_its_own_borrows_no_other_rows_number(
+        stub_dir, state_root, brand):
+    """A row for another format is not this format's measurement.
+
+    formats stops declaring the pairs it has not measured the moment it measures one, so
+    after a single conversion on a foreign machine exactly one row is left. Falling back
+    to it would show that format's number for every format the engine can still produce,
+    which is a fabricated number rather than an unknown one.
+    """
+
+    from engine_link import router as router_module
+
+    link = build(stub_dir, state_root, brand, dict(
+        name="a", id="alpha", produces=[{"kind": "text", "formats": ["txt", "pdf"]}],
+        costs=[row(4200.0, format="txt")]))
+    capability = link.capability("alpha")
+    cost, reason = router_module.match_cost(capability, "echo",
+                                            {"target_format": "pdf"}, "text")
+    assert cost is None, cost
+    assert reason == "none"
+    # The row's own format still matches.
+    own, _ = router_module.match_cost(capability, "echo", {"target_format": "txt"}, "text")
+    assert own is not None and own.format == "txt"
+    # A format that happens to equal the input kind is no licence to borrow either.
+    # This is the branch the borrow lived on: no row is named "text", so there is no
+    # number, whatever the input was.
+    borrowed, borrowed_reason = router_module.match_cost(
+        capability, "echo", {"format": "text"}, "text")
+    assert borrowed is None, borrowed
+    assert borrowed_reason == "none"
+
+
+def test_an_unknown_cost_says_whether_another_build_measured_it(stub_dir, state_root, brand):
+    """Two facts, two sentences: a row measured elsewhere, and a row nobody measured.
+
+    The engine publishes a row it measured on another build with no number and
+    `cost_state` `not_measured_here`; a row it has never measured carries no state at all.
+    The layer said "no successful run has measured it yet" for both, which is false for
+    the first: a run did measure it, on another machine. A test of the new sentence alone
+    would pass just as well if the old one came back on the other branch, so both are
+    asserted here.
+    """
+
+    def plan_for(changes):
+        declared = row()
+        declared["cost"] = None
+        declared["samples"] = None
+        declared["tolerance"] = None
+        declared["usable"] = False
+        declared.update(changes)
+        link = build(stub_dir, state_root, brand, dict(
+            name="a", id="alpha", produces=[{"kind": "text", "formats": ["txt"]}],
+            costs=[declared]))
+        return link.route(echo())
+
+    elsewhere = plan_for({"cost_state": "not_measured_here",
+                          "note": "measured on another build"})
+    assert elsewhere.cost is not None, "the row itself must still travel with the plan"
+    assert elsewhere.cost.engine_state == "not_measured_here", elsewhere.cost
+    assert elsewhere.cost_reason == brand.say("cost.unknown.elsewhere"), elsewhere.cost_reason
+    assert "no successful run" not in elsewhere.cost_reason, (
+        "a row measured on another build is not a row nobody measured")
+
+    never = plan_for({"cost_state": None})
+    assert never.cost is None or never.cost.engine_state is None, never.cost
+    assert never.cost_reason == brand.say("cost.unknown.none"), never.cost_reason
+
+
+def test_every_consumer_of_a_cost_sentence_says_which_unknown_it_is(stub_dir, state_root,
+                                                                    brand):
+    """One fact, four lines: the plan, the alternatives, the choice, the estimate.
+
+    The branch that tells a row measured on another build from a row nobody measured sits
+    ahead of a mapping, and a branch ahead of a mapping is exactly where a later consumer
+    bypasses it. So every place this sentence reaches a person is driven here, on one row
+    that carries no engine note - the note branch would otherwise hide the fallback.
+    """
+
+    from engine_link import choices as choices_module
+
+    elsewhere = brand.say("cost.unknown.elsewhere")
+    declared = row()
+    declared["cost"] = None
+    declared["samples"] = None
+    declared["tolerance"] = None
+    declared["usable"] = False
+    declared["cost_state"] = "not_measured_here"
+    declared["note"] = None
+
+    measured = dict(name="a", id="alpha", produces=[{"kind": "text", "formats": ["txt"]}])
+    foreign = dict(name="b", id="beta", produces=[{"kind": "text", "formats": ["txt"]}],
+                   costs=[dict(declared)])
+
+    # 1. the plan's own sentence when the chosen row is the foreign one
+    alone = build(stub_dir, state_root, brand, dict(foreign, name="c", id="gamma"))
+    plan = alone.route(echo())
+    assert plan.cost is not None and plan.cost.engine_state == "not_measured_here"
+    assert plan.cost_reason == elsewhere, plan.cost_reason
+
+    # 2. the rejection line for the engine that lost to a measured one
+    both = build(stub_dir, state_root, brand, measured, foreign)
+    lost = [alt for alt in both.route(echo()).alternatives if alt.engine_id == "beta"]
+    assert lost, [alt.engine_id for alt in both.route(echo()).alternatives]
+    assert elsewhere in lost[0].reason, lost[0].reason
+
+    # 3. the format choice's own line, and 4. the estimate beside it
+    handle = alone.handle("gamma")
+    choice = [c for c in choices_module.choices(handle, "echo", {}, brand=brand)
+              if c.dimension == "format" and c.value == "txt"][0]
+    assert choice.detail == brand.say("option.reason.elsewhere"), choice.detail
+    assert choice.cost_text == elsewhere, choice.cost_text
+    assert choices_module.estimate_text(brand, choice.cost, None) == (None, elsewhere)
+
+
+def test_a_row_keyed_by_the_input_kind_still_matches(stub_dir, state_root, brand):
+    """Some engines key their cost rows by what they read, not by what they wrote.
+
+    OCR's rows are named `image`, `pdf`, `video`. A row whose format is the input kind
+    is found by the format match itself, so refusing the borrow costs it nothing.
+    """
+
+    from engine_link import router as router_module
+
+    link = build(stub_dir, state_root, brand, dict(
+        name="a", id="alpha", produces=[{"kind": "text", "formats": ["txt"]}],
+        costs=[row(1200.0, format="image")]))
+    capability = link.capability("alpha")
+    for options in ({"format": "image"}, {"target_format": "image"}):
+        cost, reason = router_module.match_cost(capability, "echo", options, "image")
+        assert cost is not None, (options, reason)
+        assert cost.format == "image", cost

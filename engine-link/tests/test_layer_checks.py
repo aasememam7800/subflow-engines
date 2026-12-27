@@ -1818,8 +1818,12 @@ def test_the_mutation_harness_fails_when_its_table_runs_and_catches_nothing(tmp_
     def run_a_copy(text, name):
         copy = tmp_path / name
         copy.write_text(text)
+        # The harness imports the marker module beside it, and this copy lives in a
+        # temporary directory: the real tools directory goes on the path rather than a
+        # second copy of the module, so the copy is the file under test and nothing else.
+        env = dict(os.environ, PYTHONPATH=os.path.join(root, "tools"))
         return subprocess.run([sys.executable, str(copy), "--root", root],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, env=env)
 
     start = source.index("MUTATIONS = [")
     end = source.index("]\n", start) + 2

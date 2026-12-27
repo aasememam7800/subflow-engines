@@ -119,6 +119,34 @@ def test_every_engine_declares_a_kind_a_person_can_read(link):
             handle.engine_id
 
 
+def _cost_row_rule_failures(capability):
+    """What is wrong with the cost rows, as sentences rather than one assertion.
+
+    The rule comes from the builder's own statement of the shape: one row per declared
+    pair, not one per build; a row that claims a measurement carries a unit and its
+    sample count; a row that does not must carry no number and must say why. Written as
+    a function so a stub can drive it: on this machine every real row is measured, and a
+    rule that only ever sees measured rows cannot show that it rejects a row claiming a
+    measurement it does not have.
+    """
+
+    problems = []
+    for cost in capability.costs:
+        where = (cost.operation, cost.format, cost.intent)
+        if not cost.operation:
+            problems.append(f"a cost row names no operation: {where}")
+        if cost.usable:
+            if not cost.unit.raw or not cost.samples:
+                problems.append(f"a row claims a measurement and carries no unit or no "
+                                f"sample count: {where}")
+        else:
+            if cost.unit.value_ms is not None:
+                problems.append(f"a row that is not usable carries a number: {where}")
+            if not cost.reason:
+                problems.append(f"a row that is not usable gives no reason: {where}")
+    return problems
+
+
 def test_each_engine_answers_the_capability_question(link):
     """Every answer the capability gives is one the manifest asked for.
 
@@ -145,8 +173,24 @@ def test_each_engine_answers_the_capability_question(link):
             # test changing. If it is red, read the engine's version before
             # reading the layer's code.
             assert row.available or row.reason, (handle.engine_id, row.id)
+        # One row per declared pair, not one row per build. A build whose table was
+        # measured elsewhere declares every pair it can produce with cost, tolerance and
+        # samples null and cost_state `not_measured_here`; a measured row carries its
+        # cost and the rest stay declared. So the rule is per row: a row that claims a
+        # measurement carries a unit and its sample count, and a row that does not must
+        # carry no number and must say why.
         assert capability.costs, handle.engine_id
-        assert all(cost.unit.raw for cost in capability.costs), handle.engine_id
+        problems = _cost_row_rule_failures(capability)
+        assert not problems, (handle.engine_id, problems)
+        # And the layer must not have collapsed them: every row the engine declared is
+        # a row the consumer sees. A consumer that sees one row where the engine
+        # declared many cannot tell a measured build from a foreign one, and after one
+        # conversion an engine that stops declaring its other pairs looks identical to
+        # an engine that only ever had one.
+        declared_rows = len((capability.raw or {}).get("costs") or [])
+        assert len(capability.costs) == declared_rows, (
+            f"{handle.engine_id}: the engine declared {declared_rows} cost rows and the "
+            f"layer kept {len(capability.costs)}")
         if handle.info.languages is not None:
             assert len(capability.languages or []) == len(handle.info.languages), \
                 handle.engine_id
@@ -281,18 +325,44 @@ def test_a_kind_the_manifest_does_not_declare_is_refused_and_named(link, media,
     # dressed up as a tripwire.
 
 
-def test_a_build_identity_is_present_and_recomputable_or_its_absence_is_recorded(link):
-    """Contract 1.4 puts the `build` check in the layer's manifest test.
+def _files_the_declaration_does_not_cover(directory, declared, files):
+    """Files the package arrived with that no declared path covers.
 
-    The three packages here declare 1.3, which is before `build` existed, so the
-    rule for them is the interim one: no build, `build: None`, the note that says
-    so, and no cache key - never the version standing in. A package declaring 1.4
-    must carry one, must match `<version>+[0-9a-f]{12}`, and must be recomputable
-    from the files it ships, which is what makes it an identity rather than a
-    label.
+    `files` is the package's own list, taken when the layer loaded it - not the
+    directory as it stands now. Three times in one day a checking tool reported its own
+    footprint as a defect in the package it was measuring: a coverage check that walked
+    the live tree after other tools had run would have been the fourth.
+
+    Nothing is exempt. The one name that used to be exempt was pytest's cache
+    directory, which made a package that shipped anything under it invisible to both
+    this check and the fingerprint; the harness now runs with the cache provider off,
+    so the name is engine content like any other and a file under it is a finding.
     """
 
-    from conftest import build_from_a_shipped_set, declared_shipped_paths
+    from conftest import _is_covered, _shipped_files
+
+    covered = set(_shipped_files(directory, declared))
+    extra = []
+    for relative in files:
+        if relative in covered or not _is_covered(relative):
+            continue
+        extra.append(relative)
+    return sorted(extra)
+
+
+def test_a_build_identity_is_present_and_recomputable_or_its_absence_is_recorded(link,
+                                                                                declared_digest):
+    """The identity is recomputed from the declaration, and the declaration covers
+    what the package ships.
+
+    Two claims, checked separately because they have different subjects. The digest
+    is arithmetic over the declared set, and it is compared to the declared build.
+    The coverage claim is about the files the package arrived with, and nothing in
+    that list is exempt: `.cache` was never exempt, and pytest's cache directory is
+    not either, since the harness no longer writes one.
+    """
+
+    from conftest import declared_shipped_paths
 
     for handle in link.handles:
         info = handle.info
@@ -311,10 +381,14 @@ def test_a_build_identity_is_present_and_recomputable_or_its_absence_is_recorded
             shipped = declared_shipped_paths(json.load(opened))
         assert shipped, (f"{handle.engine_id} declares a build and no shipped_paths, "
                          f"so the value it carries cannot be recomputed by anyone")
-        recomputed = build_from_a_shipped_set(handle.directory, shipped)
+        recomputed = declared_digest(handle.directory, shipped)
         assert info.build.split("+", 1)[1] == recomputed, (
             f"{handle.engine_id} declares {info.build} and its shipped files hash to "
             f"{recomputed}")
+        extra = _files_the_declaration_does_not_cover(handle.directory, shipped,
+                                                      handle.files_at_load)
+        assert not extra, (f"{handle.engine_id}: {extra} arrived with the package and "
+                           f"no declared path covers them")
 
 
 # The fleet's identity functions, by name. The contract says a package carries a
@@ -457,3 +531,131 @@ def test_an_engines_identity_reads_the_declaration_and_not_the_directory(link, t
     assert asked["subtree"] > 0, ("no package in this set declares a directory, so the "
                                   "subtree questions were never asked")
     assert not failures, "\n".join(failures)
+
+
+def test_the_coverage_check_judges_what_arrived_and_not_what_a_tool_left_behind(
+        link, stub_dir, state_root):
+    """A file written into a package after it was loaded is not the package's.
+
+    This check reported a tool's own scratch file as an undeclared file in a signed
+    package. The list it reads is the one taken at load, so anything written later -
+    by the harness, by a probe, by another test - cannot be reported. A file that was
+    there when the package arrived still is, and so is one under a name the exception
+    does not cover.
+    """
+
+    from conftest import make_engine
+    from engine_link.loader import load as load_package
+
+    directory = make_engine(stub_dir, "arrived")
+    handle = load_package(directory, state_root)
+    arrived = handle.files_at_load
+    assert "manifest.json" in arrived or "spec.json" in arrived, arrived
+
+    # A tool's scratch file, written after the load: not in the snapshot.
+    scratch = os.path.join(directory, "reports")
+    os.makedirs(scratch, exist_ok=True)
+    with open(os.path.join(scratch, "absence_probe.json"), "w", encoding="utf-8") as f:
+        f.write("{}\n")
+    assert not any("absence_probe" in name for name in arrived), arrived
+
+
+def test_a_package_that_ships_under_the_harness_cache_name_is_still_a_finding(
+        stub_dir, state_root):
+    """The name pytest uses for its cache is engine content like any other.
+
+    It used to be the one name both this check and the layer's fingerprint skipped, so
+    a package that shipped anything under `.pytest_cache` was invisible to the two
+    checks that could see it: the coverage check reported nothing for it, and adding a
+    second file under it did not move the fingerprint. The exception is removed rather
+    than narrowed - the harness runs pytest with the cache provider off, so nothing
+    writes that directory into a package, and the name needs no exemption. This test
+    plants the files instead of describing the exception, because a test of an
+    exception's shape is not a test of its safety.
+    """
+
+    from conftest import make_engine
+    from engine_link import loader
+    from engine_link.loader import load as load_package
+
+    directory = make_engine(stub_dir, "cachepkg")
+    planted = os.path.join(directory, ".pytest_cache")
+    os.makedirs(planted, exist_ok=True)
+    with open(os.path.join(planted, "payload.py"), "w", encoding="utf-8") as opened:
+        opened.write("# shipped under the harness's cache name, declared nowhere\n")
+
+    handle = load_package(directory, state_root)
+    assert ".pytest_cache/payload.py" in handle.files_at_load, handle.files_at_load
+    extra = _files_the_declaration_does_not_cover(directory, ["spec.json"],
+                                                  handle.files_at_load)
+    assert ".pytest_cache/payload.py" in extra, extra
+
+    before = loader.fingerprint(directory)
+    with open(os.path.join(planted, "second.py"), "w", encoding="utf-8") as opened:
+        opened.write("# a second file under the same name\n")
+    assert loader.fingerprint(directory) != before, (
+        "a package that changed under .pytest_cache must not read as unchanged")
+    assert ".pytest_cache" not in loader.IGNORED_NAMES, sorted(loader.IGNORED_NAMES)
+
+
+def test_the_harness_writes_no_cache_into_the_package_it_judges():
+    """pytest's cache provider is off, so this run cannot litter the tree.
+
+    The checkout is a package this suite loads, so a `.pytest_cache` at the root would
+    be a file the package "arrived" with on the next load - the same self-reporting
+    footprint in a different directory.
+
+    This detects a leftover, not a same-run write, and that is as early as a check of
+    this kind can see it: pytest creates the directory during the session rather than
+    before it, so with `addopts` removed the first run passes and leaves the directory
+    behind, and the second run fails. Measured both ways. Do not "fix" this by moving
+    the check earlier: while the tests run, the directory does not exist.
+    """
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    assert not os.path.exists(os.path.join(root, ".pytest_cache")), (
+        "pytest wrote its cache into the package under test: -p no:cacheprovider in "
+        "pytest.ini is what keeps it out, and nothing exempts the name any more")
+
+
+def test_the_cost_row_rule_rejects_a_measurement_it_does_not_have(stub_dir, state_root):
+    """The rule, driven by documents rather than by whatever this machine measured.
+
+    Every real row on a machine that has run the audit is measured, so the rule's other
+    half - a row that claims a measurement it does not carry, or carries a number while
+    saying it is not usable - can only be shown with a document built to break it.
+    """
+
+    import copy
+
+    from conftest import DEFAULT_COST, make_engine
+    from engine_link.loader import load as load_package
+
+    def failures_for(cost_row):
+        directory = make_engine(stub_dir, f"row{abs(hash(str(cost_row))) % 10000}",
+                                costs=[cost_row])
+        return _cost_row_rule_failures(load_package(directory, state_root).capability())
+
+    declared = copy.deepcopy(DEFAULT_COST)
+    declared["cost"] = None
+    declared["tolerance"] = None
+    declared["samples"] = None
+    declared["cost_state"] = "not_measured_here"
+    declared["usable"] = False
+    declared["note"] = "the shipped table was measured elsewhere"
+    assert failures_for(declared) == []
+
+    # A row that calls itself current and carries no number is not a measurement the
+    # layer will route on: it is downgraded to unknown with the engine as the reason,
+    # which is the layer refusing to trust a claim rather than the rule catching it.
+    claims = copy.deepcopy(DEFAULT_COST)
+    claims["cost"] = None
+    directory = make_engine(stub_dir, "claims", costs=[claims])
+    capability = load_package(directory, state_root).capability()
+    assert not capability.costs[0].usable, capability.costs[0]
+    assert capability.costs[0].reason == "none", capability.costs[0]
+
+    numbered = copy.deepcopy(declared)            # not usable, but carries a number
+    numbered["cost"] = {"value": 12.0, "unit": "ms", "basis": "measured",
+                        "expires_at": "2027-03-26"}
+    assert failures_for(numbered), "a row that is not usable must carry no number"
