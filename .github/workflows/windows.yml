@@ -42,6 +42,10 @@ on:
         description: 'Dispatch only: run the whole suite first, then time this one test N times on the load the suite leaves behind'
         type: string
         default: ''
+      ref:
+        description: 'Dispatch only: the commit, branch or tag to test. Empty means the ref that triggered this run. Use this to test a cut rather than whatever main carries: a Windows row is only a statement about the bytes when the job checked out the bytes.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -91,6 +95,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -448,6 +467,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -618,6 +652,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -654,6 +703,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -1038,6 +1102,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -1330,6 +1409,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -1849,6 +1943,21 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Set up Python 3.11 (64-bit)
         uses: actions/setup-python@v5
@@ -2154,6 +2263,21 @@ jobs:
       # not there, which reads exactly like a red about the list.
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          # the ref input exists because a job that tests whatever main carries reports on
+          # main's age rather than on the cut: on 2026-12-27 the formats suite red at
+          # tests/test_engine.py:4021 was r48, nine cuts behind the signed cut, and every
+          # Windows row that morning was a statement about a tree nobody was releasing
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Name the commit this job tests
+        shell: bash
+        run: |
+          echo "ref requested: ${{ github.event.inputs.ref || '(empty: the ref that triggered this run)' }}"
+          echo "commit tested: $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --format=%s)"
+          echo "committed: $(git log -1 --format=%cI)"
 
       - name: Does the workflow define any step the list does not know
         shell: pwsh
