@@ -1319,6 +1319,27 @@ jobs:
           python-version: '3.11'
           architecture: 'x64'
 
+      - name: Which layer this job is about to test
+        shell: pwsh
+        # The version goes in the log rather than in a file a reader has to go and open.
+        # On 27 Dec the engine-link job was red for eight hours and every report of it
+        # said "engine-link" and a colour, while the subject was 1.3.30 against a signed
+        # 1.3.46 - fifteen cuts old, and nothing here noticed. The inventory proves the
+        # copy is intact; only this comparison can say it is current.
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $prov = Get-Content 'engine-link/PROVENANCE.json' -Raw | ConvertFrom-Json
+          Write-Output "engine-link PROVENANCE: version $($prov.version), commit $($prov.git.commit), packed $($prov.packed_at)"
+          $expected = (Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json).layer
+          if (-not $expected) { Write-Error 'packages/EXPECTED.json carries no layer entry, so this job cannot say which layer it judges'; exit 1 }
+          Write-Output "EXPECTED.json layer: version $($expected.version), cut $($expected.cut), sha256 $($expected.sha256)"
+          if ($prov.version -ne $expected.version) {
+            Write-Output "STALE SUBJECT: the vendored copy is $($prov.version) and EXPECTED.json names $($expected.version)"
+            Write-Error 'the layer under test is not the cut this repository says it is'
+            exit 1
+          }
+          Write-Output 'the vendored copy is the cut EXPECTED.json names'
+
       - name: Install the layer's test dependency
         shell: pwsh
         run: |
