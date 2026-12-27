@@ -1,0 +1,72 @@
+name: Gate archive is the tree it names
+
+# The failure this job exists for, twice on 1.4.14: an archive built before a change and
+# committed beside it. The pack cannot catch that - it reads the tree it was just given -
+# so the comparison has to run against the COMMITTED archive, on every push, rather than
+# when someone remembers to run it. A check that runs when it is remembered is the same
+# shape as a bound that gets raised once.
+#
+# It proves internal consistency: the archive is the tree this commit says the gate is.
+# It does not prove authenticity; that is the signature's job, and it cites a digest this
+# job checks against the registry rather than inventing.
+on:
+  push:
+    paths: [ 'conformance/**', '.github/scripts/build_gate_archive.py', '.github/workflows/gate-archive.yml' ]
+  pull_request:
+    paths: [ 'conformance/**', '.github/scripts/build_gate_archive.py', '.github/workflows/gate-archive.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive-is-its-tree:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: the registry names one archive per version, and its digest is that archive's
+        id: registry
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, re, sys
+          path = "conformance/gate-archive/MANIFEST.txt"
+          rows = {}
+          for line in open(path, encoding="utf-8"):
+              line = line.strip()
+              if not line or line.startswith("#") or "\t" not in line:
+                  continue
+              version, name, digest, size = line.split("\t")
+              digest = digest.replace("sha256 ", "").strip()
+              size = int(size.split()[0])
+              rows.setdefault(version, []).append((name, digest, size))
+          for version, entries in rows.items():
+              if len(entries) > 1:
+                  print(f"{version} has {len(entries)} archives in the registry: "
+                        + ", ".join(n for n, _, _ in entries))
+                  sys.exit(f"one cut is one archive, and {version} has {len(entries)}")
+          newest = max(rows, key=lambda v: tuple(int(p) for p in v.split(".")))
+          name, digest, size = rows[newest][0]
+          archive = os.path.join("conformance/gate-archive", name)
+          if not os.path.isfile(archive):
+              sys.exit(f"the registry names {name} and the file is not in the tree")
+          actual = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+          if actual != digest:
+              sys.exit(f"{name} hashes to {actual} and the registry says {digest}")
+          if os.path.getsize(archive) != size:
+              sys.exit(f"{name} is {os.path.getsize(archive)} bytes and the registry says {size}")
+          print(f"registry: {newest} {name} sha256 {actual} {size} bytes")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"name={name}\nversion={newest}\n")
+          PY
+      - name: the archive is the tree this commit carries, file for file
+        run: |
+          python3 .github/scripts/build_gate_archive.py --root conformance \
+            --out conformance/gate-archive \
+            --verify-against-tree "conformance/gate-archive/${{ steps.registry.outputs.name }}"
+      - name: the archive rebuilds byte for byte from its own members
+        run: |
+          python3 .github/scripts/build_gate_archive.py \
+            --check "conformance/gate-archive/${{ steps.registry.outputs.name }}"
