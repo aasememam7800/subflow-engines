@@ -11,4 +11,3 @@ all of them; the signature names a head and one of these digests.
 1.4.7	conformance-gate-1.4.7.tar-03d79e89-ff145dd3.gz	sha256 03d79e89aff145dd3fc6125d9bb390ed67bacd975e7974e99f3ff9f880990e89	156530 bytes
 1.4.8	conformance-gate-1.4.8.tar-2b8b0bfb-7cd15d55.gz	sha256 2b8b0bfb7cd15d5577aab1089ff1b4c73ea43307f8958dfceb9bab22ab0c6041	159762 bytes
 1.4.9	conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz	sha256 11c1ebde9dcd148793ad5cfc16412a7cf4dd88fbcc2f41c9d921301b396ed11e	169965 bytes
-1.4.14	conformance-gate-1.4.13.tar-9c631bd2-b8ba07df.gz	sha256 9c631bd26b66dc232dfaab9b16d963466ea3c0a8f383c6cb54d870be1716065c	227073 bytes
