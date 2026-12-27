@@ -1917,32 +1917,13 @@ jobs:
           python ../.github/scripts/ocr_arabic_measurement.py
           Write-Output "arabic measurement exit: $LASTEXITCODE"
 
-      - name: Run the engine's own test suite
-        working-directory: ocr-engine
-        shell: pwsh
-        # A cancel test kills a recogniser process and waits for it. On Windows
-        # that wait can hang rather than fail, and a hang would otherwise eat
-        # the job's whole 30 minutes and arrive as "the runner timed out". This
-        # bounds the step so a hang is a named failure with the suite's last
-        # line in the log, which is the difference between "slow" and "stuck".
-        timeout-minutes: 12
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # -rs so the log names every skip. A tree with no tests directory
-          # cannot answer the question this step asks, so it fails and says
-          # which question went unanswered. This used to exit 0 with a sentence
-          # in the log, which made the job green while no test ran: a reader of
-          # the run page sees the job, not the sentence.
-          if (-not (Test-Path tests)) {
-            Write-Error 'there is no ocr-engine/tests directory, so the ocr engine suite cannot be run: this step cannot pass without one'
-            exit 1
-          }
-          python -m pytest tests -q -rs
-          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
-
       - name: Which of the twelve Windows questions this tree can answer
         working-directory: .
         shell: pwsh
+        # Always, and above the suite: the twelve are cheap and the suite is expensive,
+        # and on 51938ba the suite hit its own timeout and skipped both of these steps,
+        # so the job's red said nothing about the twelve at all.
+        if: always()
         # Armed on the code rather than on a version number: if ocr-engine carries
         # input_damaged, the checklist file must exist and cover all twelve, and this
         # step fails naming every item that has none. Until then it prints the twelve as
@@ -1959,6 +1940,9 @@ jobs:
       - name: The twelve Windows questions on their own, with their own count
         working-directory: ocr-engine
         shell: pwsh
+        # Always, for the same reason as the step above: this is the measurement, and an
+        # unrelated step's failure must not be able to hide it.
+        if: always()
         # The suite step above collects all of tests/, so a green there says the suite
         # passed and not that the twelve ran. This runs the checklist file alone, prints
         # the count it collected, and prints every skip with its reason (-rs), because a
@@ -1974,10 +1958,54 @@ jobs:
           }
           python -m pytest tests/test_windows_contract.py --collect-only -q
           python -m pytest tests/test_windows_contract.py -q -rs
-          if ($LASTEXITCODE -ne 0) {
+          $code = $LASTEXITCODE
+          # The job's colour must never carry this meaning on its own: a green and a red
+          # both have two possible readings unless the step says which case it is in.
+          # Printed before the exit, so it appears even when a question failed.
+          $armed = python -c "import sys; sys.path.insert(0, '../.github/scripts'); import windows_checklist as w; print('yes' if w.carries_marker('.') else 'no')"
+          if ($armed -eq 'yes') {
+            Write-Output 'armed: the twelve ran, and the collected count is the line above'
+          } else {
+            Write-Output 'not armed: this tree does not carry input_damaged, so none of the twelve ran'
+          }
+          if ($code -ne 0) {
             Write-Error 'at least one of the twelve Windows questions failed on Windows'
             exit 1
           }
+
+      - name: Run the engine's own test suite
+        working-directory: ocr-engine
+        shell: pwsh
+        # A cancel test kills a recogniser process and waits for it. On Windows
+        # that wait can hang rather than fail, and a hang would otherwise eat
+        # the job's whole 30 minutes and arrive as "the runner timed out". This
+        # bounds the step so a hang is a named failure with the suite's last
+        # line in the log, which is the difference between "slow" and "stuck".
+        #
+        # The bound is 20 because 12 was measured and was not enough: on run 52045650297
+        # (head 51938ba) the suite printed " [ 36%]", then " [ 72%]", then 41 more result
+        # characters, and the step was killed with "The action 'Run the engine's own test
+        # suite' has timed out after 12 minutes". That is roughly 185 of its 200 tests in
+        # 12 minutes, so the suite needs more than 12, and the job's own budget is 30
+        # minutes with about five already spent on the steps before it. 20 is the rest of
+        # that budget rather than a round number picked by feel.
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # -rs so the log names every skip. A tree with no tests directory
+          # cannot answer the question this step asks, so it fails and says
+          # which question went unanswered. This used to exit 0 with a sentence
+          # in the log, which made the job green while no test ran: a reader of
+          # the run page sees the job, not the sentence.
+          if (-not (Test-Path tests)) {
+            Write-Error 'there is no ocr-engine/tests directory, so the ocr engine suite cannot be run: this step cannot pass without one'
+            exit 1
+          }
+          # -v rather than -q: a killed step prints no summary, so with names the log
+          # says how far the suite got and which test it was on. The last name in the log
+          # is the last test that finished, so the test after it is where the step stopped.
+          python -m pytest tests -v -rs
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
 
   report:
     name: report (required, offline)
