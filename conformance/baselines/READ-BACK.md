@@ -69,6 +69,15 @@ Done from a fresh clone, against the working copy the content was written in:
 - 31 JSON files, 0 that fail to parse.
 - `.github/workflows/windows.yml` parses as YAML.
 
+## First worked use, 2026-12-27
+
+The procedure was written and then needed on the same night. A browser lease dropped with
+the workflow editor open and nothing committed; the commit was redone from scratch, and the
+read-back is what proves nothing was half-committed: the committed file was byte-identical to
+the file that was composed, compileall was exit 0, all 31 JSON documents parsed and the
+workflow parsed as YAML. Without it, "the lease dropped" and "the lease dropped after a
+partial write" would look the same from the outside.
+
 ## The rule
 
 A green CI run is a statement about the tree it checked out. Only the read-back says which
