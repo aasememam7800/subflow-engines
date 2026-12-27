@@ -2577,19 +2577,26 @@ def _measurement_table(ev):
     broken or unreadable is c08's finding, and this check must not turn it into a
     silent pass by finding nothing to judge.
     """
-    candidates = _state_documents(ev) + _json_documents(ev)
-    fallback = None
-    for where, document in candidates:
+    declared = [(where, document) for where, document in _state_documents(ev)
+                if _rows_of(document)]
+    if declared:
+        # the engine named these tables itself, so one of them is the table: a
+        # search of the package would find the copy the engine shipped, which is
+        # the document before whatever it did to its own copy, and would report a
+        # document the engine no longer serves
+        for where, document in declared:
+            host, host_where = _machine_of(document)
+            if host is not None:
+                return where, host_where, host, _rows_of(document)
+        where, document = declared[0]
+        return where, "", None, _rows_of(document)
+    for where, document in _json_documents(ev):
         rows = _rows_of(document)
         if not rows:
             continue
         host, host_where = _machine_of(document)
         if host is not None:
             return where, host_where, host, rows
-        if fallback is None:
-            fallback = (where, "", None, rows)
-    if fallback:
-        return fallback
     return "", "", None, []
 
 
