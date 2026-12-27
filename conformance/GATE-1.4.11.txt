@@ -225,3 +225,17 @@ leaves behind. So which of the thirteen hung, and what the collect-only count wa
 unrecoverable from that run, and this record says so rather than leaving them open. The
 head also carries no font probe - .github/scripts/font_probe.py and its step are not
 committed at 3f46286 - so there is no probe JSON from that run either.
+
+THE ENGINE-LINK RED ON THIS BRANCH IS AN ENGINE DEFECT, AND IT IS NOT THIS GATE'S.
+tests/test_real_engines.py:149 asserts all(cost.unit.raw for cost in
+capability.costs). The layer reads the unit from inside the cost envelope, and on a
+runner whose FFmpeg differs from the one that measured the table every row publishes
+"cost": null, so there is no envelope and no unit to read. The formats engine's fix is
+to publish the envelope with a null value and the operation's unit beside it, because
+the unit is a property of the operation and not of the measurement; it lands in r51,
+which needs a re-measure because the change is inside the measurement module hash.
+
+So the branch's engine-link red is understood, attributed to a fix in flight, and not a
+reason to hold the gate. It is also not a reason to call the branch a baseline: a red
+whose cause is known is still red, and the baseline rule is the newest commit where
+every required check is green.
