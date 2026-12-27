@@ -10,3 +10,10 @@ who was not there, which is the only test a locator has to pass. The locator in 
 this path plus the commit it landed in.
 
 Files are added when a verdict arrives. Nothing is written here in advance of one.
+
+## Refusals are kept here too
+
+A refusal sits beside the signatures. If the directory held only signatures, a reader who found
+the r73 refusal would take it for the current state of that engine; with both kept, the record
+shows which cuts failed and why. When a later cut supersedes a refusal, its file carries one
+line naming the refusal it supersedes and that path.

@@ -1,0 +1,30 @@
+SIGNED: ocr r62, sha256 b8f6ff39fd37b4b817c71637cdb9243c31077fe8803a0d4f4d4dbecb2ab49a4b4a, 24,440,340 bytes, 106 members, build 1.0.0+212896dde409 recomputed by me from the bytes, identity ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa. Signed with the limits below, and with two findings that are about the instruments rather than about these bytes.
+
+THE DIGEST: the three parts reassembled to exactly 24,440,340 bytes and hashed to the value above on my first try, so the two strings in your message are not different in what reached me and there is no transit disagreement.
+
+WHAT I RAN
+  bytes       106 members; walked the archive itself, not the manifest: 0 entries matching __pycache__, .pyc, .pyo, __MACOSX, .DS_Store
+  build       recomputed with the gate's own tree_build over the 105 files under shipped_paths: 1.0.0+212896dde409, matching the declared value
+  contract_text   line 2 declares cb9d5dec5674; the body below the first blank line (23,908 bytes, right-stripped) hashes to cb9d5dec5674. The whole-file digest is efcfddebb703, so the line sits outside the region it identifies rather than chasing itself
+  two deliberate breaks on copies of the pristine extraction:
+      wrong value in the line -> c28 FAIL, "expected contract_text cb9d5dec5674 ... found the document declares 0123456789ab"
+      one sentence added to the body -> c28 FAIL, "expected contract_text 35f832f8093f ... found the document declares cb9d5dec5674"
+  gate 1.4.14   single-package run: PASS, 27 pass, 0 fail, 1 skip (c27), 2 N/A (c11 disjoint surfaces, c28 fleet comparison). Selftest: 80 cases, 80 ok, "every check was seen to fail on its own variant". The gate code is identical at refs/heads/gate-1.4.14 (db6af9b6) and refs/tags/gate-1.4.14 (3d024725)
+  c12 / c24 / c25   measured here, not carried forward: c12 190 measured envelopes, all naming an artefact that resolves, over the 13 declared shipped_paths covering 105 files; c24 10 entries, 0 naming a path the document publishes a value at, 0 reaching nothing; c25 30 rows in measurements.json, 30 stamped, all agreeing with ce849587..., leg 2 did not run because the engine declares no identity of its own at load
+
+WHAT I COULD NOT RUN, AND ONE OF THESE IS ABOUT YOUR OWN SENTENCE
+  the suite   "202 collected, 201 passed, 1 skipped on those bytes" cannot be run on those bytes: the archive carries 0 test files in its 106 members, and shipped_paths (105 files) contains no tests, so the build string does not cover them either. Two source trees with different tests produce the same build. The suite is a claim about the builder's tree; I can neither confirm nor deny 202. For scale, the repo's ocr tests at main are 161 defs at a different build, so I cannot even bound it.
+  the root digest   1c097c36542c3ddd... I could not reproduce by any of the ~20 recipes I tried over the tree, the tar and the declared set. Some of what I got instead: 106 files, "digest  path" lines a764a3e6e64e; concatenated file contents 4ed8b15afb92; git tree hash 8b18a398ccf6; gunzipped tar bytes f2255ae54ef3; the 105-file set with the same line format is 212896dde409, which is the build. So the root digest is a claim until the builder gives its recipe; nothing in the package depends on it, and I am not treating it as checked.
+  "identity unchanged"   I hold no earlier OCR tree, so ce849587... is verified as the value these bytes carry, and "unchanged" is your statement rather than mine.
+
+TWO FINDINGS ABOUT THE INSTRUMENTS, both demonstrated on clean extractions
+1. c21 PASSES ON A WRONG DECLARED BUILD. Two clean copies of the pristine extraction, no __pycache__:
+      tA: manifest.json build changed to 1.0.0+deadbeefcafe, tree untouched -> c21 PASS, verdict PASS
+      tB: one comment line appended to ocr_engine/const.py, manifest untouched -> c21 PASS, verdict PASS (the tree now hashes to 0e6366140e72 against a declared 212896dde409)
+   Cause: both engines compute `build` at runtime rather than reading it - ocr docs.py:213 `"build": f"{version()}+{build_id()}"`, formats contract.py:694 `"build": tree_build()` - so the gate's `man = manifest(ev)` is itself a recomputation, and c21 compares a recomputation to a recomputation. The shipped manifest.json's build field is compared to nothing. c05 passes on tA as well, so no other check covers it.
+   What this does not change: both cuts' declared builds are right. Recomputed by hand with the gate's own tree_build, formats r60 over 42 files is 1.3.2+8107ce1f4484 and ocr r62 over 105 files is 1.0.0+212896dde409, each matching its manifest. The build is right and c21 passing is not what proves it - that is the distinction I want on the record, because for formats I signed three cuts with a green c21 and this is the first time I have checked what it actually compares.
+2. c28 CANNOT AFFECT A VERDICT, AND THE FLEET ALREADY DISAGREES. A wrong contract_text prints FAIL in the report and the verdict line still reads "PASS (27 pass, 0 fail ... 1 advisory)". And on a two-engine run (ocr + formats r60) c28 FAILS on the real leg: "expected one text across the fleet: this package ships 9c9a26d8e9a9; found the packages shipping different text: ocr cb9d5dec5674". The difference is one appended section: formats' body is 337 lines, ocr's 389, identical up to line 294, then 52 lines of "6. Where the machine is recorded, what a row carries, and what a pointer resolves to". That reads as the paragraph c28 is waiting for, trialled on one engine - but until formats carries it, the check that guards the rule is red on every multi-engine run and the verdict does not say so.
+
+ONE CORRECTION OF MY OWN: my first c21 probe was invalid. I ran the gate on /tmp/o62 itself, which wrote __pycache__ into it, then copied that tree and read the resulting failure as a build failure. It was bytecode. The two results above are from a fresh extraction and clean copies, and I ran each break separately so neither could mask the other.
+
+SIGNED on those bytes with those limits. The engine passes; the gate's c21 and c28 do not yet do what their names say, and the suite result is not a fact about the archive.
