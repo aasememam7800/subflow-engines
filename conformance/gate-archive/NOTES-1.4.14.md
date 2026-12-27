@@ -42,3 +42,33 @@ verified by hashing it (which is what MANIFEST.txt and the signature do); the tr
 it is the reproducible one. --check compares the tar and states which layer it judged, because a
 check that refused on the gzip layer would red every cut on every machine but the one that
 packed it.
+
+## Known defect in the signed 1.4.14, recorded here because the archive is signed
+
+GATE-ARCHIVE.txt inside conformance-gate-1.4.14.tar-6c6b69c3-9222ec50.gz carries a section,
+"The tree in this directory came from one archive, and this is which one", that names
+conformance-gate-1.4.12.tar-748589c5-97963443.gz, 219,220 bytes, 61 entries.
+
+Measured against the tree's own members, that is false rather than old: the 1.4.12 archive
+differs from this tree in sixteen files - RULES.md, conformance/checks.py,
+conformance/fixtures/build.py among them - and four tree files did not exist when it was
+packed. The only archive whose members are byte-identical to this tree is 1.4.14's own, 0
+differ, because it was produced from the tree.
+
+The block is removed in 1.4.15, not here. A signed cut that can be rebuilt to say something
+new stops being a digest of a cut and becomes a digest of the last correction, so a known
+defect in a signed archive is recorded beside its digest and never inside it.
+
+What replaces it in 1.4.15 says less and cannot go stale: the tree is built forward from its
+last unpack, the archive the file travels inside was produced from it, and the digest is in
+the registry beside the archives. It asserts nothing about the other archives, because that
+claim would need re-measuring at every cut.
+
+## 1.4.15 is the next cut, and these are its items
+
+1. The c05 clock pin, first.
+2. R29's missing abbreviations: sec, secs, min, mins are accepted by the grammar and not named
+   in the book.
+3. The GATE-ARCHIVE.txt block above, replaced with the sentence that cannot go stale.
+4. The clip refactor's follow-ups, if the reviewer's small hole turns out to have more in it
+   than the two read sites already fixed.
