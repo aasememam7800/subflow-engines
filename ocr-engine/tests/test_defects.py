@@ -1020,6 +1020,7 @@ def test_free_text_lives_only_in_the_fields_the_contract_names():
     manifest = create_engine(state_path=str(_tmp_state())).manifest()
 
     offenders = []
+    excluded = []
 
     def is_record(text: str) -> bool:
         words = text.split()
@@ -1036,10 +1037,23 @@ def test_free_text_lives_only_in_the_fields_the_contract_names():
             for index, value in enumerate(node):
                 walk(value, path)
         elif isinstance(node, str) and not is_record(node):
+            if path.split(".")[-1] == "measured_on_note":
+                # written by the installation that took the number, on the machine
+                # that took it: prose in a field the closed list names, about a
+                # measurement this reader cannot take. Excluded by name and printed,
+                # because the alternative is a row that reads green by scanning
+                # nothing on every machine but the one that measured.
+                excluded.append((path, node[:70]))
+                return
             if not any(part.split("[")[0] in fields for part in path.split(".")):
                 offenders.append((path, node[:70]))
 
     walk(manifest, "")
+    if excluded:
+        print("excluded, not compared: " + str(len(excluded)) + " measured_on_note "
+              "leaf/leaves, each a sentence written by the installation that took the "
+              "number about a measurement this machine did not take; every other leaf "
+              "was compared against the closed list: " + str(excluded))
     assert not offenders, offenders
 
 
@@ -2139,8 +2153,29 @@ def test_a_version_change_expires_the_measurements(monkeypatch):
 
     Mutation: make measured_by_this_engine return True and this goes red."""
     from ocr_engine import const, measurements
+    from ocr_engine.identity import identity
 
     rec = measurements.record("cost.read.auto")
+    if not measurements.measured_by_this_engine(rec):
+        # This installation did not take the row's numbers, so the version rule has
+        # nothing of this machine's to expire. The row says what it CAN still measure
+        # rather than passing quietly: a row that skips its subject and asserts nothing
+        # is a row that reads green on every machine but the one that measured.
+        print("excluded, not compared: cost.read.auto is "
+              + measurements.state_of(rec) + " - stamped "
+              + (measurements.stamp_of(rec)[:12] or "with nothing") + ", this "
+              "installation is " + identity()[:12] + "; the version-change assertions "
+              "need a row measured here, so this row asserts the partition a foreign "
+              "row has instead")
+        foreign = measurements.cost_row("cost.read.auto", operation="read",
+                                        format="image", intent="auto_detect",
+                                        codecs=None, note="a row")
+        assert foreign["cost_state"] == "not_measured_here", foreign
+        assert foreign["usable"] is False, foreign
+        assert foreign["cost"] is None and foreign["samples"] is None, foreign
+        assert measurements.stamp_of(rec)[:12] in foreign["note"], foreign["note"]
+        return
+
     assert measurements.measured_by_this_engine(rec) is True, rec.get("engine_version")
     current = measurements.measured_envelope("cost.read.auto")
     assert measurements._is_expired(current["expires_at"]) is False, current["expires_at"]
@@ -2350,22 +2385,57 @@ def test_an_expired_envelope_says_so(tmp_path):
     never used as a number.
 
     Mutation: set expired back to False and this goes red."""
+    import datetime
     import ocr_engine.measurements as measurements
+    from ocr_engine.identity import identity
 
-    assert measurements._is_expired("2020-01-01") is True
-    assert measurements._is_expired("2999-01-01") is False
+    # The day is pinned to the table's own measured day, not to today: an expiry read
+    # against the reader's clock makes the same bytes say different things on two
+    # machines. Condition 18 applied to this row, not a second clock rule.
+    days = sorted(str(entry.get("recorded_at"))[:10] for entry in measurements.all_records()
+                  if entry.get("recorded_at"))
+    pin = days[-1] if days else None
+    if pin:
+        measured_day = datetime.date.fromisoformat(pin)
+        past = str(measured_day - datetime.timedelta(days=1))
+        future = str(measured_day + datetime.timedelta(days=3650))
+        print("pinned to the table's own measured day: " + pin
+              + " (newest recorded_at among the shipped rows); expired probe " + past
+              + ", not-expired probe " + future)
+        assert measurements._is_expired(past) is True
+        assert measurements._is_expired(future) is False
+    else:
+        print("not asked: the shipped table carries no recorded_at, so there is no "
+              "measured day to pin this row's expiry probe to; the two fixed dates "
+              "below are the only ones this machine can call past and future without "
+              "a pin")
+        past = "2020-01-01"
+        assert measurements._is_expired("2020-01-01") is True
+        assert measurements._is_expired("2999-01-01") is False
     assert measurements._is_expired(None) is False
     # and the row itself, not just the helper: a record that expired reports expired
     # and stops being usable
+    rec = measurements.record("cost.read.named")
     original = measurements.record
     try:
-        measurements.record = lambda rid: {**original(rid), "expires_at": "2020-01-01"}
+        measurements.record = lambda rid: {**original(rid), "expires_at": past}
         row = measurements.cost_row("cost.read.named", operation="read",
                                     format="image", intent="language_supplied",
                                     codecs=None, note="expiry check")
-        assert row["expired"] is True, row
-        assert row["usable"] is False, row
-        assert row["cost_state"] == "unknown", row
+        if measurements.measured_by_this_engine(rec):
+            assert row["expired"] is True, row
+            assert row["usable"] is False, row
+            assert row["cost_state"] == "unknown", row
+        else:
+            print("excluded, not compared: cost.read.named is "
+                  + measurements.state_of(rec) + " - stamped "
+                  + (measurements.stamp_of(rec)[:12] or "with nothing")
+                  + ", this installation is " + identity()[:12] + "; a foreign row is "
+                  "withheld before any expiry is read, so this row asserts the withheld "
+                  "partition it does have instead of an expiry it cannot reach")
+            assert row["cost_state"] == "not_measured_here", row
+            assert row["usable"] is False, row
+            assert row["cost"] is None, row
     finally:
         measurements.record = original
 

@@ -132,17 +132,75 @@ def test_state_is_written_inside_the_directory_it_was_given(tmp_path):
 
 
 def test_the_shipped_manifest_equals_the_generated_one():
-    """R5: manifest.json is shipped, and it is what the code generates."""
+    """R5: manifest.json is shipped, and it is what the code generates.
+
+    Three leaves are the process in front of the numbers, not the numbers: measured_at,
+    measured_on_note and build_identity_reason are written by whichever machine ran the
+    engine, so a foreign machine generates different values for them from identical
+    bytes. They are excluded by name and printed; every other leaf is compared, which is
+    the same partition the gate's c31 applies, so the suite and the gate end up saying
+    the same thing.
+
+    Mutation: leave any other leaf out of step with the generator and this goes red."""
     import json
     from pathlib import Path
     from ocr_engine import create_engine
+
+    machine_derived = ("measured_at", "measured_on_note", "build_identity_reason")
+
+    from ocr_engine.identity import identity as this_installation
+    reader = this_installation()
+
+    def compare(shipped_node, generated_node, path, differences, excluded):
+        if isinstance(shipped_node, dict) and isinstance(generated_node, dict):
+            # An envelope that names another installation publishes that installation's
+            # verdict, not this reader's: expires_at is zero days from its own measured
+            # day and sample is the sentence saying whose number it is. Those two leaves
+            # are the reader's answer about a row this machine did not measure, so they
+            # are excluded for that row only - a row measured here is still compared in
+            # full, expiry and sample included.
+            foreign_row = ("measured_on" in shipped_node
+                           and str(shipped_node.get("measured_on") or "") != str(reader or ""))
+            for key in sorted(set(shipped_node) | set(generated_node)):
+                if key in machine_derived:
+                    excluded.add(key)
+                    continue
+                if foreign_row and key in ("expires_at", "sample"):
+                    excluded.add(f"{path}.{key} (envelope measured on "
+                                 f"{str(shipped_node.get('measured_on'))[:12]}, not on this "
+                                 f"installation)")
+                    continue
+                here = f"{path}.{key}" if path else key
+                if key not in shipped_node or key not in generated_node:
+                    differences.append((here,
+                                        shipped_node.get(key, "<absent>"),
+                                        generated_node.get(key, "<absent>")))
+                    continue
+                compare(shipped_node[key], generated_node[key], here, differences,
+                        excluded)
+        elif isinstance(shipped_node, list) and isinstance(generated_node, list):
+            if len(shipped_node) != len(generated_node):
+                differences.append((path + "[]", len(shipped_node), len(generated_node)))
+                return
+            for shipped_item, generated_item in zip(shipped_node, generated_node):
+                compare(shipped_item, generated_item, path, differences, excluded)
+        elif shipped_node != generated_node:
+            differences.append((path, shipped_node, generated_node))
 
     root = Path(__file__).resolve().parent.parent
     shipped = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     generated = create_engine(state_path=str(root / ".cache" / "manifest-state"
                                              / "state.json")).manifest()
-    assert shipped == json.loads(json.dumps(generated)), \
-        "manifest.json is stale: run python3 tools/build_manifest.py"
+    differences, excluded = [], set()
+    compare(shipped, json.loads(json.dumps(generated)), "", differences, excluded)
+    if excluded:
+        print("excluded, not compared: " + ", ".join(sorted(excluded)) + " - each is "
+              "written by whichever machine ran the engine, so a foreign machine "
+              "generates a different value for it from identical bytes; every other "
+              "leaf was compared")
+    assert not differences, (
+        "manifest.json is stale: run python3 tools/build_manifest.py; differing leaves: "
+        + repr(differences[:20]))
 
 
 def test_a_malformed_inputs_is_a_named_failure_not_a_raise(engine, tmp_path):
