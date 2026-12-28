@@ -227,3 +227,8 @@ Held by: `tests/test_real_engines.py::test_each_engine_answers_the_capability_qu
 asserts on the rows it found missing, printing each row's format/intent, its state, its unit and
 its reason, with the engine id, the engine version and the platform. Not machine-checked
 generally: nothing yet refuses a required job whose failure message is only a name.
+
+16. A ceiling sits a fifth above the measured need, and hitting it is a named red.
+    - the suite's measured need sits at or below 80 per cent of the ceiling;
+    - the job's own duration is recorded on every run;
+    - a run that hits the ceiling is a red that names the ceiling rather than a suite result.
