@@ -30,6 +30,25 @@ def main(argv) -> int:
     for variant in run.get("variants") or []:
         got = (variant.get("result") or {}).get("outputs")
         print(f"run({variant.get('kind')}) outputs:", json.dumps(got))
+    # WHAT THE PROBE WAS GIVEN, AND WHETHER IT IS THERE. An empty outputs list beside an
+    # empty directory has two readings and they have opposite consequences: a probe handed
+    # media it does not have produces nothing and the skip is a fixture bound; a probe with
+    # its inputs present that still writes nothing is the engine not delivering output on
+    # this platform. Printed, not interpreted.
+    inputs = job.get("inputs")
+    print("probe inputs:", json.dumps(inputs))
+    if isinstance(inputs, list):
+        for entry in inputs:
+            if isinstance(entry, dict):
+                given = entry.get("path")
+                exists = os.path.exists(given) if isinstance(given, str) else False
+                size = (os.path.getsize(given) if exists and os.path.isfile(given) else "")
+                print(f"  input {entry.get('kind')!r}: {given!r} exists={exists} size={size}")
+    for key in ("input", "source", "media"):
+        if key in job:
+            given = job.get(key)
+            print(f"  job[{key!r}]: {given!r} exists="
+                  f"{os.path.exists(given) if isinstance(given, str) else False}")
     directory = job.get("outputs_dir")
     print("outputs_dir:", directory)
     if directory and os.path.isdir(directory):
