@@ -475,3 +475,30 @@ in the log, rather than laying files over a directory whose contents it assumed.
 A red that is the absence of a measurement is not evidence that the thing failed. This is
 condition 17's family: the truncated suite, the dead box, and the run that never checked out the
 bytes it names are one defect wearing three costumes.
+
+
+## 24. The signed cut does not carry the twelve Windows contract questions
+
+r69's own suite is 26 files under `tests/`, and none of them is `test_windows_contract.py`. So a
+Windows run against the signed cut does not run `w01`-`w12` at all. What ran them was the
+repository's suite, in the days when it was laid over the archive's - and when that copy was
+corrected (condition 23), they went with it: run 52286042620 on 881dc4eb collected 204 tests and
+the twelve-question probe reported "the checklist file: .shipped/ocr-engine\tests\test_windows_contract.py
+(absent)", "12 items, 0 test(s) named for them", and then, correctly, degraded to a stated absence
+instead of an accusation.
+
+The live evidence that this is not a paperwork point is `w07`, condition 20's row. It was red
+because it lived in the repository's suite; with the cut's own suite there is no w07 row to be red
+at all. A condition cannot be tracked through a row that the subject never runs.
+
+So a Windows verdict on this cut measures what the cut carries, not what the repository asks. That
+is the right way round for judging a package and the wrong way round for claiming the twelve
+questions are answered.
+
+It closes when the twelve questions are part of the cut's own suite - then a Windows run of the
+package can say something about them - or when the repository states, in the job's own output, that
+they are asked somewhere else and names where.
+
+We believed the twelve were being checked, and they were being checked somewhere else entirely: in
+the repository's suite, against a doubled tree. Correcting the doubling is what made the fact
+visible.
