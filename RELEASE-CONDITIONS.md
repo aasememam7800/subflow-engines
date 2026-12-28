@@ -393,3 +393,56 @@ It closes when one convention is decided - either signed cuts alone, or signed c
 signed records beside them - and both lineages carry it in the same bytes. Deciding which
 convention is right is not this repository's call: this condition names the conflict and does
 not resolve it.
+## 22. `tests_digest` is declared nowhere, one engine fills it, and its value is wrong
+
+The field appears in no document. It occurs zero times in the shipped `CONTRACT.md`
+(sha256 713a3c61, contract_text 0c095055a1ce), and zero times in the gate at 1.4.18 -
+`checks.py`, `spec.py` and `RULES.md` all never mention it. So nothing requires it, nothing
+reads it, and nothing compares it to the bytes it claims to name.
+
+OCR declares it anyway, and numbers it wrongly. The manifest of r69 (38c9e83b) and
+`ocr_engine/tests_digest.json` both carry `fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c`
+over 25 files. The archive ships 26 files under `tests/`, and the package's own
+`tools/build_tests_digest.py`, run inside an extraction of those bytes, writes
+`961afca399e620b02ddd1c8aa61df8365581b1def2c0b784e9572b3fde3bbd21`. `tests/test_suite_artefacts.py`
+ships and is absent from the record; `tests/conftest.py` and `tests/test_machine_faults.py` ship
+with different bytes than the record's hashes for them. The record's own note still says the tests
+are not in the archive, which is false for a cut that ships them and that a holder can run.
+
+The stale value survives in two places inside the signed bytes - `ocr_engine/tests_digest.json` and
+the manifest - where only a re-cut can remove it. The record in this repository,
+`packages/signed/ocr-engine.json`, was corrected to the measured `961afca3` over 26 files at
+`c8b8cd3` and names the stale value it replaced, so the repository no longer repeats it. The
+distinction matters to a reader: one of the two places is fixed and one is not, and the one that is
+not can only be fixed by shipping different bytes.
+
+formats r63 and tts r76 do not carry the field at all. Neither of them claims a number, so neither
+is stale - and neither carries anything that says which tests these are or that they are the ones
+that ran. formats ships a single test file, `tests/test_engine.py` (274,266 bytes); tts ships 21
+files. A reader of either archive cannot tell what was measured from what was shipped.
+
+The decision is the contract's, not a cut's: either the field is declared required, and all three
+populate it from the tests they ship, with OCR's own builder as the reference implementation; or it
+is dropped from OCR and tests are identified by the archive's own bytes. Either way, if it enters
+the contract, `contract_text` changes and all three engines are re-cut - so this is one decision
+made once, not three repairs.
+
+One number in this condition needs a note before anyone compares records: the gate block in
+`packages/signed/ocr-engine.json` says 28 pass, 1 skip and 2 not applicable, and a three-package
+fleet run of the same bytes says 29 pass, 1 skip and 1 not applicable. Both are right. The signed
+record is a solo run, where `c28_contract_text` is not applicable because it compares packages to
+each other; the fleet run makes c28 a pass and leaves c11_routing as the only not-applicable row.
+A reader who meets the two rows apart should read the difference as solo against fleet, not as a
+contradiction between records.
+
+A note on that fleet figure before it is quoted as a measurement: the 29-pass row is not one this
+repository measured. What was reported here was the fleet's totals - 86 pass, 0 fail, 4 skip, 0
+absent, 3 not applicable "over 90 checks" - and those totals do not add to 90 (86 + 4 + 3 = 93),
+so the per-package reading of 29 pass, 1 skip, 1 not applicable is an interpretation of a reported
+run rather than a number anyone here computed. The solo row in the signed record is the measured
+one. If the fleet figure is to stand in this condition, it needs a run of its own with its rows
+printed.
+
+It closes when that decision is recorded. It does not close by fixing OCR's number: the number was
+the symptom, and the field is the defect. An undeclared field passes review because nobody asks
+about it, and it is counted in a record because it looks official.
