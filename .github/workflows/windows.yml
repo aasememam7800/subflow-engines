@@ -50,6 +50,10 @@ on:
         description: 'Dispatch only: run the ocr job and nothing else, so one dispatch is one runner and one measurement instead of nine'
         type: boolean
         default: false
+      checklist_from_repo:
+        description: 'Dispatch only: copy the repository tests/test_windows_contract.py into the extracted package so the twelve Windows questions are measured against it, then remove it again before the suite step'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -2136,6 +2140,33 @@ jobs:
           Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File $root).Count)"
           Write-Output "the probes and the suite below run in $root, not in the repository's ocr-engine/"
 
+      - name: Put the repository's checklist in the tree, when the twelve are the thing being measured
+        # Dispatch-only, and off by default, so a normal run measures the shipped tree and nothing else.
+        # The twelve Windows questions live in the repository and the package does not carry them, so on
+        # the shipped bytes the probe below can only report twelve items with no test. This step answers
+        # one question before r71 ships them: do the twelve actually pass against this engine? The file
+        # is copied in, the twelve are measured by the two steps below, and it is taken out again before
+        # the suite step, so the suite's count stays the shipped suite's and the two numbers never mix.
+        if: inputs.checklist_from_repo == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = 'ocr-engine/tests/test_windows_contract.py'
+          $dst = '.shipped/ocr-engine/tests/test_windows_contract.py'
+          if (-not (Test-Path $src)) {
+            Write-Error "the repository has no checklist at $src, so there is nothing to measure"
+            exit 1
+          }
+          if (Test-Path $dst) {
+            Write-Error "the package already carries $dst: this input would measure a second copy, and the number would belong to neither"
+            exit 1
+          }
+          Copy-Item $src $dst -Force
+          $checklistHash = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower()
+          Write-Output "the checklist is the repository's, not the package's: copied $src to $dst, sha256 $checklistHash"
+          Write-Output "the commit that file came from: $(git rev-parse HEAD)"
+          Write-Output "from here to the suite step the tree is the package plus this one file. The two steps below measure the repository's twelve questions against the package's engine, and the suite step runs with the file removed, so its count is the shipped suite's and not this run's."
+
       - name: Install the test dependency
         shell: pwsh
         run: |
@@ -2396,6 +2427,18 @@ jobs:
             exit 1
           }
           Write-Output "font probe: answered, $($json.Trim().Length) characters of JSON"
+
+      - name: Take the repository's checklist back out, so the suite measures the shipped tree
+        if: always() && inputs.checklist_from_repo == true
+        shell: pwsh
+        run: |
+          $p = '.shipped/ocr-engine/tests/test_windows_contract.py'
+          if (Test-Path $p) {
+            Remove-Item $p -Force
+            Write-Output "removed $p : it is the repository's file, and the suite step below must collect the shipped tests only"
+          } else {
+            Write-Output "no $p to remove"
+          }
 
       - name: Run the engine's own test suite
         working-directory: .shipped/ocr-engine
