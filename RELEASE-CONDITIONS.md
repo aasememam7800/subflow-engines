@@ -323,7 +323,7 @@ the shipped cut - which is the condition being live rather than covered.
 
 ## 19. A test that measures the machine proves nothing about the package
 
-Five assertions in the ocr engine's own suite are computed on the machine the suite runs on
+Four assertions in the ocr engine's own suite are computed on the machine the suite runs on
 rather than on the bytes it was handed: the `measured_on_note` sentences an engine writes when
 its measured binary is absent, `measured_by_this_engine` judging a row recorded on another
 installation, an envelope's `expired` state read against today's date, and the generated
@@ -336,10 +336,8 @@ sentences, `test_a_version_change_expires_the_measurements` on a row recorded 20
 machine `ce849587...` that the runner judged not its own, `test_an_expired_envelope_says_so`,
 and `test_the_shipped_manifest_equals_the_generated_one` on `measured_at` leaves. Against the
 same extracted package (`b62f3f94`), with the same tests, corpus and tools, on Linux, those
-four passed. The fifth, `test_w07_an_atomic_write_against_an_open_handle_still_completes`,
-fails on Windows with a `PermissionError` on a pytest temporary state file; it is Windows-only
-and could not be run on the other side, so its cause is not measured and it is counted here
-because it is the same question, not because it has the same answer.
+four passed. That pair is what makes this condition measured rather than described: the same
+bytes, the same tests, two machines, opposite outcomes.
 
 This is a defect in the tests and it is a real one: a test that passes on one machine and
 fails on another has not shown anything about the package, and a Windows run that reds a
@@ -357,11 +355,22 @@ in it to repair.
 
 Closing events, both testable:
 
-- each of the five compares only leaves that are stable across machines, and prints the leaves
+- each of the four compares only leaves that are stable across machines, and prints the leaves
   it excluded with the reason, so a green is a weaker statement and says so; and
-- a run on windows-latest over the same package is green on those five, while a package whose
+- a run on windows-latest over the same package is green on those four, while a package whose
   shipped value is genuinely stale still reds on the same check - the pair of cases the gate's
   own self-test carries.
 
-Until it lands, any Windows run of the ocr package is red on five problems that do not exist,
+Until it lands, any Windows run of the ocr package is red on four problems that do not exist,
 and every other row in that log is read by someone who has to know it.
+
+## 20. w07 is red on Windows and its cause is not measured
+
+`test_w07_an_atomic_write_against_an_open_handle_still_completes` fails on windows-latest with
+`PermissionError: [Errno 13]` on a pytest temporary state file. It is Windows-only, and it could
+not be run on the other side, so we do not know whether it is the same class as condition 19 or
+something else entirely.
+
+It closes when it has been measured on two machines - not when it has been explained. Until
+then the honest record is that one Windows row is red for a reason nobody has established, and a
+reader should not fold it into the four that are measured, nor into a package defect.
