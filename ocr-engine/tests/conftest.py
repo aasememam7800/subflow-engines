@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -32,7 +35,24 @@ CODES_SEEN: set[str] = set()
 # the union is kept on disk so a suite run in several sessions still ends with one
 # accumulated set: a session here is capped at about two minutes of tests, and a
 # check that only ever saw one chunk would be checking a slice of the engine
-CODES_FILE = Path(__file__).resolve().parent.parent / ".cache" / "codes_seen.json"
+def _codes_file() -> Path:
+    """Where the cross-session union lives: NOT beside the tree.
+
+    From r69 the suite ships inside the package, so a run in place would grow a .cache
+    inside the archive - and the gate is losing the exclusion that used to excuse one.
+    The default is the temp directory, keyed by the tree's own path so one tree's chunks
+    share a union and two trees never do; OCR_CODES_SEEN overrides it for a caller that
+    wants it somewhere specific. The state directory the engine declares is not a home
+    for it: several tests here deliberately make that directory unwritable, and a test
+    artefact in the app's state store is the app reading a number a test run produced."""
+    override = os.environ.get("OCR_CODES_SEEN")
+    if override:
+        return Path(override)
+    key = hashlib.sha256(str(Path(__file__).resolve().parent.parent).encode("utf-8")).hexdigest()[:12]
+    return Path(tempfile.gettempdir()) / f"ocr-suite-codes-{key}.json"
+
+
+CODES_FILE = _codes_file()
 
 
 def _load_codes() -> set:

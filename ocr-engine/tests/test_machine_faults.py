@@ -216,3 +216,39 @@ def test_the_audit_points_at_the_dev_cut_without_carrying_a_digest():
     assert "PROOF.md" in section, "the section does not say where the number lives"
     assert not re.search(r"\b[0-9a-f]{32,}\b", section), \
         "a digest appears in the shipped pointer, where it would describe another artefact"
+
+
+def test_a_machine_that_cannot_name_its_binary_does_not_rewrite_the_record(tmp_path, monkeypatch):
+    """A process that cannot identify its own tesseract must not write that into the record.
+
+    measurement_table describes the RECORD: it ships inside the package and names the
+    installation that took its numbers. When the process in front of it has no binary,
+    the old behaviour put binary_missing into measurement_table.build_identity_reason,
+    which is a field of the record - so a consumer comparing its own machine against the
+    record read a record that had stopped describing itself, and the gate's c26 went red
+    on a runner whose only fault was a missing binary.
+
+    Withholding is for a record that names no machine. A process that cannot name its own
+    binary has not lost the record's identity: capability may drop, and the process fact
+    belongs where a consumer reads the answer's own identity.
+
+    Mutation: put the reason back into measurement_table and this fails on the first
+    assertion, which is the behaviour that was there before this test."""
+    from ocr_engine import docs, identity as ident
+
+    ident.installation.cache_clear()
+    monkeypatch.setenv("OCR_TESSERACT", str(tmp_path / "no-such-tesseract"))
+    monkeypatch.setenv("PATH", "")
+    try:
+        record = docs.manifest()["measurement_table"]
+        assert "build_identity_reason" not in record, record
+        assert record["path"] == "ocr_engine/measurements.json", record
+        assert record["build_pointer"] == "/build/identity", record
+
+        engine = create_engine(state_path=str(tmp_path / "state"))
+        answer = docs.capabilities(state=engine.state)
+        process = answer["build_identity"]
+        assert process["build_identity_reason"] == "binary_missing", process
+        assert process["identity"] in (None, ""), process
+    finally:
+        ident.installation.cache_clear()
