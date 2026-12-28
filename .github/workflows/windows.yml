@@ -2422,19 +2422,29 @@ jobs:
             Write-Error 'there is no .shipped/ocr-engine/tests directory, so the ocr engine suite cannot be run: this step cannot pass without one'
             exit 1
           }
-          # -v rather than -q: a killed step prints no summary, so with names the log
-          # says how far the suite got and which test it was on. The last name in the log
-          # is the last test that finished, so the test after it is where the step stopped.
+          # EVERY TEST HAS ITS OWN BOUND, and the driver owns it. Measured on run
+          # 52255858245: the suite reached 202 of its 215 tests in three and a half minutes
+          # and then one test hung for the remaining 81 until this step's own ceiling killed
+          # it - and the summary pytest printed, "5 failed, 184 passed, 13 skipped in
+          # 5099.70s", read like a result about a suite that had finished. Two defects in
+          # one: a hang that costs the ceiling and names nothing, and a truncated run that
+          # reports itself as finished.
           #
-          # The elapsed seconds are printed here rather than read off the run page, because
-          # condition 16 is judged on this number and a number read off a page is not a
-          # record. --durations=25 names the slowest tests, so the next argument about the
-          # ceiling has the shape of the suite and not only its total.
-          $started = Get-Date
-          python -m pytest tests -v -rs --durations=25
-          $suiteCode = $LASTEXITCODE
-          Write-Output ("suite seconds: {0:N1}  (exit {1})" -f ((Get-Date) - $started).TotalSeconds, $suiteCode)
-          if ($suiteCode -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
+          # So the bound is per test, enforced by faulthandler.dump_traceback_later, which
+          # prints every thread's stack and exits when it fires: a test that hangs is killed,
+          # named, and its stack is in the log, and the loop carries on. The aggregate line
+          # is printed by the driver and not by pytest, so it prints whatever happened above
+          # it, and it says how many tests were killed rather than letting a count of the
+          # ones that finished pass for a suite result. The driver also stops on its own
+          # budget, so the step's ceiling cannot kill it before it has printed.
+          #
+          #   120 seconds per test is 30 times the slowest test in that run: 202 tests
+          #   finished in 3.5 minutes, so the median is about a second. A test that does real
+          #   work gets a stated ceiling in the driver's SLOW table (tests/test_video.py, 600),
+          #   printed beside every result from it, so an exception is a written number and
+          #   never an absent bound.
+          python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/ocr_suite.py') --root . --bound 120
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed, or a test was killed at its ceiling, or the suite did not finish: the line above says which'; exit 1 }
 
       - name: How long this job took
         # Condition 16 asks for the job's own duration on every run. The first step of this job
