@@ -272,3 +272,28 @@ distinguish "the suite failed" from "the machine went away" will be read as the 
 red that was really an outage teaches the reader to discount the job. This is the same class
 as the truncated-suite ceiling and gets the same treatment: a run that produced no suite
 result says so in its own words, and no verdict is quoted from it.
+
+## Open items the first full suite run named, recorded here so they are not lost
+
+The 2026-12-28 run of the ocr suite on Windows (`52255858245`, cut `f3d3a43`) reported five
+failures. One was a check that had never run at all - the corpus face guard imported three names
+that did not exist, and it raised before the cache check that would have skipped it - and it is
+fixed in the commit beside this one. The other four are defects in the shipped cut, recorded here
+rather than fixed inside the suite-bounds change, so that a red run stays one subject.
+
+- **The generated manifest carries free text in fields the contract does not name.** `manifest()`
+  writes a `measured_on_note` sentence into `resources.ram_mb` and into each
+  `frame_region.values.cost`, and `docs/contract-free-text.json` does not list that field, so the
+  closed-list check finds three offenders in a manifest the engine generates itself.
+- **`measured_by_this_engine` returns false for a row this engine version measured.** The
+  predicate is `state_of(rec) == "current"`, and `state_of` checks the installation stamp first
+  and `engine_version` second: a row stamped `1.0.0` on engine `1.0.0` still reads unverified or
+  foreign, so the version half of the expiry rule is unreachable for it.
+- **`expired` is still a field that is read, not a judgment that is computed.** A cost row whose
+  `expires_at` is `2020-01-01` reports `expired` false. This is the first live instance of the
+  clock rule - a judgment about time is a function of the clock - which is the condition this file
+  has not written yet (18), and it is what makes that rule a condition rather than a theory.
+- **The shipped `manifest.json` is stale against the code that generates it.** It differs from
+  `tools/build_manifest.py` in `resources` (`cpu_cores`, `ram_mb`, `disk_mb_per_minute`,
+  `network`), so the shipped-equals-generated check reports it stale and names the command that
+  rebuilds it.
