@@ -19,11 +19,11 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r72",
-      "build": "1.0.0+4617ed63cf5c",
-      "sha256": "b4643c2e811f1818da2f9e5c87e508fbb9154f7ae61545d3269f9c21c5719a3e",
-      "status": "candidate, not yet signed as a package. r72 is the builder's answer to the divergence the gate reported on r71 on windows-latest: the run's own identity stays in the answer's build_identity block as a token, cost, sample and expires_at come from the row's own record on every machine, measured_on_note is deleted, and the withholding path that fired when a process could not identify itself is removed, so withholding now applies only to rows whose status is not verified. The archive was joined here from four transport parts and verified before use: 29,894,170 bytes, sha256 b4643c2e..., 243 members, build 1.0.0+4617ed63cf5c, and tests_digest 6e1f007a... recomputed with the archive's own tools/build_tests_digest.py over 27 files. Diff against r71 inside the archive is five files: manifest.json, ocr_engine/docs.py, ocr_engine/measurements.py, ocr_engine/tests_digest.json and tests/test_defects.py; CONTRACT.md is unchanged. The suite on these bytes has not finished on the builder's side, so the bytes may still move and a row measured on them is thrown away rather than corrected if they do. No verdict on these bytes is recorded yet.",
-      "tests_digest": "6e1f007ac584bff2c977fbc481c24f339457c2bb84a4ce5d7ae7ad9e516b624c",
+      "cut": "r73",
+      "build": "1.0.0+c2433cdae368",
+      "sha256": "5f1b143e9ee946950a821ef63fc9cf5a8b13c75705dda9e0cb8ee84417ecf656",
+      "status": "candidate, not yet signed as a package. r73 is one rule landing in three paths, two tests and one null: the cost, raw quality and samples paths all read recorded_at + ENVELOPE_DAYS from one source, the two tests that pinned the old rule were changed rather than the engine, and the single null in build_identity.identity gained a not_applicable entry with the token kept beside it. Joined here from four transport parts and verified before use: 29,895,271 bytes, sha256 5f1b143e..., 243 members, build 1.0.0+c2433cdae368, tests_digest cab21eda... recomputed with the archive's own tools/build_tests_digest.py. The builder's suite on these bytes: 219 collected, 210 passed, 9 skipped, 0 failed. No verdict on these bytes is recorded yet.",
+      "tests_digest": "cab21edaf5a953e7abc0b05aa64fcca877b83f5345594306eea3498c325084a0",
       "signed": false
     }
   },
