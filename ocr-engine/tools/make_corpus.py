@@ -67,6 +67,62 @@ def font_path(script):
 def missing_fonts():
     return sorted(script for script, path in FONTS.items() if not path)
 
+
+def _font_files():
+    """Every font file named here that exists on this machine, in candidate order.
+
+    The page cache records a face by file name, and a name is not a path: the same
+    face lives in a different directory on every operating system. A reader holding
+    only the name asks this list where it lives now."""
+    seen = []
+    for candidates in CANDIDATES.values():
+        for candidate in candidates:
+            if Path(candidate).exists() and candidate not in seen:
+                seen.append(candidate)
+    return seen
+
+
+# One string per script, chosen to be drawn from that script's own letters. It is the
+# question asked of a face: can you draw this, yourself, or do you answer with a box?
+SCRIPT_PROBE = {
+    "latin": "AaBb",
+    "arabic": "\u0645\u0631\u062d\u0628\u0627",
+    "japanese": "\u65e5\u672c\u8a9e",
+    "korean": "\ud55c\uad6d\uc5b4",
+    "chinese": "\u4e2d\u6587\u5b57",
+}
+
+# Two notdef references, because one is not enough: a fallback face can draw a box for
+# one code point it lacks and nothing at all for another, so a single reference accepts
+# the box as a glyph. U+FFFF is unassigned in every font; U+E000 is private use and is
+# unassigned in every font that does not ship icons.
+_NOTDEF = ("\uffff", "\ue000")
+_PROBE_SIZE = 48
+
+
+def _glyph_bitmap(font, char):
+    mask = font.getmask(char)
+    return mask.size, bytes(mask)
+
+
+def _covers(font_file, text):
+    """Whether this face draws every character of `text` itself, not with a placeholder.
+
+    A face that has no glyph for a character does not fail: it draws .notdef, which is
+    usually a hollow box and occasionally nothing at all. Both look like ink to a check
+    that only asks whether something was drawn, so the question here is whether the
+    bitmap equals the face's own notdef - either of the two references - or is empty.
+    """
+    font = ImageFont.truetype(str(font_file), _PROBE_SIZE)
+    references = {_glyph_bitmap(font, char) for char in _NOTDEF}
+    for char in text:
+        if char.isspace():
+            continue
+        bitmap = _glyph_bitmap(font, char)
+        if bitmap in references or not any(bitmap[1]):
+            return False
+    return True
+
 TEXTS = {
     "latin": [
         "The quick brown fox jumps over 13 lazy dogs.",

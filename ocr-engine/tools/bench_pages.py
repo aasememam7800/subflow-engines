@@ -96,6 +96,16 @@ PAGES = {
     ],
 }
 
+# Which script each page set is written in. A tag is a language and a face draws a
+# script; the two are not the same list, and the page guard asks the face a question
+# about the script. Five Latin-script languages share one face, and one script each
+# for the rest.
+SCRIPT_OF = {
+    "ar": "arabic",
+    "en": "latin", "fr": "latin", "de": "latin", "tr": "latin", "es": "latin",
+    "ko": "korean", "ja": "japanese", "zh-Hans": "chinese",
+}
+
 CONDITIONS = ("clean", "small", "dark", "outlined")
 
 
