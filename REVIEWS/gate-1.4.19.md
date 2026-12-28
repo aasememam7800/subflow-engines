@@ -1,5 +1,10 @@
 # Gate 1.4.19 - independent review of the instrument
 
+**Superseded, and the signature below is unchanged.** This file signs a658cf76. A later
+rebuild of 1.4.19, a34ac270 at 9d0cbec, is the current instrument and its review is
+`REVIEWS/gate-1.4.19-a34ac270.md`; this file stays as the record of the signature on these
+bytes, which was true of them.
+
 SIGNED as an instrument: sha256 a658cf763279626faf8add2772c767c8344d49e06e525075b2fb16017be3115c,
 286,543 bytes, 65 archive entries (58 files, 7 directories), 0 `__pycache__` and 0 `.pyc`,
 `GATE_VERSION` 1.4.19 in `conformance/spec.py`, from `edc083f` on `wip/gate-1.4.19-clock`. I hashed
