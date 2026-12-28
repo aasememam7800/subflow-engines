@@ -502,3 +502,28 @@ they are asked somewhere else and names where.
 We believed the twelve were being checked, and they were being checked somewhere else entirely: in
 the repository's suite, against a doubled tree. Correcting the doubling is what made the fact
 visible.
+
+
+## 25. After the merge, the formats and tts packages are main's bytes, and the job says so
+
+This is the checkable half of condition 21, and it settles only that half. 21's own closing
+sentence, kept here so the link lives in the file rather than in a reader's memory: "It closes
+when one convention is decided - either signed cuts alone, or signed cuts with their signed
+records beside them - and both lineages carry it in the same bytes. Deciding which convention is
+right is not this repository's call: this condition names the conflict and does not resolve it."
+The convention question stays open, and stays not this repository's call.
+
+The OCR cut has no business deciding the other two engines' lineage, so the requirement is
+narrower and it can be measured: after `cut/ocr-r67` is merged with main, the bytes at
+`packages/formats-engine.tar.gz` and `packages/tts-engine.zip` are identical to main's bytes at
+those paths - formats r63 `1ffed3633cce34520ec938968d044604056522ca8f7d81fcda691d94f75fae45`,
+tts r76 `81075726e48f0ad738940b77fa8b121eda510bcfae6d6faed6bbdfa5f845af2c` - and the job's own
+output names both paths and both versions. If the branch carries r62 and r75, the merge takes
+main's side for those two paths, and the log says so by name rather than leaving a reader to diff.
+
+It closes when that is true and printed. It does not close when one side is edited to look like
+the other: a file copied to make two trees agree is a third lineage, not a resolved one.
+
+What this condition does not do: it does not say whether `packages/` should also carry the
+`packages/signed/*.json` records, it does not say which lineage is authoritative beyond those two
+paths, and it does not amend condition 21.
