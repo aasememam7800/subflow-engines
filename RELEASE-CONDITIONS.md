@@ -374,3 +374,22 @@ something else entirely.
 It closes when it has been measured on two machines - not when it has been explained. Until
 then the honest record is that one Windows row is red for a reason nobody has established, and a
 reader should not fold it into the four that are measured, nor into a package defect.
+
+
+## 21. There are two lineages for `packages/`, and neither of them is right
+
+main (`c38f711`) carries the signed cuts r63, r69 and r76 with no `packages/signed/` at all.
+`cut/ocr-r67` carries `packages/signed/formats-engine.json`, `signed/ocr-engine.json` and
+`signed/tts-engine.json` - the per-engine records with the gate block, `contract_text`,
+`tests_digest` and `supersedes` - over the older cuts r62, r75 and r68. The two branches
+diverged at `841d9f9`, so `c38f711` cannot be cherry-picked onto the branch: its base is a
+`packages/` directory that does not exist there.
+
+The missing records are the smaller half of it. `tts-engine.zip` differs between the two
+lineages - 446,634 bytes on the branch against 367,605 on main - so these are not the same
+file with different content, they are two different archives for the same engine.
+
+It closes when one convention is decided - either signed cuts alone, or signed cuts with their
+signed records beside them - and both lineages carry it in the same bytes. Deciding which
+convention is right is not this repository's call: this condition names the conflict and does
+not resolve it.
