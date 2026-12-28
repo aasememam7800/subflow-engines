@@ -2104,14 +2104,28 @@ jobs:
             Write-Error "the archive did not extract to $root, so nothing below would be about the package"
             exit 1
           }
-          # The suite imports tools.make_corpus and tools.bench_pages, and the archive
-          # ships no tools/ - r68 carries docs, reports, ocr_engine, tessdata and
-          # requirements only. Without this line 31 of the suite's tests error with
-          # "No module named 'tools'", which reads like an engine defect and is a missing
-          # directory in this step.
-          Copy-Item -Recurse -Force 'ocr-engine/tests' (Join-Path $root 'tests')
-          Copy-Item -Recurse -Force 'ocr-engine/corpus' (Join-Path $root 'corpus')
-          Copy-Item -Recurse -Force 'ocr-engine/tools' (Join-Path $root 'tools')
+          # The repository supplies what the archive does not. r68 shipped no tests/, corpus/
+          # or tools/, and three unconditional copies were how this step filled that gap - but
+          # Copy-Item -Recurse MERGES into an existing directory rather than replacing it, so on
+          # the first cut that ships its own suite (r69: 26 files under tests/, and its own
+          # tools/) the repository's copies landed at tests/tests/ and both suites ran: 419
+          # tests collected instead of 204, 45 failures, and a twelve-question probe that could
+          # not find its checklist at the path it reads. The rule is "copy from the repository
+          # what the archive lacks", decided from the extraction in front of us and printed,
+          # never from a sentence about r68 written in a comment.
+          foreach ($part in @('tests', 'corpus', 'tools')) {
+            $shipped = Join-Path $root $part
+            if (Test-Path $shipped) {
+              $shippedCount = @(Get-ChildItem -Recurse -File $shipped).Count
+              Write-Output "the archive ships $part/ ($shippedCount file(s)); the repository's copy is not laid over it"
+            } elseif (Test-Path (Join-Path 'ocr-engine' $part)) {
+              Copy-Item -Recurse -Force (Join-Path 'ocr-engine' $part) $shipped
+              $repoCount = @(Get-ChildItem -Recurse -File $shipped).Count
+              Write-Output "the archive ships no $part/; copied the repository's ($repoCount file(s))"
+            } else {
+              Write-Output "the archive ships no $part/ and the repository has none either"
+            }
+          }
           $engineHash = (Get-FileHash (Join-Path $root 'ocr_engine/engine.py') -Algorithm SHA256).Hash.ToLower()
           $manifest = Get-Content (Join-Path $root 'manifest.json') -Raw | ConvertFrom-Json
           Write-Output "commit tested: $(git rev-parse HEAD)"
