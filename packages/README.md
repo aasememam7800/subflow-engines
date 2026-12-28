@@ -16,7 +16,7 @@ so in the same vocabulary as a check that failed.
 | --- | --- | --- |
 | formats-engine.tar.gz | 1.3.2+bb0292e9b175 (r62, signed) | 9a1b8117b6d31e1eb8a414fea4bb3676a124b8faad6c5a7ee16d4eed430d92fd |
 | tts-engine.zip | 0.4.0+584dd4320cbe (r75, signed) | 628bb45087d8e969f79abfa911e8c3219eb77609285abfa9647eb4d9a43e5a09 |
-| ocr-engine.tar.gz | 1.0.0+8322c2dc844c (r68, signed) | b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73 |
+| ocr-engine.tar.gz | 1.0.0+fe5e13c16934 (r69, signed) | 38c9e83b3e4dcc99ca03d8075e6c37d2d2aee62050364c6e34acc7a9814f2244 |
 
 The subject is the last SIGNED cut, and all three are signed now: formats r62,
 ocr r68 and tts r75. A candidate is judged by extracting the delivered archive

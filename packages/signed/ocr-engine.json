@@ -1,19 +1,19 @@
 {
   "engine": "ocr-engine",
   "file": "ocr-engine.tar.gz",
-  "cut": "r68",
-  "build": "1.0.0+8322c2dc844c",
-  "sha256": "b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73",
-  "bytes": 24443266,
-  "members": 107,
+  "cut": "r69",
+  "build": "1.0.0+fe5e13c16934",
+  "sha256": "38c9e83b3e4dcc99ca03d8075e6c37d2d2aee62050364c6e34acc7a9814f2244",
+  "bytes": 33702486,
+  "members": 323,
   "contract_version": "1.4",
-  "contract_text": "cb9d5dec5674",
+  "contract_text": "0c095055a1ce",
   "tests_digest": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c",
   "gate": {
-    "version": "1.4.17",
-    "sha256": "80b992338657f2e49c9585783043307b42fc2fc2c68d3575d26724e7a8ef2a8b",
-    "bytes": 278009,
-    "members": 64,
+    "version": "1.4.18",
+    "sha256": "149eea5f074a5986e33868fca95983b5e1d256e095f5404fda843a607307a5b0",
+    "bytes": 284178,
+    "members": 65,
     "verdict": "PASS",
     "checks_against_the_engine": 29,
     "pass": 28,
@@ -24,12 +24,12 @@
     "advisory": 0,
     "measured_on": "these bytes, extracted clean before the run"
   },
-  "signature": "approved by the engine reviewer, who computed the archive digest from the bytes",
-  "signed_at": "2026-12-27T14:52:49+0200",
+  "signature": "approved by the engine reviewer, who computed the archive digest from the bytes; signed on 2026-12-27, the exact time is in the reviewer's file",
+  "signed_at": "2026-12-27",
   "supersedes": {
-    "cut": "r67",
-    "sha256": "6645c2c7849016839d1d18c231b1fae9bfac18601d7a938f0830397aee97d3b5"
+    "cut": "r68",
+    "sha256": "b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73"
   },
   "note": "the archive digest is the subject; the gate digest is the instrument the row was measured on. A row measured on a refused gate is not a row, so both digests are named here and neither is implied by the other.",
-  "signature_recorded_at": "REVIEWS/ocr-r68.md at this commit on cut/ocr-r67"
+  "signature_recorded_at": "REVIEWS/ocr-r69.md, which the reviewer writes"
 }
