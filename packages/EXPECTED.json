@@ -17,11 +17,11 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r71",
-      "build": "1.0.0+4db78df4a3e8",
-      "sha256": "323cc988b62f2c353c443bb37ea9a76c57cc78b6d680c43a9203d9c2d849f5fe",
-      "status": "candidate, not yet signed as a package. r71 carries the twelve Windows contract questions in its own suite (tests/test_windows_contract.py, sha256 9c7ea07e...), the four partitions of condition 19, and the tests_digest its manifest declares (4b15e163..., recomputed with the archive's own tools/build_tests_digest.py over 27 files). Measured: on windows-latest, the repository tree carrying these bytes collected 218 tests, ran 204 green, skipped 14 with a named reason each, failed none and killed none at the ceiling (run 52313014934, 498.0 s); the same tree on the builder's machine collected 218, ran 209 green and skipped 9, and the difference is seven Windows-only skips plus the two POSIX-only questions running here. The twelve passed 13 of 13 on windows-latest. No verdict on these bytes is recorded yet: REVIEWS/ocr-r71.md does not exist, and this entry does not claim one.",
-      "tests_digest": "4b15e163d1feed47fc24a50d179696f94e7dd4ed30984df2e9505a3b93c1f276"
+      "cut": "r72",
+      "build": "1.0.0+4617ed63cf5c",
+      "sha256": "b4643c2e811f1818da2f9e5c87e508fbb9154f7ae61545d3269f9c21c5719a3e",
+      "status": "candidate, not yet signed as a package. r72 is the builder's answer to the divergence the gate reported on r71 on windows-latest: the run's own identity stays in the answer's build_identity block as a token, cost, sample and expires_at come from the row's own record on every machine, measured_on_note is deleted, and the withholding path that fired when a process could not identify itself is removed, so withholding now applies only to rows whose status is not verified. The archive was joined here from four transport parts and verified before use: 29,894,170 bytes, sha256 b4643c2e..., 243 members, build 1.0.0+4617ed63cf5c, and tests_digest 6e1f007a... recomputed with the archive's own tools/build_tests_digest.py over 27 files. Diff against r71 inside the archive is five files: manifest.json, ocr_engine/docs.py, ocr_engine/measurements.py, ocr_engine/tests_digest.json and tests/test_defects.py; CONTRACT.md is unchanged. The suite on these bytes has not finished on the builder's side, so the bytes may still move and a row measured on them is thrown away rather than corrected if they do. No verdict on these bytes is recorded yet.",
+      "tests_digest": "6e1f007ac584bff2c977fbc481c24f339457c2bb84a4ce5d7ae7ad9e516b624c"
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
