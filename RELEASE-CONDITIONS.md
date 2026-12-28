@@ -583,3 +583,37 @@ the extracted archive prints "12 items, 13 test(s) named for them (12 item(s) wi
 without)" and exits 0; and the thirteen passed on windows-latest in runs 52306509390 and 52313014934,
 w01 at 0.09 s and w07 at 1.64 s in the second. The condition closes when the twelve are part of the
 cut's own suite, which is true of r71 and was not true of any cut before it.
+
+
+## 26. A gate row is a self-identification pass unless it says where it ran
+
+Measured on 2026-12-28, the first time gate 1.4.18 was pointed at the ocr package on a machine that
+is not the installation the package's manifest names.
+
+The same gate, the same bytes, two machines, opposite verdicts. On the Linux box whose identity is
+`ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa` - the identity the rows in
+`ocr_engine/measurements.json` were measured on - it returns PASS: 28 pass, 0 fail, 1 skip, 2 not
+applicable, 29 checks. On windows-latest (run 52321907646, conformance job 161818553655, gate 1.4.18
+from `conformance/spec.py` and the signed archive in the registry) it returns FAIL: 20 pass, 4 fail,
+2 skip, 4 not applicable, 27 checks, with c04_not_applicable, c20_free_text, c26_foreign_table and
+c31_shipped_manifest failing and c23_refresh_window failing advisory. Every one of the five names the
+same thing: the engine answers differently on a machine that did not measure the rows, and the gate
+reads that answer as a violation.
+
+So a gate row in this repository is evidence of conformance only if it also says which machine it was
+measured on. `packages/signed/ocr-engine.json` records "these bytes, extracted clean before the run"
+and no platform, and nothing in the record says where r69's 28 pass / 0 fail was taken. A row taken on
+the measuring installation compares the manifest with the machine that wrote the manifest; a row
+taken anywhere else compares it with a reader. Those are different claims and both are worth having,
+but a record that does not say which one it holds is a record a reader cannot weigh.
+
+It closes when every gate row names its machine and its scope - one package or the fleet - and no
+row is quoted as evidence of conformance without them. Rows already written are not withdrawn: they
+are what they are, and each needs the platform added or a note saying it is not recorded.
+
+What this condition does not decide: whether the divergence it found is a gate defect or an engine
+defect. c20 and c04 are the contract's own words - CONTRACT.md section 3 closes the free-text list for
+the manifest and the capability answer, and c04 requires a null that does not apply to carry a
+`not_applicable` entry - so those two are engine defects on any machine. c23 is advisory because the
+contract has no paragraph for `expires_at`. c31 is a gate rule with no contract paragraph behind it,
+and on this evidence an unmodelled case. That split is recorded in the finding, not resolved here.
