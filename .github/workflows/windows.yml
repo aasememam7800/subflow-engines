@@ -54,6 +54,10 @@ on:
         description: 'Dispatch only: copy the repository tests/test_windows_contract.py into the extracted package so the twelve Windows questions are measured against it, then remove it again before the suite step'
         type: boolean
         default: false
+      repository_tree:
+        description: 'Dispatch only: measure the repository own ocr-engine/ tree in place instead of the archive in packages/, and skip the extraction step'
+        type: boolean
+        default: false
       checklist_single:
         description: 'Dispatch only: run just this one checklist test, by the name pytest knows it by, with checklist_single_seconds as its bound'
         type: string
@@ -2089,6 +2093,9 @@ jobs:
           & (Join-Path $install 'tesseract.exe') --version
 
       - name: Extract the signed package, and name the bytes this job tests
+        # Skipped when this run measures the repository's own tree: then no archive is part of
+        # the measurement, and the step below names what was measured instead.
+        if: inputs.repository_tree != true
         shell: pwsh
         # The repository's ocr-engine/ is the builder's dev tree, not the shipped package.
         # On 2026-12-27 its ocr_engine/ was still r52's, sixteen cuts behind the archive,
@@ -2148,6 +2155,30 @@ jobs:
           Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File $root).Count)"
           Write-Output "the probes and the suite below run in $root, not in the repository's ocr-engine/"
 
+      - name: Name the repository's tree, when that is what this run measures
+        # Dispatch-only, paired with repository_tree. The archive in packages/ is not what this
+        # run measures, and the run says so in its own words: the commit, the manifest's build,
+        # the checklist's sha and the number of tracked files, all read from the tree in place.
+        if: inputs.repository_tree == true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tree = 'ocr-engine'
+          if (-not (Test-Path (Join-Path $tree 'manifest.json'))) {
+            Write-Error "the repository has no $tree/manifest.json, so there is nothing to measure"
+            exit 1
+          }
+          $manifest = Get-Content (Join-Path $tree 'manifest.json') -Raw | ConvertFrom-Json
+          $checklist = Join-Path $tree 'tests/test_windows_contract.py'
+          $checklistHash = if (Test-Path $checklist) { (Get-FileHash $checklist -Algorithm SHA256).Hash.ToLower() } else { 'absent' }
+          $tracked = @(git ls-files $tree).Count
+          Write-Output "this run measures the repository's own tree, in place: $tree"
+          Write-Output "commit tested: $(git rev-parse HEAD)"
+          Write-Output "shipped build in that tree: $($manifest.build)"
+          Write-Output "the checklist in that tree: $checklist sha256 $checklistHash"
+          Write-Output "tracked files under $tree : $tracked"
+          Write-Output 'the archive in packages/ is NOT part of this measurement; the run that measures it is the one without repository_tree'
+
       - name: Put the repository's checklist in the tree, when the twelve are the thing being measured
         # Dispatch-only, and off by default, so a normal run measures the shipped tree and nothing else.
         # The twelve Windows questions live in the repository and the package does not carry them, so on
@@ -2155,7 +2186,7 @@ jobs:
         # one question before r71 ships them: do the twelve actually pass against this engine? The file
         # is copied in, the twelve are measured by the two steps below, and it is taken out again before
         # the suite step, so the suite's count stays the shipped suite's and the two numbers never mix.
-        if: inputs.checklist_from_repo == true
+        if: inputs.checklist_from_repo == true && inputs.repository_tree != true
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2189,7 +2220,8 @@ jobs:
           # dependency in it imports.
           python -m pip install --upgrade pip
           python -m pip install pytest==9.2.0
-          $req = Join-Path (Get-Location) '.shipped/ocr-engine/requirements.txt'
+          $tree = '${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}'
+          $req = Join-Path (Get-Location) "$tree/requirements.txt"
           if (Test-Path $req) {
             Write-Output "installing the dependencies the archive declares, from $((Resolve-Path $req).Path)"
             Get-Content $req | ForEach-Object { Write-Output "  $_" }
@@ -2204,7 +2236,7 @@ jobs:
           }
 
       - name: Where the engine finds tesseract, and what it does when it cannot
-        working-directory: .shipped/ocr-engine
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2216,7 +2248,7 @@ jobs:
         # be the reason nobody sees them. Each case prints its own line, and a
         # failure prints the exception's own text rather than a summary.
         if: always()
-        working-directory: .shipped/ocr-engine
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2228,7 +2260,7 @@ jobs:
         # package has one Arabic defect or two. Nothing in the engine or the
         # package is changed by it.
         if: always()
-        working-directory: .shipped/ocr-engine
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2242,8 +2274,8 @@ jobs:
         # prints every thread's stack and exits, so a hang says where it was, not only that
         # it was long. Nothing here changes the twelve's budget; it measures one question
         # with a bound that is printed beside it.
-        if: inputs.checklist_from_repo == true && inputs.checklist_single != ''
-        working-directory: .shipped/ocr-engine
+        if: inputs.checklist_from_repo == true && inputs.repository_tree != true && inputs.checklist_single != ''
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         timeout-minutes: 15
         run: |
@@ -2300,14 +2332,14 @@ jobs:
         # that covers nothing, and that is the vacuity the gate's record warns about.
         run: |
           $ErrorActionPreference = 'Stop'
-          python .github/scripts/windows_checklist.py --tree .shipped/ocr-engine
+          python .github/scripts/windows_checklist.py --tree ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
           if ($LASTEXITCODE -ne 0) {
             Write-Error 'this tree carries the code the twelve questions are about, and at least one of them has no test'
             exit 1
           }
 
       - name: The twelve Windows questions on their own, with their own count
-        working-directory: .shipped/ocr-engine
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         # Always, for the same reason as the step above: this is the measurement, and an
         # unrelated step's failure must not be able to hide it.
@@ -2449,7 +2481,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Which scripts this runner can render, as a report and not a gate
-        working-directory: .shipped/ocr-engine
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         # Report only. The OCR corpus needs faces for Latin, Arabic and the three CJK
         # scripts, and the question "can this machine build that corpus" is being
@@ -2489,7 +2521,7 @@ jobs:
           Write-Output "font probe: answered, $($json.Trim().Length) characters of JSON"
 
       - name: Take the repository's checklist back out, so the suite measures the shipped tree
-        if: always() && inputs.checklist_from_repo == true
+        if: always() && inputs.checklist_from_repo == true && inputs.repository_tree != true
         shell: pwsh
         run: |
           $p = '.shipped/ocr-engine/tests/test_windows_contract.py'
@@ -2502,7 +2534,7 @@ jobs:
           }
 
       - name: Run the engine's own test suite
-        working-directory: .shipped/ocr-engine
+        working-directory: ${{ inputs.repository_tree && 'ocr-engine' || '.shipped/ocr-engine' }}
         shell: pwsh
         # Always, and this is the bound that was missing: on run 52067483447 the twelve
         # step failed on one timed-out question and this step was skipped, so the run
@@ -2537,7 +2569,7 @@ jobs:
           # in the log, which made the job green while no test ran: a reader of
           # the run page sees the job, not the sentence.
           if (-not (Test-Path tests)) {
-            Write-Error 'there is no .shipped/ocr-engine/tests directory, so the ocr engine suite cannot be run: this step cannot pass without one'
+            Write-Error 'there is no tests/ directory in the tree this run measures, so the ocr engine suite cannot be run: this step cannot pass without one'
             exit 1
           }
           # EVERY TEST HAS ITS OWN BOUND, and the driver owns it. Measured on run
