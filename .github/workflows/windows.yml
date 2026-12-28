@@ -2165,6 +2165,7 @@ jobs:
           $checklistHash = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower()
           Write-Output "the checklist is the repository's, not the package's: copied $src to $dst, sha256 $checklistHash"
           Write-Output "the commit that file came from: $(git rev-parse HEAD)"
+          Write-Output "overlay in at $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')) : from this line to the line that takes it out, the tree is the package plus the repository's checklist"
           Write-Output "from here to the suite step the tree is the package plus this one file. The two steps below measure the repository's twelve questions against the package's engine, and the suite step runs with the file removed, so its count is the shipped suite's and not this run's."
 
       - name: Install the test dependency
@@ -2435,6 +2436,7 @@ jobs:
           $p = '.shipped/ocr-engine/tests/test_windows_contract.py'
           if (Test-Path $p) {
             Remove-Item $p -Force
+            Write-Output "overlay out at $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')) : the file is gone, and every step below this line measures the package alone"
             Write-Output "removed $p : it is the repository's file, and the suite step below must collect the shipped tests only"
           } else {
             Write-Output "no $p to remove"
