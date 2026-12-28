@@ -1,217 +1,269 @@
 {
  "measurements_version": "1.0",
- "note": "One record per measurement group. sample_ref in an envelope is file:measurements.json#<id>.",
- "records": {
-  "cost.read.named": {
+ "note": "One record per measurement group. sample_ref in an envelope is file:measurements.json#<id>. A record carries engine_version: the version whose recogniser produced it, which the expiry rule uses. Records are a list of rows, each naming its own id: a table a reader can walk row by row. The build field names the build this table was measured for; a table belonging to another build is not published as a cost.",
+ "records": [
+  {
    "id": "cost.read.named",
-   "recorded_at": "2026-12-26T06:27:36+0200",
-   "unit": "ms_per_image",
+   "recorded_at": "2026-12-27T08:43:27+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
    "values": [
-    362,
-    485,
-    390,
-    388,
-    377,
-    361,
-    409,
-    395,
-    493,
-    381,
-    534,
-    388,
-    262,
-    240,
-    270,
-    322,
-    604,
-    487,
-    315,
-    294,
-    251,
-    237,
-    398,
-    364,
-    269,
-    257,
-    270,
-    385,
-    326,
-    285,
-    257,
-    299,
-    427,
-    403,
-    344,
-    316,
-    343,
+    321,
+    359,
+    441,
+    328,
+    306,
     332,
-    504,
-    386,
-    234,
-    235,
-    271,
-    345,
+    300,
+    318,
+    447,
+    474,
     310,
-    314,
-    290,
-    271,
-    417,
-    408,
-    342,
+    328,
+    189,
+    206,
+    182,
+    259,
+    439,
+    246,
+    344,
+    226,
+    194,
+    358,
+    196,
     331,
-    364,
-    502,
-    501,
-    403,
-    480,
-    457,
-    597,
-    834,
-    784,
-    663,
-    729,
-    804,
-    337,
+    229,
+    225,
+    223,
+    292,
     242,
-    365,
-    264,
-    345,
-    349,
-    376,
+    239,
+    243,
     257,
+    377,
+    290,
+    370,
+    279,
+    302,
+    467,
+    304,
+    334,
+    198,
+    224,
+    192,
+    311,
+    275,
+    242,
+    265,
+    225,
+    369,
+    292,
+    370,
+    278,
+    320,
+    487,
     445,
-    425,
-    550,
-    706,
-    607,
-    613,
-    563,
-    1170
+    358,
+    381,
+    496,
+    386,
+    756,
+    682,
+    620,
+    573,
+    686,
+    288,
+    290,
+    193,
+    206,
+    281,
+    302,
+    282,
+    210,
+    357,
+    452,
+    354,
+    616,
+    534,
+    488,
+    537,
+    1058
    ],
    "n": 80,
-   "evidence": "80 timed reads over 9 languages and 4 conditions, every row in reports/bench9_explicit.json",
-   "how_to_reproduce": "python3 tools/bench.py .cache/corpus9 --lang per-script --workers 2"
+   "evidence": "80 timed reads in per-script mode over 9 languages and 4 conditions, every row in reports/bench9_explicit.json",
+   "how_to_reproduce": "python3 tools/bench.py .cache/corpus9 --lang per-script --workers 2 --json reports/bench9_explicit.json",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
   },
-  "cost.read.named.en": {
+  {
    "id": "cost.read.named.en",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
+   "recorded_at": "2026-12-27T08:33:52+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
    "values": [
-    533.3,
-    560.3,
-    579.9
+    862.9,
+    881.3,
+    1067.9
    ],
    "n": 3,
-   "evidence": "3 timed reads through run() of the clean latin line at 46 pt, rows in reports/bench_lang_en.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "evidence": "3 timed reads through run() of the clean en line, rows in reports/bench_lang_en.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
   },
-  "cost.read.named.ar": {
+  {
    "id": "cost.read.named.ar",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
+   "recorded_at": "2026-12-27T08:33:46+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
    "values": [
-    409.5,
-    411.2,
-    430.6
+    851.1,
+    856.1,
+    870.9
    ],
    "n": 3,
-   "evidence": "3 timed reads through run() of the clean arabic line at 46 pt, rows in reports/bench_lang_ar.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "evidence": "3 timed reads through run() of the clean ar line, rows in reports/bench_lang_ar.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
   },
-  "cost.read.named.fr": {
+  {
    "id": "cost.read.named.fr",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
+   "recorded_at": "2026-12-27T08:33:56+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
    "values": [
-    320.2,
-    325.4,
-    367.5
-   ],
-   "n": 3,
-   "evidence": "3 timed reads through run() of the clean french line at 46 pt, rows in reports/bench_lang_fr.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
-  },
-  "cost.read.named.de": {
-   "id": "cost.read.named.de",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
-   "values": [
-    390.5,
-    400.0,
-    432.6
-   ],
-   "n": 3,
-   "evidence": "3 timed reads through run() of the clean german line at 46 pt, rows in reports/bench_lang_de.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
-  },
-  "cost.read.named.tr": {
-   "id": "cost.read.named.tr",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
-   "values": [
-    361.3,
-    365.2,
-    399.7
-   ],
-   "n": 3,
-   "evidence": "3 timed reads through run() of the clean turkish line at 46 pt, rows in reports/bench_lang_tr.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
-  },
-  "cost.read.named.es": {
-   "id": "cost.read.named.es",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
-   "values": [
-    401.8,
-    410.0,
-    482.0
-   ],
-   "n": 3,
-   "evidence": "3 timed reads through run() of the clean spanish line at 46 pt, rows in reports/bench_lang_es.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
-  },
-  "cost.read.named.ja": {
-   "id": "cost.read.named.ja",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
-   "values": [
-    1039.4,
-    1067.0,
-    1099.7
-   ],
-   "n": 3,
-   "evidence": "3 timed reads through run() of the clean japanese line at 46 pt, rows in reports/bench_lang_ja.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
-  },
-  "cost.read.named.ko": {
-   "id": "cost.read.named.ko",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
-   "values": [
-    622.1,
-    622.5,
-    626.5
-   ],
-   "n": 3,
-   "evidence": "3 timed reads through run() of the clean korean line at 46 pt, rows in reports/bench_lang_ko.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
-  },
-  "cost.read.named.zh-Hans": {
-   "id": "cost.read.named.zh-Hans",
-   "recorded_at": "2026-12-26T07:17:16+0200",
-   "unit": "ms_per_image",
-   "values": [
-    637.0,
+    633.9,
     639.9,
-    698.4
+    664.8
    ],
    "n": 3,
-   "evidence": "3 timed reads through run() of the clean chinese line at 46 pt, rows in reports/bench_lang_zh-Hans.json",
-   "how_to_reproduce": "python3 tools/bench_languages.py"
+   "evidence": "3 timed reads through run() of the clean fr line, rows in reports/bench_lang_fr.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
   },
-  "quality.read.named.en": {
+  {
+   "id": "cost.read.named.de",
+   "recorded_at": "2026-12-27T08:34:02+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
+   "values": [
+    849.4,
+    874.5,
+    928.8
+   ],
+   "n": 3,
+   "evidence": "3 timed reads through run() of the clean de line, rows in reports/bench_lang_de.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
+  },
+  {
+   "id": "cost.read.named.tr",
+   "recorded_at": "2026-12-27T08:34:07+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
+   "values": [
+    836.1,
+    842.3,
+    848.4
+   ],
+   "n": 3,
+   "evidence": "3 timed reads through run() of the clean tr line, rows in reports/bench_lang_tr.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
+  },
+  {
+   "id": "cost.read.named.es",
+   "recorded_at": "2026-12-27T08:34:26+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
+   "values": [
+    882.1,
+    886.5,
+    915.1
+   ],
+   "n": 3,
+   "evidence": "3 timed reads through run() of the clean es line, rows in reports/bench_lang_es.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
+  },
+  {
+   "id": "cost.read.named.ja",
+   "recorded_at": "2026-12-27T08:34:21+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
+   "values": [
+    1462.9,
+    1467.1,
+    1469.1
+   ],
+   "n": 3,
+   "evidence": "3 timed reads through run() of the clean ja line, rows in reports/bench_lang_ja.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
+  },
+  {
+   "id": "cost.read.named.ko",
+   "recorded_at": "2026-12-27T08:34:13+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
+   "values": [
+    1027.8,
+    1033.5,
+    1047.6
+   ],
+   "n": 3,
+   "evidence": "3 timed reads through run() of the clean ko line, rows in reports/bench_lang_ko.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
+  },
+  {
+   "id": "cost.read.named.zh-Hans",
+   "recorded_at": "2026-12-27T08:34:33+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
+   "values": [
+    1047.6,
+    1072.7,
+    1078.2
+   ],
+   "n": 3,
+   "evidence": "3 timed reads through run() of the clean zh-Hans line, rows in reports/bench_lang_zh-Hans.json",
+   "how_to_reproduce": "python3 tools/bench_languages.py",
+   "format": "image",
+   "intent": "language_supplied",
+   "status": "verified"
+  },
+  {
    "id": "quality.read.named.en",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:57:10+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -270,11 +322,16 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two en pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_en.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs en --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs en --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.ar": {
+  {
    "id": "quality.read.named.ar",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:21:54+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0317,
@@ -333,11 +390,16 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ar pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ar.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs ar --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs ar --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.fr": {
+  {
    "id": "quality.read.named.fr",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:22:11+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -389,18 +451,23 @@
     "outlined": 0.0286
    },
    "by_value_conditions": {
-    "clean": 0.0,
+    "clean": 0.0222,
     "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "dark": 0.0222,
+    "outlined": 0.0222
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two fr pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_fr.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs fr --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs fr --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.de": {
+  {
    "id": "quality.read.named.de",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:22:32+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -459,11 +526,16 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two de pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_de.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs de --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs de --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.tr": {
+  {
    "id": "quality.read.named.tr",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:22:54+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -515,18 +587,23 @@
     "outlined": 0.0
    },
    "by_value_conditions": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
+    "clean": 0.0244,
+    "small": 0.0244,
+    "dark": 0.0244,
     "outlined": 0.0
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two tr pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_tr.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs tr --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs tr --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.es": {
+  {
    "id": "quality.read.named.es",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:23:15+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -585,11 +662,16 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two es pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_es.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs es --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs es --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.ja": {
+  {
    "id": "quality.read.named.ja",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:21:02+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -648,11 +730,16 @@
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ja pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ja.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs ja --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs ja --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.ko": {
+  {
    "id": "quality.read.named.ko",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:20:36+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -704,18 +791,23 @@
     "outlined": 0.1311
    },
    "by_value_conditions": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "clean": 0.0222,
+    "small": 0.0222,
+    "dark": 0.0222,
+    "outlined": 0.0222
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ko pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ko.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs ko --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs ko --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "quality.read.named.zh-Hans": {
+  {
    "id": "quality.read.named.zh-Hans",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:23:40+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "cer",
    "values": [
     0.0,
@@ -736,22 +828,22 @@
     0.025
    ],
    "raw_values": [
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5714,
-    0.5714
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.1224,
+    0.1224
    ],
    "n": 16,
    "conditions": {
@@ -761,183 +853,236 @@
     "outlined": 0.025
    },
    "raw_conditions": {
-    "clean": 0.5306,
-    "small": 0.5306,
-    "dark": 0.5306,
-    "outlined": 0.5714
+    "clean": 0.0816,
+    "small": 0.0816,
+    "dark": 0.0816,
+    "outlined": 0.1224
    },
    "by_value_conditions": {
-    "clean": 0.0,
+    "clean": 0.025,
     "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "dark": 0.025,
+    "outlined": 0.025
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two zh-Hans pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_zh-Hans.json",
-   "how_to_reproduce": "python3 tools/bench_pages.py --langs zh-Hans --reads 2"
+   "how_to_reproduce": "python3 tools/bench_pages.py --langs zh-Hans --reads 2",
+   "format": "image",
+   "intent": "read_quality",
+   "status": "supporting"
   },
-  "cost.read.auto": {
+  {
    "id": "cost.read.auto",
-   "recorded_at": "2026-12-26T07:31:03+0200",
-   "unit": "ms_per_image",
+   "recorded_at": "2026-12-27T08:27:38+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "unit": "ms/image",
    "values": [
-    1354,
-    1292,
-    1622,
-    948,
-    3332,
-    858,
-    1523,
-    1403,
-    2310,
-    1369,
-    2106,
-    2502,
-    1160,
-    1540,
-    1486,
-    2474,
-    1620,
-    1917,
-    7367,
-    2053
+    1470,
+    1422,
+    1724,
+    690,
+    2906,
+    785,
+    1646,
+    1548,
+    2706,
+    1498,
+    2603,
+    3223,
+    1262,
+    1688,
+    1551,
+    2598,
+    1270,
+    1806,
+    7291,
+    2233
    ],
    "n": 20,
-   "evidence": "20 timed reads in auto mode, the shipped four-model broad pass (ara, eng, jpn, kor) then a focused pass, clean line per script, rows in reports/bench_auto.json",
-   "how_to_reproduce": "python3 tools/bench_auto.py"
+   "evidence": "20 timed reads in auto mode, the shipped four-model broad pass then a focused pass, clean line per script, rows in reports/bench_auto.json",
+   "how_to_reproduce": "python3 tools/bench_auto.py",
+   "format": "image",
+   "intent": "auto_detect",
+   "status": "verified"
   },
-  "cost.calibrate": {
+  {
    "id": "cost.calibrate",
-   "recorded_at": "2026-12-26T07:32:43+0200",
+   "recorded_at": "2026-12-27T08:26:52+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "ms",
    "values": [
-    2903,
-    2973,
-    2807
+    2762,
+    2731,
+    2703
    ],
    "n": 3,
    "evidence": "3 timed calibration passes: one clean image per language, nine languages, one worker, rows in reports/calibration.json",
-   "how_to_reproduce": "python3 tools/calibrate.py"
+   "how_to_reproduce": "python3 tools/calibrate.py",
+   "format": "image",
+   "intent": "calibration",
+   "status": "supporting"
   },
-  "cost.read.video_10s": {
+  {
    "id": "cost.read.video_10s",
-   "recorded_at": "2026-12-26T06:48:36+0200",
+   "recorded_at": "2026-12-27T08:32:14+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "ms",
    "values": [
-    17785.8,
-    17575.7,
-    17594.3
+    20150.3,
+    20418.6,
+    20129.5
    ],
    "n": 3,
-   "evidence": "3 timed video reads through run(): a 10 s 1280x720 clip at 2 fps (20 frames), two burned-in cues, English model named, whole frame, one worker, every row in reports/bench_video_full_w1.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 1"
+   "evidence": "3 timed video reads of a 10 s 1280x720 clip at 2 fps, whole frame, one worker, every row in reports/bench_video_full_w1.json",
+   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 1",
+   "format": "video",
+   "intent": "language_supplied",
+   "status": "verified"
   },
-  "cost.memory": {
+  {
    "id": "cost.memory",
-   "recorded_at": "2026-12-26T18:31:44+0200",
+   "recorded_at": "2026-12-27T10:53:24+0200",
    "unit": "mb",
    "values": [
-    110.3,
-    110.3,
-    110.1
+    97.2
    ],
-   "n": 3,
-   "evidence": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process",
+   "n": 1,
+   "evidence": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, in one process; the FIRST pass is published, because VmHWM is a process high-water mark and does not fall",
    "how_to_reproduce": "python3 tools/measure_memory.py",
-   "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
-   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3"
+   "sample": "one pass (97.2 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, in one process; the FIRST pass is published, because VmHWM is a process high-water mark and does not fall",
+   "note": "VmHWM is this process's high-water mark and never falls, so three passes in one process measure the sequence once and then re-read the mark it left: the values rise pass by pass and the third equals the peak. The published figure is therefore the FIRST pass, which is the one independent measurement of image read then video phase, and n is 1 rather than 3. A child process per figure would earn a median and is a separate measurement, not a rewrite.",
+   "engine_version": "1.0.0",
+   "format": "video",
+   "intent": "memory_of_a_run",
+   "status": "supporting",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "n_note": "n is 1 because one pass is one independent measurement; a child process per figure would earn a median and is a separate measurement, not a rewrite"
   },
-  "size.models.core": {
+  {
    "id": "size.models.core",
-   "recorded_at": "2026-12-26T06:27:12+0200",
+   "recorded_at": "2026-12-27T08:36:22+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "mib",
    "values": [
     12.02,
+    12.47,
+    8.23,
     14.69,
     3.79,
-    8.23,
-    7.11,
-    11.95,
     13.67,
+    11.95,
     12.94,
-    12.47
+    7.11
    ],
    "n": 9,
-   "evidence": "tessdata directory listing, one file per model",
-   "how_to_reproduce": "python3 tools/build_envelopes.py"
+   "evidence": "tessdata directory listing, one value per model the manifest declares, every file sized and digested in reports/models.json",
+   "how_to_reproduce": "python3 tools/measure_models.py",
+   "format": "model",
+   "intent": "installed_size",
+   "status": "supporting"
   },
-  "cost.memory.peak": {
+  {
    "id": "cost.memory.peak",
-   "recorded_at": "2026-12-26T18:31:44+0200",
+   "recorded_at": "2026-12-27T10:53:24+0200",
    "unit": "mb",
    "values": [
-    110.3,
-    110.3,
-    110.1
+    97.2
    ],
-   "n": 3,
-   "evidence": "the peak of the run above, which is the larger of the image and video passes",
+   "n": 1,
+   "evidence": "the peak of the run above, which is the larger of the image and video passes, from the same first pass",
    "how_to_reproduce": "python3 tools/measure_memory.py",
-   "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
-   "note": "three runs, not one: the record carried a single run and the manifest published it as a median while min_samples is 3"
+   "sample": "one pass (97.2 MB): the peak of the run above, which is the larger of the image and video passes, from the same first pass",
+   "note": "VmHWM is this process's high-water mark and never falls, so three passes in one process measure the sequence once and then re-read the mark it left: the values rise pass by pass and the third equals the peak. The published figure is therefore the FIRST pass, which is the one independent measurement of image read then video phase, and n is 1 rather than 3. A child process per figure would earn a median and is a separate measurement, not a rewrite.",
+   "engine_version": "1.0.0",
+   "format": "video",
+   "intent": "memory_peak",
+   "status": "supporting",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+   "n_note": "n is 1 because one pass is one independent measurement; a child process per figure would earn a median and is a separate measurement, not a rewrite"
   },
-  "cost.read.pdf_page": {
+  {
    "id": "cost.read.pdf_page",
-   "recorded_at": "2026-12-26T06:41:32+0200",
+   "recorded_at": "2026-12-27T08:26:28+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "ms_per_page",
    "values": [
-    1412.5,
-    1401.9,
-    1353.0,
-    1338.5,
-    1339.1
+    2091.1,
+    2028.8,
+    2017.3,
+    2065.9,
+    2057.5
    ],
    "n": 5,
    "evidence": "5 timed PDF reads of a one-page Helvetica 12 pt PDF at 200 dpi, page render and OCR included, every row in reports/bench_pdf.json",
-   "how_to_reproduce": "python3 tools/bench_pdf.py"
+   "how_to_reproduce": "python3 tools/bench_pdf.py",
+   "format": "pdf",
+   "intent": "auto_detect",
+   "status": "verified"
   },
-  "cost.read.video_10s_band": {
+  {
    "id": "cost.read.video_10s_band",
-   "recorded_at": "2026-12-26T06:47:21+0200",
+   "recorded_at": "2026-12-27T08:33:02+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "ms",
    "values": [
-    11172.5,
-    11070.9,
-    11168.7
+    15006.6,
+    15158.6,
+    15184.4
    ],
    "n": 3,
-   "evidence": "3 timed video reads of the same 10 s clip with frame_region subtitle_band and one worker, every row in reports/bench_video_subtitle_band_w1.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 1"
+   "evidence": "3 timed video reads of the same clip, subtitle_band, one worker, every row in reports/bench_video_subtitle_band_w1.json",
+   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 1",
+   "format": "video",
+   "intent": "language_supplied_band",
+   "status": "verified"
   },
-  "cost.read.video_10s_full_parallel": {
+  {
    "id": "cost.read.video_10s_full_parallel",
-   "recorded_at": "2026-12-26T06:48:03+0200",
+   "recorded_at": "2026-12-27T08:30:31+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "ms",
    "values": [
-    9860.3,
-    9644.2,
-    9831.8
+    12519.5,
+    12583.3,
+    12269.0
    ],
    "n": 3,
-   "evidence": "3 timed video reads of the same 10 s clip, whole frame, two workers, every row in reports/bench_video_full_w2.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 2"
+   "evidence": "3 timed video reads of the same clip, whole frame, two workers, every row in reports/bench_video_full_w2.json",
+   "how_to_reproduce": "python3 tools/bench_video.py --region full --workers 2",
+   "format": "video",
+   "intent": "language_supplied_parallel",
+   "status": "verified"
   },
-  "cost.read.video_10s_band_parallel": {
+  {
    "id": "cost.read.video_10s_band_parallel",
-   "recorded_at": "2026-12-26T06:46:58+0200",
+   "recorded_at": "2026-12-27T08:33:31+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "ms",
    "values": [
-    6554.6,
-    6735.9,
-    6598.6
+    8708.4,
+    8642.6,
+    8645.1
    ],
    "n": 3,
-   "evidence": "3 timed video reads of the same 10 s clip, subtitle_band, two workers, every row in reports/bench_video_subtitle_band_w2.json",
-   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 2"
+   "evidence": "3 timed video reads of the same clip, subtitle_band, two workers, every row in reports/bench_video_subtitle_band_w2.json",
+   "how_to_reproduce": "python3 tools/bench_video.py --region subtitle_band --workers 2",
+   "format": "video",
+   "intent": "language_supplied_band_parallel",
+   "status": "verified"
   },
-  "quality.numerals.ar": {
+  {
    "id": "quality.numerals.ar",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-27T08:34:55+0200",
+   "engine_version": "1.0.0",
+   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
    "unit": "case",
    "values": [
     0.0,
@@ -1084,7 +1229,46 @@
     "arabic_page_changed": false,
     "what_it_fixes": "a run of Latin digits the Arabic model misread, where the second read agrees on length and is more confident; it does not recover Arabic-Indic digits"
    },
-   "how_to_reproduce": "python3 tools/check_digits.py && python3 tools/bench_numerals.py"
+   "how_to_reproduce": "python3 tools/check_digits.py && python3 tools/bench_numerals.py",
+   "format": "image",
+   "intent": "numeral_quality",
+   "status": "supporting"
   }
+ ],
+ "build": {
+  "tesseract": {
+   "binary": "tesseract",
+   "binary_sha256": "1b3c3861f528d4f59477a9d1c7a0c9cdc9d511f70c3b035ca172a8b6be9c3e6c",
+   "version": "tesseract 4.1.1"
+  },
+  "models": {
+   "ara": "ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896",
+   "eng": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba"
+  },
+  "identity": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa",
+  "build_identity_reason": null,
+  "engine_build": "1.0.0",
+  "note": "the installation that measured these rows: the digest of the tesseract binary and of every model file the engine resolves, taken together. A reader can recompute it on its own machine and compare; the binary's path is recorded beside the identity and is not part of it, so the same installation at a different path is the same identity. A table whose identity is not this installation's is not published as a cost"
+ },
+ "re_stamped": {
+  "rows": 30,
+  "measured_under": [
+   "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+  ],
+  "re_measured": false,
+  "why": "the identity rule changed: the binary's path left the digested body, so the same installation has a new name. These rows were measured under the identity named here and re-stamped by ocr_engine/identity.py migrate(), which translates only a previous name of THIS installation. No measurement was re-taken, and the numbers are the ones the reports carry.",
+  "one_installation_two_names": true,
+  "answer": "one installation under two names, not two machines: the name in measured_under is this installation under the earlier naming rule, and the stamp the rows carry is the same installation under the current one, so a row stamped with either names the machine that measured it",
+  "rule": "ocr_engine/identity.py PREVIOUS_IDENTITIES and migrate()"
+ },
+ "reproduction": {
+  "field": "how_to_reproduce",
+  "field_is_required_by": "the conformance gate's provenance check, which will not resolve a sample_ref to a row without it (gate 1.4.13, conformance/provenance.py, RECORD_REQUIRED)",
+  "means": "a dev-cut command, not a recipe for a reader of this archive",
+  "tools_shipped_here": false,
+  "corpus_shipped_here": false,
+  "executable_from_this_archive": false,
+  "where_the_tools_and_corpus_are": "the dev cut, which carries tools/ and .cache/ and whose archive digest PROOF.md records",
+  "rename": "scheduled for the 1.4.14 motion, together with a gate that checks the command can be followed instead of checking that the field is named"
  }
 }

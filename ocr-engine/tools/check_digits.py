@@ -13,14 +13,20 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
 sys.path.insert(0, str(ROOT))
 
+import font_id
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from ocr_engine.imageops import prepare  # noqa: E402
 from ocr_engine.tesseract import Tesseract  # noqa: E402
 
-FONT = "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
+FONT = "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"  # where this machine keeps it; the record names the font, not the path
 CASES = [
     ("digits_only", "١٢٣٤"),
     ("digits_with_unit", "١٢٣٤ جنيهًا"),
@@ -44,7 +50,7 @@ def main() -> int:
                          "observed": got["text"], "confidence": round(got["conf"], 1),
                          "exact": got["text"] == text})
     out = ROOT / "reports" / "digits_ar.json"
-    out.write_text(json.dumps({"font": FONT, "lang": "ara", "cases": rows},
+    out.write_text(json.dumps({"font": font_id.identify(FONT), "lang": "ara", "cases": rows, **stamp()},
                               indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for row in rows:
         print(f"{row['case']:20s} psm {row['psm']}  {row['observed']!r:38s} "

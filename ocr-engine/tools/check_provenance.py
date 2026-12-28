@@ -21,6 +21,27 @@ SCRIPT_LANG = {"latin": "en", "arabic": "ar", "french": "fr", "german": "de",
                "chinese": "zh-Hans"}
 
 
+def _declared_members() -> set:
+    """The shipped set, expanded from the manifest's declared shipped_paths over ROOT.
+
+    This is the gate's expansion, not a filesystem search for the leaf name: an entry
+    that is a file contributes itself, an entry that is a directory contributes every
+    file under it, and a declared entry that is not there contributes nothing (c21 and
+    the gate's own coverage leg are where a missing declaration is a finding).
+    """
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    covered = set()
+    for entry in manifest.get("shipped_paths") or []:
+        path = ROOT / entry
+        if path.is_file():
+            covered.add(entry)
+        elif path.is_dir():
+            for child in path.rglob("*"):
+                if child.is_file():
+                    covered.add(str(child.relative_to(ROOT)))
+    return covered
+
+
 def walk(node):
     """Yield every nested dict and list element."""
     yield node
@@ -94,9 +115,56 @@ def main() -> int:
                 if isinstance(sub, dict) and "value" in sub:
                     check(f"{name}.{lang}", sub)
 
-    # --- contract v1.0 checks over the JSON examples in the design document
-    measurements = json.loads((ROOT / "reports" / "measurements.json").read_text())
-    groups = measurements["groups"]
+    # --- the LIVE answer, not a copy of it in a document
+    #
+    # This used to validate JSON blocks copied into DESIGN.md, against group names from
+    # reports/measurements.json - a report nothing cited, whose numbers disagreed with the
+    # published ones. A copy of an answer goes stale, and this one had: the example carried
+    # contract_version 1.0, a generated_at the answer no longer has, and sample_refs that
+    # resolved in nothing shipped. The answer is validated instead, and a copied block in
+    # the design document that claims another contract version is a finding.
+    table = json.loads((ROOT / "ocr_engine" / "measurements.json").read_text())
+    groups = {row["id"]: row for row in table["records"]}
+    import sys as _sys
+    if str(ROOT) not in _sys.path:
+        _sys.path.insert(0, str(ROOT))
+    from ocr_engine import create_engine  # noqa: E402
+    import tempfile
+    probe_root = tempfile.mkdtemp(prefix="provenance-")
+    live = create_engine(state_path=str(Path(probe_root) / "state" / "state.json")
+                         ).capabilities(live=False)
+    checked += 1
+    if live.get("contract_version") != "1.4":
+        problems.append(f"the live answer reports contract_version {live.get('contract_version')!r}, "
+                        f"not \"1.4\"")
+    for node in walk(live):
+        if not isinstance(node, dict) or "basis" not in node:
+            continue
+        checked += 1
+        basis = node["basis"]
+        if basis not in BASES:
+            problems.append(f"live answer: basis {basis!r} not in {sorted(BASES)}")
+        ref = node.get("sample_ref")
+        if basis == "measured" and not ref:
+            problems.append(f"live answer: measured envelope without sample_ref ({node.get('unit')})")
+        if basis in {"derived", "policy"} and not node.get("derived_from"):
+            problems.append(f"live answer: {basis} envelope without derived_from ({node.get('unit')})")
+        if isinstance(ref, str) and ref.startswith("file:"):
+            # THE GATE'S RULE, NOT A BASENAME LOOKUP. A sample_ref is resolved against the
+            # declared shipped set by PACKAGE-RELATIVE PATH. Resolving by basename is true
+            # of the file it finds and false of the citation it is checking: it passed every
+            # ref on r56 while gate 1.4.12 failed 191 of 191 of them, because the ref said
+            # "measurements.json" and the shipped member is "ocr_engine/measurements.json".
+            checked += 1
+            named = ref[len("file:"):].split("#", 1)[0].strip().lstrip("./")
+            row_id = ref.split("#", 1)[1] if "#" in ref else ""
+            if named not in _declared_members():
+                problems.append(
+                    f"live answer: sample_ref {ref!r} names {named!r}, which is not a member "
+                    f"of the declared shipped set (resolved by package-relative path, the "
+                    f"same rule the gate uses)")
+            elif row_id and row_id not in groups:
+                problems.append(f"live answer: sample_ref points at a missing row: {ref}")
     design_path = ROOT / "DESIGN.md"
     design_text = design_path.read_text(encoding="utf-8") if design_path.exists() else ""
     blocks = re.findall(r"```json\n(.*?)```", design_text, re.S)
@@ -112,8 +180,9 @@ def main() -> int:
                 continue
             if "contract_version" in node:
                 checked += 1
-                if node["contract_version"] != "1.0":
-                    problems.append(f"contract_version is {node['contract_version']!r}, not \"1.0\"")
+                if node["contract_version"] != "1.4":
+                    problems.append(f"DESIGN.md carries a copied document at contract_version "
+                                    f"{node['contract_version']!r}, not the shipped \"1.4\"")
             if "licence" in node and isinstance(node["licence"], dict):
                 checked += 1
                 for field in ("id", "path"):
@@ -144,7 +213,12 @@ def main() -> int:
         if ":" in source or source.startswith("/"):
             continue
         checked += 1
-        if not (ROOT / source).exists():
+        # the table names itself relatively ("measurements.json"), because that is how a
+        # row sitting inside it refers to the document it sits in; the file is
+        # ocr_engine/measurements.json
+        candidate = (ROOT / "ocr_engine" / source) if source == "measurements.json" \
+            else (ROOT / source)
+        if not candidate.exists():
             problems.append(f"DESIGN.md quotes a source that does not exist: {source}")
 
     print(f"checked {checked} provenance claims")
