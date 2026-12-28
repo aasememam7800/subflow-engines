@@ -8,7 +8,7 @@
   "members": 323,
   "contract_version": "1.4",
   "contract_text": "0c095055a1ce",
-  "tests_digest": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c",
+  "tests_digest": "961afca399e620b02ddd1c8aa61df8365581b1def2c0b784e9572b3fde3bbd21",
   "gate": {
     "version": "1.4.18",
     "sha256": "149eea5f074a5986e33868fca95983b5e1d256e095f5404fda843a607307a5b0",
@@ -30,6 +30,7 @@
     "cut": "r68",
     "sha256": "b62f3f946e91c1e216c8a907860cd3d35727aa2db14a85503b268bcb3d233b73"
   },
-  "note": "the archive digest is the subject; the gate digest is the instrument the row was measured on. A row measured on a refused gate is not a row, so both digests are named here and neither is implied by the other.",
-  "signature_recorded_at": "REVIEWS/ocr-r69.md, which the reviewer writes"
+  "note": "the archive digest is the subject; the gate digest is the instrument the row was measured on. A row measured on a refused gate is not a row, so both digests are named here and neither is implied by the other. The archive's own ocr_engine/tests_digest.json and manifest.json carry fbac94db over 25 files; the tests these bytes ship are 26. The stale value is inside the cut, so it is a defect for the next cut, not something this record can fix - the tests_digest above is the value the cut's own builder produces for these bytes.",
+  "signature_recorded_at": "REVIEWS/ocr-r69.md at this commit on cut/ocr-r67",
+  "tests_digest_source": "computed by the archive's own tools/build_tests_digest.py, run inside an extraction of these bytes, over the 26 files the cut ships - not copied from the manifest"
 }
