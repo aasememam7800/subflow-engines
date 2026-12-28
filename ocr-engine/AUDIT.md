@@ -27,7 +27,11 @@ dropped). `tools/bench_numerals.py` now checks every case for missing glyphs
 against the U+FFFF signature before measuring it and prints the result; all six
 current cases are tofu-free.
 
-**What is not affected.** The nine-language page corpus never contained a slash:
+**What is not affected.** The nine-language page corpus never contained a slash in the
+strings the Arabic conclusion rests on - but the sentence that stood here said no reference
+string in the page corpus contains a slash, and that is false as shipped: page 1 of the
+English set carries "Date 2026/12/26". The Arabic conclusion still holds, because it rests on
+the Arabic pages; the stated evidence did not.
 its Arabic pages carry `:` and Arabic-Indic digits, both of which the font has as
 real glyphs. So the page matrix in `reports/bench_pages_*.json` stands. It was
 checked rather than assumed, by reading every reference string in
@@ -447,3 +451,23 @@ What a caller can rely on: a PDF whose form layer does not initialise yields a p
 read with no form values and no error. It does not yield a wrong text reading - the
 text path does not go through the form layer - so the exposure is the form values
 alone, which this engine does not otherwise claim to extract.
+
+
+## 16. Where the evidence for this build lives, and what holding this package proves
+
+This package ships its own test suite, the built page corpus those tests read and the
+tools they import, so a holder of this archive can run them inside it. The measurement
+reports ship with the numbers they back, and the dev cut produced from the same tree records
+this archive's sha256 in its own PROOF.md. What the package does not carry is the dev-only
+corpora - the nine-model set, the page cache and the English video - so the tests that need
+those skip with a reason.
+
+What that means for a reader: holding this archive and reading its files proves nothing
+about whether the engine works. The two artefacts are tied by content rather than by
+assertion - every file this package ships is byte-identical inside the dev cut, and the
+build hash is computed from those same shipped files - so a reader who has both can check
+the tie themselves, and a reader who has only this one knows what they are missing.
+
+No digest appears in this section on purpose. A digest written here would describe the
+dev cut, which contains this file, so it would change the artefact it describes; the
+number belongs in the dev cut, where it can be a fact rather than a promise.

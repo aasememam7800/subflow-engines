@@ -1,0 +1,39 @@
+{
+ "artefact": "a 10 s 1280x720 clip at 2 fps, two burned-in cues, English model named",
+ "frame_region": "full",
+ "workers": 1,
+ "frames": 20,
+ "cues": 6,
+ "rows": [
+  {
+   "run": 0,
+   "ms": 20150.3,
+   "status": "ok",
+   "frames": 20,
+   "cues": 6
+  },
+  {
+   "run": 1,
+   "ms": 20418.6,
+   "status": "ok",
+   "frames": 20,
+   "cues": 6
+  },
+  {
+   "run": 2,
+   "ms": 20129.5,
+   "status": "ok",
+   "frames": 20,
+   "cues": 6
+  }
+ ],
+ "values": [
+  20150.3,
+  20418.6,
+  20129.5
+ ],
+ "n": 3,
+ "measured_at": "2026-12-27T08:32:14+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

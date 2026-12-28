@@ -1,0 +1,350 @@
+{
+ "language": "en",
+ "reads_per_condition": 2,
+ "measured_at": "2026-12-27T08:57:10+0200",
+ "engine_version": "1.0.0",
+ "conditions": {
+  "clean": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "small": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dark": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "outlined": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 1258.1,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 1449.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 1498.1,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 1505.4,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1195.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 1218.1,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 1216.4,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 1224.8,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP",
+   "reference": "Weekly meeting report\nThe quick brown fox jumps over 13 lazy dogs.\nMeeting moved to Thursday at 9:30 in room 214.\nTotal: 1,234.56 EGP"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 1230.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 1202.3,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 1382.8,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 1328.6,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1209.7,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 1197.1,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 1180.4,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 1175.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26",
+   "reference": "Daily task list\nSubtitle engine version 4 is ready for review.\nOwner: the platform team\nDate 2026/12/26"
+  }
+ ],
+ "cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "raw_cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "ms_values": [
+  1258.1,
+  1449.6,
+  1498.1,
+  1505.4,
+  1195.9,
+  1218.1,
+  1216.4,
+  1224.8,
+  1230.9,
+  1202.3,
+  1382.8,
+  1328.6,
+  1209.7,
+  1197.1,
+  1180.4,
+  1175.0
+ ],
+ "n": 16,
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

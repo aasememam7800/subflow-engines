@@ -2151,7 +2151,10 @@ def test_a_version_change_expires_the_measurements(monkeypatch):
     flags read only a per-record override, so an engine whose recogniser changed
     inherited the previous engine's numbers as current.
 
-    Mutation: make measured_by_this_engine return True and this goes red."""
+    Mutation: make state_of lie - return "current" for a row it should call stale - and
+    this goes red. An earlier version of this line named "make measured_by_this_engine
+    return True" as the seed, and that mutation passes: the branch it takes still
+    satisfies its own assertions. The seed named here is the one that exists."""
     from ocr_engine import const, measurements
     from ocr_engine.identity import identity
 

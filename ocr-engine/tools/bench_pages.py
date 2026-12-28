@@ -15,6 +15,7 @@ normalised number folds away exactly the errors Arabic actually makes.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import sys
 import time
@@ -25,18 +26,27 @@ sys.path.insert(0, str(ROOT))
 
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 CACHE = ROOT / ".cache" / "pages"
-FONTS = {
-    "ar": "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
-    "en": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "fr": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "de": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "tr": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "es": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "ko": str(ROOT / "fonts" / "NotoSansKR-Regular.ttf"),
-    "ja": str(ROOT / "fonts" / "NotoSansJP-Regular.otf"),
-    "zh-Hans": str(ROOT / "fonts" / "NotoSansSC-Regular.otf"),
-}
+# Resolved by the corpus builder's own rule - a candidate list first, then any face the
+# machine actually has that draws the script - rather than a table of absolute paths. This
+# file used to carry its own table, and on a box without those exact paths it died with
+# "cannot open resource" in the middle of a bench run: the same defect as missing_fonts()
+# reporting three scripts missing on a machine that could draw all three.
+SCRIPT_OF = {"ar": "arabic", "en": "latin", "fr": "latin", "de": "latin", "tr": "latin",
+             "es": "latin", "ko": "korean", "ja": "japanese", "zh-Hans": "chinese"}
+
+
+def _resolve_fonts() -> dict:
+    from tools.make_corpus import font_path
+    return {tag: font_path(script) for tag, script in SCRIPT_OF.items()}
+
+
+FONTS = _resolve_fonts()
 
 # The Arabic page carries what the line corpus never did: ta-marbuta against ha,
 # every hamza carrier, and a vocalised word, so the metric cannot quietly forgive
@@ -96,16 +106,6 @@ PAGES = {
     ],
 }
 
-# Which script each page set is written in. A tag is a language and a face draws a
-# script; the two are not the same list, and the page guard asks the face a question
-# about the script. Five Latin-script languages share one face, and one script each
-# for the rest.
-SCRIPT_OF = {
-    "ar": "arabic",
-    "en": "latin", "fr": "latin", "de": "latin", "tr": "latin", "es": "latin",
-    "ko": "korean", "ja": "japanese", "zh-Hans": "chinese",
-}
-
 CONDITIONS = ("clean", "small", "dark", "outlined")
 
 
@@ -139,6 +139,15 @@ def render(tag: str, lines: list[str], condition: str) -> Image.Image:
     return img
 
 
+def _digest(path: str) -> str:
+    import hashlib
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def build(languages) -> list[dict]:
     CACHE.mkdir(parents=True, exist_ok=True)
     manifest = []
@@ -147,8 +156,15 @@ def build(languages) -> list[dict]:
             for condition in CONDITIONS:
                 path = CACHE / f"{tag}_{page_index}_{condition}.png"
                 render(tag, lines, condition).save(path)
+                # the face is part of what a page IS, and the cache is the artefact a
+                # later run reads: a page rendered before a font change is a different
+                # page, and without the digest in the manifest nothing can tell. This
+                # cache outlived the fix that changed the Korean font and every Korean
+                # page in it stayed boxes while the tool scored them against real text.
                 manifest.append({"tag": tag, "page": page_index, "condition": condition,
                                  "file": str(path.relative_to(ROOT)),
+                                 "font": Path(FONTS[tag]).name,
+                                 "font_sha256": _digest(FONTS[tag]),
                                  "text": "\n".join(lines)})
     (CACHE / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False,
                                                     indent=1) + "\n", encoding="utf-8")
@@ -162,7 +178,7 @@ def main(argv=None) -> int:
     parser.add_argument("--rebuild", action="store_true")
     args = parser.parse_args(argv)
 
-    from ocr_engine import create_engine
+    from ocr_engine import const, create_engine
     from ocr_engine.text import cer, digit_equivalent_cer, normalized_cer
 
     tags = [tag for tag in (args.langs.split(",") if args.langs else PAGES)]
@@ -190,8 +206,21 @@ def main(argv=None) -> int:
                                     progress=lambda event: None,
                                     cancel=lambda: False)
                 elapsed = round((time.monotonic() - started) * 1000, 1)
-                document = json.loads((work / "out" / "out.json").read_text(encoding="utf-8")) \
-                    if result["status"] == "ok" else {"text": ""}
+                # read the file the engine SAYS it wrote. This used to open a guessed
+                # name, out/out.json, and died with FileNotFoundError when the read
+                # failed or the engine named its output after the job - so a failed
+                # read and a bench that never ran produced the same output, nothing,
+                # and the message blamed a missing file.
+                document = {"text": ""}
+                if result["status"] == "ok":
+                    structured = next((out for out in result.get("outputs") or []
+                                       if out.get("kind") == "structured"), None)
+                    if not structured:
+                        raise SystemExit(
+                            f"a read of {item['file']} returned ok and declared no "
+                            f"structured output, so there is no reading to score: "
+                            f"{result.get('outputs')}")
+                    document = json.loads(Path(structured["path"]).read_text(encoding="utf-8"))
                 text = document.get("text", "")
                 rows.append({"page": item["page"], "condition": item["condition"],
                              "read": read, "ms": elapsed, "status": result["status"],
@@ -218,11 +247,21 @@ def main(argv=None) -> int:
                     "cer_by_value": sorted(values_by_value)[len(values_by_value) // 2],
                     "cer_by_value_values": values_by_value}
         document = {"language": tag, "reads_per_condition": args.reads,
+                    # the artefact carries the day it was made, so a record rebuilt from
+                    # it can be dated by its evidence instead of by the clock of
+                    # whatever machine happened to run the rebuild
+                    "measured_at": datetime.datetime.now().astimezone().strftime(
+                        "%Y-%m-%dT%H:%M:%S%z"),
+                    # the build that MEASURED, recorded by the tool that measured it:
+                    # a rebuild reading const.VERSION would stamp every row with the
+                    # version of the rebuilder, and the expiry rule keys on this field
+                    "engine_version": const.VERSION,
                     "conditions": by_condition, "rows": rows,
                     "cer_values": [row["cer"] for row in rows],
                     "raw_cer_values": [row["raw_cer"] for row in rows],
                     "ms_values": [row["ms"] for row in rows],
                     "n": len(rows)}
+        document.update(stamp())
         (ROOT / "reports" / f"bench_pages_{tag}.json").write_text(
             json.dumps(document, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         worst = max(document["cer_values"]) if document["cer_values"] else None

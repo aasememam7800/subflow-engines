@@ -1,0 +1,80 @@
+{
+ "language": "es",
+ "script": "spanish",
+ "cost": {
+  "values": [
+   882.1,
+   886.5,
+   915.1
+  ],
+  "n": 3,
+  "median": 886.5,
+  "range": {
+   "low": 882.1,
+   "high": 915.1
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "spanish_1_clean.png",
+    "reference": "La reunión es el jueves a las nueve y media.",
+    "text": "La reunión es el jueves a las nueve y media.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "spanish_1_small.png",
+    "reference": "La reunión es el jueves a las nueve y media.",
+    "text": "La reunión es el jueves a las nueve y media.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "spanish_1_dark.png",
+    "reference": "La reunión es el jueves a las nueve y media.",
+    "text": "La reunión es el jueves a las nueve y media.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "spanish_1_outlined.png",
+    "reference": "La reunión es el jueves a las nueve y media.",
+    "text": "La reunión es el jueves a las nueve y media.",
+    "status": "ok",
+    "cer": 0.0
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "worst": 0.0,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 886.5,
+   "status": "ok",
+   "text": "La reunión es el jueves a las nueve y media.",
+   "errors": []
+  },
+  {
+   "ms": 915.1,
+   "status": "ok",
+   "text": "La reunión es el jueves a las nueve y media.",
+   "errors": []
+  },
+  {
+   "ms": 882.1,
+   "status": "ok",
+   "text": "La reunión es el jueves a las nueve y media.",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-27T08:34:26+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

@@ -141,6 +141,12 @@ def test_the_shipped_manifest_equals_the_generated_one():
     the same partition the gate's c31 applies, so the suite and the gate end up saying
     the same thing.
 
+    The third exclusion costs something the other two do not: measured_at is excluded
+    everywhere, including inside an envelope measured on THIS installation, so a stale
+    measured_at on a locally measured row now passes here. That is the price of not asking
+    a foreign machine to reproduce a date it never wrote, and it is written down rather
+    than left for someone to find by planting one.
+
     Mutation: leave any other leaf out of step with the generator and this goes red."""
     import json
     from pathlib import Path

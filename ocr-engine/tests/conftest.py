@@ -152,11 +152,17 @@ def engine_en():
 
 
 @pytest.fixture(scope="session")
-def video_en() -> Path:
+def video_en(tmp_path_factory) -> Path:
+    """The English clip, built in a directory this run owns.
+
+    It used to be built at ROOT/.cache/video_en.mp4. From r69 the suite ships inside
+    the package, so a fixture that draws there leaves its frames and its mp4 in the
+    archive a reader holds - 101 files per run, which is issue #3. A run-owned
+    directory is the same shape the union already takes: what the run writes, the run
+    keeps, and the tree it was handed comes back unchanged."""
     from tools.make_video import build
-    path = CACHE / "video_en.mp4"
-    if not path.exists():
-        build(path, EN_CUES, script="latin")
+    path = tmp_path_factory.mktemp("video_en") / "video_en.mp4"
+    build(path, EN_CUES, script="latin")
     return path
 
 

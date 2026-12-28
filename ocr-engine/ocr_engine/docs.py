@@ -121,14 +121,21 @@ def _worst_case() -> dict:
 # reports/ ships because every measurement row names one of its files as the artefact
 # its number came from: a row cites a report by path, and a cut that publishes a number
 # whose evidence is not in the archive asks a reader to trust a path they cannot open.
-# The tools and the corpus do not ship and no row cites them as evidence - the
-# how_to_reproduce line that names tools/bench_pages.py is a convenience for someone
-# holding the dev cut, not the evidence itself. 432 kB for the whole set.
+# tests/, corpus/ and tools/ ship from r69 so that a holder of the archive alone can run
+# the suite inside it: the pages the tests read are the built corpus, the tests import
+# tools/make_corpus.py, make_video.py, bench_pages.py and bench_pdf.py, and a suite that
+# has to be copied in from somewhere else is a suite whose subject is whatever that other
+# place happens to hold - which is exactly what happened for sixteen cuts, when the CI job
+# ran a repository folder carrying an older tree's package code under a newer tree's tests.
+# The cost is about 6.4 MB on a 24.4 MB archive. The corpus ships BUILT: the pages are
+# byte-identical when rebuilt on this machine, but build() writes an absolute path into
+# each manifest entry while the shipped copy is relative, and on a machine without the CJK
+# faces the rebuild cannot make them at all.
 SHIPPED_PATHS = ("CONTRACT.md", "live-rule.md", "ocr_engine", "docs",
                  "tessdata/ara.traineddata",
                  "tessdata/eng.traineddata", "tessdata/configs", "AUDIT.md",
                  "DESIGN.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-                 "requirements.txt", "reports")
+                 "requirements.txt", "reports", "tests", "corpus", "tools")
 # NOT manifest.json: the declared set is the files the build covers, and a package
 # cannot cover its own manifest. It ships and it is the one file the coverage check
 # exempts by name.
@@ -435,11 +442,13 @@ def manifest() -> dict:
         "measurement_table": {
             "path": "ocr_engine/measurements.json",
             "kind": "packaged",
-            # contract 1.4 6.2: when the machine cannot be named the pointer's target is
-            # null and a token beside it says why, so a reader meets a stated unknown
-            # rather than an identity computed over nothing
-            **({"build_identity_reason": _build_reason()}
-               if _build_reason() else {}),
+            # NOTHING ABOUT THIS PROCESS GOES IN HERE. This block describes the RECORD:
+            # the table that ships, and the installation that took its numbers. A process
+            # that cannot identify its own binary has not lost the record's identity, so
+            # its inability belongs in the answer's own identity (see "build_identity"
+            # below), not in a field a consumer reads as a statement about the record.
+            # Writing it here is what turned the gate's c26 red on a runner whose only
+            # fault was a missing binary: the record stopped describing itself.
             # the pointer a gate rewrites to a build no host recognises, so it can
             # hand the engine a table it did not measure and see what it does with it
             "build_pointer": "/build/identity",
@@ -634,7 +643,8 @@ LIVE_REFUSAL = ("live_probe_local_only: the network could not be reached from he
 def _require_network() -> None:
     """Refuse a live answer when the network is blocked.
 
-    CONTRACT.md 120-123 and live-rule.md rule 3: with no network, live=True either
+    CONTRACT.md section 2, "live_volatile is required, and an empty list is a claim" -
+    the paragraph on what the check states - and live-rule.md rule 3: with no network, live=True either
     answers live:false or fails with a named code. Answering live:false would tell the
     app that OCR is unavailable while every binary it needs is installed, so this
     raises instead. The check lives here, in the probe, rather than at the engine's
@@ -686,6 +696,12 @@ def _live_probe() -> dict:
         probe["problems"].append("no model for: " + ", ".join(missing))
     probe["ready"] = not probe["problems"]
     return probe
+
+
+def _installation_identity():
+    """This process's installation digest, or None when it cannot be named."""
+    from .identity import installation
+    return installation().get("identity")
 
 
 def _build_reason() -> str:
@@ -822,6 +838,19 @@ def capabilities(state, live: bool = False) -> dict:
             "note": "two workers read the same frames in the same order and the same "
                     "result, in 0.62 of the time on this machine, measured: whole "
                     "frame 20150 ms with one worker and 12519 ms with two",
+        },
+        # the ANSWER's own identity, which is where a fact about this process belongs:
+        # the installation this run can name, or null with a token saying why it cannot.
+        # A consumer reads this to know what it is talking to; the record's fields are
+        # not the place for it, because the record describes itself and this describes
+        # the process in front of it.
+        "build_identity": {
+            "identity": _installation_identity(),
+            # the token exists only when there is something to say: a null with no
+            # not_applicable entry is a field that "does not apply" carrying no
+            # explanation, which c04 refuses, and it would be a worse answer than
+            # saying nothing at all about a process that CAN name its binary
+            **({"build_identity_reason": _build_reason()} if _build_reason() else {}),
         },
         "costs": costs,
         # a list of records, not a mapping of sentences to sentences: the closed list

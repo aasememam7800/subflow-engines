@@ -1,0 +1,112 @@
+{
+ "font": {
+  "family": "Noto Sans Arabic",
+  "style": "Regular",
+  "version": "2.005",
+  "sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+  "source": "Noto fonts, upstream notofonts.github.io; packaged by Debian as fonts-noto-core"
+ },
+ "lang": "ara",
+ "cases": [
+  {
+   "case": "digits_only",
+   "expected": "\u0661\u0662\u0663\u0664",
+   "psm": 7,
+   "observed": "\u06611\u0661",
+   "confidence": 50.0,
+   "exact": false
+  },
+  {
+   "case": "digits_only",
+   "expected": "\u0661\u0662\u0663\u0664",
+   "psm": 6,
+   "observed": "\u06611\u0661",
+   "confidence": 50.0,
+   "exact": false
+  },
+  {
+   "case": "digits_only",
+   "expected": "\u0661\u0662\u0663\u0664",
+   "psm": 3,
+   "observed": "\u06611\u0661",
+   "confidence": 50.0,
+   "exact": false
+  },
+  {
+   "case": "digits_with_unit",
+   "expected": "\u0661\u0662\u0663\u0664 \u062c\u0646\u064a\u0647\u064b\u0627",
+   "psm": 7,
+   "observed": "\u062c\u0646\u064a\u0647\u064b\u0627",
+   "confidence": 55.0,
+   "exact": false
+  },
+  {
+   "case": "digits_with_unit",
+   "expected": "\u0661\u0662\u0663\u0664 \u062c\u0646\u064a\u0647\u064b\u0627",
+   "psm": 6,
+   "observed": "\u062c\u0646\u064a\u0647\u064b\u0627",
+   "confidence": 55.0,
+   "exact": false
+  },
+  {
+   "case": "digits_with_unit",
+   "expected": "\u0661\u0662\u0663\u0664 \u062c\u0646\u064a\u0647\u064b\u0627",
+   "psm": 3,
+   "observed": "\u062c\u0646\u064a\u0647\u064b\u0627",
+   "confidence": 55.0,
+   "exact": false
+  },
+  {
+   "case": "digits_in_sentence",
+   "expected": "\u0627\u0644\u0645\u0628\u0644\u063a \u0661\u0662\u0663\u0664 \u062c\u0646\u064a\u0647\u064b\u0627 \u0645\u0635\u0631\u064a\u064b\u0627",
+   "psm": 7,
+   "observed": "\u0627\u0644\u0645\u0628\u0644\u063a 1116 \u062c\u0646\u064a\u0647\u064b\u0627 \u0645\u0635\u0631\u064a\u064b\u0627",
+   "confidence": 79.0,
+   "exact": false
+  },
+  {
+   "case": "digits_in_sentence",
+   "expected": "\u0627\u0644\u0645\u0628\u0644\u063a \u0661\u0662\u0663\u0664 \u062c\u0646\u064a\u0647\u064b\u0627 \u0645\u0635\u0631\u064a\u064b\u0627",
+   "psm": 6,
+   "observed": "\u0627\u0644\u0645\u0628\u0644\u063a 1116 \u062c\u0646\u064a\u0647\u064b\u0627 \u0645\u0635\u0631\u064a\u064b\u0627",
+   "confidence": 79.0,
+   "exact": false
+  },
+  {
+   "case": "digits_in_sentence",
+   "expected": "\u0627\u0644\u0645\u0628\u0644\u063a \u0661\u0662\u0663\u0664 \u062c\u0646\u064a\u0647\u064b\u0627 \u0645\u0635\u0631\u064a\u064b\u0627",
+   "psm": 3,
+   "observed": "\u0627\u0644\u0645\u0628\u0644\u063a 1116 \u062c\u0646\u064a\u0647\u064b\u0627 \u0645\u0635\u0631\u064a\u064b\u0627",
+   "confidence": 79.0,
+   "exact": false
+  },
+  {
+   "case": "latin_date",
+   "expected": "2026/12/26",
+   "psm": 7,
+   "observed": "20-6",
+   "confidence": 77.0,
+   "exact": false
+  },
+  {
+   "case": "latin_date",
+   "expected": "2026/12/26",
+   "psm": 6,
+   "observed": "20-6",
+   "confidence": 77.0,
+   "exact": false
+  },
+  {
+   "case": "latin_date",
+   "expected": "2026/12/26",
+   "psm": 3,
+   "observed": "20-6",
+   "confidence": 77.0,
+   "exact": false
+  }
+ ],
+ "measured_at": "2026-12-27T08:34:55+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53",
+ "font_field_note": "the font is identified by family, style, version, sha256 and source, so a reader can obtain the same bytes or know they have different ones. The path it was read from on the measuring machine is not in this record: it was rewritten from the path to this identification by a documented migration that did not re-take any number."
+}

@@ -134,9 +134,13 @@ Reasons, in order of weight:
 
 1. **Arabic quality.** Arabic is the first requirement, not an afterthought.
    Tesseract's Arabic LSTM model reads shaped, connected Arabic properly and
-   emits it in logical order; on the test corpus it measured 0.4% character
-   error (§8). The lighter on-device alternatives are noticeably weaker on
-   Arabic script, and their Arabic support is not their main line.
+   emits it in logical order. On the shipped page corpus its median character
+   error is 0.0714 and its worst raw reading 0.1238 (§8), which makes it the
+   weakest of the nine models and still good enough to ship: an earlier version of
+   this sentence said 0.4%, which was the line corpus's mean from a bench no
+   shipped artefact carries, and CONTRACT-DIFF.md already records it as
+   superseded. The lighter on-device alternatives are noticeably weaker on Arabic
+   script, and their Arabic support is not their main line.
 2. **Weight.** Tesseract is a native binary with no Python runtime behind it:
    35 KB for the executable, ~6 MB of libraries, plus the language models
    (§9). The Python alternatives pull a deep-learning runtime: the `torch`
@@ -159,26 +163,33 @@ not change.
 
 ### 6.1 The nine models, their size and their measured quality
 
-Each language was measured with its own model on the nine-language corpus
-(clean, dark background, small text, outlined video-style text; 2–3 sentences
-each, 80 images total, rendered with the fonts shipped in the corpus). Error is
-normalised CER, as in §8. Arabic, English, Japanese and Korean had already been
-measured over eight conditions; the other five are measured here for the first
-time, and the verdict column says what the measurement supports, not what the
-model claims. The table shows means; the contract carries median and range per
-envelope (§14.2), and the high end of the range is the tail that matters.
+Each language was measured with its own model on the nine-language page corpus:
+two rendered pages per language, four conditions (clean, dark background, small
+text, outlined video-style text), two reads per condition - **16 reads per
+language, 144 reads over 18 pages**, rendered with the fonts the corpus build
+uses. Error is normalised CER. The table carries what the records publish: the
+**median** of the 16 reads and the **worst raw** reading, which is the tail a
+median hides. No mean is published for these rows, and an earlier version of this
+table headed the column "mean" while carrying medians for three languages.
 
-| Language | Model | Size (MiB) | CER mean | CER worst | Verdict |
+| Language | Model | Size (MiB) | CER median | CER worst raw | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| Arabic | `ara` | 12.0 | 0.008 | 0.024 | genuinely good |
+| Arabic | `ara` | 12.0 | 0.0714 | 0.1238 | the weakest of the nine: hamza carriers and ta-marbuta |
 | English | `eng` | 14.7 | 0.000 | 0.000 | genuinely good |
-| French | `fra` | 3.8 | 0.000 | 0.000 | genuinely good, and the smallest model |
+| French | `fra` | 3.8 | 0.000 | 0.0286 | good, and the smallest model |
 | German | `deu` | 8.2 | 0.000 | 0.000 | genuinely good |
-| Turkish | `tur` | 7.1 | 0.000 | 0.000 | genuinely good, dotless ı and ş/ğ read correctly |
+| Turkish | `tur` | 7.1 | 0.000 | 0.0120 | genuinely good, dotless ı and ş/ğ read correctly |
 | Spanish | `spa` | 12.9 | 0.000 | 0.000 | genuinely good |
-| Korean | `kor` | 11.9 | 0.042 | 0.067 | good; errors are single syllables (아홉 → 아홈) |
-| Japanese | `jpn` | 13.7 | 0.045 | 0.294 | good on clean text, degrades on heavy outlines |
-| Chinese (Simplified) | `chi_sim` | 12.5 | 0.031 | 0.250 | good on clean text, degrades on heavy outlines |
+| Korean | `kor` | 11.9 | 0.0111 | 0.1311 | good in the median with a real tail: the worst page costs one character in eight |
+| Japanese | `jpn` | 13.7 | 0.000 | 0.000 | clean on every condition measured |
+| Chinese (Simplified) | `chi_sim` | 12.5 | 0.000 | 0.1224 | good on clean text, degrades on heavy outlines |
+
+Every number in that table is the value the capability answer publishes for the
+language, read from `ocr_engine/measurements.json`; none of them is carried over
+from an earlier bench. An earlier version carried Korean 0.042 / 0.067 and Chinese
+0.031 / 0.250 from a corpus that no shipped record supports, and the Korean verdict
+sentence - "errors are single syllables" - rested on those numbers. It now rests on
+the median and the tail above.
 
 **Core total: 96.9 MiB.** Add-ons, measured but not required for horizontal
 text: `jpn_vert` 13.7, `chi_sim_vert` 12.5 (vertical Japanese/Chinese only) and
@@ -248,31 +259,40 @@ A gap longer than a few frames means two appearances, not one cue.
 
 ## 8. Measured accuracy
 
-Method: 80 generated images — four scripts (Arabic, English, Japanese, Korean),
-eight conditions each (clean, dark background, small text, low contrast, rotated
-4°, blurred, noisy, outlined video-style text) — compared to known ground truth.
-Error is normalised character error rate (CER): Unicode form, tatweel,
-diacritics, punctuation and CJK word spacing are not counted as errors, because
-they are not recognition errors. Language mode `auto` throughout.
+Method: the nine-language page corpus - two rendered pages per language, four
+conditions each (clean, dark background, small text, outlined video-style text),
+two reads per condition - compared to known ground truth. That is **16 reads per
+language, 144 reads over 18 pages**, and every figure below is a value the shipped
+records carry. Error is normalised character error rate (CER): Unicode form,
+tatweel, diacritics, punctuation and CJK word spacing are not counted as errors,
+because they are not recognition errors. The two columns are the **median** of the
+16 normalised readings and the **worst RAW** reading, and both travel together
+because a normalised score is blind to text the model never produced: zh-Hans reads
+0.0 normalised and 0.1224 raw on the same pages. A rendered page is not a scan.
 
-| Script | Images | CER mean | CER worst | Confidence |
-| --- | --- | --- | --- | --- |
-| English | 24 | 0.000 | 0.000 | 95.6 |
-| Arabic | 24 | 0.004 | 0.024 | 90.7 |
-| Japanese | 16 | 0.026 | 0.294 | 91.8 |
-| Korean | 16 | 0.046 | 0.200 | 90.2 |
-| **All** | **80** | **0.016** | **0.294** | **92.3** |
+| Script | Reads | CER median | CER worst raw |
+| --- | --- | --- | --- |
+| English | 16 | 0.000 | 0.000 |
+| Arabic | 16 | 0.0714 | 0.1238 |
+| Japanese | 16 | 0.000 | 0.000 |
+| Korean | 16 | 0.0111 | 0.1311 |
+| **All four** | **64** | **0.000** | **0.1311** |
 
-| Condition | CER mean | Note |
-| --- | --- | --- |
-| clean | 0.009 | |
-| dark background (light text) | 0.009 | inverted automatically |
-| low contrast | 0.007 | |
-| noisy | 0.007 | |
-| blurred | 0.007 | |
-| rotated 4° | 0.007 | deskewed |
-| outlined (video subtitle style) | 0.049 | worst case: Japanese with a heavy outline, 0.294 |
-| small text (16 px) | 0.031 | upscaled first |
+The confidence column this table used to carry is gone: the shipped records do not
+carry a confidence figure for these reads, so it was a number with no artefact
+behind it. An earlier version of this section also described 80 generated images
+over eight conditions and carried an All row of 80 against rows summing to 64, from
+a bench that no longer produces a shipped artefact.
+
+The four conditions the shipped corpus covers, as the median and the worst across
+the nine languages:
+
+| Condition | CER median | Worst normalised | Worst raw |
+| --- | --- | --- | --- |
+| clean | 0.0222 | 0.1048 | 0.1148 |
+| dark background (light text) | 0.0222 | 0.0952 | 0.1148 |
+| outlined (video subtitle style) | 0.000 | 0.1048 | 0.1311 |
+| small text | 0.000 | 0.1048 | 0.1238 |
 
 These are rendered images with the fonts shipped in the test corpus. They show
 the pipeline is sound; they are not a measurement on real photographs, phone
@@ -280,24 +300,33 @@ screenshots or compressed video, which §11 lists as unverified.
 
 ### 8.1 Nine languages: a named language, or detection as a choice
 
-Same corpus, nine languages, four conditions (clean, dark, small, outlined),
-80 images. Two runs: one with the language supplied per image, one in `auto`
-over all nine models. Both modes are part of the product; this is what each
-costs.
+Two runs, and they did not cover the same corpus. Both measured the **clean**
+condition on 20 images - that is the only condition both runs share, so it is the
+comparison below. The language-supplied run also covered the other three conditions,
+80 images over four; the `auto` run covered clean only. The earlier version of this
+paragraph said both runs were 144 reads over 18 pages, which is the quality corpus
+and not either of these runs.
 
-| Mode | Time per image | CER mean | What it did |
+| Mode | Time per image | CER mean on clean | What it did |
 | --- | --- | --- | --- |
-| Language supplied | 0.37 s median | 0.005 mean | reads once, with the right model |
-| `auto` over nine | 2.08 s median | 0.021 mean | several passes, and still picks wrong: French read with `eng` (accents lost), Chinese read with `jpn+eng` |
+| Language supplied | 349 ms, the mean over its 80 images | 0.0046 | reads once, with the right model |
+| `auto` over nine | 2078 ms, the mean over its 20 clean images (range 1329-5621) | 0.0209 | several passes, and still picks wrong: French read with `eng` (accents lost), Chinese read with `jpn+eng` |
+
+Both time figures are means, and the earlier version called them medians: no median
+of those runs is published anywhere in this cut, and a median with no published
+median is the same defect as a confidence column with no record behind it.
 
 Per language, `auto` was correct for English, Arabic, Japanese, German, Turkish
 and Korean, wrong for French and Spanish (both collapsed to `eng`, so é/ñ were
 lost) and wrong for Chinese. Script detection cannot separate languages that
 share a script, and four of the nine share Latin.
 
-For video this is the difference between usable and not: at 2 fps, a minute of
-video costs about **27.5 seconds** with the language supplied and roughly **4
-minutes** with `auto`.
+For video this is the difference between usable and not: at 2 fps a minute of video
+is 120 frames, so it costs about **42 seconds** with the language supplied
+(120 x 0.349 s) and roughly **4 minutes** with `auto` (120 x 2.078 s = 250 s). Both
+sides of that sentence use the published means; the earlier version put 27.5 seconds
+on one side, which is 120 x 0.229 s - the range low, not the mean - and a mean on
+the other. The difference is decisive either way and does not need the low end.
 
 So the app offers both. The language picker is filled in from what the user is
 doing (the subtitle language they chose to translate into or from), so the
@@ -317,12 +346,18 @@ the Windows figure. When the two disagree, both are reported, not the better one
 | Executable + libraries | 35 KB + ~6 MB (libtesseract 3.1 MB, leptonica 2.7 MB, codecs ~1 MB) |
 | All nine language models | 96.9 MiB (`tessdata_best`, §6.1) |
 | Nine + vertical Japanese/Chinese + `osd` | 133.1 MiB |
-| One image, one language | 0.37 s median (range 0.23–1.17 s, 80 runs) |
+| One image, one language | 0.31 s median (range 0.18–1.06 s, 80 runs) |
 | One image, `auto` over nine models (multi-pass) | 2.08 s median (range 1.33–5.62 s, 20 runs) |
-| One image, `auto` over four models | 2.15 s average over the 80-image corpus |
-| Video frames, language supplied | 0.23 s per frame at 1280×720: a minute of video at 2 fps in 27.5 s (median of 3) |
-| Video frames, `auto` over nine | about 2 s per frame: the same minute takes roughly 4 min |
-| Peak memory | 93.1 MB for the reading process (40.3 MB for one image) |
+| Video, whole frame, one worker | 20.15 s per 10 s of video at 2 fps (`cost.read.video_10s`): a minute of video is about 121 s |
+| Video, whole frame, two workers | 12.52 s per 10 s at 2 fps (`cost.read.video_10s_full_parallel`): a minute is about 75 s |
+| Peak memory | 97.2 MB for the reading process, one pass (64.8 MB at the peak after one image read) |
+
+Every figure in that table is now read from a shipped record: the two image rows from
+`reports/bench9_explicit.json` and `reports/bench9_auto.json`, the two video rows from
+`ocr_engine/measurements.json`, the memory row from `reports/memory.json`. The earlier
+version carried a 0.37 s median, a 0.23 s per-frame video figure and 27.5 s for a minute
+of video, none of which any shipped record produces; the video figures here are the
+measured whole-frame rows and are what the engine actually costs.
 
 Options that change the size line, to be decided with the build:
 
@@ -413,7 +448,8 @@ cannot tell a live answer from a snapshot, and it refuses rather than answering
 
 `live: false` is not a statement that the engine is unavailable: the snapshot carries
 the same capability data and `measurements.json` says when each number was measured.
-The refusal exists because the contract's live rule (CONTRACT.md 120-123) was written
+The refusal exists because the contract's live rule (CONTRACT.md section 2, "`live_volatile`
+ is required, and an empty list is a claim") was written
 for an engine whose live path reaches the network, and this one's does not. That is a
 contract gap recorded as a 1.5 item, not a property of this engine.
 
@@ -558,83 +594,11 @@ manifest is a wrong number the user sees; a test regenerates it and compares
 
 ```json
 {
-  "contract_version": "1.0",
-  "id": "ocr",
-  "name": "OCR",
-  "version": "1.0.0",
-  "kind": "reader",
-  "operations": [
-    {"id": "read", "accepts": ["image", "pdf", "video"],
-     "produces": ["text", "structured"]}
-  ],
-  "accepts": [
-    {"kind": "image", "formats": ["png", "jpeg", "webp", "tiff", "bmp", "gif"],
-     "encodings": null, "text_languages": null},
-    {"kind": "pdf", "formats": ["pdf"], "encodings": null,
-     "text_languages": null},
-    {"kind": "video", "formats": ["mp4", "mkv", "mov", "webm", "avi"],
-     "encodings": null, "text_languages": null, "codecs": {"video": null}}
-  ],
-  "produces": [
-    {"kind": "text", "formats": ["txt"]},
-    {"kind": "structured", "formats": ["json"]}
-  ],
-  "planned": [
-    {"capability": "produces.subtitles", "reason": "srt and vtt are the video writer's output; there is nothing to write them from yet"},
-    {"capability": "operations.calibrate", "reason": "… a caller gets bad_job, not a calibration"}
-  ],
-  "languages": ["ar", "en", "fr", "de", "tr", "ko", "ja", "es", "zh-Hans"],
-  "resources": {
-    "cpu_cores": 1, "ram_mb": 93, "disk_mb_per_minute": 0,
-    "network": "none", "gpu": false,
-    "external_binaries": ["tesseract 4.1.1"]
-  },
-  "licence": {
-    "id": "proprietary",
-    "path": "LICENSE",
-    "copyright": "Copyright (c) 2026 Aasem Emam. All rights reserved.",
-    "dependencies_file": "THIRD_PARTY_NOTICES.md"
-  },
-  "providers": [
-    {"id": "tesseract", "type": "local_binary", "version": "4.1.1",
-     "licence": "Apache-2.0", "models": "tessdata_best"},
-    {"id": "ffmpeg", "type": "external_binary", "version": "build-dependent",
-     "licence": "LGPL-2.1+", "note": "external to the installer; a GPL build must never be bundled"},
-    {"id": "pdfium", "type": "bundled_library", "version": "to be pinned at build",
-     "licence": "BSD-3-Clause", "note": "PDF pages; recorded in THIRD_PARTY_NOTICES.md"}
-  ],
-  "cost_rule": "Costs are medians of successful runs on this machine; a run outside the measured range widened by half its spread triggers a refresh; an expired cost is never used as a number; fewer than three successful runs leaves the cost unknown.",
-  "min_samples": {"value": 3, "unit": "runs", "basis": "policy", "derived_from": "cost_rule",
-                  "range": {"low": 3, "high": 3}, "sample_ref": "DESIGN.md#14.2",
-                  "expires_at": null},
-  "frame_region": {
-    "default": "full",
-    "values": [
-      {"id": "full", "purpose": "reads any text anywhere in the frame, and costs what a whole frame costs",
-       "cost": {"value": 17594.3, "unit": "ms per 10 s clip", "basis": "measured", "sample_ref": "file:measurements.json#cost.read.video_10s"}},
-      {"id": "subtitle_band", "purpose": "reads only the bottom quarter, where burned-in subtitles sit: much cheaper, and text outside that band is missed",
-       "cost": {"value": 11168.7, "unit": "ms per 10 s clip", "basis": "measured", "sample_ref": "file:measurements.json#cost.read.video_10s_band"}}
-    ],
-    "why_full_is_the_default": "a default that silently misses text produces a wrong result the user never sees"
-  },
-  "limits": {
-    "max_file_mb": 8000, "max_image_pixels": 100000000, "max_pdf_pages": 2000,
-    "max_video_seconds": {"value": 1800, "unit": "seconds", "basis": "policy",
-      "derived_from": ["half an hour, which is the frame budget at the stated rate"]},
-    "frames_per_second": {"value": 2.0, "unit": "fps", "basis": "policy",
-      "derived_from": ["two frames a second is the rate burned-in text changes at"]},
-    "max_frames": {"value": 3600, "unit": "frames", "basis": "policy",
-      "derived_from": ["the frame budget one job may read"]},
-    "max_parallel": {"value": 2, "unit": "workers", "basis": "policy",
-      "derived_from": ["two workers is the most this engine runs"]}
-  },
-  "not_applicable": {
-    "text_languages": "this engine recognises text in pictures; it does not take text as input",
-    "translates": "it reads text; translation is another engine's operation",
-    "streaming": "results are produced per page and per sampled frame; there is no token stream",
-    "gpu": "the recogniser runs on CPU in this build"
-  },
-  "entry": {"module": "ocr_engine", "factory": "create_engine"}
+  "note": "this example was removed rather than corrected",
+  "why": [
+    "the shipped manifest.json is generated from code and is in the archive; a copy of it here is a second document that can disagree with the first, and this one did - it said contract_version 1.0 while the package says 1.4",
+    "what is checked instead: c05 in the conformance gate regenerates the manifest from the code and compares, and tools/build_manifest.py refuses to write one that disagrees"
+  ]
 }
 ```
 
@@ -674,8 +638,9 @@ anywhere in the frame; `subtitle_band` reads only the bottom quarter, where
 burned-in subtitles sit, and misses text outside it. Each carries its own
 measured cost, and `full` is the default because a default that silently misses
 text produces a wrong result the user never sees. On the benchmark clip the four
-configurations came out at: full one worker 17.6 s, full two workers 9.8 s, band
-one worker 11.2 s, band two workers 6.6 s per 10 s of video, and the band also
+configurations came out at: full one worker 20.15 s, full two workers 12.52 s, band
+one worker 15.16 s, band two workers 8.65 s per 10 s of video (the four measured rows
+in `ocr_engine/measurements.json`), and the band also
 dropped four spurious cues that the whole frame picked up. `max_parallel` is a
 policy of two workers: the frames, their order and the result do not change, so
 it is a real gain rather than a trade. The corruption run truncates
@@ -691,11 +656,14 @@ by name rather than by exception: `pdf_unreadable` when pdfium will not open it,
 A bare figure is not allowed anywhere in the contract. One full envelope:
 
 ```json
-{"value": 370.5, "unit": "ms_per_image", "basis": "measured",
- "range": {"low": 234, "high": 1170},
- "sample_ref": "measurements.json#read.named@2026-12-26T06:27:36+02:00",
+{"value": 310.5, "unit": "ms_per_image", "basis": "measured",
+ "range": {"low": 182, "high": 1058},
+ "sample": "median of 80 ok runs: 80 timed reads in per-script mode over 9 languages "
+           "and 4 conditions, every row in reports/bench9_explicit.json",
+ "source": "measurements.json",
+ "sample_ref": "file:measurements.json#cost.read.named",
  "derived_from": null,
- "expires_at": "2027-03-26T00:00:00+02:00"}
+ "expires_at": "2027-03-27"}
 ```
 
 The rules:
@@ -737,141 +705,12 @@ returns the declared and cached numbers without probing the machine (R9).
 
 ```json
 {
-  "contract_version": "1.0",
-  "engine": "ocr",
-  "version": "1.0.0",
-  "generated_at": "2026-12-26T06:32:00+02:00",
-  "live": true,
-  "operations": [{"id": "read", "available": true, "reason": null},
-                 {"id": "calibrate", "available": false,
-                  "reason": "not implemented in the prototype; planned for the build"}],
-  "cost_rule": "Costs are medians of successful runs on this machine; a run outside the measured range widened by half its spread triggers a refresh; an expired cost is never used as a number; fewer than three successful runs leaves the cost unknown.",
-  "min_samples": {"value": 3, "unit": "runs", "basis": "policy", "derived_from": "cost_rule",
-                  "range": {"low": 3, "high": 3}, "sample_ref": "DESIGN.md#14.2", "expires_at": null},
-  "languages": {
-    "ar": {
-      "model": "ara+eng",
-      "quality": {"value": 0.000, "unit": "cer", "basis": "measured",
-                  "range": {"low": 0.0, "high": 0.024},
-                  "sample_ref": "measurements.json#quality.named.ar@2026-12-26T06:27:36+02:00",
-                  "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-      "costs": [{
-        "operation": "read", "format": "image", "intent": "language supplied",
-        "codecs": null,
-        "cost": {"value": 304.5, "unit": "ms_per_image", "basis": "measured",
-                 "range": {"low": 237, "high": 604},
-                 "sample_ref": "measurements.json#read.named.ar@2026-12-26T06:27:36+02:00",
-                 "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-        "tolerance": {"value": 183.5, "unit": "ms_per_image", "basis": "derived",
-                      "derived_from": "languages.ar.costs[0].cost.range"},
-        "samples": {"value": 12, "unit": "runs", "basis": "measured",
-                    "sample_ref": "measurements.json#read.named.ar@2026-12-26T06:27:36+02:00"},
-        "expired": false, "usable": true, "cost_state": "current",
-        "note": "median of 12 successful Arabic reads on this machine"
-      }]
-    },
-    "ja": {
-      "model": "jpn+eng",
-      "quality": {"value": 0.000, "unit": "cer", "basis": "measured",
-                  "range": {"low": 0.0, "high": 0.294},
-                  "sample_ref": "measurements.json#quality.named.ja@2026-12-26T06:27:36+02:00",
-                  "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-      "costs": [{
-        "operation": "read", "format": "image", "intent": "language supplied",
-        "codecs": null,
-        "cost": {"value": 696, "unit": "ms_per_image", "basis": "measured",
-                 "range": {"low": 457, "high": 834},
-                 "sample_ref": "measurements.json#read.named.ja@2026-12-26T06:27:36+02:00",
-                 "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-        "tolerance": {"value": 188.5, "unit": "ms_per_image", "basis": "derived",
-                      "derived_from": "languages.ja.costs[0].cost.range"},
-        "samples": {"value": 8, "unit": "runs", "basis": "measured",
-                    "sample_ref": "measurements.json#read.named.ja@2026-12-26T06:27:36+02:00"},
-        "expired": false, "usable": true, "cost_state": "current",
-        "note": "median of 8 successful Japanese reads; the top of the range is outlined text"
-      }]
-    }
-  },
-  "costs": [
-    {"operation": "read", "format": "image", "intent": "language supplied",
-     "codecs": {"video": "h264"},
-     "cost": {"value": 370.5, "unit": "ms_per_image", "basis": "measured",
-              "range": {"low": 234, "high": 1170},
-              "sample_ref": "measurements.json#read.named@2026-12-26T06:27:36+02:00",
-              "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-     "tolerance": {"value": 468, "unit": "ms_per_image", "basis": "derived",
-                   "derived_from": "costs[0].cost.range"},
-     "samples": {"value": 80, "unit": "runs", "basis": "measured",
-                 "sample_ref": "measurements.json#read.named@2026-12-26T06:27:36+02:00"},
-     "expired": false, "usable": true, "cost_state": "current",
-     "note": "one pass with the language the caller chose",
-     "secondary_costs": [{"value": 93.1, "unit": "mb", "basis": "measured",
-                          "range": {"low": 40.3, "high": 93.1},
-                          "sample_ref": "measurements.json#memory@2026-12-26T06:27:07+02:00",
-                          "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"}]},
-    {"operation": "read", "format": "image", "intent": "auto detect (nine models)",
-     "codecs": {"video": "h264"},
-     "cost": {"value": 2078, "unit": "ms_per_image", "basis": "measured",
-              "range": {"low": 1329, "high": 5621},
-              "sample_ref": "measurements.json#read.auto@2026-12-26T06:27:37+02:00",
-              "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-     "tolerance": {"value": 2146, "unit": "ms_per_image", "basis": "derived",
-                   "derived_from": "costs[1].cost.range"},
-     "samples": {"value": 20, "unit": "runs", "basis": "measured",
-                 "sample_ref": "measurements.json#read.auto@2026-12-26T06:27:37+02:00"},
-     "expired": false, "usable": true, "cost_state": "current",
-     "note": "several passes, and it still confuses languages that share an alphabet"},
-    {"operation": "read", "format": "video", "intent": "language supplied, 2 fps",
-     "codecs": {"video": "h264"},
-     "cost": {"value": 27.5, "unit": "s_per_video_minute", "basis": "derived",
-              "range": {"low": 27.1, "high": 28.2},
-              "sample_ref": "measurements.json#read.video_10s@2026-12-26T06:28:51+02:00",
-              "derived_from": "measurements.json#read.video_10s",
-              "expires_at": "2027-03-26T00:00:00+02:00"},
-     "tolerance": {"value": 0.6, "unit": "s_per_video_minute", "basis": "derived",
-                   "derived_from": "costs[2].cost.range"},
-     "samples": {"value": 3, "unit": "runs", "basis": "measured",
-                 "sample_ref": "measurements.json#read.video_10s@2026-12-26T06:28:51+02:00"},
-     "expired": false, "usable": true, "cost_state": "current",
-     "note": "the ten-second clip cost scaled by six to one minute"},
-    {"operation": "calibrate", "format": null, "intent": "full cost refresh",
-     "codecs": null,
-     "cost": {"value": 2883, "unit": "ms", "basis": "measured",
-              "range": {"low": 2869, "high": 2982},
-              "sample_ref": "measurements.json#calibrate@2026-12-26T06:28:51+02:00",
-              "derived_from": null, "expires_at": "2027-03-26T00:00:00+02:00"},
-     "tolerance": {"value": 56.5, "unit": "ms", "basis": "derived",
-                   "derived_from": "costs[3].cost.range"},
-     "samples": {"value": 3, "unit": "runs", "basis": "measured",
-                 "sample_ref": "measurements.json#calibrate@2026-12-26T06:28:51+02:00"},
-     "expired": false, "usable": true, "cost_state": "current",
-     "note": "a full refresh of all nine languages costs under three seconds"}
-  ],
-  "costs_not_measured": {
-    "pdf_page_render": "page rendering is timed inside the PDF read; it is never timed on its own",
-    "video_per_language[ar,fr,de,tr,es,ko,ja,zh-Hans]": "video cost is derived from the English sample scaled by each language's image ratio, not measured per language",
-    "ffmpeg_decode": "included in the frame cost, never timed on its own",
-    "writer[txt,json,srt,vtt]": "file writing is below the measurement noise and is not timed",
-    "calibrate_video_sample[all but en]": "the ten-second calibration clip is English only"
-  },
-  "limits": {"max_file_mb": 8000, "max_image_pixels": 100000000,
-             "max_pdf_pages": 2000, "max_video_seconds": 1800,
-             "frames_per_second": 2.0, "max_frames": 3600},
-  "state": {"store": "<state_dir>", "key": "ocr",
-            "files": ["<state_dir>/ocr/jobs.jsonl", "<state_dir>/ocr/costs.json"]},
-  "settings_state": {"store": "<state_dir>", "key": "ocr.settings",
-                     "files": ["<state_dir>/ocr/settings.json"]},
-  "streaming": false,
-  "translates": false,
-  "cancellation": {"granularity": "pass",
-                   "worst_case_ms": {"value": 5000, "unit": "ms", "basis": "policy",
-                                     "derived_from": ["checked before the read, between pages, between frames, before every recogniser pass and before every numeral repair, and polled every 200 ms while a recogniser runs; the bound is one page's preparation, which is not polled, plus one poll plus the kill of one process"]}},
-  "refresh_after": "2027-03-26T00:00:00+02:00",
-  "not_applicable": {
-    "text_languages": "no text input",
-    "translates": "reads text, does not translate",
-    "streaming": "per page and per frame only"
-  }
+  "note": "this example was removed rather than corrected",
+  "why": [
+    "it was a copy of the answer, and a copy goes stale exactly the way this one did: it carried contract_version 1.0, a generated_at the answer no longer has, and sample_refs that resolved in nothing shipped",
+    "the answer this engine gives is the artefact; ask for it with capabilities(live=False) and you have the current one",
+    "what is checked instead: tools/check_provenance.py validates the LIVE answer against the shipped table - every measured envelope's sample_ref must resolve to a row in ocr_engine/measurements.json - so the check follows the answer rather than a copy of it"
+  ]
 }
 ```
 
@@ -897,24 +736,41 @@ and named in `not_applicable` as `"not implemented yet"`. The build makes those
 true before the capability answer ships, and the reason-string test checks each
 field against behaviour rather than against intent.
 
-### 14.4 Calibration as a named capability
+### 14.4 Calibration is designed and NOT shipped
 
-An expired or unknown cost is never used as a number. The dispatcher either
-re-measures when the engine can do it without doing the user's work, or routes
-on capability and says the cost is unknown. OCR can re-measure cheaply, so it
-ships that as an operation rather than leaving it implied:
+An expired or unknown cost is never used as a number: the dispatcher either re-measures
+or routes on capability and says the cost is unknown. The re-measure is designed here
+and **this package does not implement it** - `run()` answers `bad_job` for it, and
+`operations.calibrate` is listed under `planned` in the capability answer with that
+reason. The numbers below are the dev cut's record of what the operation costs to run,
+not a capability a caller has today.
 
-- `calibrate` reads **one clean image per language** with the built-in sample,
-  single worker, and writes fresh cost envelopes for all nine. Measured: 2.88 s
-  (range 2.87–2.98 s over three repetitions).
-- It also samples video cost from a ten-second built-in clip: 4.58 s of work,
-  which is the 27.5 s per minute figure.
-- It never touches the user's files, never writes an output file, and is safe to
-  run while the app is idle.
-
-So the answer to "the cost expired" is a three-second job, not a guess, and the
-dispatcher can always say which of the two it did: `refreshed`, or `unknown,
-routed on capability`.
+- It reads **one clean image per language** with the built-in sample, single worker:
+  measured 2.73 s, range 2.70-2.76 s over three repetitions, nine languages
+  (`reports/calibration.json`, `calibration_ms`). Its conditions are stated in the
+  record: one image per language, nine languages, single worker, three repetitions.
+- Its video sample is **the operation's own runtime, on its own clip**, and the conditions
+  that determine it are in the record: `.cache/video_en.mp4`, h264, 1280x720, 10 fps, 100
+  frames, read at 2 fps in the bottom band, at the pipeline's **default two workers**, with
+  three cues - eight seconds of text, three lines of 18 to 25 characters - so nineteen of the
+  twenty frames carry ink. Measured 4.15 s (range 4.12-4.19).
+  **It is not a per-frame cost for arbitrary video, and it is not comparable with
+  `cost.read.video_10s_band`.** That row times a different clip: two burned-in cues, measured
+  twice - 15.01-15.18 s with one worker (`cost.read.video_10s_band`) and 8.64-8.71 s with two
+  (`cost.read.video_10s_band_parallel`). At two workers the companion row is 2.08 times this
+  one (8.65 s against 4.15 s). This clip carries more text (8.0 s, from the cue list in its own
+  record, against six seconds of text and 11 characters a line for the other clip, which are
+  that clip's own cue list in the dev tree's `tools/bench_video.py` and are **not carried by
+  these bytes**), and more frames with ink (19 of 20, against a count these bytes do not carry
+  for the other clip either), and it measures faster. **These bytes do not establish why one is faster.** Both figures
+  are measured, and each is published with the conditions that determine it; the comparison
+  between them is not a per-frame cost, and no cause is claimed for it here. An earlier
+  version of this paragraph compared the two after checking resolution, codec, frame rate and frame count,
+  found them identical, and concluded one of the two measurements must be wrong - which is
+  the mistake of reading a condition off the container. For OCR the cost is the text in the
+  frame, and no container field carries it. The cost rows are what to route on.
+- It never touches the user's files, never writes an output file, and is safe to run
+  while the app is idle.
 
 ### 14.5 Run, progress, cancel, errors
 
@@ -946,7 +802,7 @@ result = {
   "warnings": [{"code": "heavy_outline", "message": "…", "count": 3}],
   "errors": [],
   "routing": {"engine": "ocr", "chosen": {"lang": "ar"},
-              "reason": "user chose Arabic; 0.30 s/image (median of 12 runs, current). Auto-detect would take 2.08 s/image and confuses languages that share an alphabet.",
+              "reason": "user chose Arabic; 0.31 s/image (median of 80 runs, current). Auto-detect would take 2.08 s/image and confuses languages that share an alphabet.",
               "alternatives": [{"lang": "auto", "cost_state": "current", "value": 2078}]},
   "not_applicable": {"streaming": "per page and per frame only"},
   "report": {"summary": "48 cues from 10:00 of video, Arabic",
@@ -1047,10 +903,18 @@ new engine cannot ship with a contract that only it understands.
 6. **Cost contract (06:20-06:22)**: medians with range, half-spread tolerance,
    50% refresh trigger, no use of an expired cost as a number, unknown below
    three successful runs, and no sample or envelope from a failed run. OCR
-   answers an expired cost with a named `calibrate` operation measured at 2.86 s.
+   answers an expired cost with a named `calibrate` operation measured at 2.73 s
+   (range 2.70-2.76; `cost.calibrate` carries 2.762, 2.731, 2.703). The 2.86 s this
+   line used to carry was measured at 06:20 that morning and is superseded by the
+   record; and the operation is designed and NOT shipped, as 14.4 says.
 7. **Provenance (06:26)**: every number names an artefact that exists, or it is
-   `policy` and names its rule. `tools/check_provenance.py` checks all 20 claims
-   in this document and fails on any that does not resolve.
+   `policy` and names its rule. `tools/check_provenance.py` is a BUILD-TIME gate and
+   is not in this archive: it checks the JSON blocks in this document and the live
+   capability answer - 417 claims at this cut, all resolving - and it does not read
+   the prose. A reader's sweep of the prose found twelve unsupported figures in this
+   document, which is the measurement of what the checker does not cover. The earlier
+   version of this sentence said it checked "all 20 claims in this document", a count
+   of a set nobody had counted, over a tool a holder of the archive cannot run.
 8. **Contract v1.0 (06:32)**: contract_version "1.0" compared as two integers;
    licence is an object; state and settings_state are separate; costs are a list
    of entries with one envelope each plus optional secondary_costs; outputs carry
