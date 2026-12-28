@@ -147,3 +147,27 @@ good enough.
 For completeness, the repository's own `ocr-engine/CONTRACT.md` carries `contract_version: 1.4`
 and no `contract_text` line at all - it would fail c28 on that ground alone if it were ever the
 document a package shipped.
+
+## An instrument that can be silenced by the thing it diagnoses is not an instrument
+
+2026-12-28, measuring the twelve Windows questions against the ocr r70 package.
+
+Three attempts to find out where w01 hangs each reported that something happened and never said
+what. `Start-Process -ArgumentList @('-c', $code, ...)` re-tokenises its list, so python received
+`-c import` and raised SyntaxError in 0 s. `pytest --faulthandler-timeout=300` exits 4 on pytest 8,
+which removed the option, and the step's only output was its own elapsed line. And
+`faulthandler.dump_traceback_later(..., exit=True)` writes to sys.stderr, which pytest captures, so
+a 300-second run that did fire its bound produced a log with an elapsed time and no stack.
+
+One shape, three times: the instrument was silenced by the thing it was diagnosing, and each time
+the absence read like a result. The rule is two lines:
+
+- Before trusting any negative, an absence, or a silence from an instrument, run it against a case
+  known to be positive. An instrument that has never been shown to speak is a comment.
+- Prefer an artifact that exists on disk to anything that must survive a stream. A bound that fires
+  and leaves no evidence is worse than no bound, because it looks like a result: the driver now
+  opens the stack file itself and the step prints that file whatever the exit code is.
+
+The same shape was found the same day outside this repository, where a fetch tool that strips HTML
+comments reported "nothing found" across forty-six records; the fix there was to fetch one known
+positive through the same channel before believing any of the forty-six negatives.
