@@ -1,4 +1,4 @@
-conformance gate 1.4.19   2026-12-28T16:40:09+00:00
+conformance gate 1.4.19   2026-12-28T16:45:56+00:00
 contract set: 1.4   implemented: 1.4   source: told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees
 engines: reference-fixture 1.0.0
 verdict: PASS   pass 25  fail 0  skip 2  absent 0  not applicable 4   (27 checks against the engine, 4 not applicable)
@@ -79,6 +79,6 @@ reference-fixture  1.0.0  [PASS]  <package>
       note: not applicable: this package ships no copy of the closed list (no contract-free-text.json declared in shipped_paths, at the package root, or under docs/, tools/ or conformance/), so there is no copy to compare with the gate's
   c31_shipped_manifest     N/A    the manifest an engine answers is the manifest it ships
       note: not applicable: this package ships no manifest.json at its root, so there is no shipped document to compare the answered one with
-package roots, printed here and not written into the record: <path>/reference-lqr3hp5r/reference
+package roots, printed here and not written into the record: <path>/reference-sb3_6ci4/reference
 
 Judged on a packed copy of conformance/fixtures/reference, not the fixture in place: c21 asks whether the build names the tree the package was packed from.

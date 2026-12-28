@@ -1492,6 +1492,77 @@ def _set_cases(destination, ok_all):
                     for name, ok, detail in cases]
 
 
+def record_header(version: str, generated_at: str, data: dict) -> list:
+    """The header of the self-test record, written from the tree rather than by the packer.
+
+    The packer used to write these lines, which made "produced from this tree" true of the
+    case list and false of the sentence summarising it: the strings below existed in no file
+    a holder of the archive has, so nobody holding the archive could regenerate the record
+    and nobody could catch a wrong summary by running anything. A record whose summary is
+    written by a tool outside the archive is a record that only its builder can check.
+
+    The counts, stated so that a reader cannot take one for the other: the headline is the
+    run's own count, which is the INLINE ASSERTIONS. The fixture rows are listed beside it
+    and are not included in that number - 1.4.19's first header said the total "includes
+    both", which was false about two numbers that were each right.
+    """
+    cases = data.get("cases") or []
+    assertions = data.get("assertions") or []
+    not_exercised = [row.get("case") for row in cases if not row.get("ok")]
+    lines = [f"conformance gate {version} self-test",
+             f"generated_at: {generated_at}",
+             f"cases: {len(assertions)}   cases_ok: "
+             f"{sum(1 for a in assertions if a.get('ok'))}   "
+             f"cases_not_exercised: {len(not_exercised)}",
+             f"fixture_cases: {len(cases)}   inline_assertions: {len(assertions)}",
+             "the run's own count above is the inline assertions; the fixture rows are "
+             "listed separately and are not part of it"]
+    if not_exercised:
+        lines.append("not exercised: " + ", ".join(str(c) for c in not_exercised))
+    lines.append("fixtures: <path>/gate-fixtures (every machine path in this file is a "
+                 "shape: the last two components under <path>)")
+    return lines
+
+
+def shape_paths(text: str) -> str:
+    """Every absolute machine path in the record becomes a shape.
+
+    A record travels inside the archive and is read on machines that are not this one, so a
+    temp directory name in it is a fact about the box that built the cut and not about the
+    gate. The packer used to do this to a record it had written itself; now the tree writes
+    the record, so the tree shapes the paths - which also keeps the record reproducible,
+    because a holder running the same command gets the same shapes.
+    """
+    import re
+    pattern = re.compile(r"(?<![\w/])/(?:[\w.\-]+/)+[\w.\-]+")
+
+    def shape(match):
+        parts = [part for part in match.group(0).split("/") if part]
+        return "<path>/" + "/".join(parts[-2:]) if len(parts) >= 2 else match.group(0)
+
+    return pattern.sub(shape, text)
+
+
+def record_stamp(root: str) -> str:
+    """The day the record says it was generated.
+
+    Read from the tree when the tree carries one, so that a holder of the archive can
+    regenerate the record and get the same bytes back; the clock otherwise, which is what a
+    tree that has never been packed gets.
+    """
+    import datetime
+    path = os.path.join(root, "record-stamp.txt")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            stamp = handle.read().strip()
+        if stamp:
+            return stamp
+    except OSError:
+        pass
+    return datetime.datetime.now(datetime.timezone.utc).replace(
+        microsecond=0).isoformat()
+
+
 def main(args) -> int:
     destination = args.keep or tempfile.mkdtemp(prefix="gate-fixtures-")
     cases = [fixtures.reference()] + fixtures.build(destination)

@@ -69,6 +69,10 @@ def main(argv=None) -> int:
         "selftest", help="prove every check can fail: run the reference engine and "
                          "one deliberately broken variant per check")
     self_test.add_argument("--json-out", default=None)
+    self_test.add_argument("--record-out", dest="record_out", default="",
+                           help="write the self-test record (header plus this run's text) "
+                                "to this path; a holder of the archive can delete the "
+                                "shipped record, run this, and diff")
     self_test.add_argument("--keep", default=None,
                            help="keep the generated fixtures in this directory")
 
@@ -83,5 +87,31 @@ def main(argv=None) -> int:
         return package_main(["--out", args.out])
     if args.command == "run":
         return runner.main_run(args)
-    from .selftest import main as selftest_main
-    return selftest_main(args)
+    from .selftest import main as selftest_main, record_header, record_stamp
+    record_out = getattr(args, "record_out", "")
+    if not record_out:
+        return selftest_main(args)
+    # THE RECORD IS WRITTEN HERE, BY THE TREE, AND THE SHIPPED FILE IS BYTE-IDENTICAL TO
+    # WHAT THIS PRODUCES. A holder of the archive deletes selftest.txt, runs this, and
+    # diffs; if the two differ, the shipped record was not made by the tree.
+    import contextlib
+    import io
+    import json as _json
+    import tempfile
+    buffer = io.StringIO()
+    temporary = not args.json_out
+    if temporary:
+        args.json_out = os.path.join(tempfile.mkdtemp(), "selftest.json")
+    with contextlib.redirect_stdout(buffer):
+        code = selftest_main(args)
+    text = buffer.getvalue()
+    import sys as _sys
+    _sys.stdout.write(text)
+    with open(args.json_out, encoding="utf-8") as handle:
+        data = _json.load(handle)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    header = record_header(spec.GATE_VERSION, record_stamp(root), data)
+    from .selftest import shape_paths
+    with open(record_out, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(header) + "\n\n" + shape_paths(text))
+    return code

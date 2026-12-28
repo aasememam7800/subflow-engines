@@ -1,7 +1,7 @@
 gate 1.4.19, and this file travels inside it.
 
   version  1.4.19  (conformance/conformance/spec.py, GATE_VERSION)
-  entries  65 members, counted by the packer
+  entries  67 members, counted by the packer
   supersedes  conformance-gate-1.4.18.tar-149eea5f-1abb3ae4.gz
               sha256 149eea5f074a5986e33868fca95983b5e1d256e095f5404fda843a607307a5b0, 284,178 bytes
   refused     conformance-gate-1.4.15.tar-4ab5a942-d3e4b1be.gz

@@ -326,8 +326,17 @@ def regenerate_selftest(root: str, version: str) -> dict:
                 shutil.rmtree(os.path.join(base, name), ignore_errors=True)
                 dirs.remove(name)
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    import datetime
+    generated_at = datetime.datetime.now(datetime.timezone.utc).replace(
+        microsecond=0).isoformat()
+    # THE STAMP IS A MEMBER, NOT A CLOCK READ: the record says when it was generated, and a
+    # holder regenerating it from the archive has to get the same bytes, so the day travels
+    # inside the tree rather than being read again at the second run.
+    with open(os.path.join(root, "record-stamp.txt"), "w", encoding="utf-8") as handle:
+        handle.write(generated_at + "\n")
     run = subprocess.run([sys.executable, "-B", "-m", "conformance", "selftest",
-                          "--json-out", json_out],
+                          "--json-out", json_out,
+                          "--record-out", os.path.join(os.path.abspath(root), "selftest.txt")],
                          cwd=root, capture_output=True, text=True, env=env)
     text = sanitise(run.stdout)
     try:
@@ -351,35 +360,27 @@ def regenerate_selftest(root: str, version: str) -> dict:
     failed = [row.get("case") for row in cases if not row.get("ok")]
     unexercised = sorted({str(row.get("expected")) for row in cases
                           if not row.get("ok") and row.get("expected") not in (None, "", "none")})
-    generated_at = datetime.datetime.now(datetime.timezone.utc).replace(
-        microsecond=0).isoformat()
     conditions = ("cut on a box with the contract layer, every case exercised"
                   if not failed else
                   f"{len(failed)} case(s) not exercised here; the checks they would have "
                   f"proven are {', '.join(unexercised) or 'unnamed'}, and each needs an "
                   f"importable contract layer this box does not have")
-    # THE TOTAL FIRST, because that is the number the run prints and the number a reader
-    # compares against it. 1.4.18's header read "cases: 102" while its console line read
-    # "101 cases, 100 ok", and the two families below are the parts of that total rather
-    # than rivals to it.
-    header = [f"conformance gate {version} self-test",
-              f"generated_at: {generated_at}",
-              f"cases: {max(len(cases), len(assertions))}   cases_ok: "
-              f"{max(sum(1 for r in cases if r.get('ok')), sum(1 for a in assertions if a.get('ok')))}"
-              f"   cases_not_exercised: {len(failed)}",
-              f"fixture_cases: {len(cases)}   inline_assertions: {len(assertions)}"
-              f"   (the total above is the run's own count, which includes both)",
-              # the fixture rows and the inline assertions are both cases, and a header
-              # that counted only the first understated the record it heads
-              f"assertions: {len(assertions)}   assertions_ok: "
-              f"{sum(1 for a in assertions if a.get('ok'))}",
-              f"conditions: {conditions}"]
-    if failed:
-        header.append("not exercised: " + ", ".join(str(c) for c in failed))
-    header.append("fixtures: <path>/gate-fixtures (every machine path in this file is a "
-                  "shape: the last two components under <path>)")
-    with open(os.path.join(root, "selftest.txt"), "w", encoding="utf-8") as handle:
-        handle.write("\n".join(header) + "\n\n" + text)
+    # THE HEADER IS NOT WRITTEN HERE ANY MORE. It is written by the tree, in
+    # conformance/selftest.py record_header(), through `--record-out`, so that a holder of
+    # the archive can delete selftest.txt, run the same command and get the same bytes. The
+    # packer owning text in a record is how 1.4.19 came to carry a sentence about its own
+    # counts that was false while both numbers in it were right: nobody holding the archive
+    # could regenerate the sentence, so nobody could catch it by running anything.
+    for name in ("selftest.txt", "selftest.json"):
+        with open(os.path.join(root, name), "r", encoding="utf-8") as handle:
+            body = handle.read()
+        found = ABSOLUTE.search(body)
+        if found:
+            raise SystemExit(f"{name} still carries an absolute path ({found.group(0)}); "
+                             "refusing to pack")
+    # the json carries the same provenance the header does: the version, the day the tree
+    # stamped, the conditions, and the cases this box could not exercise. It is written here
+    # because it is data, not a sentence about data - the sentence lives in the tree.
     data.update({"gate_version": version, "generated_at": generated_at,
                  "cases_not_exercised": failed, "conditions": conditions})
     with open(os.path.join(root, "selftest.json"), "w", encoding="utf-8") as handle:
