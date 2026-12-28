@@ -274,11 +274,15 @@ def check_against_tree(archive: str, root: str) -> int:
     return 0
 
 
-ABSOLUTE = re.compile(r'(?<![\w./-])/(?:tmp|home|workspace|Users|var|private|build|mnt)'
-                      r'/[^\s"\',;)\]}]+')
-
-
-ROOT_COMPONENTS = {"tmp", "home", "workspace", "Users", "var", "private", "build", "mnt"}
+# THE PACKER DOES NOT OWN THIS ANY MORE. The pattern and the shaping live in the tree, at
+# conformance/conformance/packaging.py, and this script imports them: two definitions of one
+# property, one of them where only the builder can see it, is how the record's header came to
+# say something false about its own counts. There is one definition, and it is a member of
+# the archive, so a reader can check it.
+_TREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "conformance")
+if _TREE not in sys.path:
+    sys.path.insert(0, _TREE)
+from conformance.packaging import ABSOLUTE, ROOT_COMPONENTS, shape_of  # noqa: E402
 
 
 def shape_of(path: str) -> str:
@@ -326,8 +330,17 @@ def regenerate_selftest(root: str, version: str) -> dict:
                 shutil.rmtree(os.path.join(base, name), ignore_errors=True)
                 dirs.remove(name)
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    import datetime
+    generated_at = datetime.datetime.now(datetime.timezone.utc).replace(
+        microsecond=0).isoformat()
+    # THE STAMP IS A MEMBER, NOT A CLOCK READ: the record says when it was generated, and a
+    # holder regenerating it from the archive has to get the same bytes, so the day travels
+    # inside the tree rather than being read again at the second run.
+    with open(os.path.join(root, "record-stamp.txt"), "w", encoding="utf-8") as handle:
+        handle.write(generated_at + "\n")
     run = subprocess.run([sys.executable, "-B", "-m", "conformance", "selftest",
-                          "--json-out", json_out],
+                          "--json-out", json_out,
+                          "--record-out", os.path.join(os.path.abspath(root), "selftest.txt")],
                          cwd=root, capture_output=True, text=True, env=env)
     text = sanitise(run.stdout)
     try:
@@ -351,28 +364,27 @@ def regenerate_selftest(root: str, version: str) -> dict:
     failed = [row.get("case") for row in cases if not row.get("ok")]
     unexercised = sorted({str(row.get("expected")) for row in cases
                           if not row.get("ok") and row.get("expected") not in (None, "", "none")})
-    generated_at = datetime.datetime.now(datetime.timezone.utc).replace(
-        microsecond=0).isoformat()
     conditions = ("cut on a box with the contract layer, every case exercised"
                   if not failed else
                   f"{len(failed)} case(s) not exercised here; the checks they would have "
                   f"proven are {', '.join(unexercised) or 'unnamed'}, and each needs an "
                   f"importable contract layer this box does not have")
-    header = [f"conformance gate {version} self-test",
-              f"generated_at: {generated_at}",
-              f"cases: {len(cases)}   cases_ok: {sum(1 for r in cases if r.get('ok'))}"
-              f"   cases_not_exercised: {len(failed)}",
-              # the fixture rows and the inline assertions are both cases, and a header
-              # that counted only the first understated the record it heads
-              f"assertions: {len(assertions)}   assertions_ok: "
-              f"{sum(1 for a in assertions if a.get('ok'))}",
-              f"conditions: {conditions}"]
-    if failed:
-        header.append("not exercised: " + ", ".join(str(c) for c in failed))
-    header.append("fixtures: <path>/gate-fixtures (every machine path in this file is a "
-                  "shape: the last two components under <path>)")
-    with open(os.path.join(root, "selftest.txt"), "w", encoding="utf-8") as handle:
-        handle.write("\n".join(header) + "\n\n" + text)
+    # THE HEADER IS NOT WRITTEN HERE ANY MORE. It is written by the tree, in
+    # conformance/selftest.py record_header(), through `--record-out`, so that a holder of
+    # the archive can delete selftest.txt, run the same command and get the same bytes. The
+    # packer owning text in a record is how 1.4.19 came to carry a sentence about its own
+    # counts that was false while both numbers in it were right: nobody holding the archive
+    # could regenerate the sentence, so nobody could catch it by running anything.
+    for name in ("selftest.txt", "selftest.json"):
+        with open(os.path.join(root, name), "r", encoding="utf-8") as handle:
+            body = handle.read()
+        found = ABSOLUTE.search(body)
+        if found:
+            raise SystemExit(f"{name} still carries an absolute path ({found.group(0)}); "
+                             "refusing to pack")
+    # the json carries the same provenance the header does: the version, the day the tree
+    # stamped, the conditions, and the cases this box could not exercise. It is written here
+    # because it is data, not a sentence about data - the sentence lives in the tree.
     data.update({"gate_version": version, "generated_at": generated_at,
                  "cases_not_exercised": failed, "conditions": conditions})
     with open(os.path.join(root, "selftest.json"), "w", encoding="utf-8") as handle:
@@ -425,8 +437,21 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
                           "--json-out", json_out, "--md-out", md_out],
                          cwd=root, capture_output=True, text=True,
                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    # THE FIFTH RECORD. report.txt travelled inside 1.4.18 headed "conformance gate 1.4.9"
+    # and inside the first 1.4.19 headed 1.4.18, because it was not in the list this build
+    # regenerates and not in the list the pre-pack check reads. A record nobody regenerates
+    # is a record that describes the cut before this one.
+    txt_out = os.path.join(packed_root, "report.txt")
+    stdout_lines = run.stdout.splitlines()
+    if stdout_lines and stdout_lines[0].startswith("conformance gate "):
+        # the run prints its own header; the file gets one header, not two
+        stdout_lines = stdout_lines[1:]
+    with open(txt_out, "w", encoding="utf-8") as handle:
+        handle.write(f"conformance gate {version}   {generated_at}\n"
+                     + "\n".join(stdout_lines) + "\n")
     written = {}
-    for name, path in (("report.json", json_out), ("report.md", md_out)):
+    for name, path in (("report.json", json_out), ("report.md", md_out),
+                       ("report.txt", txt_out)):
         try:
             with open(path, "r", encoding="utf-8") as handle:
                 body = handle.read()
@@ -445,6 +470,14 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
                                    "fixture in place: c21 asks whether the build names the "
                                    "tree the package was packed from")
             body = json.dumps(parsed, indent=1, ensure_ascii=False) + "\n"
+        elif name == "report.txt":
+            lines = body.splitlines()
+            if lines and lines[0].startswith("conformance gate "):
+                lines = [f"conformance gate {version}   {generated_at}"] + lines[1:]
+            body = "\n".join(lines) + (
+                "\n\nJudged on a packed copy of conformance/fixtures/reference, not the "
+                "fixture in place: c21 asks whether the build names the tree the package was "
+                "packed from.\n")
         else:
             lines = [line for line in body.splitlines()]
             lines = [f"Gate {version} run at {generated_at}." if line.startswith("Gate ")
@@ -463,7 +496,8 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
 def check_records(root: str, version: str, case_names=None) -> list:
     """The three rules, run before packing: provenance, hygiene, and a real case set."""
     problems = []
-    for name in ("selftest.json", "selftest.txt", "report.json", "report.md"):
+    for name in ("selftest.json", "selftest.txt", "report.json", "report.md",
+                 "report.txt"):
         path = os.path.join(root, name)
         if not os.path.exists(path):
             problems.append(f"{name} is absent: an absent record is honest, a carried-in "
@@ -607,18 +641,50 @@ def update_provenance(root: str, version: str, out_dir: str, entries=None) -> di
 
 def write_manifest(out_dir: str, built: dict, root: str) -> str:
     """One line per archive, outside every archive, so it can be right about all of them."""
+    path = os.path.join(out_dir, "MANIFEST.txt")
+    # THE SIGNER FIELDS ARE CARRIED OVER, NEVER RECOMPUTED. A rebuild must not erase who
+    # signed an earlier cut, and a row that has no signature yet says so: `pending` is a
+    # value, not a blank, because a reader has to be able to tell "no signature yet" from
+    # "nobody looked". Rows that predate the fields say why they are empty rather than
+    # looking like an omission - the gate was attested inside a package's review until
+    # 1.4.19, which is true and checkable.
+    NOT_RECORDED = ("not recorded (attested inside a package's review until 1.4.19)")
+    carried = {}
+    if os.path.isfile(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.rstrip("\n")
+            if not line or line.startswith("#") or "\t" not in line:
+                continue
+            fields = line.split("\t")
+            if len(fields) >= 6:
+                def _value(text, prefix):
+                    text = text.strip()
+                    return text[len(prefix):].strip() if text.startswith(prefix) else text
+                carried[fields[0]] = (_value(fields[4], "signed_by"),
+                                      _value(fields[5], "signed_at"))
     rows = []
     for name in sorted(os.listdir(out_dir)):
         if not name.endswith(".gz"):
             continue
-        path = os.path.join(out_dir, name)
-        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        archive_path = os.path.join(out_dir, name)
+        digest = hashlib.sha256(open(archive_path, "rb").read()).hexdigest()
         version = name.split("-gate-")[-1].split(".tar-")[0]
-        rows.append(f"{version}\t{name}\tsha256 {digest}\t{os.path.getsize(path)} bytes")
-    path = os.path.join(out_dir, "MANIFEST.txt")
+        if version in carried:
+            signed_by, signed_at = carried[version]
+        elif name == built["name"]:
+            signed_by, signed_at = "pending", "pending"
+        else:
+            signed_by, signed_at = NOT_RECORDED, NOT_RECORDED
+        rows.append(f"{version}\t{name}\tsha256 {digest}\t{os.path.getsize(archive_path)} bytes"
+                    f"\tsigned_by {signed_by}\tsigned_at {signed_at}")
     header = ["Every gate archive in this directory, with the digest of its own bytes.",
               "This file is not a member of any archive, which is why it can be right about",
-              "all of them; the signature names a head and one of these digests.", ""]
+              "all of them; the signature names a head and one of these digests.",
+              "",
+              "Six tab-separated fields per row, in this order: version, filename,",
+              "sha256 <digest>, <bytes> bytes, signed_by <identity>, signed_at <day>.",
+              "signed_by reads `pending` between the build and the signature, and a row that",
+              "predates the field reads `not recorded` with its reason rather than a blank.", ""]
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(header) + "\n".join(rows) + "\n")
     if not any(built["name"] in row for row in rows):

@@ -144,6 +144,27 @@ class _Engine:
                                           + ["zzz/not-here.py"])
         if behaviour == "shipped_unsorted":
             doc["shipped_paths"] = list(reversed(doc.get("shipped_paths") or []))
+        if behaviour == "cost_expired_no_pinned_day":
+            # A DOCUMENT WITH NO DAY TO PIN AND AN ENVELOPE THAT HAS EXPIRED. No
+            # generated_at and no measured_at anywhere, so the gate cannot judge expiry at
+            # the document's own day and must fall back to the runner's date - the branch at
+            # checks.py:814 (`if day is None`) and the finding at :953 (`expired true, because
+            # expires_at ... has passed`), which no case reached. Both are named as well as
+            # numbered, because a bare line number rots. The expiry is
+            # 2000-01-01 rather than a recent date: a case that only fires on the day it was
+            # written is the defect this self-test just stopped committing.
+            doc.pop("generated_at", None)
+
+            def _strip(node):
+                if isinstance(node, dict):
+                    node.pop("measured_at", None)
+                    for value in node.values():
+                        _strip(value)
+                elif isinstance(node, list):
+                    for value in node:
+                        _strip(value)
+
+            _strip(doc)
         return doc
 
     def build_manifest(self) -> dict:
@@ -176,6 +197,28 @@ class _Engine:
             doc["costs"] = [row] + list((doc.get("costs") or [])[1:])
             doc["costs_not_measured"] = [{"operation": row.get("operation"),
                                           "reason": "no run has been timed here"}]
+        if self.mutation.get("behaviour") == "cost_expired_no_pinned_day":
+            # c06 reads the costs out of THIS answer, so the expired envelope belongs here;
+            # the manifest is stripped of its days by manifest(), which is what leaves the
+            # gate no day to pin. 2000-01-01 so the finding is true on any day this runs.
+            rows = doc.get("costs") or []
+            if rows and isinstance(rows[0], dict):
+                # expired FALSE with a date in the past: the contradiction at checks.py:953's branch,
+                # which fires only when the row says it has not expired and the date says it
+                # has. Setting expired True would take the other branch and prove nothing
+                # about this one.
+                row = rows[0]
+                row["expired"] = False
+                row["cost_state"] = "current"
+                row["usable"] = True
+                row.pop("note", None)
+                envelope = row.get("cost")
+                if not isinstance(envelope, dict):
+                    envelope = {"value": 1.0}
+                    row["cost"] = envelope
+                inner = envelope.get("wall_clock_seconds")
+                target = inner if isinstance(inner, dict) else envelope
+                target["expires_at"] = "2000-01-01"
         if self.mutation.get("behaviour") == "publish_foreign_rows":
             # the defect: a row measured on another machine published as this one's
             fresh = docs.spec.cost_entry(docs._sample_values(self._read_state()))

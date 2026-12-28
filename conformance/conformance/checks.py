@@ -2702,7 +2702,7 @@ def _leaf_differences(shipped, answered, path="", out=None):
     return out
 
 
-def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
+def shipped_manifest_matches(ev, ctx, check: Check, today: str = "") -> Check:
     """The manifest the engine ANSWERS is the manifest the package SHIPS.
 
     c21 asks whether the declared build matches the tree. This asks the larger question the
@@ -2803,8 +2803,14 @@ def shipped_manifest_matches(ev, ctx, check: Check) -> Check:
         reasons.append(declared_reason)
     machine_reason = "; ".join(reasons)
     shipped_leaves = _leaves_map(shipped)
+    # THE DAY IS AN ARGUMENT, NOT A READING OF THE CLOCK. Production passes nothing and the
+    # default is the system date, because a package whose shipped expiry is in the past must
+    # still be reported stale against the real today. The gate's own self-test passes a fixed
+    # day instead: a self-test is a verdict about the gate, and a verdict that changes when
+    # the date rolls over is not a verdict about the bytes. It went red on 2026-12-28 for
+    # exactly this reason, having been green the day before, on the same bytes.
     stale, unknown = _staleness_by_own_terms(root, shipped_leaves, machine_leaves,
-                                            datetime.date.today().isoformat())
+                                            today or datetime.date.today().isoformat())
     for where, left, reason in stale[:check.limit]:
         check.fail(engine, f"manifest.json{where}",
                    "a shipped value that is true on the machine that packed it",

@@ -39,7 +39,7 @@ jobs:
               line = line.strip()
               if not line or line.startswith("#") or "\t" not in line:
                   continue
-              v, name, digest, size = line.split("\t")
+              v, name, digest, size = line.split("\t")[:4]
               if v == version:
                   rows.append((name, digest.replace("sha256 ", "").strip(), int(size.split()[0])))
           if len(rows) != 1:

@@ -2,12 +2,14 @@
 check it was built to fail, and nothing else fails with it."""
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import shutil
 import tempfile
 
 from . import checks, probe, report as render, runner, spec
+from .packaging import shape_paths  # one definition, shared with the packer
 from .fixtures import build as fixtures
 from .model import FAIL, PASS
 
@@ -544,6 +546,26 @@ def _set_cases(destination, ok_all):
         st = _statuses(report)
         cases.append((name, st.get("c06_cost_arithmetic") == wanted,
                       f"c06 {st.get('c06_cost_arithmetic')}, wanted {wanted}"))
+
+    # THE EXPIRY BRANCH NO CASE REACHED. A document with no generated_at and no measured_at
+    # leaves the gate no day to pin, so expiry is judged at the runner's date - a fact about
+    # the run rather than about the bytes - and an envelope that has expired must still be a
+    # finding there. The expiry in the fixture is 2000-01-01, so the finding is true on every
+    # date this case could ever run on; a case whose outcome depended on which day it ran is
+    # the defect this change removes, not one it adds.
+    name = "c06h-cost-expired-with-no-day-to-pin"
+    _nested_shape(destination, name, {"name": name, "check": "c06_cost_arithmetic",
+                                      "behaviour": "cost_expired_no_pinned_day"})
+    report = runner.run_gate([{"id": name, "path": os.path.join(destination, name)}],
+                             absent=[], allow_network=False, probe_timeout=300,
+                             contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                             implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    st = _statuses(report)
+    _row = [c for c in report.engines[0].checks if c.id == "c06_cost_arithmetic"]
+    _named = any("expired" in (f.field or "") for c in _row for f in c.findings)
+    cases.append((name, st.get("c06_cost_arithmetic") == "fail" and _named,
+                  f"c06 {st.get('c06_cost_arithmetic')}, "
+                  f"{'named the expired envelope' if _named else 'did NOT name it'}"))
 
     # c26, built by hand rather than through the engine: the construction the reference
     # package cannot express. An engine re-stamps the rows it publishes, so every row it
@@ -1132,6 +1154,16 @@ def _set_cases(destination, ok_all):
                                 "capabilities_live_false": {"value": {"costs": []}}}}
 
     empty_build = "1.0.0+e3b0c44298fc"      # the digest of an empty declared set
+    # THE DAY THIS SELF-TEST IS JUDGED AT, FIXED, AND THE FIXTURES BUILT RELATIVE TO IT.
+    # The gate forbids a clock in a verdict; its own self-test read the clock and a fixture
+    # written with a fixed 2026-12-27 expired on 2026-12-28, turning the signed gate's
+    # self-test red everywhere on that day. A date written into a fixture rots by arithmetic
+    # nobody re-reads, so no fixture below carries one: they carry offsets from this day.
+    selftest_today = datetime.date(2026, 12, 28)
+
+    def _day(offset):
+        return (selftest_today + datetime.timedelta(days=offset)).isoformat()
+
     root, ev = _package("1.0.0+deadbeefcafe", empty_build)
     check = checks.Check("c21_build_identity", "build names the tree it was packed from")
     checks.build_identity(ev, {}, check)
@@ -1171,17 +1203,17 @@ def _set_cases(destination, ok_all):
     # this gate, so those leaves are excluded, named with both values, and counted; every
     # other field is still compared, which the second case here proves.
     foreign = {"frame_region": {"values": [
-        {"cost": {"expires_at": "2027-03-27", "sample": "median of 3 ok runs: 12.5 ms"}}]},
+        {"cost": {"expires_at": _day(90), "sample": "median of 3 ok runs: 12.5 ms"}}]},
         "measurement_table": {"build_identity_reason": "binary_missing"}}
     root, ev = _package(empty_build, empty_build, foreign)
     with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
                    "frame_region": {"values": [
-                       {"cost": {"expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                       {"cost": {"expires_at": _day(30), "sample": "one pass: 11.9 ms"}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(ev, {}, check)
+    checks.shipped_manifest_matches(ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-foreign-machine-s-envelope-is-excluded-and-counted",
                   check.status == PASS
                   and any("excluded as machine-relative" in note for note in check.notes)
@@ -1193,7 +1225,7 @@ def _set_cases(destination, ok_all):
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [], "name": "shipped-name",
                    "frame_region": {"values": [{"cost": {
-                       "expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                       "expires_at": _day(-1), "sample": "one pass: 11.9 ms"}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
     stale_ev = {"engine_id": "ships-a-manifest", "load": {"root": stale_root},
                 "source": stale_root,
@@ -1201,10 +1233,10 @@ def _set_cases(destination, ok_all):
                     "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                     "shipped_paths": [], "name": "answered-name",
                     "frame_region": {"values": [{"cost": {
-                        "expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                        "expires_at": _day(-1), "sample": "one pass: 11.9 ms"}}]},
                     "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(stale_ev, {}, check)
+    checks.shipped_manifest_matches(stale_ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-stale-field-still-fails-on-a-foreign-machine",
                   check.status == FAIL
                   and any(f.field == "manifest.json.name" for f in check.findings)
@@ -1218,21 +1250,56 @@ def _set_cases(destination, ok_all):
     # every machine, and a sample naming a record the package does not carry. The partition
     # is by leaf name, so without these two the check would pass a shipped value that is
     # wrong everywhere.
+    # THE PROOF THE FIX ASKS FOR, IN ONE TEST: the same question of the same bytes at three
+    # todays, one before the judged day, one on it, and one well after. The fixture is built
+    # relative to the day it is judged at, which is the whole point - a fixture with a fixed
+    # date in it rots the moment that date passes, and that is what turned this self-test red
+    # everywhere on 2026-12-28. If these three disagree, the fix has demonstrated nothing
+    # about the class of defect it was written for.
+    three = []
+    for offset in (-400, 0, 400):
+        day = (selftest_today + datetime.timedelta(days=offset)).isoformat()
+
+        def _relative(base, days):
+            return (datetime.date.fromisoformat(base) + datetime.timedelta(days=days)).isoformat()
+
+        answered_extra = {"frame_region": {"values": [
+            {"cost": {"expires_at": _relative(day, 90),
+                      "sample": "median of 3 ok runs: 12.5 ms"}}]},
+            "measurement_table": {"build_identity_reason": "binary_missing"}}
+        shipped_extra = {"frame_region": {"values": [
+            {"cost": {"expires_at": _relative(day, 30),
+                      "sample": "one pass: 11.9 ms"}}]},
+            "measurement_table": {"build_identity_reason": "binary_missing"}}
+        probe_root, probe_ev = _package(empty_build, empty_build, answered_extra)
+        with open(os.path.join(probe_root, "manifest.json"), "w", encoding="utf-8") as handle:
+            doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": []}
+            doc.update(shipped_extra)
+            json.dump(doc, handle)
+        probe_check = checks.Check("c31_shipped_manifest",
+                                   "the manifest answered is the one shipped")
+        checks.shipped_manifest_matches(probe_ev, {}, probe_check, today=day)
+        three.append((probe_check.status, len(probe_check.findings)))
+    cases.append(("c31-the-same-bytes-answer-the-same-at-three-todays",
+                  len(set(three)) == 1 and three[0][0] == PASS,
+                  f"{three} at offsets -400, 0, +400 from {selftest_today.isoformat()}"))
+
     stale_root = _tempfile.mkdtemp(dir=destination)
     with open(os.path.join(stale_root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
-                   "frame_region": {"values": [{"cost": {"expires_at": "2026-01-01"}}]},
+                   "frame_region": {"values": [{"cost": {"expires_at": _day(-365)}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
     stale_ev = {"engine_id": "ships-a-manifest", "load": {"root": stale_root},
                 "source": stale_root,
                 "calls": {"manifest": {"value": {
                     "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                     "shipped_paths": [],
-                    "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]},
+                    "frame_region": {"values": [{"cost": {"expires_at": _day(-30)}}]},
                     "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(stale_ev, {}, check)
+    checks.shipped_manifest_matches(stale_ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-shipped-date-that-expired-everywhere-fails-on-a-foreign-machine",
                   check.status == FAIL
                   and any(f.field.endswith("expires_at") for f in check.findings),
@@ -1350,16 +1417,16 @@ def _set_cases(destination, ok_all):
     root = _tempfile.mkdtemp(dir=destination)
     shipped_doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
-                   "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]}}
+                   "frame_region": {"values": [{"cost": {"expires_at": _day(30)}}]}}
     answered_doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                     "shipped_paths": [],
-                    "frame_region": {"values": [{"cost": {"expires_at": "2027-03-27"}}]}}
+                    "frame_region": {"values": [{"cost": {"expires_at": _day(90)}}]}}
     with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(shipped_doc, handle)
     ev = {"engine_id": "ships-a-manifest", "load": {"root": root}, "source": root,
           "calls": {"manifest": {"value": answered_doc}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(ev, {}, check)
+    checks.shipped_manifest_matches(ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatable",
                   check.status == PASS
                   and any("excluded as undatable" in note for note in check.notes)
@@ -1424,6 +1491,63 @@ def _set_cases(destination, ok_all):
         ok_all = ok_all and ok
     return ok_all, [{"case": name, "ok": bool(ok), "detail": detail}
                     for name, ok, detail in cases]
+
+
+def record_header(version: str, generated_at: str, data: dict) -> list:
+    """The header of the self-test record, written from the tree rather than by the packer.
+
+    The packer used to write these lines, which made "produced from this tree" true of the
+    case list and false of the sentence summarising it: the strings below existed in no file
+    a holder of the archive has, so nobody holding the archive could regenerate the record
+    and nobody could catch a wrong summary by running anything. A record whose summary is
+    written by a tool outside the archive is a record that only its builder can check.
+
+    The counts, stated so that a reader cannot take one for the other: the headline is the
+    run's own count, which is the INLINE ASSERTIONS. The fixture rows are listed beside it
+    and are not included in that number - 1.4.19's first header said the total "includes
+    both", which was false about two numbers that were each right.
+    """
+    cases = data.get("cases") or []
+    assertions = data.get("assertions") or []
+    not_exercised = [row.get("case") for row in cases if not row.get("ok")]
+    lines = [f"conformance gate {version} self-test",
+             f"generated_at: {generated_at}",
+             f"cases: {len(assertions)}   cases_ok: "
+             f"{sum(1 for a in assertions if a.get('ok'))}   "
+             f"cases_not_exercised: {len(not_exercised)}",
+             f"fixture_cases: {len(cases)}   inline_assertions: {len(assertions)}",
+             "the run's own count above is the inline assertions; the fixture rows are "
+             "listed separately and are not part of it"]
+    if not_exercised:
+        lines.append("not exercised: " + ", ".join(str(c) for c in not_exercised))
+    lines.append("fixtures: <path>/gate-fixtures (every machine path in this file is a "
+                 "shape: the last two components under <path>)")
+    lines.append("stamp: record-stamp.txt beside this file is a member, not a cache: it is "
+                 "the day this record says it was generated, shipped inside the archive so "
+                 "that regenerating the record from these bytes reproduces the same bytes "
+                 "instead of reading the clock again. Delete it and the record cannot be "
+                 "reproduced, only re-made.")
+    return lines
+
+
+def record_stamp(root: str) -> str:
+    """The day the record says it was generated.
+
+    Read from the tree when the tree carries one, so that a holder of the archive can
+    regenerate the record and get the same bytes back; the clock otherwise, which is what a
+    tree that has never been packed gets.
+    """
+    import datetime
+    path = os.path.join(root, "record-stamp.txt")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            stamp = handle.read().strip()
+        if stamp:
+            return stamp
+    except OSError:
+        pass
+    return datetime.datetime.now(datetime.timezone.utc).replace(
+        microsecond=0).isoformat()
 
 
 def main(args) -> int:

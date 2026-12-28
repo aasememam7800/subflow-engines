@@ -1,9 +1,9 @@
-gate 1.4.18, and this file travels inside it.
+gate 1.4.19, and this file travels inside it.
 
-  version  1.4.18  (conformance/conformance/spec.py, GATE_VERSION)
-  entries  65 members, counted by the packer
-  supersedes  conformance-gate-1.4.17.tar-80b99233-3dbf31cb.gz
-              sha256 80b992338657f2e49c9585783043307b42fc2fc2c68d3575d26724e7a8ef2a8b, 278,009 bytes
+  version  1.4.19  (conformance/conformance/spec.py, GATE_VERSION)
+  entries  66 members, counted by the packer
+  supersedes  conformance-gate-1.4.18.tar-149eea5f-1abb3ae4.gz
+              sha256 149eea5f074a5986e33868fca95983b5e1d256e095f5404fda843a607307a5b0, 284,178 bytes
   refused     conformance-gate-1.4.15.tar-4ab5a942-d3e4b1be.gz
               sha256 4ab5a94269f05f4fa665174076c2ad61e921f7c446f1f7a5c10a46f8e1057d34, 274,841 bytes - cut and refused unsigned, so it is NOT a predecessor of this one
   refused     conformance-gate-1.4.15.tar-9c30a8af-036bb86a.gz
@@ -51,6 +51,31 @@ to catch. Its `package_files` docstring also said `.cache` was no longer exclude
 judged a cache, both false against its own bytes. The code fix itself was accepted on that
 archive; this one changes text, records and that one docstring, and no executable line.
 
+
+The registry's row shape, described here so that a reader of this archive can check the
+registry against a description that the archive itself carries. It is stated generically and
+names no digest, because this file travels inside the container it would have to describe.
+
+    version <TAB> filename <TAB> sha256 <digest> <TAB> <bytes> bytes <TAB> signed_by <identity> <TAB> signed_at <day>
+
+Six fields, tab-separated, one row per archive, in version order. `signed_by` reads
+`pending` between the build and the signature and is written by the signer as a second
+commit that touches nothing else; a row that predates the field reads `not recorded` with
+its reason, because a blank and a pending value look the same to a reader and mean opposite
+things. The digest in a row is the digest of that archive's own bytes, so a signature that
+names a different one is a refusal rather than an edit.
+
+Two known defects in the registry, stated here rather than fixed here, because this cut is
+about the clock and the row shape and a change that fixes three things cannot be read as a
+statement about one:
+
+  - there is no 1.4.5 row. The registry runs 1.3.6 and then 1.4.6 onwards, so a reader who
+    counts cuts from the registry will count one fewer than were built. Nothing reconstructs
+    it: an archive that does not exist cannot be given a digest.
+  - the rows are ordered by filename, which is lexicographic, so 1.4.10 sorts before 1.4.6
+    and the last row is not the newest cut. The readers that need the newest parse the
+    version as numbers rather than taking the last line, which is why this has never
+    produced a wrong answer; it is still a file that cannot be read top-to-bottom.
 
 Where this tree comes from, stated so that it cannot go stale.
 
