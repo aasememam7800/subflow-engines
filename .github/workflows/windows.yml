@@ -1172,6 +1172,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'the gate self-test did not pass on this platform'; exit 1 }
           python -c "import json; d=json.load(open('out/selftest.json')); print('selftest cases:', d.get('cases') or d.get('total') or len(d.get('results', []))); print(json.dumps(d.get('summary', {}))[:400])"
 
+      - name: Print the run result's outputs beside the outputs directory
+        # PERMANENT, AND IT JUDGES NOTHING. On 2026-12-28 c17 skipped on windows-latest
+        # with "no output was available" while the same bytes and the same gate judged four
+        # outputs on Linux, and nothing in this job could say whether the engine wrote no
+        # file or the harness collected none: the probe's evidence is printed nowhere and
+        # dies with the runner. Those two failures have different consequences and they look
+        # identical from outside, so the evidence becomes part of every run.
+        #
+        # An entry with no file is a harness or path problem. A file with no entry is the
+        # engine not reporting what it wrote. Neither is the engine writing nothing.
+        if: always()
+        continue-on-error: true
+        working-directory: conformance
+        shell: pwsh
+        run: python ../.github/scripts/print_run_outputs.py .cold/ocr-engine ocr
+
       - name: Upload the conformance report
         if: always()
         uses: actions/upload-artifact@v4
