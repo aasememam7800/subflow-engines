@@ -26,10 +26,16 @@ def main(argv) -> int:
     run = evidence.get("run") or {}
     job = run.get("job") or {}
     result = run.get("result") or {}
-    print("run result outputs:", json.dumps(result.get("outputs")))
+    def _describe(label, doc):
+        doc = doc or {}
+        print(f"{label} status:", json.dumps(doc.get("status")))
+        print(f"{label} errors:", json.dumps(doc.get("errors")))
+        print(f"{label} outputs:", json.dumps(doc.get("outputs")))
+        print(f"{label} keys:", json.dumps(sorted(doc)[:14]))
+
+    _describe("run result", result)
     for variant in run.get("variants") or []:
-        got = (variant.get("result") or {}).get("outputs")
-        print(f"run({variant.get('kind')}) outputs:", json.dumps(got))
+        _describe(f"run({variant.get('kind')})", variant.get("result"))
     # WHAT THE PROBE WAS GIVEN, AND WHETHER IT IS THERE. An empty outputs list beside an
     # empty directory has two readings and they have opposite consequences: a probe handed
     # media it does not have produces nothing and the skip is a fixture bound; a probe with
