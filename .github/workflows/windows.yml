@@ -2258,12 +2258,20 @@ jobs:
           # not quote an argument that contains spaces. So the driver is written to a file and
           # run in the foreground: no -c, no Start-Process, nothing to quote wrong.
           $driver = Join-Path $env:RUNNER_TEMP 'single_question.py'
+          # The dump goes to a file of its own, not to stderr: on run 52301414941 the process
+          # exited at 300.3 s with the stack written to sys.stderr and pytest's capture
+          # swallowed it, so the log showed the elapsed line and nothing else. -s is passed as
+          # well, but the file is what the step prints, because a dump that depends on a
+          # capture setting is a dump that can go missing again.
+          $stackFile = Join-Path $env:RUNNER_TEMP 'single_stack.txt'
           $lines = @(
             'import faulthandler',
+            'import os',
             'import sys',
             'import pytest',
-            'faulthandler.dump_traceback_later(int(sys.argv[1]), exit=True)',
-            'sys.exit(pytest.main([sys.argv[2], "-q", "-rs"]))'
+            "stack = open(os.path.join(os.environ['RUNNER_TEMP'], 'single_stack.txt'), 'w', buffering=1)",
+            'faulthandler.dump_traceback_later(int(sys.argv[1]), exit=True, file=stack)',
+            'sys.exit(pytest.main([sys.argv[2], "-s", "-q", "-rs"]))'
           )
           Set-Content -Path $driver -Value $lines -Encoding utf8
           $watch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -2272,6 +2280,9 @@ jobs:
           $watch.Stop()
           $elapsed = [math]::Round($watch.Elapsed.TotalSeconds, 1)
           Write-Output "elapsed: $elapsed s; exit: $code; the bound was $bound s and faulthandler exits with a stack at it"
+          Write-Output '--- the stack, if the bound fired (this is the measurement) ---'
+          if (Test-Path $stackFile) { Get-Content $stackFile | ForEach-Object { Write-Output $_ } }
+          else { Write-Output 'no stack file: the question finished before the bound' }
           Write-Output 'this step is the measurement, and its exit code is printed rather than enforced: the twelve step below is what refuses a red'
           exit 0
 
