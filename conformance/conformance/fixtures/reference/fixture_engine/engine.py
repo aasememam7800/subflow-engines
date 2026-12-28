@@ -148,7 +148,9 @@ class _Engine:
             # A DOCUMENT WITH NO DAY TO PIN AND AN ENVELOPE THAT HAS EXPIRED. No
             # generated_at and no measured_at anywhere, so the gate cannot judge expiry at
             # the document's own day and must fall back to the runner's date - the branch at
-            # checks.py:815 and the finding at :957, which no case reached. The expiry is
+            # checks.py:814 (`if day is None`) and the finding at :953 (`expired true, because
+            # expires_at ... has passed`), which no case reached. Both are named as well as
+            # numbered, because a bare line number rots. The expiry is
             # 2000-01-01 rather than a recent date: a case that only fires on the day it was
             # written is the defect this self-test just stopped committing.
             doc.pop("generated_at", None)
@@ -201,7 +203,7 @@ class _Engine:
             # gate no day to pin. 2000-01-01 so the finding is true on any day this runs.
             rows = doc.get("costs") or []
             if rows and isinstance(rows[0], dict):
-                # expired FALSE with a date in the past: the contradiction at checks.py:951,
+                # expired FALSE with a date in the past: the contradiction at checks.py:953's branch,
                 # which fires only when the row says it has not expired and the date says it
                 # has. Setting expired True would take the other branch and prove nothing
                 # about this one.
