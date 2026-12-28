@@ -54,6 +54,14 @@ on:
         description: 'Dispatch only: copy the repository tests/test_windows_contract.py into the extracted package so the twelve Windows questions are measured against it, then remove it again before the suite step'
         type: boolean
         default: false
+      checklist_single:
+        description: 'Dispatch only: run just this one checklist test, by the name pytest knows it by, with checklist_single_seconds as its bound'
+        type: string
+        default: ''
+      checklist_single_seconds:
+        description: 'Dispatch only: the bound for checklist_single, in seconds'
+        type: number
+        default: 300
 
 permissions:
   contents: read
@@ -2226,6 +2234,41 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python (Join-Path $env:GITHUB_WORKSPACE '.github/scripts/ocr_arabic_measurement.py')
           Write-Output "arabic measurement exit: $LASTEXITCODE"
+
+      - name: One checklist question alone, with a stated bound
+        # Dispatch-only. It exists to tell a hang from a slow pass: the twelve's own step
+        # bounds every question at 60 s, and at 60 s a hang and a question that needs 90 s
+        # look identical from the outside. faulthandler is the instrument - at the bound it
+        # prints every thread's stack and exits, so a hang says where it was, not only that
+        # it was long. Nothing here changes the twelve's budget; it measures one question
+        # with a bound that is printed beside it.
+        if: inputs.checklist_from_repo == true && inputs.checklist_single != ''
+        working-directory: .shipped/ocr-engine
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bound = [int]${{ inputs.checklist_single_seconds }}
+          $name = '${{ inputs.checklist_single }}'
+          Write-Output "one question alone: tests/test_windows_contract.py::$name, bound $bound seconds"
+          Write-Output "faulthandler dumps every thread's stack at $bound seconds; the process is killed $((60)) seconds after that if it has still not exited"
+          $out = Join-Path $env:RUNNER_TEMP 'single.out'
+          $err = Join-Path $env:RUNNER_TEMP 'single.err'
+          $watch = [System.Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath 'python' -ArgumentList @('-m','pytest',"tests/test_windows_contract.py::$name",'-q','-rs','-p','faulthandler',"--faulthandler-timeout=$bound") -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
+          $finished = $p.WaitForExit(($bound + 60) * 1000)
+          if (-not $finished) {
+            try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
+            $p.WaitForExit(10000) | Out-Null
+          }
+          $watch.Stop()
+          $elapsed = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+          Write-Output "elapsed: $elapsed s; exited on its own: $finished"
+          Write-Output '--- stdout ---'
+          if (Test-Path $out) { Get-Content $out | ForEach-Object { Write-Output $_ } }
+          Write-Output '--- stderr ---'
+          if (Test-Path $err) { Get-Content $err | ForEach-Object { Write-Output $_ } }
+          if ($finished) { Write-Output "exit: $($p.ExitCode)" } else { Write-Output 'exit: killed after the bound plus 60 seconds' }
 
       - name: Which of the twelve Windows questions this tree can answer
         working-directory: .
