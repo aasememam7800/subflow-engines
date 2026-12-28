@@ -125,3 +125,40 @@ repository's own `ocr-engine/` tree in place (`repository_tree`).
   handlers.
 - nothing in the application references these engines: this signs a surface no application
   exercises yet.
+
+## Addendum, added 2026-12-28 after filing
+
+**A run of the archive as an archive exists, and section 4 says there is none.** Run 52315432694,
+ocr job 161796378614, head 7490991 on `cut/ocr-r70`, manually triggered, success: the ocr job 10m 2s
+and every other job 0 s, a dispatch limited to the ocr job. Its extraction step reports the archive
+sha256 323cc988, which is the digest this review signs, and 243 files extracted with `tests/` (27),
+`corpus/` (81) and `tools/` (28) coming from the package rather than laid over from the repository.
+Its driver printed 218 collected, 204 passed, 14 skipped, 0 failed, 0 killed in 484.1 s, with the
+fourteen skips named, and they are the same names and reasons as the in-place run.
+
+So the archive as an archive has been measured on Windows, and the three measurements agree: that
+run, the in-place run at 52313014934, and my own Linux run of the extracted archive (218
+collected, 209 passed, 9 skipped, 0 failed). Section 4's sentence, "none is recorded for r71 in
+anything I could read", is wrong as a statement about the runs and right only as a statement about
+the repository: before this addendum the run id occurred in no tracked markdown, json or workflow
+file on the branch, I searched those, and I did not open the Actions run list. That is the mistake
+worth recording. A verdict that treats absence from the record as absence from the runs teaches
+its reader to trust absence too much, which is the same error as citing a count without the
+machine it came from.
+
+Limits on this addendum, stated so it is not read as more than it is: the run's identity, head,
+status and job durations are read from its run page. I could not open the job log with the tools I
+have, so the five numbers are the driver's as they were reported to me, not a log I read. The head
+commit 7490991 no longer resolves on `cut/ocr-r70`, so the run's tree can be identified only by the
+archive digest it printed, 323cc988, which is the digest hashed for this review.
+
+**Two notes in the same place rather than in new files.** `REVIEWS/README.md` was behind the
+directory it indexes when this verdict was filed: its table named `REVIEWS-ocr-r68.md` as current
+for this engine while the directory carried `ocr-r68.md`, and it listed neither r69 nor r71. By
+the README's own rule, a file whose digest does not match the archive it is filed against is a
+filing error, and an index that names a file which is not there is the same class. It was
+corrected in 289523c while this addendum was being written and now lists `ocr-r71.md` with the
+digest signed here; the error is recorded because that is what a reader of the older index met,
+not because it is still there. And section 3's three stale prose defects are record fixes for the
+next cut, not engine defects: the engine bytes do what they say, nothing in section 3 is a reason
+to withhold this signature, and it was signed with them recorded.
