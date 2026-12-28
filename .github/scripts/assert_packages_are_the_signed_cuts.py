@@ -91,6 +91,19 @@ def read_json(path: str):
 
 
 def main(argv) -> int:
+    """Two predicates, both always evaluated, each reported on its own.
+
+    The record predicate asks whether every file in packages/ is the cut EXPECTED.json
+    names. The signed predicate asks whether every entry that declares itself signed agrees
+    with the line that engine's builder signed. They are different questions about the same
+    file and a green of one is not a green of the other, so they print separately and either
+    one failing fails the job.
+
+    A candidate declares `"signed": false` in EXPECTED.json and the signed predicate reports
+    NOT APPLICABLE with that reason. Explicit, not skipped: a job that skips when the answer
+    is inconvenient cannot be read without knowing when it skips, and its silence says two
+    different things.
+    """
     root = argv[1] if len(argv) > 1 else "packages"
     expected_path = os.path.join(root, "EXPECTED.json")
     expected, problem = read_json(expected_path)
@@ -103,85 +116,125 @@ def main(argv) -> int:
         print(f"{expected_path} names no engine")
         return 2
     signed_dir = os.path.join(root, "signed")
-    problems, summary = [], []
+    record_problems, signed_problems, record_lines, signed_lines = [], [], [], []
+    digests, builds = {}, {}
+
+    # --- predicate 1: the file is the cut the record names ------------------------------
     for engine, entry in sorted(engines.items()):
         archive_path = os.path.join(root, entry.get("file", ""))
         if not os.path.isfile(archive_path):
-            problems.append(f"{engine}: {expected_path} names {entry.get('file')!r} and it is "
-                            f"not in {root}/")
+            record_problems.append(f"{engine}: {expected_path} names {entry.get('file')!r} "
+                                   f"and it is not in {root}/")
             continue
         digest = hashlib.sha256(open(archive_path, "rb").read()).hexdigest()
-        if digest != str(entry.get("sha256") or "").lower():
-            problems.append(f"{engine}: {entry['file']} hashes to {digest} and "
-                            f"{expected_path} names {entry.get('sha256')} for "
-                            f"{entry.get('cut')}")
+        digests[engine] = digest
+        declared = str(entry.get("sha256") or "").lower()
+        if digest != declared:
+            record_problems.append(f"{engine}: {entry['file']} hashes to {digest} and "
+                                   f"{expected_path} names {declared} for {entry.get('cut')}")
             continue
         inside = manifest_inside(archive_path)
         if not isinstance(inside, dict):
             inside = {"_error": f"the manifest inside read as {type(inside).__name__}"}
         if inside.get("_error"):
-            problems.append(f"{engine}: {entry['file']} could not be read: {inside['_error']}")
+            record_problems.append(f"{engine}: {entry['file']} could not be read: "
+                                   f"{inside['_error']}")
             continue
         build = str(inside.get("build") or "")
+        builds[engine] = build
         if build and build != str(entry.get("build") or ""):
-            problems.append(f"{engine}: {entry['file']} carries build {build} and "
-                            f"{expected_path} names {entry.get('build')} for "
-                            f"{entry.get('cut')}")
+            record_problems.append(f"{engine}: {entry['file']} carries build {build} and "
+                                   f"{expected_path} names {entry.get('build')} for "
+                                   f"{entry.get('cut')}")
             continue
+        record_lines.append(f"{engine} {entry.get('cut')} sha256 {digest[:12]} build "
+                            f"{build or '(not declared)'}")
+
+    # --- predicate 2: a signed entry agrees with the line its builder signed ------------
+    for engine, entry in sorted(engines.items()):
+        declared_signed = entry.get("signed")
+        if declared_signed is None:
+            signed_problems.append(
+                f"{engine}: {expected_path} does not say whether {entry.get('cut')} is "
+                f"signed, and a partition that depends on the subject declaring its own "
+                f"state has to be declared in the record: add \"signed\": true or false")
+            continue
+        if not declared_signed:
+            signed_lines.append(
+                f"{engine} {entry.get('cut')}: NOT APPLICABLE - {expected_path} records "
+                f"this cut as a candidate, not a signed cut, so there is no signed line for "
+                f"these bytes; the record predicate above is the whole statement about them")
+            continue
+        digest = digests.get(engine)
+        build = builds.get(engine)
         signed_path = os.path.join(signed_dir, f"{engine}.json")
         signed, problem = read_json(signed_path)
         if signed is None:
-            problems.append(f"{engine}: there is no signed line at {signed_path} ({problem}), "
-                            f"so nothing states which cut {entry['file']} is the signature "
-                            f"for; {expected_path} names {entry.get('cut')}")
+            signed_problems.append(f"{engine}: there is no signed line at {signed_path} "
+                                   f"({problem}), so nothing states which cut {entry['file']} "
+                                   f"is the signature for; {expected_path} names "
+                                   f"{entry.get('cut')} and calls it signed")
             continue
         signed_cut = signed.get("cut")
         signed_digest = str(signed.get("sha256") or "").lower()
         signed_build = str(signed.get("build") or "")
-        if signed_digest and signed_digest != digest:
-            problems.append(f"{engine}: {entry['file']} hashes to {digest} and "
-                            f"{signed_path} records the signed digest {signed_digest} for "
-                            f"{signed_cut}")
-        if signed_build and signed_build != build:
-            problems.append(f"{engine}: {entry['file']} carries build {build} and "
-                            f"{signed_path} records {signed_build} for {signed_cut}")
+        if digest and signed_digest and signed_digest != digest:
+            signed_problems.append(f"{engine}: {entry['file']} hashes to {digest} and "
+                                   f"{signed_path} records the signed digest {signed_digest} "
+                                   f"for {signed_cut}")
+        if build and signed_build and signed_build != build:
+            signed_problems.append(f"{engine}: {entry['file']} carries build {build} and "
+                                   f"{signed_path} records {signed_build} for {signed_cut}")
         if cut_number(entry.get("cut")) < cut_number(signed_cut):
-            problems.append(f"{engine}: {expected_path} names {entry.get('cut')} and the "
-                            f"signature is for {signed_cut}: the subject in {root}/ is OLDER "
-                            f"than the cut that was signed, so a job testing it reports on "
-                            f"bytes nobody is releasing")
+            signed_problems.append(f"{engine}: {expected_path} names {entry.get('cut')} and "
+                                   f"the signature is for {signed_cut}: the subject in {root}/ "
+                                   f"is OLDER than the cut that was signed, so a job testing "
+                                   f"it reports on bytes nobody is releasing")
         if not signed.get("signature_recorded_at"):
-            problems.append(f"{engine}: {signed_path} does not say where the signature is "
-                            f"recorded; a durable locator is what makes the line checkable "
-                            f"by someone who is not in this conversation")
-        summary.append(f"{engine} {entry.get('cut')} sha256 {digest[:12]} build "
-                       f"{build or '(not declared)'}")
-    # predicate 5: a signature with no archive to match it
+            signed_problems.append(f"{engine}: {signed_path} does not say where the signature "
+                                   f"is recorded; a durable locator is what makes the line "
+                                   f"checkable by someone who is not in this conversation")
+        signed_lines.append(f"{engine} {entry.get('cut')}: signed, digest and build agree "
+                            f"with {signed_path}")
+    # a signature with no archive to match it, in either predicate's terms
     if os.path.isdir(signed_dir):
         for name in sorted(os.listdir(signed_dir)):
             if not name.endswith(".json"):
                 continue
             engine = name[:-5]
             if engine not in engines:
-                problems.append(f"{signed_dir}/{name} signs a cut for {engine!r} and "
-                                f"{expected_path} has no archive for it")
+                signed_problems.append(f"{signed_dir}/{name} signs a cut for {engine!r} and "
+                                       f"{expected_path} has no archive for it")
     else:
-        problems.append(f"there is no {signed_dir}/ directory, so no builder has recorded "
-                        f"which cut their archive is the signature for")
-    for line in summary:
-        print(line)
-    if problems:
-        print("")
-        print("PACKAGES/ IS NOT THE CUTS THEIR BUILDERS SIGNED, and this is the finding rather "
-              "than a detail: a job that tests one of these archives reports on bytes nobody "
-              "is releasing. Each line below names the file, the digest it has and the digest "
-              "the record names.")
-        for problem in problems:
-            print(f"  {problem}")
-        return 1
+        signed_problems.append(f"there is no {signed_dir}/ directory, so no builder has "
+                               f"recorded which cut their archive is the signature for")
+
+    print("record predicate: every file in " + root + "/ is the cut " + expected_path + " names")
+    for line in record_lines:
+        print("  " + line)
+    if record_problems:
+        print("  FAIL")
+        for problem in record_problems:
+            print("    " + problem)
+    else:
+        print("  PASS: " + ", ".join(f"{engine} {entry.get('cut')}"
+                                     for engine, entry in sorted(engines.items())))
     print("")
-    print(f"every file in {root}/ is the cut its builder signed: " + ", ".join(
-        f"{engine} {entry.get('cut')}" for engine, entry in sorted(engines.items())))
+    print("signed predicate: every entry that declares itself signed agrees with its "
+          "builder's signed line")
+    for line in signed_lines:
+        print("  " + line)
+    if signed_problems:
+        print("  FAIL")
+        for problem in signed_problems:
+            print("    " + problem)
+    else:
+        print("  PASS")
+    if record_problems or signed_problems:
+        print("")
+        print("PACKAGES/ DOES NOT MATCH ITS RECORD. Each line above names the file, the "
+              "predicate that failed, and the value the record gives instead.")
+        return 1
     return 0
 
 

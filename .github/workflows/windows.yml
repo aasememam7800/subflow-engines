@@ -102,7 +102,7 @@ env:
 
 jobs:
   packages_are_the_cuts:
-    name: packages are the cuts their record names (required, offline)
+    name: packages/ match the record, and a signed cut matches its signature (required, offline)
     if: ${{ !inputs.ocr_only }}
     runs-on: ubuntu-latest
     # The engine-link job tested packages/formats-engine.tar.gz and reported a formats
