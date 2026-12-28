@@ -2,6 +2,7 @@
 check it was built to fail, and nothing else fails with it."""
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import shutil
@@ -1132,6 +1133,16 @@ def _set_cases(destination, ok_all):
                                 "capabilities_live_false": {"value": {"costs": []}}}}
 
     empty_build = "1.0.0+e3b0c44298fc"      # the digest of an empty declared set
+    # THE DAY THIS SELF-TEST IS JUDGED AT, FIXED, AND THE FIXTURES BUILT RELATIVE TO IT.
+    # The gate forbids a clock in a verdict; its own self-test read the clock and a fixture
+    # written with a fixed 2026-12-27 expired on 2026-12-28, turning the signed gate's
+    # self-test red everywhere on that day. A date written into a fixture rots by arithmetic
+    # nobody re-reads, so no fixture below carries one: they carry offsets from this day.
+    selftest_today = datetime.date(2026, 12, 28)
+
+    def _day(offset):
+        return (selftest_today + datetime.timedelta(days=offset)).isoformat()
+
     root, ev = _package("1.0.0+deadbeefcafe", empty_build)
     check = checks.Check("c21_build_identity", "build names the tree it was packed from")
     checks.build_identity(ev, {}, check)
@@ -1171,17 +1182,17 @@ def _set_cases(destination, ok_all):
     # this gate, so those leaves are excluded, named with both values, and counted; every
     # other field is still compared, which the second case here proves.
     foreign = {"frame_region": {"values": [
-        {"cost": {"expires_at": "2027-03-27", "sample": "median of 3 ok runs: 12.5 ms"}}]},
+        {"cost": {"expires_at": _day(90), "sample": "median of 3 ok runs: 12.5 ms"}}]},
         "measurement_table": {"build_identity_reason": "binary_missing"}}
     root, ev = _package(empty_build, empty_build, foreign)
     with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
                    "frame_region": {"values": [
-                       {"cost": {"expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                       {"cost": {"expires_at": _day(30), "sample": "one pass: 11.9 ms"}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(ev, {}, check)
+    checks.shipped_manifest_matches(ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-foreign-machine-s-envelope-is-excluded-and-counted",
                   check.status == PASS
                   and any("excluded as machine-relative" in note for note in check.notes)
@@ -1193,7 +1204,7 @@ def _set_cases(destination, ok_all):
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [], "name": "shipped-name",
                    "frame_region": {"values": [{"cost": {
-                       "expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                       "expires_at": _day(-1), "sample": "one pass: 11.9 ms"}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
     stale_ev = {"engine_id": "ships-a-manifest", "load": {"root": stale_root},
                 "source": stale_root,
@@ -1201,10 +1212,10 @@ def _set_cases(destination, ok_all):
                     "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                     "shipped_paths": [], "name": "answered-name",
                     "frame_region": {"values": [{"cost": {
-                        "expires_at": "2026-12-27", "sample": "one pass: 11.9 ms"}}]},
+                        "expires_at": _day(-1), "sample": "one pass: 11.9 ms"}}]},
                     "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(stale_ev, {}, check)
+    checks.shipped_manifest_matches(stale_ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-stale-field-still-fails-on-a-foreign-machine",
                   check.status == FAIL
                   and any(f.field == "manifest.json.name" for f in check.findings)
@@ -1218,21 +1229,56 @@ def _set_cases(destination, ok_all):
     # every machine, and a sample naming a record the package does not carry. The partition
     # is by leaf name, so without these two the check would pass a shipped value that is
     # wrong everywhere.
+    # THE PROOF THE FIX ASKS FOR, IN ONE TEST: the same question of the same bytes at three
+    # todays, one before the judged day, one on it, and one well after. The fixture is built
+    # relative to the day it is judged at, which is the whole point - a fixture with a fixed
+    # date in it rots the moment that date passes, and that is what turned this self-test red
+    # everywhere on 2026-12-28. If these three disagree, the fix has demonstrated nothing
+    # about the class of defect it was written for.
+    three = []
+    for offset in (-400, 0, 400):
+        day = (selftest_today + datetime.timedelta(days=offset)).isoformat()
+
+        def _relative(base, days):
+            return (datetime.date.fromisoformat(base) + datetime.timedelta(days=days)).isoformat()
+
+        answered_extra = {"frame_region": {"values": [
+            {"cost": {"expires_at": _relative(day, 90),
+                      "sample": "median of 3 ok runs: 12.5 ms"}}]},
+            "measurement_table": {"build_identity_reason": "binary_missing"}}
+        shipped_extra = {"frame_region": {"values": [
+            {"cost": {"expires_at": _relative(day, 30),
+                      "sample": "one pass: 11.9 ms"}}]},
+            "measurement_table": {"build_identity_reason": "binary_missing"}}
+        probe_root, probe_ev = _package(empty_build, empty_build, answered_extra)
+        with open(os.path.join(probe_root, "manifest.json"), "w", encoding="utf-8") as handle:
+            doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
+                   "shipped_paths": []}
+            doc.update(shipped_extra)
+            json.dump(doc, handle)
+        probe_check = checks.Check("c31_shipped_manifest",
+                                   "the manifest answered is the one shipped")
+        checks.shipped_manifest_matches(probe_ev, {}, probe_check, today=day)
+        three.append((probe_check.status, len(probe_check.findings)))
+    cases.append(("c31-the-same-bytes-answer-the-same-at-three-todays",
+                  len(set(three)) == 1 and three[0][0] == PASS,
+                  f"{three} at offsets -400, 0, +400 from {selftest_today.isoformat()}"))
+
     stale_root = _tempfile.mkdtemp(dir=destination)
     with open(os.path.join(stale_root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump({"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
-                   "frame_region": {"values": [{"cost": {"expires_at": "2026-01-01"}}]},
+                   "frame_region": {"values": [{"cost": {"expires_at": _day(-365)}}]},
                    "measurement_table": {"build_identity_reason": "binary_missing"}}, handle)
     stale_ev = {"engine_id": "ships-a-manifest", "load": {"root": stale_root},
                 "source": stale_root,
                 "calls": {"manifest": {"value": {
                     "contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                     "shipped_paths": [],
-                    "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]},
+                    "frame_region": {"values": [{"cost": {"expires_at": _day(-30)}}]},
                     "measurement_table": {"build_identity_reason": "binary_missing"}}}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(stale_ev, {}, check)
+    checks.shipped_manifest_matches(stale_ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-shipped-date-that-expired-everywhere-fails-on-a-foreign-machine",
                   check.status == FAIL
                   and any(f.field.endswith("expires_at") for f in check.findings),
@@ -1350,16 +1396,16 @@ def _set_cases(destination, ok_all):
     root = _tempfile.mkdtemp(dir=destination)
     shipped_doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                    "shipped_paths": [],
-                   "frame_region": {"values": [{"cost": {"expires_at": "2026-12-27"}}]}}
+                   "frame_region": {"values": [{"cost": {"expires_at": _day(30)}}]}}
     answered_doc = {"contract_version": "1.4", "version": "1.0.0", "build": empty_build,
                     "shipped_paths": [],
-                    "frame_region": {"values": [{"cost": {"expires_at": "2027-03-27"}}]}}
+                    "frame_region": {"values": [{"cost": {"expires_at": _day(90)}}]}}
     with open(os.path.join(root, "manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(shipped_doc, handle)
     ev = {"engine_id": "ships-a-manifest", "load": {"root": root}, "source": root,
           "calls": {"manifest": {"value": answered_doc}}}
     check = checks.Check("c31_shipped_manifest", "the manifest answered is the one shipped")
-    checks.shipped_manifest_matches(ev, {}, check)
+    checks.shipped_manifest_matches(ev, {}, check, today=selftest_today.isoformat())
     cases.append(("c31-a-clock-derived-leaf-with-no-pinned-day-is-excluded-as-undatable",
                   check.status == PASS
                   and any("excluded as undatable" in note for note in check.notes)
