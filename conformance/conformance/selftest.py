@@ -546,6 +546,26 @@ def _set_cases(destination, ok_all):
         cases.append((name, st.get("c06_cost_arithmetic") == wanted,
                       f"c06 {st.get('c06_cost_arithmetic')}, wanted {wanted}"))
 
+    # THE EXPIRY BRANCH NO CASE REACHED. A document with no generated_at and no measured_at
+    # leaves the gate no day to pin, so expiry is judged at the runner's date - a fact about
+    # the run rather than about the bytes - and an envelope that has expired must still be a
+    # finding there. The expiry in the fixture is 2000-01-01, so the finding is true on every
+    # date this case could ever run on; a case whose outcome depended on which day it ran is
+    # the defect this change removes, not one it adds.
+    name = "c06h-cost-expired-with-no-day-to-pin"
+    _nested_shape(destination, name, {"name": name, "check": "c06_cost_arithmetic",
+                                      "behaviour": "cost_expired_no_pinned_day"})
+    report = runner.run_gate([{"id": name, "path": os.path.join(destination, name)}],
+                             absent=[], allow_network=False, probe_timeout=300,
+                             contract_versions=list(spec.SUPPORTED_CONTRACT_VERSIONS),
+                             implemented_version=spec.SUPPORTED_CONTRACT_VERSIONS[-1])
+    st = _statuses(report)
+    _row = [c for c in report.engines[0].checks if c.id == "c06_cost_arithmetic"]
+    _named = any("expired" in (f.field or "") for c in _row for f in c.findings)
+    cases.append((name, st.get("c06_cost_arithmetic") == "fail" and _named,
+                  f"c06 {st.get('c06_cost_arithmetic')}, "
+                  f"{'named the expired envelope' if _named else 'did NOT name it'}"))
+
     # c26, built by hand rather than through the engine: the construction the reference
     # package cannot express. An engine re-stamps the rows it publishes, so every row it
     # serves is attributable and judged, and a mutation of it can never reach a table the

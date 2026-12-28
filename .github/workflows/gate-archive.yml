@@ -38,7 +38,7 @@ jobs:
               line = line.strip()
               if not line or line.startswith("#") or "\t" not in line:
                   continue
-              version, name, digest, size = line.split("\t")
+              version, name, digest, size = line.split("\t")[:4]
               digest = digest.replace("sha256 ", "").strip()
               size = int(size.split()[0])
               rows.setdefault(version, []).append((name, digest, size))

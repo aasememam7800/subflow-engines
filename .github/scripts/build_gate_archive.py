@@ -607,18 +607,50 @@ def update_provenance(root: str, version: str, out_dir: str, entries=None) -> di
 
 def write_manifest(out_dir: str, built: dict, root: str) -> str:
     """One line per archive, outside every archive, so it can be right about all of them."""
+    path = os.path.join(out_dir, "MANIFEST.txt")
+    # THE SIGNER FIELDS ARE CARRIED OVER, NEVER RECOMPUTED. A rebuild must not erase who
+    # signed an earlier cut, and a row that has no signature yet says so: `pending` is a
+    # value, not a blank, because a reader has to be able to tell "no signature yet" from
+    # "nobody looked". Rows that predate the fields say why they are empty rather than
+    # looking like an omission - the gate was attested inside a package's review until
+    # 1.4.19, which is true and checkable.
+    NOT_RECORDED = ("not recorded (attested inside a package's review until 1.4.19)")
+    carried = {}
+    if os.path.isfile(path):
+        for line in open(path, encoding="utf-8"):
+            line = line.rstrip("\n")
+            if not line or line.startswith("#") or "\t" not in line:
+                continue
+            fields = line.split("\t")
+            if len(fields) >= 6:
+                def _value(text, prefix):
+                    text = text.strip()
+                    return text[len(prefix):].strip() if text.startswith(prefix) else text
+                carried[fields[0]] = (_value(fields[4], "signed_by"),
+                                      _value(fields[5], "signed_at"))
     rows = []
     for name in sorted(os.listdir(out_dir)):
         if not name.endswith(".gz"):
             continue
-        path = os.path.join(out_dir, name)
-        digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        archive_path = os.path.join(out_dir, name)
+        digest = hashlib.sha256(open(archive_path, "rb").read()).hexdigest()
         version = name.split("-gate-")[-1].split(".tar-")[0]
-        rows.append(f"{version}\t{name}\tsha256 {digest}\t{os.path.getsize(path)} bytes")
-    path = os.path.join(out_dir, "MANIFEST.txt")
+        if version in carried:
+            signed_by, signed_at = carried[version]
+        elif name == built["name"]:
+            signed_by, signed_at = "pending", "pending"
+        else:
+            signed_by, signed_at = NOT_RECORDED, NOT_RECORDED
+        rows.append(f"{version}\t{name}\tsha256 {digest}\t{os.path.getsize(archive_path)} bytes"
+                    f"\tsigned_by {signed_by}\tsigned_at {signed_at}")
     header = ["Every gate archive in this directory, with the digest of its own bytes.",
               "This file is not a member of any archive, which is why it can be right about",
-              "all of them; the signature names a head and one of these digests.", ""]
+              "all of them; the signature names a head and one of these digests.",
+              "",
+              "Six tab-separated fields per row, in this order: version, filename,",
+              "sha256 <digest>, <bytes> bytes, signed_by <identity>, signed_at <day>.",
+              "signed_by reads `pending` between the build and the signature, and a row that",
+              "predates the field reads `not recorded` with its reason rather than a blank.", ""]
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(header) + "\n".join(rows) + "\n")
     if not any(built["name"] in row for row in rows):
