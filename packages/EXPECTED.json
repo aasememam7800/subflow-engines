@@ -20,10 +20,10 @@
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
       "cut": "r73",
-      "build": "1.0.0+c2433cdae368",
-      "sha256": "5f1b143e9ee946950a821ef63fc9cf5a8b13c75705dda9e0cb8ee84417ecf656",
-      "status": "candidate, not yet signed as a package. r73 is one rule landing in three paths, two tests and one null: the cost, raw quality and samples paths all read recorded_at + ENVELOPE_DAYS from one source, the two tests that pinned the old rule were changed rather than the engine, and the single null in build_identity.identity gained a not_applicable entry with the token kept beside it. Joined here from four transport parts and verified before use: 29,895,271 bytes, sha256 5f1b143e..., 243 members, build 1.0.0+c2433cdae368, tests_digest cab21eda... recomputed with the archive's own tools/build_tests_digest.py. The builder's suite on these bytes: 219 collected, 210 passed, 9 skipped, 0 failed. No verdict on these bytes is recorded yet.",
-      "tests_digest": "cab21edaf5a953e7abc0b05aa64fcca877b83f5345594306eea3498c325084a0",
+      "build": "1.0.0+7a1f8292896a",
+      "sha256": "f84eb6401bd0bcae2b8d5ec6e7d4d5182367ab330e130383cb0494913e48e2d9",
+      "status": "candidate, not yet signed as a package. These are the second bytes to carry the cut number r73 and they supersede the r73 of sha256 5f1b143e... and build 1.0.0+c2433cdae368, which was measured green on gate 1.4.18 minutes earlier; the cut number is the builder's and the digests are what identify the bytes. Changed from that archive: tests/test_defects.py and docs/ENGINE-NOTES.md, plus manifest.json and ocr_engine/tests_digest.json following them - no engine behaviour. The two tests that failed on Windows against the previous bytes were rewritten to assert the new rule. Joined here from eight transport parts and verified before use: 29,896,564 bytes, sha256 f84eb640..., 243 members, build 1.0.0+7a1f8292896a, tests_digest d83f6f82... recomputed with the archive's own tools/build_tests_digest.py. No verdict on these bytes is recorded yet.",
+      "tests_digest": "d83f6f8278fa6495f5c9b32342c76538872d82002cf6635468d1c89df60e2f0e",
       "signed": false
     }
   },
