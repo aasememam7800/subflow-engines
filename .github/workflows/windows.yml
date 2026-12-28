@@ -929,6 +929,25 @@ jobs:
             Write-Output "  $engine -> $dir ($files files, from $source)"
           }
 
+      - name: Install tesseract, so the gate's probe can actually read
+        # COPIED FROM THE ocr JOB, DELIBERATELY AND UNCHANGED. Without it the gate's probe
+        # on windows-latest gets status failed / tesseract_missing on the pdf and video runs,
+        # produces no files, and c17 skips - so the Windows row never exercises the read path
+        # the package exists for. On 2026-12-28 that read like an engine defect for twenty
+        # minutes before the diagnostic step printed the error code. A row that judges four
+        # real outputs is worth more than a row that judges two well-formed failures.
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install tesseract --no-progress -y
+          $install = 'C:\Program Files\Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          Write-Output "installed: $install"
+          & (Join-Path $install 'tesseract.exe') --version
+
       - name: Say which gate this is, by archive hash and by its own version
         shell: pwsh
         run: |
