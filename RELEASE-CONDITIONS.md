@@ -527,3 +527,59 @@ the other: a file copied to make two trees agree is a third lineage, not a resol
 What this condition does not do: it does not say whether `packages/` should also carry the
 `packages/signed/*.json` records, it does not say which lineage is authoritative beyond those two
 paths, and it does not amend condition 21.
+
+
+## Closing evidence, recorded 2026-12-28
+
+Each entry names the run or the artifact it rests on, because a condition closed by a sentence
+nobody can follow is worse than an open one.
+
+### 19 - closed, and by the pair of runs the condition asked for
+
+The four rows were red on windows-latest at `b62f3f94` (run 52274679956) and green on Linux. They are
+green on windows-latest at r71: run 52313014934 (head `c672920b`, the repository's `ocr-engine/`
+measured in place) prints, by name and with their own seconds,
+`test_free_text_lives_only_in_the_fields_the_contract_names` 0.7 s,
+`test_a_version_change_expires_the_measurements` 0.6 s, `test_an_expired_envelope_says_so` 0.7 s and
+`test_the_shipped_manifest_equals_the_generated_one` 0.7 s, all passed, with 0 failed in the suite.
+The rows did not get an exemption; their subject changed, so a row that judged the runner now judges
+a record that names its own installation. Red on one machine and green on both is the measurement
+this condition asked for.
+
+### 20 - the cause is measured; by its own words it does not close
+
+`PermissionError [Errno 13]` on `<tmp>/state/state.json` was not a locked file. `StateStore.__init__`
+treats a path that does not exist as a directory, deliberately, so that path IS a directory and
+`open(state, "rb")` was opening a directory: `IsADirectoryError` on POSIX, reproduced here, and
+`PermissionError [Errno 13]` on Windows - the same mistake reported differently by two filesystems.
+The question was corrected on 2026-12-28 (it opens the store's job log and holds it open across a
+second job) and passes on windows-latest: 2.85 s in run 52306509390 and 1.64 s in run 52313014934.
+On POSIX the corrected question skips, because a POSIX filesystem replaces a file another handle
+holds open and the fault cannot be exhibited there.
+
+So the condition's own test - measured on two machines - is not met and cannot be: the fault is
+Windows-only by nature, and no second machine can run the question that exhibits it. What is measured
+is the cause, on both machines, and a pass where the fault exists. Amending the condition is not
+this file's call, and leaving it open while saying why is the honest record until it is decided.
+
+### 22 - half closed
+
+The wrong-value half is closed: `manifest.json` declares `tests_digest`
+`4b15e163d1feed47fc24a50d179696f94e7dd4ed30984df2e9505a3b93c1f276` over 27 files, recomputed by
+running the archive's own `tools/build_tests_digest.py` inside the extracted r71 tree, and the
+regenerated file is byte-identical to the shipped one (`4b3b1e2f`), so the number describes the tree
+rather than a value that happened to be written down.
+
+The other half - that the field is declared nowhere - is unchanged: it still occurs zero times in
+`CONTRACT.md` and in the gate at 1.4.18. A manifest field nothing requires is a field the next
+builder can fill differently and still be right; closing that half is a contract decision and not
+this repository's to make.
+
+### 24 - closed
+
+The twelve are part of the cut's own suite. r71's archive carries `tests/test_windows_contract.py`,
+sha256 `9c7ea07ea0854bf2ff3b9245a714942cd7dc97a4effe8ef9c064140693c92033`; running the probe against
+the extracted archive prints "12 items, 13 test(s) named for them (12 item(s) with a test, 0
+without)" and exits 0; and the thirteen passed on windows-latest in runs 52306509390 and 52313014934,
+w01 at 0.09 s and w07 at 1.64 s in the second. The condition closes when the twelve are part of the
+cut's own suite, which is true of r71 and was not true of any cut before it.
