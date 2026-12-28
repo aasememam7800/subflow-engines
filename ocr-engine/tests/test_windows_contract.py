@@ -26,16 +26,11 @@ WIN = sys.platform == "win32"
 # construct here that can hang forever, and on run 52050640910 a hang inside this file
 # cost the whole job its result: the step sat for 34 minutes and the job's ceiling killed
 # it, so the run could not say which question hung. These are ceilings on a hang, not
-# measurements of the work - icacls sets an ACE and ffmpeg encodes one second of colour,
-# both seconds of work on any runner - and a question that reaches one fails by name
-# rather than taking the job down with it.
+# measurements of the work - ffmpeg encodes one second of colour, which is seconds of work
+# on any runner - and a question that reaches one fails by name rather than taking the job
+# down with it. The icacls ceiling that used to sit here went with the ACE drive in w01: a
+# bound is no use when the call it bounds is not the thing that hangs.
 #
-# ICACLS_SECONDS is 20 and not 60 because the harness bounds a question at 60 seconds, and a
-# test whose own ceiling is 60 cannot speak before it is killed: on run 52296643356 w01 was
-# killed at the bound having printed nothing, which cannot be told apart from a hang in the
-# engine. 20 leaves the test 40 seconds to fail by name inside the harness's own bound, and
-# icacls sets an ACE on an empty temporary folder in well under a second when it is not stuck.
-ICACLS_SECONDS = 20
 FFMPEG_SECONDS = 120
 
 
@@ -66,39 +61,44 @@ def _mentions(result, code: str) -> bool:
 
 
 def test_w01_a_scratch_directory_that_cannot_be_made_is_a_named_refusal(tmp_path):
-    """The containment fix at its own seam, driven on both platforms.
+    """The containment fix at its own seam, driven the same way on both platforms.
 
-    work_directory() is where the fix lives: a scratch directory that cannot be made is
-    a fact about the machine, and it must arrive as StateUnwritableError, which run()
-    reports as state_unwritable, rather than as the bare OSError that used to surface as
-    internal_error. On Windows the drive is a deny-write ACE on the folder, because a
-    read-only attribute does not stop directory creation and would test nothing; on
-    POSIX it is a mode. The whole-run version of this drive is the reviewer's, on a box
-    where the engine's temp_dir is the state directory.
+    work_directory() is where the fix lives: a scratch directory that cannot be made is a
+    fact about the machine, and it must arrive as StateUnwritableError, which run() reports
+    as state_unwritable, rather than as the bare OSError that used to surface as
+    internal_error. The whole-run version of this drive is the reviewer's, on a box where
+    the engine's temp_dir is the state directory.
+
+    The drive is a FILE where the parent directory would have to be: work_directory is
+    handed <tmp>/not-a-directory/scratch, and <tmp>/not-a-directory is a regular file, so
+    tempfile.mkdtemp's own os.path.isdir(dir) returns False at once and the FileNotFoundError
+    reaches the engine's handler. Deterministic on every machine, and it does not depend on
+    which drive letters exist or on an ACL.
+
+    A deny-write ACE on the folder was tried first, on Windows, and abandoned on 2026-12-28.
+    On windows-latest (run 52303963295, w01 alone at a 180-second bound) the OS's existence
+    check of a folder carrying "(OI)(CI)(W)" denied to the current user does not fail, it
+    never returns: the stack at the bound was
+
+        File "<frozen genericpath>", line 145 in isdir
+        File "tempfile.py", line 391 in mkdtemp
+        File "tempfile.py", line 871 in __init__
+        File "ocr_engine/workdir.py", line 21 in work_directory
+
+    so no engine, correct or not, could reach the refusal on that runner - a handler cannot
+    catch a syscall that does not come back. The ACE is not kept here: the same contract is
+    driven by a path that fails fast. See ENGINE-NOTES, "An instrument that can be silenced
+    by the thing it diagnoses is not an instrument".
     """
     from ocr_engine.errors import StateUnwritableError
     from ocr_engine.workdir import work_directory
 
-    folder = tmp_path / "readonly-scratch"
-    folder.mkdir()
-    if WIN:
-        user = os.environ.get("USERNAME") or ""
-        try:
-            done = subprocess.run(["icacls", str(folder), "/deny", f"{user}:(OI)(CI)(W)"],
-                                  capture_output=True, text=True, timeout=ICACLS_SECONDS)
-        except subprocess.TimeoutExpired:
-            pytest.fail(f"icacls did not finish within {ICACLS_SECONDS} seconds setting the ACE")
-        if done.returncode != 0:
-            pytest.skip(f"icacls could not set a deny-write ACE here: {done.stderr.strip()[:200]}")
-    else:
-        folder.chmod(0o555)
-    try:
-        with pytest.raises(StateUnwritableError) as raised:
-            with work_directory(prefix="ocr-tess-", dir=str(folder)):
-                pass
-    finally:
-        if not WIN:
-            folder.chmod(0o755)
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("a file where a directory would have to be", encoding="utf-8")
+    folder = blocker / "scratch"
+    with pytest.raises(StateUnwritableError) as raised:
+        with work_directory(prefix="ocr-tess-", dir=str(folder)):
+            pass
     assert "state_unwritable" not in str(raised.value), "the exception names the machine, " \
         "not the engine's own code"
     assert "scratch directory cannot be made" in str(raised.value), raised.value

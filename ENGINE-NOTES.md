@@ -171,3 +171,14 @@ the absence read like a result. The rule is two lines:
 The same shape was found the same day outside this repository, where a fetch tool that strips HTML
 comments reported "nothing found" across forty-six records; the fix there was to fetch one known
 positive through the same channel before believing any of the forty-six negatives.
+
+Same family, one step further: an instrument that reports nothing because it never returned. w01
+drives a scratch directory that cannot be made with a deny-write ACE on the folder, and on
+windows-latest the OS's own existence check of that folder does not fail, it never returns - the
+stack at a 180-second bound was `genericpath.isdir` line 145, called from `tempfile.mkdtemp` line
+391, from `workdir.py:21` in `work_directory`. The question therefore could not be answered by any
+engine on that runner, correct or not, and the engine's `StateUnwritableError` handler was never
+reached: a handler cannot catch a syscall that does not come back. The drive was abandoned and
+replaced by a file where the parent directory would be, which fails fast and deterministically on
+every machine. The ACE knowledge is kept in w01's docstring with the frames, because a condition
+that was measured and abandoned should not have to be rediscovered.
