@@ -228,10 +228,28 @@ asserts on the rows it found missing, printing each row's format/intent, its sta
 its reason, with the engine id, the engine version and the platform. Not machine-checked
 generally: nothing yet refuses a required job whose failure message is only a name.
 
-16. A ceiling sits a fifth above the measured need, and hitting it is a named red.
-    - the suite's measured need sits at or below 80 per cent of the ceiling;
-    - the job's own duration is recorded on every run;
-    - a run that hits the ceiling is a red that names the ceiling rather than a suite result.
+## 16. A ceiling sits a fifth above the measured need, and hitting it is a named red
+
+Measured on the ocr engine's suite: 215 tests, and the run of 2026-12-27 reached 171 of them in
+1199.87 seconds before the step's own 20-minute ceiling killed it. The job reported "36 failed,
+124 passed, 11 skipped, 31 errors" and a KeyboardInterrupt, which is not a suite result and
+reads like an engine defect. The ceilings were raised the same day to 90 minutes for the job and
+85 for the line. 80 per cent of 90 is 72 minutes, and a suite that reaches 85 of 90 sits at 94
+per cent, so this condition fails on our own numbers at the point the last partial run points
+at.
+
+The rule is the general one and not the two numbers: a ceiling set below the measured need is a
+truncation wearing a limit's clothes, and a run that hits it has to be a red that names the
+ceiling rather than a suite result nobody can read. Three things are asked, and they are asked
+of the ceiling rather than of the suite: the need sits at or below 80 per cent of it, the job's
+own duration is recorded on every run, and a run that hits the ceiling says so in its own words.
+
+Held by: nothing yet, and the gap is a measurement rather than a mechanism. The ceilings are
+`timeout-minutes` in `.github/workflows/windows.yml` - 90 at the job, 85 at the step - and the
+last number either of them was set against is the partial run above. No run has measured the
+full suite since they moved, so the first clause is unmet until one does; that run is a single
+dispatch of the ocr job at these ceilings, and the seconds it prints are the number this
+condition is judged on.
 
 ## 17. The self-test leaves nothing behind, and a dead box is not a verdict
 
