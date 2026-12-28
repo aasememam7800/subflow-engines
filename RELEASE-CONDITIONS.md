@@ -446,3 +446,32 @@ printed.
 It closes when that decision is recorded. It does not close by fixing OCR's number: the number was
 the symptom, and the field is the defect. An undeclared field passes review because nobody asks
 about it, and it is counted in a record because it looks official.
+
+
+## 23. A run that names its subject wrongly produces a red that looks like a suite failure
+
+The workflow's own comment on the `ref` input says: "Use this to test a cut rather than whatever
+main carries: a Windows row is only a statement about the bytes when the job checked out the
+bytes." The job does not check that it got the bytes it was asked for before it starts judging.
+On 2026-12-28 a dispatch whose `ref` was a short sha failed in 11.7 seconds - `actions/checkout`
+resolves a ref as a branch or a tag, and a short sha is neither - and the log then printed "the
+directory name is invalid" and "this tree carries the code the twelve questions are about, and at
+least one of them has no test". Both sentences read as judgments on a tree and were the absence
+of one.
+
+The same class, one step further in: the first Windows run of r69 (38c9e83b, run 52282321967)
+collected 419 tests because the extraction step's premise - "the archive ships no tools/", true of
+r68 - was false of r69, which ships its own tests/ and tools/. `Copy-Item -Recurse` merges into an
+existing directory rather than replacing it, so the repository's suite landed at `tests/tests/`
+and both suites ran: 419 collected, 373 passed, 45 failed, against 215 and one suite on r68. The
+step was right about the archive it was written for and never asked the archive in front of it.
+
+It closes when the job prints, before it judges anything, the ref it checked out and the digest of
+the archive it is about to extract - and fails with a distinct reason, naming what it asked for
+and what it got, when it cannot. And when a step copies from the repository into an extracted
+package, it copies what the archive lacks, decided from the extraction in front of it and printed
+in the log, rather than laying files over a directory whose contents it assumed.
+
+A red that is the absence of a measurement is not evidence that the thing failed. This is
+condition 17's family: the truncated suite, the dead box, and the run that never checked out the
+bytes it names are one defect wearing three costumes.
