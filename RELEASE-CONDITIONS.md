@@ -624,33 +624,52 @@ and on this evidence an unmodelled case. That split is recorded in the finding, 
 Recorded 2026-12-28, from run 52321907646 (conformance job 161818553655, gate 1.4.18, the ocr package
 alone, windows-latest): 20 pass, 4 fail, 2 skip, 4 not applicable, 27 checks, verdict FAIL.
 
+Amended the same day, after a second read of the contract corrected the first version of this
+condition. The first version said the nulls needed `not_applicable` entries and cited section 3 for
+them. That was too small: the record names `ce849587...`, and CONTRACT.md section 6.2 says a process
+that cannot identify its own binary "has not thereby lost the record's identity", that the rows still
+carry that installation's stamp, and that such a process "must not ... write its own inability into
+the fields that describe the record". What it may not do is withhold the record's own values or
+rewrite its expiry; what it must do is say what it could not establish about itself in the answer's
+own identity field, as a token.
+
 Two of the four failures are the contract's own words and are therefore defects in the package, not
 in the gate:
 
 - **c20_free_text.** CONTRACT.md section 3, "The free-text list is closed": "Every string in the
-  manifest, the capability answer and the run result outside those fields must be a record: an
-  identifier, a number, a path, a code or a value from a closed vocabulary", and its machine-checkable
-  line, "No string of three or more words outside the closed list". On the runner the engine answers
-  `manifest.frame_region.values[*].cost.measured_on_note` and the same field on every measured row
-  with the sentence "this number was measured on the installation named here, not on the one reading
-  this". That is prose outside the list, on any machine.
-- **c04_not_applicable.** RULES.md, "c04_not_applicable - a field that does not apply is null and
-  explained", and `conformance/conformance/checks.py`'s `not_applicable`, which requires a list of
-  `{field, reason}` rows and fails a null with no matching entry. On the runner
-  `capabilities.languages[*].costs[*].cost`, `.tolerance` and `.samples` are null with no entry.
+  manifest, the capability answer and the run result outside those fields must be a record", and its
+  machine-checkable line, "No string of three or more words outside the closed list". On the runner
+  the engine answers `manifest.frame_region.values[*].cost.measured_on_note` and the same field on
+  every measured row with the sentence "this number was measured on the installation named here, not
+  on the one reading this". That is prose outside the list, on any machine.
+- **c04_not_applicable, and the deeper finding behind it.** CONTRACT.md section 6.2: the record names
+  its machine, so its own values may not be withheld on a foreign host - they are statements about
+  that installation and not about this one - and the run's own inability belongs in the answer's
+  identity field as a token, not in the record's fields. On the runner
+  `capabilities.languages[*].costs[*].cost`, `.tolerance` and `.samples` are null with no entry, and
+  the record's expiry is rewritten to the run day. Under 6.2 those values were never licensed to be
+  null at all, with or without a `not_applicable` entry; c04 is still right that a null must carry an
+  entry, and it is the smaller half of this one.
 
-Both are one fix wearing two names: when a row cannot apply to the reading machine, say so in
-`not_applicable` and do not put a sentence anywhere. CONTRACT.md section 3 already names this work as
-what a cut does next - "It removes any prose outside the list in its next cut. OCR's `frame_region`
-purposes are the known case: they become codes or values."
+Both are one fix wearing two names, and the fix is: annotate the run, not the record. CONTRACT.md
+section 3 already names the prose half as what a cut does next - "It removes any prose outside the
+list in its next cut. OCR's `frame_region` purposes are the known case: they become codes or values."
 
-The other two failures are not defects of the package on this evidence and are not counted here:
-c23_refresh_window is advisory because the contract has no paragraph for `expires_at`, and
-c31_shipped_manifest is a gate rule with no contract paragraph behind it (CONTRACT.md line 64 says
-c31 "is not a clause of it"), which looks on this evidence like an unmodelled case - binary present,
-identity foreign. Both are recorded in the finding and neither is resolved by this condition.
+The other two failures are not defects of the package on this evidence and are not countable in any
+row:
+
+- **c23_refresh_window** is in the gate's `ADVISORY` set, and its own docstring says the paragraph
+  that would define `refresh_after` "lands with the next contract version, and a red on a rule the
+  contract has not written down is a red nobody can act on". It reports and cannot move a verdict.
+- **c31_shipped_manifest** is a gate rule with no contract paragraph behind it - CONTRACT.md line 64
+  says c31 "is not a clause of it" - and its exclusion list is keyed on a `build_identity_reason` the
+  document must declare itself, which is why the foreign case fell through as real differences
+  instead of being partitioned out. A partition that depends on the subject declaring its own state
+  is worth stating even where it is not a defect in these bytes: it is the gate trusting the engine
+  to tell it how to read the engine.
 
 r71 is therefore a cut that is conformant on the installation it was measured on and not conformant
-on a machine that reads it. It is not the cut that gets signed. The fix is a new cut that removes the
-prose and uses the mechanism the contract provides, and the machine that proves it is a Windows run
-of the gate against that cut, reported check by check.
+on a machine that reads it. It is not the cut that gets signed. The fix is a new cut that publishes
+the record's values unchanged on a foreign host, says what it could not establish about itself as a
+token in the answer's identity field, and removes the prose; the machine that proves it is a Windows
+run of the gate against that cut, reported check by check.
