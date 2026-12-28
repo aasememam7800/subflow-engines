@@ -2,6 +2,17 @@ Every gate archive in this directory, with the digest of its own bytes.
 This file is not a member of any archive, which is why it can be right about
 all of them; the signature names a head and one of these digests.
 
+# Builds of 1.4.19 that are not the one above, in the order they were built, each
+# superseded before it was signed. They are listed rather than deleted because a build
+# that was hashed and described must not vanish; none of them was ever delivered as bytes
+# to a reviewer or signed.
+#   52f1e1b0-ca19e0f8  286,483 bytes  first build of the cut
+#   cf9a655a-1301ae9c  286,682 bytes  adds the c06 case and the two notes
+#   be580fab-ea47d3df  286,435 bytes  records regenerated from this tree, all five
+#   cec1dfce-...       286,443 bytes  selftest header total corrected; never delivered
+#   7ed188ef-6d431be8  286,459 bytes  described to reviewers, refused for review from a
+#                                     description; superseded when the citation was fixed
+#
 Six tab-separated fields per row, in this order: version, filename,
 sha256 <digest>, <bytes> bytes, signed_by <identity>, signed_at <day>.
 signed_by reads `pending` between the build and the signature, and a row that
