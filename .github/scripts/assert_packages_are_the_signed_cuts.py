@@ -35,25 +35,45 @@ import zipfile
 
 
 def manifest_inside(path: str) -> dict:
-    """The manifest a package carries, read from the archive rather than a directory."""
+    """The manifest a package carries, read from the archive rather than a directory.
+
+    The ROOT manifest.json, and a candidate is only taken when it parses to an object.
+    Both halves are a defect seen on 2026-12-28: the ocr archive carries
+    corpus/manifest.json before the root one, that file is a LIST of 80 corpus entries,
+    and the first version of this function returned it - so the job died with
+    AttributeError: 'list' object has no attribute 'get' instead of saying anything about
+    the cut. A package's manifest is the object at its root; a member that parses to
+    anything else is a data file that happens to share the name.
+    """
     name = os.path.basename(path)
     try:
         if name.endswith(".zip"):
             with zipfile.ZipFile(path) as archive:
                 for member in archive.namelist():
                     if member.endswith("manifest.json") and member.count("/") <= 2:
-                        return json.loads(archive.read(member).decode("utf-8"))
+                        try:
+                            found = json.loads(archive.read(member).decode("utf-8"))
+                        except ValueError:
+                            continue
+                        if isinstance(found, dict):
+                            return found
         else:
             with tarfile.open(path) as archive:
                 for member in archive.getmembers():
                     if member.isfile() and member.name.endswith("manifest.json") \
                             and member.name.count("/") <= 2:
                         handle = archive.extractfile(member)
-                        if handle is not None:
-                            return json.loads(handle.read().decode("utf-8"))
+                        if handle is None:
+                            continue
+                        try:
+                            found = json.loads(handle.read().decode("utf-8"))
+                        except ValueError:
+                            continue
+                        if isinstance(found, dict):
+                            return found
     except (OSError, ValueError, tarfile.TarError, zipfile.BadZipFile) as exc:
         return {"_error": f"{type(exc).__name__}: {exc}"}
-    return {}
+    return {"_error": "no member of the archive is a manifest.json object"}
 
 
 def cut_number(text) -> int:
@@ -97,6 +117,8 @@ def main(argv) -> int:
                             f"{entry.get('cut')}")
             continue
         inside = manifest_inside(archive_path)
+        if not isinstance(inside, dict):
+            inside = {"_error": f"the manifest inside read as {type(inside).__name__}"}
         if inside.get("_error"):
             problems.append(f"{engine}: {entry['file']} could not be read: {inside['_error']}")
             continue
