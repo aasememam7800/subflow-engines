@@ -2251,11 +2251,18 @@ jobs:
           $bound = [int]${{ inputs.checklist_single_seconds }}
           $name = '${{ inputs.checklist_single }}'
           Write-Output "one question alone: tests/test_windows_contract.py::$name, bound $bound seconds"
-          Write-Output "faulthandler dumps every thread's stack at $bound seconds; the process is killed $((60)) seconds after that if it has still not exited"
+          Write-Output "faulthandler dumps every thread's stack at $bound seconds; the process is killed 60 seconds after that if it has still not exited"
           $out = Join-Path $env:RUNNER_TEMP 'single.out'
           $err = Join-Path $env:RUNNER_TEMP 'single.err'
+          # pytest's own --faulthandler-timeout was removed in pytest 8, and on run 52298135907
+          # this step ran nothing at all: pytest exited 4 on an unrecognized argument and the
+          # elapsed line read 0.3 s. The dump is therefore armed by the driver below, which is
+          # the documented way: dump_traceback_later prints every thread's stack and exits.
+          # One line of python, passed with -c: a PowerShell here-string would need its
+          # terminator at column 0, and a YAML block scalar cannot carry a line at column 0.
+          $code = 'import faulthandler,sys,pytest; faulthandler.dump_traceback_later(int(sys.argv[1]), exit=True); sys.exit(pytest.main([sys.argv[2],"-q","-rs"]))'
           $watch = [System.Diagnostics.Stopwatch]::StartNew()
-          $p = Start-Process -FilePath 'python' -ArgumentList @('-m','pytest',"tests/test_windows_contract.py::$name",'-q','-rs','-p','faulthandler',"--faulthandler-timeout=$bound") -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
+          $p = Start-Process -FilePath 'python' -ArgumentList @('-c', $code, "$bound", "tests/test_windows_contract.py::$name") -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
           $finished = $p.WaitForExit(($bound + 60) * 1000)
           if (-not $finished) {
             try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
