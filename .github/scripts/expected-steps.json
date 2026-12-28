@@ -90,6 +90,7 @@
     "Which of the twelve Windows questions this tree can answer",
     "The twelve Windows questions on their own, with their own count",
     "The questions' own stdout and stderr, whatever happened",
+    "Which scripts this runner can render, as a report and not a gate",
     "Run the engine's own test suite",
     "How long this job took"
   ],
