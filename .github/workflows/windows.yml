@@ -2212,6 +2212,12 @@ jobs:
           # seconds is a finding worth printing. If a question legitimately needs longer,
           # the log will say which one and by how much, and the number moves on that
           # evidence rather than on a guess.
+          # The per-question files live in one directory of their own and are NOT deleted:
+          # they are the artifact. Until this change Invoke-Bounded removed them on the way
+          # out, so a question that failed left its reason nowhere - the log carried one
+          # summary line and there was nothing for an artifact to upload.
+          $logRoot = Join-Path $env:RUNNER_TEMP 'bq'
+          New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
           $perQuestion = 60
           $totalBudget = 300
           $clock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -2222,23 +2228,29 @@ jobs:
             # waiting for the parent, and the timeout never fires because it is on the
             # wait rather than on the child. A file cannot fill, so the only thing that
             # can block here is the question itself, which is what the bound is for.
-            param([string[]]$PyArgs, [int]$Seconds)
-            $out = Join-Path $env:RUNNER_TEMP ('bq-' + [guid]::NewGuid().ToString('N') + '.out')
-            $err = Join-Path $env:RUNNER_TEMP ('bq-' + [guid]::NewGuid().ToString('N') + '.err')
+            param([string[]]$PyArgs, [int]$Seconds, [string]$Label)
+            # The name is the question's own, not a guid, so the file that carries its reason
+            # is the file a reader looks for: bq/<question>.out and bq/<question>.err.
+            $safe = ($Label -replace '[^A-Za-z0-9_.-]', '_')
+            $out = Join-Path $logRoot ($safe + '.out')
+            $err = Join-Path $logRoot ($safe + '.err')
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
             $p = Start-Process -FilePath 'python' -ArgumentList $PyArgs -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
             $finished = $p.WaitForExit($Seconds * 1000)
             if (-not $finished) {
               try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
               $p.WaitForExit(10000) | Out-Null
             }
+            $watch.Stop()
             $text = ''
             if (Test-Path $out) { $text += (Get-Content $out -Raw) }
             if (Test-Path $err) { $text += (Get-Content $err -Raw) }
-            Remove-Item $out, $err -ErrorAction SilentlyContinue
-            [pscustomobject]@{ TimedOut = (-not $finished); Code = $(if ($finished) { $p.ExitCode } else { $null }); Text = $text }
+            # No Remove-Item here. These two files are the only record of what the question
+            # said, and the step after this one uploads them whether it passed or not.
+            [pscustomobject]@{ TimedOut = (-not $finished); Code = $(if ($finished) { $p.ExitCode } else { $null }); Text = $text; Seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1); Out = $out; Err = $err }
           }
 
-          $collect = Invoke-Bounded -PyArgs @('-m','pytest','tests/test_windows_contract.py','--collect-only','-q') -Seconds $perQuestion
+          $collect = Invoke-Bounded -PyArgs @('-m','pytest','tests/test_windows_contract.py','--collect-only','-q') -Seconds $perQuestion -Label 'collect'
           Write-Output $collect.Text
           if ($collect.TimedOut) {
             Write-Output "collection timed out after $perQuestion seconds: the hang is in collection (an import or a conftest), not in a test"
@@ -2251,16 +2263,29 @@ jobs:
           $results = @()
           foreach ($id in $ids) {
             if ($clock.Elapsed.TotalSeconds -ge $totalBudget) {
-              $results += [pscustomobject]@{ Id = $id; Verdict = 'not run'; Detail = "the step's $totalBudget-second budget was spent before this question started" }
+              $results += [pscustomobject]@{ Id = $id; Verdict = 'not run'; Detail = "the step's $totalBudget-second budget was spent before this question started"; Seconds = 0; Code = 'not run' }
               continue
             }
-            $r = Invoke-Bounded -PyArgs @('-m','pytest',$id,'-q','-rs') -Seconds $perQuestion
+            $r = Invoke-Bounded -PyArgs @('-m','pytest',$id,'-q','-rs') -Seconds $perQuestion -Label $id
             $verdict = 'failed'
             $detail = (($r.Text -split "`r?`n") | Where-Object { $_ -match 'passed|failed|error|skipped|deselected' } | Select-Object -Last 1)
             if ($r.TimedOut) { $verdict = 'timed out'; $detail = "killed after $perQuestion seconds" }
             elseif ($r.Code -eq 0) { $verdict = 'passed' }
             if (-not $detail) { $detail = '' }
-            $results += [pscustomobject]@{ Id = $id; Verdict = $verdict; Detail = $detail }
+            # A verdict and a duration are two facts and the log was carrying one. "1 failed in
+            # 1.57s" was all w07 said on three consecutive Windows runs, and refused-and-intact
+            # versus lost-or-truncated was unanswerable from it: the assertion and the traceback
+            # went into a file that was deleted before the job ended. So a question that did not
+            # pass now prints its own tail, labelled, in the log itself.
+            if ($verdict -ne 'passed') {
+              Write-Output ("--- {0}: {1}, exit {2}, {3}s ---" -f $id, $verdict, $(if ($null -eq $r.Code) { 'killed' } else { $r.Code }), $r.Seconds)
+              foreach ($stream in @(@('stdout', $r.Out), @('stderr', $r.Err))) {
+                Write-Output ("  last twenty lines of {0}:" -f $stream[0])
+                if (Test-Path $stream[1]) { Get-Content $stream[1] -Tail 20 | ForEach-Object { Write-Output ('    ' + $_) } }
+                else { Write-Output '    (nothing was written to this stream)' }
+              }
+            }
+            $results += [pscustomobject]@{ Id = $id; Verdict = $verdict; Detail = $detail; Seconds = $r.Seconds; Code = $(if ($null -eq $r.Code) { 'killed' } else { $r.Code }) }
             Write-Output ("  {0,-78} {1,-10} {2}" -f $id, $verdict, $detail)
           }
 
@@ -2269,7 +2294,7 @@ jobs:
           foreach ($row in $results) { Write-Output ("  {0,-78} {1,-10} {2}" -f $row.Id, $row.Verdict, $row.Detail) }
           $bad = @($results | Where-Object { $_.Verdict -ne 'passed' })
           if ($bad.Count -gt 0) {
-            Write-Output ('questions that did not pass: ' + (($bad | ForEach-Object { $_.Id + ' ' + $_.Verdict }) -join '; '))
+            Write-Output ('questions that did not pass: ' + (($bad | ForEach-Object { "$($_.Id) $($_.Verdict) $($_.Seconds)s exit $($_.Code)" }) -join '; '))
           }
           # The job's colour must never carry this meaning on its own: a green and a red
           # both have two possible readings unless the step says which case it is in.
@@ -2284,6 +2309,18 @@ jobs:
             Write-Error 'at least one of the twelve Windows questions failed or timed out on Windows'
             exit 1
           }
+
+      - name: The questions' own stdout and stderr, whatever happened
+        # Always, and outside the loop: these files are the only record of what a failing
+        # question actually said, and until this change Invoke-Bounded deleted them before
+        # anything could upload them. Uploaded on a green run too - a question that passes
+        # slowly is the measurement, not the exception.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocr-windows-questions
+          path: ${{ runner.temp }}/bq
+          if-no-files-found: warn
 
       - name: Which scripts this runner can render, as a report and not a gate
         working-directory: .shipped/ocr-engine
