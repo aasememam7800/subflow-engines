@@ -2251,31 +2251,29 @@ jobs:
           $bound = [int]${{ inputs.checklist_single_seconds }}
           $name = '${{ inputs.checklist_single }}'
           Write-Output "one question alone: tests/test_windows_contract.py::$name, bound $bound seconds"
-          Write-Output "faulthandler dumps every thread's stack at $bound seconds; the process is killed 60 seconds after that if it has still not exited"
-          $out = Join-Path $env:RUNNER_TEMP 'single.out'
-          $err = Join-Path $env:RUNNER_TEMP 'single.err'
-          # pytest's own --faulthandler-timeout was removed in pytest 8, and on run 52298135907
-          # this step ran nothing at all: pytest exited 4 on an unrecognized argument and the
-          # elapsed line read 0.3 s. The dump is therefore armed by the driver below, which is
-          # the documented way: dump_traceback_later prints every thread's stack and exits.
-          # One line of python, passed with -c: a PowerShell here-string would need its
-          # terminator at column 0, and a YAML block scalar cannot carry a line at column 0.
-          $code = 'import faulthandler,sys,pytest; faulthandler.dump_traceback_later(int(sys.argv[1]), exit=True); sys.exit(pytest.main([sys.argv[2],"-q","-rs"]))'
+          Write-Output "faulthandler dumps every thread's stack and exits at $bound seconds; this step's own ceiling is 15 minutes"
+          # pytest's own --faulthandler-timeout was removed in pytest 8, and two attempts to
+          # pass the dump through Start-Process measured nothing: first pytest exited 4 on an
+          # unrecognized argument, then python received '-c import' because Start-Process does
+          # not quote an argument that contains spaces. So the driver is written to a file and
+          # run in the foreground: no -c, no Start-Process, nothing to quote wrong.
+          $driver = Join-Path $env:RUNNER_TEMP 'single_question.py'
+          $lines = @(
+            'import faulthandler',
+            'import sys',
+            'import pytest',
+            'faulthandler.dump_traceback_later(int(sys.argv[1]), exit=True)',
+            'sys.exit(pytest.main([sys.argv[2], "-q", "-rs"]))'
+          )
+          Set-Content -Path $driver -Value $lines -Encoding utf8
           $watch = [System.Diagnostics.Stopwatch]::StartNew()
-          $p = Start-Process -FilePath 'python' -ArgumentList @('-c', $code, "$bound", "tests/test_windows_contract.py::$name") -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError $err
-          $finished = $p.WaitForExit(($bound + 60) * 1000)
-          if (-not $finished) {
-            try { $p.Kill($true) } catch { try { $p.Kill() } catch { } }
-            $p.WaitForExit(10000) | Out-Null
-          }
+          python $driver $bound "tests/test_windows_contract.py::$name"
+          $code = $LASTEXITCODE
           $watch.Stop()
           $elapsed = [math]::Round($watch.Elapsed.TotalSeconds, 1)
-          Write-Output "elapsed: $elapsed s; exited on its own: $finished"
-          Write-Output '--- stdout ---'
-          if (Test-Path $out) { Get-Content $out | ForEach-Object { Write-Output $_ } }
-          Write-Output '--- stderr ---'
-          if (Test-Path $err) { Get-Content $err | ForEach-Object { Write-Output $_ } }
-          if ($finished) { Write-Output "exit: $($p.ExitCode)" } else { Write-Output 'exit: killed after the bound plus 60 seconds' }
+          Write-Output "elapsed: $elapsed s; exit: $code; the bound was $bound s and faulthandler exits with a stack at it"
+          Write-Output 'this step is the measurement, and its exit code is printed rather than enforced: the twelve step below is what refuses a red'
+          exit 0
 
       - name: Which of the twelve Windows questions this tree can answer
         working-directory: .
