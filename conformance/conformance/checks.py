@@ -2094,9 +2094,13 @@ def package_files(root, root_manifest=True):
     directory (a corpus manifest, say) was dropped from the hash as well: a shipped file
     could change without the build id moving, which is the defect the build identity
     exists to prevent. A directory is excluded by name at any depth, because those are
-    tooling artefacts rather than shipped files - and `.cache` is not among them since
-    1.4.18: a shipped file must move the identity, and c08 judges a package that writes a
-    cache beside its code.
+    tooling artefacts rather than shipped files, and `.cache` is still one of them: the
+    exemption is the HASH only, and it exists for a reason the opposite of what a build id
+    is for - a cache written during a run would move the build id. Whether a package that
+    SHIPS a `.cache` directory is a finding is a separate question, open in
+    GATE-ARCHIVE.txt rather than decided here, and it is not c08: c08 is state location and
+    never mentions a cache. The self-test's `a-shipped-cache-does-not-move-the-build` states
+    the same thing beside the case that proves it.
     """
     found = []
     for base, dirs, files in os.walk(root):

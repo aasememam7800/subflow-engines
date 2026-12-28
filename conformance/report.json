@@ -1,5 +1,5 @@
 {
- "gate_version": "1.4.17",
+ "gate_version": "1.4.18",
  "contract": {
   "available": true,
   "versions": [
@@ -20,7 +20,7 @@
   "older_than_the_gate": ""
  },
  "gate_error": "",
- "generated_at": "2026-12-27T12:07:57+00:00",
+ "generated_at": "2026-12-27T16:07:10+00:00",
  "summary": {
   "engines": 1,
   "pass": 25,
@@ -295,7 +295,7 @@
      "findings": [],
      "suppressed_findings": 0,
      "notes": [
-      "exempt from the hash and from coverage: __pycache__, *.pyc, .git (presence is a finding) and .cache (tooling, caught by c08)",
+      "exempt from the hash and from coverage: __pycache__, *.pyc, .git and .cache (the first three are presence findings). The .cache exemption is the hash only, and it exists for a reason the opposite of what a build id is for: a cache written during a run would move the build id. Whether its PRESENCE is a finding is open, not decided here, and it is not c08 - c08 is state location and never mentions a cache",
       "recomputed over 9 file(s) from the declared shipped_paths",
       "not exercised: this package ships no manifest.json at its root, so the build it ships was not compared to the tree; the answered manifest was recomputed and compared instead, which is the half that cannot catch a shipped value"
      ]

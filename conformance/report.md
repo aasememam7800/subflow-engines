@@ -1,6 +1,6 @@
 # Conformance report
 
-Gate 1.4.17 run at 2026-12-27T12:07:57+00:00.
+Gate 1.4.18 run at 2026-12-27T16:07:10+00:00.
 Verdict: **PASS** (25 pass, 0 fail, 2 skip, 0 absent, 4 not applicable: 27 checks against the engine, 4 not applicable).
 Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so the layer was NOT consulted and has not confirmed it agrees.
 
@@ -63,7 +63,7 @@ Contract set: 1.4 (implemented 1.4) — source: told by --contract-versions, so 
 - note (c18_name_identifier): judged 1 name; 'conformance-fixture' checked against the identifier grammar, the length bounds, the reserved words and the other 0 manifest(s) in the fleet
 - note (c19_live_volatile): the both-direction comparison needs --allow-network: the two answers were not collected
 - note (c20_free_text): judged 135 string(s) checked against the closed free-text list; every string outside the 16 exempt field name(s), in the manifest, the capabilities and the run result
-- note (c21_build_identity): exempt from the hash and from coverage: __pycache__, *.pyc, .git (presence is a finding) and .cache (tooling, caught by c08)
+- note (c21_build_identity): exempt from the hash and from coverage: __pycache__, *.pyc, .git and .cache (the first three are presence findings). The .cache exemption is the hash only, and it exists for a reason the opposite of what a build id is for: a cache written during a run would move the build id. Whether its PRESENCE is a finding is open, not decided here, and it is not c08 - c08 is state location and never mentions a cache
 - note (c21_build_identity): recomputed over 9 file(s) from the declared shipped_paths
 - note (c21_build_identity): not exercised: this package ships no manifest.json at its root, so the build it ships was not compared to the tree; the answered manifest was recomputed and compared instead, which is the half that cannot catch a shipped value
 - note (c22_measurement_dates): all 7 measured envelopes carry the day their own artefact records

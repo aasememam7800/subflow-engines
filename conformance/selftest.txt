@@ -1,12 +1,12 @@
-conformance gate 1.4.17 self-test
-generated_at: 2026-12-27T12:07:57+00:00
+conformance gate 1.4.18 self-test
+generated_at: 2026-12-27T16:07:10+00:00
 cases: 102   cases_ok: 102   cases_not_exercised: 0
-assertions: 99   assertions_ok: 99
+assertions: 101   assertions_ok: 101
 conditions: cut on a box with the contract layer, every case exercised
 fixtures: <path>/gate-fixtures (every machine path in this file is a shape: the last two components under <path>)
 
-conformance gate 1.4.17 self-test
-fixtures: <path>/gate-fixtures
+conformance gate 1.4.18 self-test
+fixtures: <path>/tmp18/gate-fixtures-qpug4yyw
 
 case                              expects                     failing checks                          ok
 --------------------------------------------------------------------------------------------------------
@@ -380,7 +380,7 @@ what each broken variant made the gate say:
   c12-file-ref-without-record  ->  c12_sample_provenance
     c12_sample_provenance: c12-file-ref-without-record field=sample_ref at=capabilities.costs[0].cost
       expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
-      found    'file:measurements.json': <path>/gate-fixtures exists, but the reference names no record in it: a file reference must name one
+      found    'file:measurements.json': <path>/c12-file-ref-without-record/measurements.json exists, but the reference names no record in it: a file reference must name one
 
   c12c-state-ref-by-leaf-name  ->  c12_sample_provenance
     c12_sample_provenance: c12c-state-ref-by-leaf-name field=sample_ref at=capabilities.costs[0].samples
@@ -512,8 +512,8 @@ what each broken variant made the gate say:
 
   c16-relative-output-escape  ->  c16_output_slots
     c16_output_slots: c16-relative-output-escape field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-p640lwd6/out-transform-text)
-      found    output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-p640lwd6/escaped.txt'
+      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-relative-output-escape-urxa1slj/out-transform-text)
+      found    output_outside_workspace: '../escaped.txt' resolves to '<path>/gate-c16-relative-output-escape-urxa1slj/escaped.txt'
 
   c16-undeclared-kind  ->  c16_output_slots
     c16_output_slots: c16-undeclared-kind field=run.outputs[0].kind at=run.outputs[0].kind
@@ -522,7 +522,7 @@ what each broken variant made the gate say:
 
   c16-output-outside  ->  c16_output_slots
     c16_output_slots: c16-output-outside field=run.outputs[0].path at=run.outputs[0].path
-      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-t10ty9i6/out-transform-text)
+      expected a path inside the job's outputs_dir after realpath and case fold (<path>/gate-c16-output-outside-4mt70hnz/out-transform-text)
       found    output_outside_workspace: '<path>/escape/out.txt' resolves to '<path>/escape/out.txt'
 
   c02d-previous-contract-version-1-3  ->  c02_required_fields
@@ -579,7 +579,7 @@ what each broken variant made the gate say:
   c12-fabricated-file-ref  ->  c12_sample_provenance
     c12_sample_provenance: c12-fabricated-file-ref field=sample_ref at=capabilities.costs[0].cost
       expected a reference that resolves to a real artefact (record with recorded_at, evidence, how_to_reproduce; or a dated row in the state store)
-      found    'file:measurements.json#made-up-artefact': <path>/gate-fixtures has no record named 'made-up-artefact'
+      found    'file:measurements.json#made-up-artefact': <path>/c12-fabricated-file-ref/measurements.json has no record named 'made-up-artefact'
 
   c12b-state-ref-with-no-row  ->  c12_sample_provenance
     c12_sample_provenance: c12b-state-ref-with-no-row field=sample_ref at=capabilities.costs[0].samples
@@ -619,7 +619,7 @@ what each broken variant made the gate say:
   c14b-harness-sends-mapping  ->  c14_job_inputs
     c14_job_inputs: c14b-harness-sends-mapping field=run.inputs at=run.inputs
       expected the declared shape, list of {kind, path}
-      found    a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-rm97xq9b/input.txt'})
+      found    a dict ({'text': '<path>/gate-c14b-harness-sends-mapping-xn08_2zd/input.txt'})
     c14_job_inputs: c14b-harness-sends-mapping field=inputs at=run.inputs
       expected a named refusal of a mapping-shaped inputs (contract v1.3 declares one shape: a list of {kind, path})
       found    it answered with status 'ok' and said nothing about the shape: no error at all
@@ -643,10 +643,10 @@ contract 1.4: one variant per check, each must fail its own
   a-stray-module-called-link-is-never-consulted       yes   verdict fail, gate_error 'no contract set: no --layer was named and no --contract-versions was given, so the gate was not told what it j'
   a-named-module-that-is-not-the-layer-is-refused     yes   verdict fail, gate_error "no contract set: the layer could not be asked ('link' imported as 'link' is not the integration layer: the gat"
   a-runtime-ahead-of-the-gate-is-a-gate-error         yes   verdict fail, gate_error "the runtime is ahead of the gate: it reads ['1.4', '1.5'] and implements 1.5, and this gate implements 1.4; no"
-  a-package-layer-with-relative-imports-is-consulted  yes   verdict pass, source 'asked the integration layer (engine_link.link at <path>/gate-fixtures, module attributes)'
+  a-package-layer-with-relative-imports-is-consulted  yes   verdict pass, source 'asked the integration layer (engine_link.link at <path>/engine_link/link.py, module attributes)'
   a-layer-without-the-lowercase-pair-is-refused-by-nameyes   gate_error "no contract set: the layer could not be asked ('layer_consts.link' imported as 'layer_consts.link' is not the integration layer: the gate looked for m"
-  a-package-directory-names-the-same-layer            yes   verdict pass, source 'asked the integration layer (engine_link.link at <path>/gate-fixtures, module attributes)'
-  a-single-file-layer-is-refused-by-name              yes   verdict fail, gate_error 'no contract set: the layer could not be asked (<path>/gate-fixtures is'
+  a-package-directory-names-the-same-layer            yes   verdict pass, source 'asked the integration layer (engine_link.link at <path>/engine_link/link.py, module attributes)'
+  a-single-file-layer-is-refused-by-name              yes   verdict fail, gate_error 'no contract set: the layer could not be asked (<path>/layer-repo/engine_link'
   below-the-implemented-contract-fails-c02            yes   verdict fail, c02 named ['generated_at', 'contract_version', 'run.contract_version'], below-implemented findings 1
   two-versions-with-no-implemented-version-is-refused yes   verdict fail, gate_error '--contract-versions named 2 versions and no --implemented-version: the implemented version is not the order of'
   a-stated-implemented-version-is-used                yes   verdict pass, implemented (1, 4)
@@ -657,7 +657,7 @@ contract 1.4: one variant per check, each must fail its own
   an-environment-set-names-the-environment            yes   source 'told by CONFORMANCE_CONTRACT_VERSIONS, so the layer was NOT consulted and has not confirmed it agree'
   a-stated-implemented-version-that-disagrees-with-the-layer-is-refusedyes   verdict fail, gate_error '--implemented-version says 1.2 and the layer (engine_link.link) declares 1.4; they cannot both be ri'
   an-unreadable-implemented-version-with-a-layer-is-refusedyes   verdict fail, gate_error "--implemented-version was given as 'nonsense' with --layer 'engine_link.link', which is not a dotted"
-  the-layer-line-names-its-file                       yes   source 'asked the integration layer (engine_link.link at <path>/gate-fixtures, module attr'
+  the-layer-line-names-its-file                       yes   source 'asked the integration layer (engine_link.link at <path>/engine_link/link.py,'
   c18-name-is-a-label -> c18_name_identifier          yes   c18_name_identifier fail
   c19-no-live-volatile -> c19_live_volatile           yes   c19_live_volatile fail
   c20-prose-purpose -> c20_free_text                  yes   c20_free_text fail
@@ -673,6 +673,8 @@ contract 1.4: one variant per check, each must fail its own
   the-contract-test-vector                            yes   the gate computes 1.0.0+3637ddbd6c31
   a-declared-shipped-set-is-what-is-hashed            yes   declared 1.0.0+3637ddbd6c31, walk 1.0.0+72d7af79fade, uncovered ['extra.txt']
   a-directory-entry-names-its-subtree                 yes   expanded to ['b/c.txt']
+  a-manifest-in-a-declared-directory-is-hashed        yes   walk ['corpus/manifest.json'], build 1.0.0+ca2e97769102 -> 1.0.0+961258909f6b
+  a-shipped-cache-does-not-move-the-build             yes   walk ['a.txt'], build 1.0.0+1676176df7ca -> 1.0.0+1676176df7ca
   c21c-shipped-bogus-entry                            yes   c21 fail, named
   c21d-shipped-missing-entry                          yes   c21 fail, named
   c21e-shipped-unsorted                               yes   c21 fail, named
@@ -738,5 +740,5 @@ contract 1.4: one variant per check, each must fail its own
   c30-a-copy-at-an-older-list-version-fails           yes   c30 fail, '1.1'
   c30-a-package-with-no-copy-is-not-applicable-and-not-a-passyes   c30 not_applicable
 
-assertions: 99 cases, 99 ok
+assertions: 101 cases, 101 ok
 result: every check was seen to fail on its own variant
