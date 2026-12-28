@@ -232,3 +232,25 @@ generally: nothing yet refuses a required job whose failure message is only a na
     - the suite's measured need sits at or below 80 per cent of the ceiling;
     - the job's own duration is recorded on every run;
     - a run that hits the ceiling is a red that names the ceiling rather than a suite result.
+
+## 17. The self-test leaves nothing behind, and a dead box is not a verdict
+
+The gate's self-test creates its fixture and evidence directories under the system temp
+directory and never removes them. Measured on 2026-12-27: two full runs in one day left
+64,999 subdirectories in `/tmp`; the ext4 limit is 65,000 per directory; the next `mkdir`
+anywhere on that box failed, and the box stopped accepting commands at 18:11 EET - mid-task,
+not mid-verdict, and not because anything it was testing was wrong.
+
+Two closing events, both testable:
+
+- a teardown that removes what the self-test created, under the same path it created it, so a
+  run leaves the machine as it found it; and
+- a check that counts the temp entries before and after a run and fails when the count grew,
+  naming the directories it left behind.
+
+And the second half, which is the reason this is a condition rather than a chore: a box that
+dies is not a red and not a green. It is the absence of a result. A log that cannot
+distinguish "the suite failed" from "the machine went away" will be read as the first, and a
+red that was really an outage teaches the reader to discount the job. This is the same class
+as the truncated-suite ceiling and gets the same treatment: a run that produced no suite
+result says so in its own words, and no verdict is quoted from it.
