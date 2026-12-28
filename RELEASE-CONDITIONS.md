@@ -617,3 +617,40 @@ the manifest and the capability answer, and c04 requires a null that does not ap
 `not_applicable` entry - so those two are engine defects on any machine. c23 is advisory because the
 contract has no paragraph for `expires_at`. c31 is a gate rule with no contract paragraph behind it,
 and on this evidence an unmodelled case. That split is recorded in the finding, not resolved here.
+
+
+## 27. r71 is not contract-conformant on a machine that did not measure it
+
+Recorded 2026-12-28, from run 52321907646 (conformance job 161818553655, gate 1.4.18, the ocr package
+alone, windows-latest): 20 pass, 4 fail, 2 skip, 4 not applicable, 27 checks, verdict FAIL.
+
+Two of the four failures are the contract's own words and are therefore defects in the package, not
+in the gate:
+
+- **c20_free_text.** CONTRACT.md section 3, "The free-text list is closed": "Every string in the
+  manifest, the capability answer and the run result outside those fields must be a record: an
+  identifier, a number, a path, a code or a value from a closed vocabulary", and its machine-checkable
+  line, "No string of three or more words outside the closed list". On the runner the engine answers
+  `manifest.frame_region.values[*].cost.measured_on_note` and the same field on every measured row
+  with the sentence "this number was measured on the installation named here, not on the one reading
+  this". That is prose outside the list, on any machine.
+- **c04_not_applicable.** RULES.md, "c04_not_applicable - a field that does not apply is null and
+  explained", and `conformance/conformance/checks.py`'s `not_applicable`, which requires a list of
+  `{field, reason}` rows and fails a null with no matching entry. On the runner
+  `capabilities.languages[*].costs[*].cost`, `.tolerance` and `.samples` are null with no entry.
+
+Both are one fix wearing two names: when a row cannot apply to the reading machine, say so in
+`not_applicable` and do not put a sentence anywhere. CONTRACT.md section 3 already names this work as
+what a cut does next - "It removes any prose outside the list in its next cut. OCR's `frame_region`
+purposes are the known case: they become codes or values."
+
+The other two failures are not defects of the package on this evidence and are not counted here:
+c23_refresh_window is advisory because the contract has no paragraph for `expires_at`, and
+c31_shipped_manifest is a gate rule with no contract paragraph behind it (CONTRACT.md line 64 says
+c31 "is not a clause of it"), which looks on this evidence like an unmodelled case - binary present,
+identity foreign. Both are recorded in the finding and neither is resolved by this condition.
+
+r71 is therefore a cut that is conformant on the installation it was measured on and not conformant
+on a machine that reads it. It is not the cut that gets signed. The fix is a new cut that removes the
+prose and uses the mechanism the contract provides, and the machine that proves it is a Windows run
+of the gate against that cut, reported check by check.
