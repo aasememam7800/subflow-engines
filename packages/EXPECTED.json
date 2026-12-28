@@ -17,10 +17,11 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r70",
-      "build": "1.0.0+6451d2b9fc3b",
-      "sha256": "b9ae17a9b12d3b661eaca02545845bd7af07edcbd4654232bcf1d25cbd6430cd",
-      "status": "candidate, not yet signed as a package: r70 carries the four partitions of condition 19 (free_text, version_change, expired, shipped manifest), each excluded leaf named and printed. Measured here on these bytes: the suite reproduced at 204 collected, 197 passed, 7 skipped, 0 failed, 0 errors in 292.29 s; four seeds each went red (a sentence outside the closed list, state_of forced current, _is_expired forced False, a leaf changed in the shipped manifest); and the manifest row's two-leaf exemption could not be reached from an envelope naming this installation. No Windows result is claimed: the machine that ran those checks is the installation the manifest names, so the foreign path is unproven until a Windows run."
+      "cut": "r71",
+      "build": "1.0.0+4db78df4a3e8",
+      "sha256": "323cc988b62f2c353c443bb37ea9a76c57cc78b6d680c43a9203d9c2d849f5fe",
+      "status": "candidate, not yet signed as a package. r71 carries the twelve Windows contract questions in its own suite (tests/test_windows_contract.py, sha256 9c7ea07e...), the four partitions of condition 19, and the tests_digest its manifest declares (4b15e163..., recomputed with the archive's own tools/build_tests_digest.py over 27 files). Measured: on windows-latest, the repository tree carrying these bytes collected 218 tests, ran 204 green, skipped 14 with a named reason each, failed none and killed none at the ceiling (run 52313014934, 498.0 s); the same tree on the builder's machine collected 218, ran 209 green and skipped 9, and the difference is seven Windows-only skips plus the two POSIX-only questions running here. The twelve passed 13 of 13 on windows-latest. No verdict on these bytes is recorded yet: REVIEWS/ocr-r71.md does not exist, and this entry does not claim one.",
+      "tests_digest": "4b15e163d1feed47fc24a50d179696f94e7dd4ed30984df2e9505a3b93c1f276"
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
