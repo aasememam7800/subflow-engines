@@ -162,3 +162,21 @@ digest signed here; the error is recorded because that is what a reader of the o
 not because it is still there. And section 3's three stale prose defects are record fixes for the
 next cut, not engine defects: the engine bytes do what they say, nothing in section 3 is a reason
 to withhold this signature, and it was signed with them recorded.
+
+## Second addendum, added 2026-12-28
+
+**The first addendum's last paragraph is wrong about the repository, and this corrects it.** It said
+head 7490991 "no longer resolves on `cut/ocr-r70`", that fetching it by sha was refused, and that it
+was not an ancestor of the tip. The first two are what I observed; the third does not follow. With the
+branch's history fetched here, `git cat-file -t 7490991` says commit, `git merge-base --is-ancestor
+7490991 origin/cut/ocr-r70` exits 0, and `packages/ocr-engine.tar.gz` at that commit hashes to
+323cc988, the digest signed above. It sits four commits below the tip and nothing was orphaned.
+
+Two tooling facts explain what I saw, and neither is evidence about history: GitHub refuses to fetch a
+commit by sha unless that sha is the tip of a ref, and a shallow clone cannot answer an ancestry
+question at all because the ancestors are not in it. I tested ancestry with a tool that cannot test
+it, and reported a fetch failing as a fact about the branch. "It does not resolve here" and "it is not
+an ancestor" are different claims, and the second cannot be established by a fetch failing.
+
+So the run's tree is identifiable by its commit as well as by its digest, and both name these bytes:
+7490991, and 323cc988.
