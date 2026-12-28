@@ -73,6 +73,28 @@ def collect(python: str, root: str, seconds: int):
     return ids, ""
 
 
+def _was_skipped(text: str) -> bool:
+    """Did pytest skip this test?
+
+    Classifying on the exit code alone called a skip a pass, because pytest exits 0 for a
+    skipped test as well as a passing one: on r70's bytes this driver printed "204 passed"
+    while pytest on the same bytes printed "197 passed, 7 skipped". A skip inside a suite is
+    a test that did not run, and a release count that adds it to the passes overstates what
+    was measured. The per-test bootstrap already passes -rs, so the reason is in the text and
+    the summary line is the thing to read."""
+    for line in reversed(text.strip().splitlines()):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("SKIPPED ["):
+            return True
+        if " skipped" in stripped and (" in " in stripped or stripped.endswith("skipped")):
+            return True
+        if " passed" in stripped or " failed" in stripped or " error" in stripped:
+            return False
+    return False
+
+
 def run_one(python: str, root: str, test_id: str, bound: int):
     started = time.time()
     run = subprocess.run([python, "-X", "faulthandler", "-c",
@@ -82,10 +104,12 @@ def run_one(python: str, root: str, test_id: str, bound: int):
     text = (run.stdout or "") + (run.stderr or "")
     if "Timeout (" in text:
         verdict = "killed at the ceiling"
-    elif run.returncode == 0:
-        verdict = "passed"
-    else:
+    elif run.returncode != 0:
         verdict = "failed"
+    elif _was_skipped(text):
+        verdict = "skipped"
+    else:
+        verdict = "passed"
     return verdict, seconds, run.returncode, text
 
 
@@ -130,6 +154,14 @@ def main(argv=None) -> int:
         if verdict == "passed":
             print(f"  {test_id}  passed  {seconds}s")
             continue
+        if verdict == "skipped":
+            reason = ""
+            for line in text.splitlines():
+                if line.strip().startswith("SKIPPED ["):
+                    reason = line.strip()
+                    break
+            print(f"  {test_id}  skipped  {seconds}s  {reason}")
+            continue
         print(f"--- {test_id}: {verdict} after {seconds}s "
               f"(ceiling {bound}s, exit {code}) ---")
         for line in text.rstrip().splitlines():
@@ -137,12 +169,13 @@ def main(argv=None) -> int:
     total = round(time.time() - clock, 1)
 
     passed = [r for r in rows if r[1] == "passed"]
+    skipped = [r for r in rows if r[1] == "skipped"]
     failed = [r for r in rows if r[1] == "failed"]
     killed = [r for r in rows if r[1] == "killed at the ceiling"]
     # Printed here, by this script, so it is printed whatever happened above: a run that
     # ends early must not be able to leave the last thing on the log looking like a summary.
-    print(f"suite: {len(rows)} test(s), {len(passed)} passed, {len(failed)} failed, "
-          f"{len(killed)} killed at the ceiling, in {total}s")
+    print(f"suite: {len(rows)} test(s) collected, {len(passed)} passed, {len(skipped)} skipped, "
+          f"{len(failed)} failed, {len(killed)} killed at the ceiling, in {total}s")
     if skipped_for_budget:
         print(f"suite truncated: {len(skipped_for_budget)} test(s) were never run, because the "
               f"suite's {args.total_bound}-second budget was spent "
@@ -150,12 +183,13 @@ def main(argv=None) -> int:
               f", so this is NOT a suite result")
     elif killed:
         print(f"suite complete: {len(rows)} attempted, {len(killed)} killed at its ceiling "
-              f"({', '.join(r[0] for r in killed)}), {len(passed)} passed, {len(failed)} failed, "
+              f"({', '.join(r[0] for r in killed)}), {len(passed)} passed, {len(skipped)} skipped, "
+              f"{len(failed)} failed, "
               f"in {total}s - every collected test was attempted, so this is a suite result and "
               f"the kill is a red with a name on it, not a truncation")
     else:
-        print(f"suite complete: {len(rows)} attempted, {len(passed)} passed, {len(failed)} failed, "
-              f"in {total}s")
+        print(f"suite complete: {len(rows)} attempted, {len(passed)} passed, {len(skipped)} skipped, "
+              f"{len(failed)} failed, in {total}s")
     for test_id, verdict, seconds, code, bound in failed:
         print(f"suite failure: {test_id} in {seconds}s (exit {code})")
     return 0 if not failed and not killed and not skipped_for_budget else 1
