@@ -50,6 +50,10 @@ on:
         description: 'Dispatch only: run the ocr job and nothing else, so one dispatch is one runner and one measurement instead of nine'
         type: boolean
         default: false
+      conformance_ocr_only:
+        description: 'Dispatch only: run the conformance job and nothing else, and judge the ocr package alone, so the gate row is about one package and says so'
+        type: boolean
+        default: false
       checklist_from_repo:
         description: 'Dispatch only: copy the repository tests/test_windows_contract.py into the extracted package so the twelve Windows questions are measured against it, then remove it again before the suite step'
         type: boolean
@@ -755,7 +759,10 @@ jobs:
 
   conformance:
     name: conformance (required, offline)
-    if: ${{ !inputs.ocr_only }}
+    # Runs on every dispatch except an ocr-only one, and on an ocr-only dispatch when
+    # conformance_ocr_only asks for it: a signed record for one engine needs a gate row about
+    # that engine, and a gate row about the fleet is a different statement.
+    if: ${{ !inputs.ocr_only || inputs.conformance_ocr_only }}
     # The contract, not the engines. It takes the engine packages in this
     # repository as input, asserts the settled contract against each one, and
     # prints a report a person can read. It is its own job so that an engine's
@@ -1051,10 +1058,19 @@ jobs:
           Write-Output "the gate is given --contract-versions $versions --implemented-version $implemented, read from the layer and not from this step:"
           Write-Output '  the layer ships as engine_link, whose link.py uses relative imports, so a top-level module named link does not exist here'
           Write-Output '  the gate''s report prints its own source line saying the layer was NOT consulted and has not confirmed it agrees'
-          python -m conformance run `
-            --engine .cold/formats-engine:formats-engine `
-            --engine .cold/tts-engine:tts `
-            --engine .cold/ocr-engine:ocr `
+          # One package or three. Judging the ocr package alone gives a row about that package,
+          # with c28_contract_text N/A because the fleet comparison needs all three; judging all
+          # three runs c28, which today fails on every engine because the three cuts carry three
+          # different contract texts. A record for one engine should carry the row about that
+          # engine, and say which it is.
+          $engines = @('--engine','.cold/formats-engine:formats-engine','--engine','.cold/tts-engine:tts','--engine','.cold/ocr-engine:ocr')
+          if ('${{ inputs.conformance_ocr_only }}' -eq 'true') {
+            $engines = @('--engine','.cold/ocr-engine:ocr')
+            Write-Output 'this run judges the ocr package alone: c28_contract_text will be N/A because the fleet comparison needs all three engines'
+          } else {
+            Write-Output 'this run judges all three packages, so c28_contract_text runs and compares the fleet'
+          }
+          python -m conformance run @engines `
             --contract-versions $versions `
             --implemented-version $implemented `
             --json-out out/report.json --md-out out/report.md
