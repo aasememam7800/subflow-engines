@@ -238,3 +238,22 @@ fails the way real forms fail, and there is none here to build honestly: a synth
 AcroForm that initialises cleanly would give a green test over a path it never took.
 The exposure is limited to form values - the text reading does not pass through the
 form layer - and this engine makes no claim to extract them today.
+
+
+## 13. A state path that does not exist is a directory, and a test that assumes a file there tests the wrong object
+
+`StateStore.__init__` treats a path that does not exist as a directory, deliberately: the comment
+in `state.py` records that treating it as a file made the store write into the parent. So
+`create_engine(state_path=<tmp>/state/state.json)` produces a FOLDER at
+`<tmp>/state/state.json`, and the files the engine actually writes are one level down in
+`<tmp>/state/state.json/ocr/` - `jobs.jsonl`, `costs.json`, `ocr.settings.json`.
+
+On 2026-12-28 a Windows question opened `<tmp>/state/state.json` for reading and took
+`PermissionError: [Errno 13]` on Windows (`IsADirectoryError` on POSIX), and that was reported as
+the engine leaving a state file it would not let anyone read. It was not: the test opened a
+directory. An hour went into that, and an accusation against the engine that the engine had not
+earned.
+
+The trap for anyone writing a state test: name the file the engine writes, not the path it was
+handed. A test that opens the argument to `state_path` is asserting on a directory, and the error
+it gets is a property of the filesystem, not of the engine.

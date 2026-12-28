@@ -29,7 +29,13 @@ WIN = sys.platform == "win32"
 # measurements of the work - icacls sets an ACE and ffmpeg encodes one second of colour,
 # both seconds of work on any runner - and a question that reaches one fails by name
 # rather than taking the job down with it.
-ICACLS_SECONDS = 60
+#
+# ICACLS_SECONDS is 20 and not 60 because the harness bounds a question at 60 seconds, and a
+# test whose own ceiling is 60 cannot speak before it is killed: on run 52296643356 w01 was
+# killed at the bound having printed nothing, which cannot be told apart from a hang in the
+# engine. 20 leaves the test 40 seconds to fail by name inside the harness's own bound, and
+# icacls sets an ACE on an empty temporary folder in well under a second when it is not stuck.
+ICACLS_SECONDS = 20
 FFMPEG_SECONDS = 120
 
 
@@ -181,16 +187,39 @@ def test_w06_an_output_directory_that_escapes_through_a_symlink_is_refused(tmp_p
 @pytest.mark.skipif(not WIN, reason="POSIX replaces a file another handle holds open, so "
                                    "the fault cannot be exhibited here")
 def test_w07_an_atomic_write_against_an_open_handle_still_completes(tmp_path):
-    """os.replace against an open handle: the state store depends on it."""
+    """A file the engine actually writes, held open, while a second job runs.
+
+    The store's root is a DIRECTORY, not a file: StateStore.__init__ treats a path that does
+    not exist as a directory on purpose (state.py, with a comment saying it used to write
+    into the parent), so <tmp>/state/state.json is a folder and the files the engine writes
+    live one level down, at <tmp>/state/state.json/ocr/. Opening <tmp>/state/state.json
+    itself opens a directory - IsADirectoryError on POSIX, PermissionError [Errno 13] on
+    Windows - which asks nothing about the engine and read for an hour as a locked state
+    file. That was this question until 2026-12-28, and the engine was accused of holding a
+    handle it never held.
+
+    The question now is the harder one: with a handle open on the store's job log, does a
+    second job's append complete on Windows, and is the log still readable through the
+    handle that was open while it happened."""
     engine = _engine(tmp_path)
-    state = tmp_path / "state" / "state.json"
+    log = tmp_path / "state" / "state.json" / "ocr" / "jobs.jsonl"
     first = _read(engine, _png(tmp_path / "a.png"), tmp_path, lang="eng")
     assert first.get("status") in ("ok", "failed")
-    handle = open(state, "rb")
+    assert log.is_file(), f"the store wrote no job log at {log}: the layout this question " \
+                          f"assumes is not the layout the engine has"
+    before = log.stat().st_size
+    handle = open(log, "rb")
     try:
         second = _read(_engine(tmp_path), _png(tmp_path / "b.png"), tmp_path, lang="eng")
         assert second.get("status") in ("ok", "failed"), second.get("status")
         assert "output_write_failed" not in _codes(second), _codes(second)
+        after = log.stat().st_size
+        assert after > before, (f"the second job appended nothing to a log held open for "
+                               f"reading: {before} bytes before, {after} after")
+        handle.seek(0)
+        text = handle.read().decode("utf-8", "replace")
+        assert text.count("\n") >= 2, "the log held open for reading did not end with both " \
+                                      "jobs' records"
     finally:
         handle.close()
 
