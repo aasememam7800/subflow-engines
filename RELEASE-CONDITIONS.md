@@ -624,14 +624,23 @@ and on this evidence an unmodelled case. That split is recorded in the finding, 
 Recorded 2026-12-28, from run 52321907646 (conformance job 161818553655, gate 1.4.18, the ocr package
 alone, windows-latest): 20 pass, 4 fail, 2 skip, 4 not applicable, 27 checks, verdict FAIL.
 
-Amended the same day, after a second read of the contract corrected the first version of this
-condition. The first version said the nulls needed `not_applicable` entries and cited section 3 for
-them. That was too small: the record names `ce849587...`, and CONTRACT.md section 6.2 says a process
-that cannot identify its own binary "has not thereby lost the record's identity", that the rows still
-carry that installation's stamp, and that such a process "must not ... write its own inability into
-the fields that describe the record". What it may not do is withhold the record's own values or
-rewrite its expiry; what it must do is say what it could not establish about itself in the answer's
-own identity field, as a token.
+Amended the same day, because the brief this condition was first written from was corrected. The
+first version said the nulls needed `not_applicable` entries and cited section 3 for them. That came
+from a single read of the contract, passed on as the fix; a second, independent read put section 6.2
+in front of us and it says something larger. So the error belongs to the brief and not to this
+condition: what was written was a faithful reading of an instruction that had not been checked twice.
+The record names `ce849587...`, and CONTRACT.md section 6.2 says a process that cannot identify its
+own binary "has not thereby lost the record's identity", that the rows still carry that installation's
+stamp, and that such a process "must not ... write its own inability into the fields that describe
+the record". What it may not do is withhold the record's own values or rewrite its expiry; what it
+must do is say what it could not establish about itself in the answer's own identity field, as a
+token.
+
+The practice that produced the correction, recorded here because it is the reason the condition is
+right now and it will be needed again: one reader, one document, produced a confident answer that was
+wrong in the direction of the convenient fix, and the only thing that caught it was reading the same
+document a second time without telling the second reader what the first had concluded. A second read
+that knows the first conclusion checks it; a second read that does not know it checks the document.
 
 Two of the four failures are the contract's own words and are therefore defects in the package, not
 in the gate:
