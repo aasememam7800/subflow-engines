@@ -46,6 +46,10 @@ on:
         description: 'Dispatch only: the commit, branch or tag to test. Empty means the ref that triggered this run. Use this to test a cut rather than whatever main carries: a Windows row is only a statement about the bytes when the job checked out the bytes.'
         type: string
         default: ''
+      ocr_only:
+        description: 'Dispatch only: run the ocr job and nothing else, so one dispatch is one runner and one measurement instead of nine'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,6 +83,7 @@ env:
 jobs:
   packages_are_the_cuts:
     name: packages are the cuts their record names (required, offline)
+    if: ${{ !inputs.ocr_only }}
     runs-on: ubuntu-latest
     # The engine-link job tested packages/formats-engine.tar.gz and reported a formats
     # failure. That archive was r48 while the signed cut was nine revisions newer, so the
@@ -118,6 +123,7 @@ jobs:
 
   formats_engine:
     name: formats-engine (required, offline)
+    if: ${{ !inputs.ocr_only }}
     runs-on: windows-latest
     # 50, not 30. Until the console detach the suite died at about four minutes and
     # the job never came close to its ceiling. It now runs to the end - 20m 50s on
@@ -501,6 +507,7 @@ jobs:
 
   tts_engine:
     name: tts-engine (required, offline)
+    if: ${{ !inputs.ocr_only }}
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -684,7 +691,7 @@ jobs:
     # it never runs on a push or a pull request, it runs only when the workflow
     # is dispatched with run_live_tts, and continue-on-error keeps it out of
     # this workflow's result. Its own job page says what it did.
-    if: github.event_name == 'workflow_dispatch' && inputs.run_live_tts == true
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_tts == true && !inputs.ocr_only
     runs-on: windows-latest
     timeout-minutes: 20
     continue-on-error: true
@@ -732,6 +739,7 @@ jobs:
 
   conformance:
     name: conformance (required, offline)
+    if: ${{ !inputs.ocr_only }}
     # The contract, not the engines. It takes the engine packages in this
     # repository as input, asserts the settled contract against each one, and
     # prints a report a person can read. It is its own job so that an engine's
@@ -1144,6 +1152,7 @@ jobs:
 
   conformance_gate_145:
     name: conformance-gate-1.4.5 (advisory, offline)
+    if: ${{ !inputs.ocr_only }}
     # ADVISORY, not required, from 2026-12-27: it judges the packages against the
     # 1.4.5 cut of the rules, twelve gate releases behind 1.4.17, which is the gate
     # that signs them. It accepts contract 1.4 (c02 passes), so it is not refusing
@@ -1461,6 +1470,7 @@ jobs:
 
   engine_link:
     name: engine-link (required, offline)
+    if: ${{ !inputs.ocr_only }}
     # The app-side layer: it loads an engine from a directory, asks what it can
     # do, routes, runs one job and treats the engine's result as the only truth.
     # It is tested here against the real engines in this repository, on Windows,
@@ -2447,7 +2457,9 @@ jobs:
   report:
     name: report (required, offline)
     needs: [formats_engine, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
-    if: always()
+    # Skipped with the rest when the dispatch asks for the ocr job alone: this job aggregates
+    # the others, and aggregating jobs that were told not to run would report on nothing.
+    if: always() && !inputs.ocr_only
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
