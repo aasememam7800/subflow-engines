@@ -2011,6 +2011,17 @@ jobs:
     # sharded - a change of its own, not another number here.
     timeout-minutes: 90
     steps:
+      - name: Record when this job started
+        # Half of condition 16 is the job's own duration on every run, and it was being read
+        # off the run page rather than printed. RUNNER_TEMP survives between the steps of one
+        # job, so this writes the clock and the last step of the job reads it back.
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $now = [DateTime]::UtcNow
+          $now.ToString('o') | Set-Content -Path (Join-Path $env:RUNNER_TEMP 'job-start.txt') -Encoding ascii
+          Write-Output "job started: $($now.ToString('o'))"
+
       - name: Check out the code
         uses: actions/checkout@v4
         with:
@@ -2404,8 +2415,34 @@ jobs:
           # -v rather than -q: a killed step prints no summary, so with names the log
           # says how far the suite got and which test it was on. The last name in the log
           # is the last test that finished, so the test after it is where the step stopped.
-          python -m pytest tests -v -rs
-          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
+          #
+          # The elapsed seconds are printed here rather than read off the run page, because
+          # condition 16 is judged on this number and a number read off a page is not a
+          # record. --durations=25 names the slowest tests, so the next argument about the
+          # ceiling has the shape of the suite and not only its total.
+          $started = Get-Date
+          python -m pytest tests -v -rs --durations=25
+          $suiteCode = $LASTEXITCODE
+          Write-Output ("suite seconds: {0:N1}  (exit {1})" -f ((Get-Date) - $started).TotalSeconds, $suiteCode)
+          if ($suiteCode -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
+
+      - name: How long this job took
+        # Condition 16 asks for the job's own duration on every run. The first step of this job
+        # wrote the clock to RUNNER_TEMP, which survives between the steps of one job, so this
+        # states the whole span rather than the part after the last log line. Always: a job that
+        # ends red is exactly the one whose duration is being argued about.
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $start = Join-Path $env:RUNNER_TEMP 'job-start.txt'
+          if (-not (Test-Path $start)) {
+            Write-Output 'job seconds: unknown, the first step of this job wrote no start time'
+            exit 0
+          }
+          $began = [DateTime]::Parse((Get-Content $start -Raw).Trim(), [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
+          $now = [DateTime]::UtcNow
+          Write-Output ("job seconds: {0:N1}  (started {1}, ended {2})" -f ($now - $began).TotalSeconds, $began.ToString('o'), $now.ToString('o'))
 
   report:
     name: report (required, offline)
