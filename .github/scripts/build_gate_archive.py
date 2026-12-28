@@ -358,10 +358,17 @@ def regenerate_selftest(root: str, version: str) -> dict:
                   f"{len(failed)} case(s) not exercised here; the checks they would have "
                   f"proven are {', '.join(unexercised) or 'unnamed'}, and each needs an "
                   f"importable contract layer this box does not have")
+    # THE TOTAL FIRST, because that is the number the run prints and the number a reader
+    # compares against it. 1.4.18's header read "cases: 102" while its console line read
+    # "101 cases, 100 ok", and the two families below are the parts of that total rather
+    # than rivals to it.
     header = [f"conformance gate {version} self-test",
               f"generated_at: {generated_at}",
-              f"cases: {len(cases)}   cases_ok: {sum(1 for r in cases if r.get('ok'))}"
+              f"cases: {max(len(cases), len(assertions))}   cases_ok: "
+              f"{max(sum(1 for r in cases if r.get('ok')), sum(1 for a in assertions if a.get('ok')))}"
               f"   cases_not_exercised: {len(failed)}",
+              f"fixture_cases: {len(cases)}   inline_assertions: {len(assertions)}"
+              f"   (the total above is the run's own count, which includes both)",
               # the fixture rows and the inline assertions are both cases, and a header
               # that counted only the first understated the record it heads
               f"assertions: {len(assertions)}   assertions_ok: "
@@ -425,8 +432,21 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
                           "--json-out", json_out, "--md-out", md_out],
                          cwd=root, capture_output=True, text=True,
                          env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+    # THE FIFTH RECORD. report.txt travelled inside 1.4.18 headed "conformance gate 1.4.9"
+    # and inside the first 1.4.19 headed 1.4.18, because it was not in the list this build
+    # regenerates and not in the list the pre-pack check reads. A record nobody regenerates
+    # is a record that describes the cut before this one.
+    txt_out = os.path.join(packed_root, "report.txt")
+    stdout_lines = run.stdout.splitlines()
+    if stdout_lines and stdout_lines[0].startswith("conformance gate "):
+        # the run prints its own header; the file gets one header, not two
+        stdout_lines = stdout_lines[1:]
+    with open(txt_out, "w", encoding="utf-8") as handle:
+        handle.write(f"conformance gate {version}   {generated_at}\n"
+                     + "\n".join(stdout_lines) + "\n")
     written = {}
-    for name, path in (("report.json", json_out), ("report.md", md_out)):
+    for name, path in (("report.json", json_out), ("report.md", md_out),
+                       ("report.txt", txt_out)):
         try:
             with open(path, "r", encoding="utf-8") as handle:
                 body = handle.read()
@@ -445,6 +465,14 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
                                    "fixture in place: c21 asks whether the build names the "
                                    "tree the package was packed from")
             body = json.dumps(parsed, indent=1, ensure_ascii=False) + "\n"
+        elif name == "report.txt":
+            lines = body.splitlines()
+            if lines and lines[0].startswith("conformance gate "):
+                lines = [f"conformance gate {version}   {generated_at}"] + lines[1:]
+            body = "\n".join(lines) + (
+                "\n\nJudged on a packed copy of conformance/fixtures/reference, not the "
+                "fixture in place: c21 asks whether the build names the tree the package was "
+                "packed from.\n")
         else:
             lines = [line for line in body.splitlines()]
             lines = [f"Gate {version} run at {generated_at}." if line.startswith("Gate ")
@@ -463,7 +491,8 @@ def regenerate_reports(root: str, version: str, generated_at: str) -> dict:
 def check_records(root: str, version: str, case_names=None) -> list:
     """The three rules, run before packing: provenance, hygiene, and a real case set."""
     problems = []
-    for name in ("selftest.json", "selftest.txt", "report.json", "report.md"):
+    for name in ("selftest.json", "selftest.txt", "report.json", "report.md",
+                 "report.txt"):
         path = os.path.join(root, name)
         if not os.path.exists(path):
             problems.append(f"{name} is absent: an absent record is honest, a carried-in "
