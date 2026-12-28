@@ -2158,7 +2158,7 @@ jobs:
             exit 1
           }
           if (Test-Path $dst) {
-            Write-Error "the package already carries $dst: this input would measure a second copy, and the number would belong to neither"
+            Write-Error "the package already carries ${dst}: this input would measure a second copy, and the number would belong to neither"
             exit 1
           }
           Copy-Item $src $dst -Force
