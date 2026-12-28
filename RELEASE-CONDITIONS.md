@@ -291,9 +291,31 @@ rather than fixed inside the suite-bounds change, so that a red run stays one su
   foreign, so the version half of the expiry rule is unreachable for it.
 - **`expired` is still a field that is read, not a judgment that is computed.** A cost row whose
   `expires_at` is `2020-01-01` reports `expired` false. This is the first live instance of the
-  clock rule - a judgment about time is a function of the clock - which is the condition this file
-  has not written yet (18), and it is what makes that rule a condition rather than a theory.
+  clock rule - a judgment about time is a function of the clock - which is condition 18 below,
+  and it is what makes that rule a condition rather than a theory.
 - **The shipped `manifest.json` is stale against the code that generates it.** It differs from
   `tools/build_manifest.py` in `resources` (`cpu_cores`, `ram_mb`, `disk_mb_per_minute`,
   `network`), so the shipped-equals-generated check reports it stale and names the command that
   rebuilds it.
+- **`test_w01_a_scratch_directory_that_cannot_be_made_is_a_named_refusal` hangs on Windows for
+  more than 60 seconds inside `os.path.*`.** The test is killed at its bound and the cause is not
+  yet known: the bound stops one hang from eating the suite, it does not fix the hang.
+
+## 18. A judgment about time is computed when it is read, and its test moves the clock
+
+Any verdict that depends on the clock is computed at read time and nobody stores it. Any test for
+such a verdict moves the clock rather than waiting for it.
+
+Two fields in this engine are that family, and the 2026-12-28 run found both rather than anyone
+reasoning them out. `expired` was a constant `False` once: a cost row whose `expires_at` is
+`2020-01-01` still reported `expired` false, the test that demands otherwise had existed for a
+long time, and the gate read the field as a fact. `measured_by_this_engine` returned false for a
+row whose `engine_version` is the running version's, so the version half of the expiry rule could
+not be exercised at all.
+
+The rule reaches any field whose name suggests a state in time - `expired`, `stale`, `current`,
+`age`, `fresh`, `last_seen` - and it reaches it before a reader has quoted the field, because once
+a flag is written down there is nothing left in it that distinguishes a measurement from a guess.
+
+Held by: nothing yet. Both instances are open items above, and the `expired` test fails against
+the shipped cut - which is the condition being live rather than covered.
