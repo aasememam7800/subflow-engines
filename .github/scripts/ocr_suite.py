@@ -14,6 +14,19 @@ next one. The aggregate line at the end is printed by this script and not by pyt
 always prints, and it says how many tests were killed rather than letting a count of the ones
 that finished pass for a suite result.
 
+THREE OUTCOMES, AND THEY ARE NOT SYNONYMS. "Killed" and "never ran" are different facts and
+the log has to be able to say which one happened:
+
+    suite complete   every collected test was attempted, and some of them were killed at
+                     their ceiling. This IS a suite result: it names the tests that hung.
+    suite truncated  some collected tests were never run at all. This is NOT a suite result
+                     and must never be read as one.
+
+Measured on 52271769990: the bound killed w01 after 60s and the suite finished all 215 tests
+in 493s. The first version of this script called that "truncated", which was wrong in the
+direction that matters - it withheld a result the run had actually produced, and a driver
+that hides a real result is the same defect as one that invents a false one.
+
 The bound is measured rather than picked: 202 tests finished in 3.5 minutes on that run, so
 the median test is about a second, and 120 seconds is two orders of magnitude above it. A test
 that does real work - video, a page of OCR - gets a stated ceiling in SLOW, printed beside its
@@ -130,14 +143,19 @@ def main(argv=None) -> int:
     # ends early must not be able to leave the last thing on the log looking like a summary.
     print(f"suite: {len(rows)} test(s), {len(passed)} passed, {len(failed)} failed, "
           f"{len(killed)} killed at the ceiling, in {total}s")
-    if killed:
-        print(f"suite truncated: {len(killed)} test(s) were killed at their ceiling "
-              f"({', '.join(r[0] for r in killed)}), so this is NOT a suite result")
     if skipped_for_budget:
-        print(f"suite truncated: {len(skipped_for_budget)} test(s) were not run, because the "
+        print(f"suite truncated: {len(skipped_for_budget)} test(s) were never run, because the "
               f"suite's {args.total_bound}-second budget was spent "
               f"({', '.join(skipped_for_budget[:5])}{'...' if len(skipped_for_budget) > 5 else ''})"
               f", so this is NOT a suite result")
+    elif killed:
+        print(f"suite complete: {len(rows)} attempted, {len(killed)} killed at its ceiling "
+              f"({', '.join(r[0] for r in killed)}), {len(passed)} passed, {len(failed)} failed, "
+              f"in {total}s - every collected test was attempted, so this is a suite result and "
+              f"the kill is a red with a name on it, not a truncation")
+    else:
+        print(f"suite complete: {len(rows)} attempted, {len(passed)} passed, {len(failed)} failed, "
+              f"in {total}s")
     for test_id, verdict, seconds, code, bound in failed:
         print(f"suite failure: {test_id} in {seconds}s (exit {code})")
     return 0 if not failed and not killed and not skipped_for_budget else 1
