@@ -148,3 +148,42 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# ONE DEFINITION OF A MACHINE PATH, AND IT LIVES IN THE TREE.
+#
+# The packer used to own this and the self-test grew a second version that disagreed with
+# it, which is the same shape as the header sentence: two definitions of one property, one
+# where a reader can see it and one where only the builder can. So the pattern and the
+# shaping live here, the packer imports them, and there is nothing left to disagree.
+import re as _re
+
+ROOT_COMPONENTS = {"tmp", "home", "workspace", "Users", "var", "private", "build", "mnt"}
+
+ABSOLUTE = _re.compile(r'(?<![\w./-])/(?:tmp|home|workspace|Users|var|private|build|mnt)'
+                       r'/[^\s"\',;)\]}]+')
+
+
+RANDOM_SUFFIX = _re.compile(r"[_-][a-z0-9_]{8}$")  # tempfile uses [a-z0-9_], not just [a-z0-9]
+
+
+def shape_of(path: str) -> str:
+    """A machine's path as a shape: components that name the machine are dropped.
+
+    A tempfile directory also carries eight random characters, and they are as much a fact
+    about the run as the temp root is: a record holding one cannot be regenerated, because
+    the next run gets different characters. They are dropped from every component that keeps
+    its name, which is what makes the shipped record reproducible rather than merely
+    similar.
+    """
+    parts = [part for part in str(path).split("/") if part]
+    if len(parts) > 1 and parts[0] in ROOT_COMPONENTS and parts[1].startswith("gate-fixtures"):
+        return "<path>/gate-fixtures"
+    rest = [part for part in parts if part not in ROOT_COMPONENTS]
+    rest = [RANDOM_SUFFIX.sub("", part) for part in rest]
+    return "<path>/" + "/".join(rest[-2:]) if rest else "<path>"
+
+
+def shape_paths(text: str) -> str:
+    """Every absolute machine path in a record becomes a shape."""
+    return ABSOLUTE.sub(lambda m: shape_of(m.group(0)), text)

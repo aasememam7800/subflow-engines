@@ -9,6 +9,7 @@ import shutil
 import tempfile
 
 from . import checks, probe, report as render, runner, spec
+from .packaging import shape_paths  # one definition, shared with the packer
 from .fixtures import build as fixtures
 from .model import FAIL, PASS
 
@@ -1521,26 +1522,12 @@ def record_header(version: str, generated_at: str, data: dict) -> list:
         lines.append("not exercised: " + ", ".join(str(c) for c in not_exercised))
     lines.append("fixtures: <path>/gate-fixtures (every machine path in this file is a "
                  "shape: the last two components under <path>)")
+    lines.append("stamp: record-stamp.txt beside this file is a member, not a cache: it is "
+                 "the day this record says it was generated, shipped inside the archive so "
+                 "that regenerating the record from these bytes reproduces the same bytes "
+                 "instead of reading the clock again. Delete it and the record cannot be "
+                 "reproduced, only re-made.")
     return lines
-
-
-def shape_paths(text: str) -> str:
-    """Every absolute machine path in the record becomes a shape.
-
-    A record travels inside the archive and is read on machines that are not this one, so a
-    temp directory name in it is a fact about the box that built the cut and not about the
-    gate. The packer used to do this to a record it had written itself; now the tree writes
-    the record, so the tree shapes the paths - which also keeps the record reproducible,
-    because a holder running the same command gets the same shapes.
-    """
-    import re
-    pattern = re.compile(r"(?<![\w/])/(?:[\w.\-]+/)+[\w.\-]+")
-
-    def shape(match):
-        parts = [part for part in match.group(0).split("/") if part]
-        return "<path>/" + "/".join(parts[-2:]) if len(parts) >= 2 else match.group(0)
-
-    return pattern.sub(shape, text)
 
 
 def record_stamp(root: str) -> str:

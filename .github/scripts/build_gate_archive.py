@@ -274,11 +274,15 @@ def check_against_tree(archive: str, root: str) -> int:
     return 0
 
 
-ABSOLUTE = re.compile(r'(?<![\w./-])/(?:tmp|home|workspace|Users|var|private|build|mnt)'
-                      r'/[^\s"\',;)\]}]+')
-
-
-ROOT_COMPONENTS = {"tmp", "home", "workspace", "Users", "var", "private", "build", "mnt"}
+# THE PACKER DOES NOT OWN THIS ANY MORE. The pattern and the shaping live in the tree, at
+# conformance/conformance/packaging.py, and this script imports them: two definitions of one
+# property, one of them where only the builder can see it, is how the record's header came to
+# say something false about its own counts. There is one definition, and it is a member of
+# the archive, so a reader can check it.
+_TREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "conformance")
+if _TREE not in sys.path:
+    sys.path.insert(0, _TREE)
+from conformance.packaging import ABSOLUTE, ROOT_COMPONENTS, shape_of  # noqa: E402
 
 
 def shape_of(path: str) -> str:
