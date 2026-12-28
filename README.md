@@ -332,3 +332,43 @@ whose red the summary will not name.
 
 Both were delivered as standalone pieces with their own tests. The files in
 this repository are those pieces as delivered, with no changes to their code.
+
+## Rebuilding the gate archive, and why `--out` is part of the procedure
+
+The archive in `conformance/gate-archive/` is a function of the tree **and** of the directory
+it is written into, so both are part of the reproduction and neither is a preference:
+
+    python3 .github/scripts/build_gate_archive.py --root conformance --out conformance/gate-archive
+
+`--out` is not a scratch destination. `GATE-ARCHIVE.txt` travels inside the archive and lists
+the cut before it and every archive under `<out>/refused/`, so a build pointed somewhere else
+produces a different file with nothing wrong in the tree: on 2026-12-28, `--out` on an empty
+directory gave `0f43f2c7`, 283,677 bytes and a different tree digest. A reproduction that does
+not name `--out conformance/gate-archive` is not a reproduction of this archive.
+
+What the 1.4.18 cut must reproduce:
+
+    sha256  149eea5f074a5986e33868fca95983b5e1d256e095f5404fda843a607307a5b0
+    size    284,178 bytes
+    files   58
+    entries 65
+    tree    1abb3ae4530bbcd2d19496f1f553c9698cbfbdab09d7fa46cb60cd8a20200a2d
+
+and the check that answers "is this tree that cut" is the one that compares members:
+
+    python3 .github/scripts/build_gate_archive.py --root conformance \
+        --verify-against-tree \
+        conformance/gate-archive/conformance-gate-1.4.18.tar-149eea5f-1abb3ae4.gz
+
+`--check` is not that check: it rebuilds the archive from the archive's own members, so it
+passes for an archive that has nothing to do with this tree.
+
+`--regenerate-records` is not part of reproducing this archive. It re-runs the self-test and
+the gate and writes `selftest.txt`, `selftest.json`, `report.json` and `report.md` from that
+run, and those four records carry the run's clock - `generated_at`, and one timestamp per
+embedded case report - and the random name of the fixture directory the self-test created.
+Measured on 2026-12-28: regenerating them from the same tree gave a different archive,
+283,491 bytes and tree `e959d131`, with every member identical except those four records and
+one blank line in `GATE-ARCHIVE.txt`. The signed archive carries the records of the run that
+produced it, which is why the tree that reproduces it carries those records rather than new
+ones.
