@@ -2430,6 +2430,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'measure_models failed'; exit 1 }
           python tools/build_quality_records.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'build_quality_records failed'; exit 1 }
+          # The manifest describes the tree that SHIPS, and the seven extra models
+          # are inputs to the measurement, not part of the package. They go before the
+          # manifest is generated: shipped_paths names tessdata/ara and tessdata/eng
+          # only, and a manifest generated with seven extra files in the tree would
+          # describe a tree nobody receives.
+          $extra = @('fra','deu','tur','spa','jpn','kor','chi_sim')
+          foreach ($m in $extra) {
+            $f = "tessdata/$m.traineddata"
+            if (Test-Path $f) { Remove-Item -Force $f }
+          }
+          Write-Output "  models left in the package tessdata: $((Get-ChildItem 'tessdata' -Filter '*.traineddata').Name -join ', ')"
           python tools/build_manifest.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'build_manifest failed'; exit 1 }
 
