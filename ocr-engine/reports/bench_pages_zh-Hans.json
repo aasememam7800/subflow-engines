@@ -1,0 +1,350 @@
+{
+ "language": "zh-Hans",
+ "reads_per_condition": 2,
+ "measured_at": "2026-12-27T08:23:40+0200",
+ "engine_version": "1.0.0",
+ "conditions": {
+  "clean": {
+   "cer": 0.025,
+   "cer_values": [
+    0.025,
+    0.025,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0816,
+   "raw_values": [
+    0.0816,
+    0.0816,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.025,
+   "cer_by_value_values": [
+    0.025,
+    0.025,
+    0.0,
+    0.0
+   ]
+  },
+  "small": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0816,
+   "raw_values": [
+    0.0816,
+    0.0816,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dark": {
+   "cer": 0.025,
+   "cer_values": [
+    0.025,
+    0.025,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0816,
+   "raw_values": [
+    0.0816,
+    0.0816,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.025,
+   "cer_by_value_values": [
+    0.025,
+    0.025,
+    0.0,
+    0.0
+   ]
+  },
+  "outlined": {
+   "cer": 0.025,
+   "cer_values": [
+    0.025,
+    0.025,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.1224,
+   "raw_values": [
+    0.1224,
+    0.1224,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.025,
+   "cer_by_value_values": [
+    0.025,
+    0.025,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 1567.5,
+   "status": "ok",
+   "raw_cer": 0.0816,
+   "cer": 0.025,
+   "cer_by_value": 0.025,
+   "hypothesis": "每周会议报告\n这是屏幕上的文子， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1,234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 1574.5,
+   "status": "ok",
+   "raw_cer": 0.0816,
+   "cer": 0.025,
+   "cer_by_value": 0.025,
+   "hypothesis": "每周会议报告\n这是屏幕上的文子， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1,234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 1636.8,
+   "status": "ok",
+   "raw_cer": 0.0816,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每周会议报告\n这是屏幕上的文字 ， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1,234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 1660.9,
+   "status": "ok",
+   "raw_cer": 0.0816,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每周会议报告\n这是屏幕上的文字 ， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1,234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1617.1,
+   "status": "ok",
+   "raw_cer": 0.0816,
+   "cer": 0.025,
+   "cer_by_value": 0.025,
+   "hypothesis": "每周会议报告\n这是屏幕上的文子， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1,234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 1636.5,
+   "status": "ok",
+   "raw_cer": 0.0816,
+   "cer": 0.025,
+   "cer_by_value": 0.025,
+   "hypothesis": "每周会议报告\n这是屏幕上的文子， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1,234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 1788.6,
+   "status": "ok",
+   "raw_cer": 0.1224,
+   "cer": 0.025,
+   "cer_by_value": 0.025,
+   "hypothesis": "每局会议报告\n这是屏幕上的文字 ， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1.234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 1779.1,
+   "status": "ok",
+   "raw_cer": 0.1224,
+   "cer": 0.025,
+   "cer_by_value": 0.025,
+   "hypothesis": "每局会议报告\n这是屏幕上的文字 ， 用来测试识别 。\n会议改到星期四上午九点半 。\n合计 1.234.56",
+   "reference": "每周会议报告\n这是屏幕上的文字，用来测试识别。\n会议改到星期四上午九点半。\n合计 1,234.56"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 1614.2,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 1831.9,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 1273.3,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 1271.4,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1800.2,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 1582.1,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 1150.2,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 1141.5,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认",
+   "reference": "每日任务清单\n负责团队是平台团队\n日期 2026/12/26\n请确认"
+  }
+ ],
+ "cer_values": [
+  0.025,
+  0.025,
+  0.0,
+  0.0,
+  0.025,
+  0.025,
+  0.025,
+  0.025,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "raw_cer_values": [
+  0.0816,
+  0.0816,
+  0.0816,
+  0.0816,
+  0.0816,
+  0.0816,
+  0.1224,
+  0.1224,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "ms_values": [
+  1567.5,
+  1574.5,
+  1636.8,
+  1660.9,
+  1617.1,
+  1636.5,
+  1788.6,
+  1779.1,
+  1614.2,
+  1831.9,
+  1273.3,
+  1271.4,
+  1800.2,
+  1582.1,
+  1150.2,
+  1141.5
+ ],
+ "n": 16,
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

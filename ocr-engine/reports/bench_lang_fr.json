@@ -1,0 +1,80 @@
+{
+ "language": "fr",
+ "script": "french",
+ "cost": {
+  "values": [
+   633.9,
+   639.9,
+   664.8
+  ],
+  "n": 3,
+  "median": 639.9,
+  "range": {
+   "low": 633.9,
+   "high": 664.8
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "french_1_clean.png",
+    "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "french_1_small.png",
+    "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "french_1_dark.png",
+    "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "french_1_outlined.png",
+    "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+    "status": "ok",
+    "cer": 0.0
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "worst": 0.0,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 664.8,
+   "status": "ok",
+   "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+   "errors": []
+  },
+  {
+   "ms": 639.9,
+   "status": "ok",
+   "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+   "errors": []
+  },
+  {
+   "ms": 633.9,
+   "status": "ok",
+   "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-27T08:33:56+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

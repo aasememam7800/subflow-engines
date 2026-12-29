@@ -1,0 +1,382 @@
+{
+  "named": {
+    "value": 310.5,
+    "unit": "ms_per_image",
+    "basis": "measured",
+    "range": {
+      "low": 182,
+      "high": 1058
+    },
+    "tolerance": {
+      "value": 438.0,
+      "unit": "ms_per_image",
+      "basis": "derived",
+      "derived_from": "reports/bench9_explicit.json#range"
+    },
+    "samples": {
+      "value": 80,
+      "unit": "runs",
+      "basis": "measured"
+    },
+    "measured_at": "2026-12-27T08:43:27+0200",
+    "sample": "80 images, 4 conditions, 2 workers",
+    "source": "reports/bench9_explicit.json",
+    "derived_from": null,
+    "expires_at": "2027-03-26T00:00:00+02:00"
+  },
+  "languages": {
+    "en": {
+      "value": 328.0,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 300,
+        "high": 474
+      },
+      "tolerance": {
+        "value": 87.0,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 12,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "12 images of latin text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "ar": {
+      "value": 236.0,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 182,
+        "high": 439
+      },
+      "tolerance": {
+        "value": 128.5,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 12,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "12 images of arabic text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "fr": {
+      "value": 240.5,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 223,
+        "high": 292
+      },
+      "tolerance": {
+        "value": 34.5,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of french text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "de": {
+      "value": 319.0,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 279,
+        "high": 467
+      },
+      "tolerance": {
+        "value": 94.0,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of german text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "tr": {
+      "value": 233.5,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 192,
+        "high": 311
+      },
+      "tolerance": {
+        "value": 59.5,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of turkish text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "es": {
+      "value": 363.5,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 278,
+        "high": 487
+      },
+      "tolerance": {
+        "value": 104.5,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of spanish text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "ja": {
+      "value": 596.5,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 381,
+        "high": 756
+      },
+      "tolerance": {
+        "value": 187.5,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of japanese text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "ko": {
+      "value": 281.5,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 193,
+        "high": 302
+      },
+      "tolerance": {
+        "value": 54.5,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of korean text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    },
+    "zh-Hans": {
+      "value": 511.0,
+      "unit": "ms_per_image",
+      "basis": "measured",
+      "range": {
+        "low": 354,
+        "high": 1058
+      },
+      "tolerance": {
+        "value": 352.0,
+        "unit": "ms_per_image",
+        "basis": "derived",
+        "derived_from": "reports/bench9_explicit.json#range"
+      },
+      "samples": {
+        "value": 8,
+        "unit": "runs",
+        "basis": "measured"
+      },
+      "measured_at": "2026-12-27T08:43:27+0200",
+      "sample": "8 images of chinese text, 2 workers",
+      "source": "reports/bench9_explicit.json",
+      "derived_from": null,
+      "expires_at": "2027-03-26T00:00:00+02:00"
+    }
+  },
+  "auto": {
+    "value": 2078.0,
+    "unit": "ms_per_image",
+    "basis": "measured",
+    "range": {
+      "low": 1329,
+      "high": 5621
+    },
+    "tolerance": {
+      "value": 2146.0,
+      "unit": "ms_per_image",
+      "basis": "derived",
+      "derived_from": "reports/bench9_auto.json#range"
+    },
+    "samples": {
+      "value": 20,
+      "unit": "runs",
+      "basis": "measured"
+    },
+    "measured_at": "2026-12-26T06:28:25+0200",
+    "sample": "20 images, 9 languages, 1 worker",
+    "source": "reports/bench9_auto.json",
+    "derived_from": null,
+    "expires_at": "2027-03-26T00:00:00+02:00"
+  },
+  "calibration": {
+    "value": 2731,
+    "unit": "ms",
+    "basis": "measured",
+    "range": {
+      "low": 2703,
+      "high": 2762
+    },
+    "tolerance": {
+      "value": 29.5,
+      "unit": "ms",
+      "basis": "derived",
+      "derived_from": "reports/calibration.json#calibration_ms"
+    },
+    "samples": {
+      "value": 3,
+      "unit": "runs",
+      "basis": "measured"
+    },
+    "measured_at": "2026-12-27T08:26:52+0200",
+    "sample": "one clean image per language, 9 languages, single worker, 3 repetitions",
+    "source": "reports/calibration.json",
+    "derived_from": null,
+    "expires_at": "2027-03-26T00:00:00+02:00"
+  },
+  "video_minute": {
+    "value": 24.9,
+    "unit": "s_per_video_minute",
+    "basis": "derived",
+    "range": {
+      "low": 24.7,
+      "high": 25.1
+    },
+    "tolerance": {
+      "value": 0.2,
+      "unit": "s_per_video_minute",
+      "basis": "derived",
+      "derived_from": "reports/calibration.json#video_10s_ms"
+    },
+    "samples": {
+      "value": 3,
+      "unit": "runs",
+      "basis": "measured"
+    },
+    "measured_at": "2026-12-27T08:26:52+0200",
+    "sample": "the ten-second clip cost scaled by six to one minute of video",
+    "source": "reports/calibration.json",
+    "derived_from": "reports/calibration.json#video_10s_ms",
+    "expires_at": "2027-03-26T00:00:00+02:00"
+  },
+  "memory": {
+    "value": 97.7,
+    "unit": "mb",
+    "basis": "measured",
+    "range": {
+      "low": 64.8,
+      "high": 97.7
+    },
+    "tolerance": {
+      "value": 16.5,
+      "unit": "mb",
+      "basis": "derived",
+      "derived_from": "reports/memory.json"
+    },
+    "samples": {
+      "value": 2,
+      "unit": "runs",
+      "basis": "measured"
+    },
+    "measured_at": "2026-12-27T08:28:03+0200",
+    "sample": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process",
+    "source": "reports/memory.json",
+    "derived_from": null,
+    "expires_at": "2027-03-26T00:00:00+02:00"
+  },
+  "disk_core": {
+    "value": 96.87,
+    "unit": "mib",
+    "basis": "measured",
+    "range": {
+      "low": 96.87,
+      "high": 96.87
+    },
+    "tolerance": {
+      "value": 0.0,
+      "unit": "mib",
+      "basis": "derived",
+      "derived_from": "reports/models.json"
+    },
+    "samples": {
+      "value": 9,
+      "unit": "models",
+      "basis": "measured"
+    },
+    "measured_at": "2026-12-27T08:36:22+0200",
+    "sample": "tessdata directory listing of the nine core models",
+    "source": "reports/models.json",
+    "derived_from": null,
+    "expires_at": "2027-03-26T00:00:00+02:00"
+  },
+  "measured_at": "2026-12-27T10:34:37+0200",
+  "engine_version": "1.0.0",
+  "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa"
+}

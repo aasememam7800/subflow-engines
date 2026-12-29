@@ -1,0 +1,80 @@
+{
+ "language": "tr",
+ "script": "turkish",
+ "cost": {
+  "values": [
+   836.1,
+   842.3,
+   848.4
+  ],
+  "n": 3,
+  "median": 842.3,
+  "range": {
+   "low": 836.1,
+   "high": 848.4
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "turkish_1_clean.png",
+    "reference": "Toplantı perşembe günü saat dokuz buçukta.",
+    "text": "Toplantı perşembe günü saat dokuz buçukta.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "turkish_1_small.png",
+    "reference": "Toplantı perşembe günü saat dokuz buçukta.",
+    "text": "Toplantı perşembe günü saat dokuz buçukta.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "turkish_1_dark.png",
+    "reference": "Toplantı perşembe günü saat dokuz buçukta.",
+    "text": "Toplantı perşembe günü saat dokuz buçukta.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "turkish_1_outlined.png",
+    "reference": "Toplantı perşembe günü saat dokuz buçukta.",
+    "text": "Toplantı perşembe günü saat dokuz buçukta.",
+    "status": "ok",
+    "cer": 0.0
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "worst": 0.0,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 848.4,
+   "status": "ok",
+   "text": "Toplantı perşembe günü saat dokuz buçukta.",
+   "errors": []
+  },
+  {
+   "ms": 836.1,
+   "status": "ok",
+   "text": "Toplantı perşembe günü saat dokuz buçukta.",
+   "errors": []
+  },
+  {
+   "ms": 842.3,
+   "status": "ok",
+   "text": "Toplantı perşembe günü saat dokuz buçukta.",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-27T08:34:07+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}
