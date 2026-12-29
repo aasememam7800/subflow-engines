@@ -1697,21 +1697,23 @@ class ShippedManifestTests(unittest.TestCase):
 
 
 def _table_is_this_builds(engine) -> bool:
-    """Whether the shipped table was measured on the machine running this test.
+    """Whether every row in the table was measured on this build.
 
-    Four tests in this file assert properties of a table that matches the build
-    that measured it. That is true on the machine that produced the shipped
-    table - FFmpeg 8.1.3-instinct, identity 424aaf08a1a1fbff - and false on every
-    other machine, including the Windows runner (9.1-essentials, identity
-    2810eef12fb3ae51). On those the engine correctly publishes one unmeasured row
-    instead, which is the behaviour the gate's c06 already requires.
+    Locality is a property of a row, not of the table: `_rows_for_this_build`
+    believes a row's own `measured_on` over the table header, and
+    `rows_are_local` says only that some verified row is local. A table can
+    therefore be mixed - the shipped table on another machine starts foreign
+    and gains one local row per format the first conversion measures - and a
+    header comparison calls that table foreign while it is already publishing
+    current costs beside `not_measured_here` ones.
 
-    So the COUNT assertions are gated on this, and the SHAPE assertions are not:
-    a foreign table still has to answer with the right shape, and the tests that
-    are about the foreign case itself are unchanged.
+    So this helper means FULLY local (a verified local row and no foreign
+    row at all), and only the COUNT assertions are gated on it. The SHAPE
+    assertions are not: a foreign or mixed table still has to answer with
+    the right shape, row by row, and the tests that are about the foreign
+    case itself are unchanged.
     """
-    audit = dict(engine.audit_payload)
-    return (audit.get("build") or {}).get("identity") == engine.build_identity
+    return bool(engine.rows_are_local and not engine.foreign_rows)
 
 
 class AdvertisedTargetTests(unittest.TestCase):
@@ -1747,29 +1749,38 @@ class AdvertisedTargetTests(unittest.TestCase):
             entry["format"] for entry in costs
             if entry["intent"] == "subtitle" and entry["cost_state"] == "current"
         })
-        if not _table_is_this_builds(self.engine):
-            # A foreign table publishes one row with no cost, by design: this
-            # machine has not measured anything, so it advertises nothing it has
-            # not measured. The old count assertion held only on the machine that
-            # produced the shipped table.
-            # r45 shape: one row per declared pair, none of them measured.
+        if not advertised:
+            # No subtitle row has been measured on this build. Other intents
+            # may still carry current costs - locality is per row, so a mixed
+            # table publishes those beside the unmeasured pairs - but every
+            # row must say which it is: no cost only with not_measured_here,
+            # and not_measured_here only with no cost.
             self.assertGreater(len(costs), 1,
                                "a foreign table published no declared pairs")
-            self.assertTrue(all(entry["cost"] is None for entry in costs),
-                            "a foreign table published a measured cost")
-            self.assertTrue(all(entry["cost_state"] == "not_measured_here"
-                                for entry in costs),
-                            "a foreign table published a row that does not say "
-                            "it was not measured here")
+            for entry in costs:
+                if entry["cost"] is None:
+                    self.assertEqual(
+                        entry["cost_state"], "not_measured_here",
+                        "a row with no cost does not say it was not "
+                        "measured here")
+                else:
+                    self.assertNotEqual(
+                        entry["cost_state"], "not_measured_here",
+                        "a row measured here is published as not measured "
+                        "here")
             self.assertTrue(self.engine.capabilities()["costs_not_measured"],
                             "a foreign table named no gap at all")
-            self.skipTest("the shipped table was measured on another build, so "
-                          "there are no current subtitle rows to convert to here; "
-                          "the foreign-table shape is asserted above and "
-                          "test_a_foreign_table_makes_the_engine_not_live covers "
+            self.skipTest("no subtitle row was measured on this build, so "
+                          "there are no current subtitle rows to convert to "
+                          "here; the foreign-table shape is asserted above and "
+                          "test_a_foreign_table_makes_the_engine_not_local covers "
                           "the rest")
-        self.assertGreaterEqual(len(advertised), 5,
-                                "the subtitle table shrank to nothing")
+        if _table_is_this_builds(self.engine):
+            # The count held only on the machine that produced the shipped
+            # table; a mixed table advertises exactly the subtitle rows it
+            # has measured, however few, and each one converts below.
+            self.assertGreaterEqual(len(advertised), 5,
+                                    "the subtitle table shrank to nothing")
         for target in advertised:
             with self.subTest(target=target):
                 result = self._run("sub-" + target, self.srt, target, "subtitle")
@@ -4195,13 +4206,20 @@ class SharedContractTests(unittest.TestCase):
         if _table_is_this_builds(self.engine):
             self.assertGreater(len(rows), 100)
         else:
-            # A foreign table publishes one row per declared pair and measures
-            # none of them; the shape assertions below still apply to every row,
-            # which is the part that is machine independent.
+            # A foreign or mixed table publishes one row per declared pair it
+            # has not measured, beside a current cost for each pair it has:
+            # locality is per row, so "not fully local" does not mean "no
+            # measured cost at all". The shape assertions below still apply
+            # to every row, which is the part that is machine independent -
+            # a row with no cost must say not_measured_here, and a row that
+            # says it must carry no cost, tolerance or samples.
             self.assertGreater(len(rows), 1,
                                "a foreign table published no declared pairs")
-            self.assertTrue(all(item["cost"] is None for item in rows),
-                            "a foreign table published a measured cost")
+            self.assertTrue(all(item["cost"] is not None or
+                                item["cost_state"] == "not_measured_here"
+                                for item in rows),
+                            "a row with no cost does not say it was not "
+                            "measured here")
         for item in rows:
             self.assertEqual(tuple(item), contract.COST_ROW_KEYS)
             if item["cost"] is None:
@@ -4405,6 +4423,138 @@ class SharedContractTests(unittest.TestCase):
         state = self.capabilities["state"]
         self.assertEqual(state["key"], contract.ENGINE_ID)
         self.assertIn(contract.ENGINE_ID, state["files"]["capability"])
+
+class MeasuredOnStampTests(unittest.TestCase):
+    """Every publishable row a writer writes names the build that measured it.
+
+    `_rows_for_this_build` attributes a row with no `measured_on` stamp to
+    the build the table header names. That fallback is only safe while every
+    writer stamps the rows it measures: a writer that stopped would let a
+    header relabel another machine's rows as this build's, and the engine
+    would publish their costs. The existing merge test compares the stamp
+    before and after, which an empty stamp passes; these tests require the
+    stamp to be this build's identity, at each writer.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from formats_engine.ffmpeg import build_identity
+
+        cls.binaries = locate()
+        cls.catalog = build_catalog(cls.binaries)
+        cls.identity = build_identity(cls.binaries)
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-stamp-")
+
+    def test_run_audit_stamps_the_rows_it_measures(self):
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "audit"),
+                         intents=("audio",), only="flac")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].status, VERIFIED, rows[0].detail)
+        self.assertTrue(rows[0].measured_on,
+                        "run_audit wrote a verified row with no measured_on; "
+                        "the header fallback would attribute it to whatever "
+                        "build the table it lands in names")
+        self.assertEqual(rows[0].measured_on, self.identity)
+
+    def test_write_results_and_both_merges_keep_the_stamp(self):
+        from formats_engine.report import merge_runs
+
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "merge"),
+                         intents=("audio",), only="flac")
+        shard = os.path.join(self.tmp, "shard.json")
+        payload = write_results(shard, self.catalog, rows)
+        self.assertEqual(payload["build"]["identity"], self.identity)
+        self.assertEqual(payload["results"][0]["measured_on"], self.identity,
+                         "write_results dropped the row's measured_on")
+        for name, merged in (("merge_audits", merge_audits([shard])),
+                             ("merge_runs", merge_runs([shard, shard]))):
+            with self.subTest(writer=name):
+                kept = [row for row in merged["results"]
+                        if row["status"] == VERIFIED]
+                self.assertTrue(kept, f"{name} kept no verified row")
+                for row in kept:
+                    self.assertEqual(
+                        row["measured_on"], self.identity,
+                        f"{name} wrote a verified row whose measured_on is "
+                        f"{row['measured_on']!r}, not this build's identity")
+
+    def test_an_on_demand_row_is_stamped_before_it_is_written(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-stamp-state-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])
+                            if (row.get("muxer"), row.get("intent"))
+                            != ("flac", "audio")]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        foreign = Engine.load(state_dir=state)
+        self.assertFalse(foreign.rows_are_local)
+        tmp = tempfile.mkdtemp(prefix="formats-engine-stamp-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = foreign.run({
+            "job_id": "stamp-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        with open(foreign.paths["audit"], encoding="utf-8") as handle:
+            on_disk = json.load(handle)["results"]
+        measured = [row for row in on_disk
+                    if (row.get("muxer"), row.get("intent")) == ("flac", "audio")]
+        self.assertEqual(len(measured), 1)
+        self.assertEqual(
+            measured[0].get("measured_on"), foreign.build_identity,
+            "the on-demand writer wrote its row without this build's "
+            "measured_on stamp, so the next launch attributes it to the "
+            "foreign header instead of to this build")
+        again = Engine.load(state_dir=state)
+        self.assertTrue(again.rows_are_local,
+                        "the stamped on-demand row was not read back as local")
+
+    def test_no_writer_constructs_a_publishable_row_without_the_stamp(self):
+        # The behavioural tests above cover the writers that exist; this
+        # covers the next one. A construction that can publish (any status
+        # but the excluded and no-encoder rows, which publish nothing and
+        # are the unstamped rows the header fallback already carries) must
+        # pass measured_on explicitly, in the measuring writer and in both
+        # merges alike.
+        checked = 0
+        for name in ("audit.py", "report.py"):
+            path = os.path.join(PACKAGE_DIR, name)
+            with open(path, encoding="utf-8") as handle:
+                tree = ast.parse(handle.read(), filename=path)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                if not (isinstance(node.func, ast.Name)
+                        and node.func.id == "AuditResult"):
+                    continue
+                keywords = {keyword.arg for keyword in node.keywords}
+                status = next((keyword.value for keyword in node.keywords
+                               if keyword.arg == "status"), None)
+                if status is None and len(node.args) > 2:
+                    status = node.args[2]
+                if isinstance(status, ast.Name) and status.id in (
+                        "EXCLUDED", "FAILED"):
+                    continue
+                checked += 1
+                self.assertIn(
+                    "measured_on", keywords,
+                    f"{name}:{node.lineno} constructs an AuditResult with "
+                    "no measured_on; a publishable row without the stamp is "
+                    "attributed to the table header's build")
+        self.assertGreaterEqual(checked, 3,
+                                "the scan found no writer constructions to "
+                                "check, so it proves nothing")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
