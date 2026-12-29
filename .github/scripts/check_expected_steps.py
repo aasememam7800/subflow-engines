@@ -51,8 +51,8 @@ def steps_by_job(path: str) -> dict[str, list[str]]:
 # known to have, at least one step under each, and at least this many steps in
 # total; anything less is a red check about the check, not a green about the list.
 REQUIRED_JOBS = {
-    "formats_engine", "tts_engine", "tts_live", "conformance",
-    "conformance_gate_145", "engine_link", "ocr_engine", "report",
+    "formats_suite", "formats_measure", "formats_report", "tts_engine", "tts_live",
+    "conformance", "conformance_gate_145", "engine_link", "ocr_engine", "report",
 }
 MIN_STEPS = 70
 
@@ -111,3 +111,4 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))
+

@@ -1,18 +1,34 @@
 {
-  "formats-engine": [
+  "formats-suite": [
     "Check out the code",
     "Set up Python 3.11 (64-bit)",
     "Extract the signed package, and name the bytes this job tests",
-    "Keep the audit the package shipped, before this runner writes over it",
     "Put a pinned FFmpeg on PATH",
     "Record the Windows environment this run got",
     "Run the engine's own test suite",
     "Then time one named test after the suite, on the load the suite leaves behind",
     "When the suite fails, measure the containers it names",
-    "Measure this runner's FFmpeg, prove every container by round trip, write the report",
+    "Read a file from a Windows path with a space and Arabic characters"
+  ],
+  "formats-measure": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Extract the signed package, and name the bytes this job tests",
+    "Put a pinned FFmpeg on PATH",
+    "Record the Windows environment this run got",
+    "Measure one shard of this runner's FFmpeg, prove every container by round trip",
+    "Upload this shard's audit rows"
+  ],
+  "formats-report": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Extract the signed package, and name the bytes this job tests",
+    "Keep the audit the package shipped, before this runner writes over it",
+    "Put a pinned FFmpeg on PATH",
+    "Collect the shard audits this run produced",
+    "Merge the shard audits and write the report",
     "Which build measured this table, stored beside computed",
     "Name every container that did not verify, with its reason",
-    "Read a file from a Windows path with a space and Arabic characters",
     "What the rows that did not verify actually are",
     "Which of the rows this build missed are the build and which are the code",
     "Upload what this engine measured on this runner"
