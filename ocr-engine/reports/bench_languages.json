@@ -11,10 +11,10 @@
   {
    "language": "ar",
    "script": "arabic",
-   "median_ms": 765.0,
+   "median_ms": 781.0,
    "range_ms": {
     "low": 750.0,
-    "high": 766.0
+    "high": 813.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -28,10 +28,10 @@
   {
    "language": "en",
    "script": "latin",
-   "median_ms": 766.0,
+   "median_ms": 781.0,
    "range_ms": {
-    "low": 765.0,
-    "high": 781.0
+    "low": 766.0,
+    "high": 797.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -45,10 +45,10 @@
   {
    "language": "fr",
    "script": "french",
-   "median_ms": 563.0,
+   "median_ms": 578.0,
    "range_ms": {
-    "low": 563.0,
-    "high": 578.0
+    "low": 578.0,
+    "high": 579.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -64,8 +64,8 @@
    "script": "german",
    "median_ms": 578.0,
    "range_ms": {
-    "low": 562.0,
-    "high": 594.0
+    "low": 563.0,
+    "high": 578.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -79,9 +79,9 @@
   {
    "language": "tr",
    "script": "turkish",
-   "median_ms": 578.0,
+   "median_ms": 563.0,
    "range_ms": {
-    "low": 563.0,
+    "low": 562.0,
     "high": 578.0
    },
    "n": 3,
@@ -98,8 +98,8 @@
    "script": "korean",
    "median_ms": 3234.0,
    "range_ms": {
-    "low": 3218.0,
-    "high": 3235.0
+    "low": 3234.0,
+    "high": 3250.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -116,7 +116,7 @@
    "median_ms": 1375.0,
    "range_ms": {
     "low": 1375.0,
-    "high": 1579.0
+    "high": 1375.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -130,10 +130,10 @@
   {
    "language": "es",
    "script": "spanish",
-   "median_ms": 578.0,
+   "median_ms": 593.0,
    "range_ms": {
-    "low": 578.0,
-    "high": 578.0
+    "low": 579.0,
+    "high": 593.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -150,7 +150,7 @@
    "median_ms": 1172.0,
    "range_ms": {
     "low": 1172.0,
-    "high": 1172.0
+    "high": 1188.0
    },
    "n": 3,
    "cer_by_condition": {

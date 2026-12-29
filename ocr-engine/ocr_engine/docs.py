@@ -799,6 +799,41 @@ def capabilities(state, live: bool = False) -> dict:
     withheld_costs = bool(costs) and all(
         row.get("cost_state") == "not_measured_here"
         for row in costs if isinstance(row, dict))
+    # a list of records, not a mapping of sentences to sentences: the closed list
+    # allows prose in a field named reason, and a dict key is a field name, so the
+    # sentence was a finding wherever it sat under a key of its own
+    costs_not_measured = [
+        {"code": "pdf_page_render",
+         "reason": "page rendering is timed inside the PDF read; it is never timed "
+                   "on its own"},
+        {"code": "video_per_language",
+         "reason": "video cost is not measured per language; the row above is one "
+                   "clip in auto mode",
+         "languages": ["ar", "fr", "de", "tr", "es", "ko", "ja", "zh-Hans"]},
+        {"code": "ffmpeg_decode",
+         "reason": "included in the frame cost, never timed on its own"},
+        {"code": "writer",
+         "reason": "file writing is below the measurement noise",
+         "formats": ["txt", "json", "srt", "vtt"]},
+    ]
+    # A withheld cost row is a cost this installation does not price, and the gate
+    # reads a declared absence out of this list: c06 exempts a row that says
+    # not_measured_here only when this document also names the row's operation. It
+    # is emitted only in the state that makes it true - every cost row withheld,
+    # which is what happens on a machine that cannot name the installation it would
+    # have measured on (an archive unpacked without a tesseract binary beside it).
+    # The rows themselves still carry no cost, tolerance or samples, so nothing here
+    # publishes a number this machine did not take.
+    if withheld_costs:
+        costs_not_measured.append({
+            "code": "cost_table_not_measured_here",
+            "operation": "read",
+            "reason": "no cost row is published here: the table was measured on "
+                      "another installation, and a number from another machine is "
+                      "not this machine's number, so every cost row declares "
+                      "cost_state not_measured_here and carries no cost, tolerance "
+                      "or samples",
+        })
     answer = {
         "contract_version": const.CONTRACT_VERSION,
         "engine": engine_id(),
@@ -865,23 +900,7 @@ def capabilities(state, live: bool = False) -> dict:
             **({"build_identity_reason": _build_reason()} if _build_reason() else {}),
         },
         "costs": costs,
-        # a list of records, not a mapping of sentences to sentences: the closed list
-        # allows prose in a field named reason, and a dict key is a field name, so the
-        # sentence was a finding wherever it sat under a key of its own
-        "costs_not_measured": [
-            {"code": "pdf_page_render",
-             "reason": "page rendering is timed inside the PDF read; it is never timed "
-                       "on its own"},
-            {"code": "video_per_language",
-             "reason": "video cost is not measured per language; the row above is one "
-                       "clip in auto mode",
-             "languages": ["ar", "fr", "de", "tr", "es", "ko", "ja", "zh-Hans"]},
-            {"code": "ffmpeg_decode",
-             "reason": "included in the frame cost, never timed on its own"},
-            {"code": "writer",
-             "reason": "file writing is below the measurement noise",
-             "formats": ["txt", "json", "srt", "vtt"]},
-        ],
+        "costs_not_measured": costs_not_measured,
         "does_not_establish": [
             "that any character in the reading is right",
             "that no line was dropped by the confidence floor",

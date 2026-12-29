@@ -3,15 +3,15 @@
  "script": "german",
  "cost": {
   "values": [
-   562.0,
+   563.0,
    578.0,
-   594.0
+   578.0
   ],
   "n": 3,
   "median": 578.0,
   "range": {
-   "low": 562.0,
-   "high": 594.0
+   "low": 563.0,
+   "high": 578.0
   }
  },
  "quality": {
@@ -62,19 +62,19 @@
    "errors": []
   },
   {
-   "ms": 594.0,
+   "ms": 563.0,
    "status": "ok",
    "text": "Die Besprechung ist am Donnerstag um halb zehn.",
    "errors": []
   },
   {
-   "ms": 562.0,
+   "ms": 578.0,
    "status": "ok",
    "text": "Die Besprechung ist am Donnerstag um halb zehn.",
    "errors": []
   }
  ],
- "measured_at": "2026-12-29T21:52:05+0000",
+ "measured_at": "2026-12-29T22:17:33+0000",
  "engine_version": "1.0.0",
  "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

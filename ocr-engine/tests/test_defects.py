@@ -2147,8 +2147,13 @@ def test_a_version_change_expires_the_measurements(monkeypatch):
 
     monkeypatch.setattr(const, "VERSION", "1.0.1")
     stale = measurements.measured_envelope("cost.read.auto")
-    assert stale["expires_at"] == str(rec["recorded_at"])[:10], stale["expires_at"]
-    assert measurements._is_expired(stale["expires_at"]) is True, stale["expires_at"]
+    # The window is the one refresh_after declares, on every row: collapsing
+    # expires_at to the day the row was measured published a window the contract does
+    # not allow, so the version half of the rule is carried by the row's own state
+    # instead - measured_by_this_engine false, a sample sentence naming the version
+    # that took the number, and the cost row's expired flag below.
+    assert measurements.measured_by_this_engine(rec) is False
+    assert stale["expires_at"] == current["expires_at"], stale["expires_at"]
     assert "not by this one" in stale["sample"], stale["sample"]
 
     row = measurements.cost_row("cost.read.auto", operation="read", format="image",
