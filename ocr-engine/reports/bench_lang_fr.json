@@ -2,79 +2,82 @@
  "language": "fr",
  "script": "french",
  "cost": {
-  "values": [
-   633.9,
-   639.9,
-   664.8
-  ],
-  "n": 3,
-  "median": 639.9,
-  "range": {
-   "low": 633.9,
-   "high": 664.8
-  }
+  "values": [],
+  "n": 0,
+  "median": null,
+  "range": null
  },
  "quality": {
   "conditions": {
    "clean": {
     "file": "french_1_clean.png",
     "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "small": {
     "file": "french_1_small.png",
     "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "dark": {
     "file": "french_1_dark.png",
     "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "outlined": {
     "file": "french_1_outlined.png",
     "reference": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    }
   },
-  "cer_values": [
-   0.0,
-   0.0,
-   0.0,
-   0.0
-  ],
-  "worst": 0.0,
-  "median": 0.0
+  "cer_values": [],
+  "worst": null,
+  "median": null
  },
  "timed": [
   {
-   "ms": 664.8,
-   "status": "ok",
-   "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-   "errors": []
+   "ms": 63.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) fra did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'fra' and that model is not there. Installed: ara, eng"
+    }
+   ]
   },
   {
-   "ms": 639.9,
-   "status": "ok",
-   "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-   "errors": []
+   "ms": 62.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) fra did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'fra' and that model is not there. Installed: ara, eng"
+    }
+   ]
   },
   {
-   "ms": 633.9,
-   "status": "ok",
-   "text": "La réunion est déplacée à jeudi, neuf heures et demie.",
-   "errors": []
+   "ms": 63.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) fra did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'fra' and that model is not there. Installed: ara, eng"
+    }
+   ]
   }
  ],
- "measured_at": "2026-12-27T08:33:56+0200",
+ "measured_at": "2026-12-29T20:07:18+0000",
  "engine_version": "1.0.0",
- "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

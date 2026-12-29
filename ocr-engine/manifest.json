@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+dcc0eedf308c",
+ "build": "1.0.0+48f0d03a2074",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -469,7 +469,7 @@
      "basis": "measured",
      "measured_at": "2026-12-27T08:32:14+0200",
      "expires_at": "2027-03-27",
-     "sample": "median of 3 ok runs: 3 timed video reads of a 10 s 1280x720 clip at 2 fps, whole frame, one worker, every row in reports/bench_video_full_w1.json",
+     "sample": "measured on installation 427ab0087910, not on this one (ce8495872554): the figure is another machine's number, so it expires at its own date",
      "source": "measurements.json",
      "derived_from": null,
      "sample_ref": "file:ocr_engine/measurements.json#cost.read.video_10s",
@@ -477,7 +477,8 @@
       "low": 20129.5,
       "high": 20418.6
      },
-     "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa"
+     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+     "note": "this number was measured on the installation named here, not on the one reading it"
     }
    },
    {
@@ -489,7 +490,7 @@
      "basis": "measured",
      "measured_at": "2026-12-27T08:33:02+0200",
      "expires_at": "2027-03-27",
-     "sample": "median of 3 ok runs: 3 timed video reads of the same clip, subtitle_band, one worker, every row in reports/bench_video_subtitle_band_w1.json",
+     "sample": "measured on installation 427ab0087910, not on this one (ce8495872554): the figure is another machine's number, so it expires at its own date",
      "source": "measurements.json",
      "derived_from": null,
      "sample_ref": "file:ocr_engine/measurements.json#cost.read.video_10s_band",
@@ -497,7 +498,8 @@
       "low": 15006.6,
       "high": 15184.4
      },
-     "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa"
+     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+     "note": "this number was measured on the installation named here, not on the one reading it"
     }
    }
   ],
@@ -509,7 +511,7 @@
    "unit": "cores",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -518,23 +520,24 @@
    "sample_ref": null
   },
   "ram_mb": {
-   "value": 97.2,
+   "value": 85.3,
    "unit": "mb",
    "basis": "measured",
-   "measured_at": "2026-12-27T10:53:24+0200",
-   "expires_at": "2027-03-27",
-   "sample": "one pass: the peak of the run above, which is the larger of the image and video passes, from the same first pass",
+   "measured_at": "2026-12-29T20:08:14+0000",
+   "expires_at": "2027-03-29",
+   "sample": "measured on installation 427ab0087910, not on this one (ce8495872554): the figure is another machine's number, so it expires at its own date",
    "source": "measurements.json",
    "derived_from": null,
    "sample_ref": "file:ocr_engine/measurements.json#cost.memory.peak",
-   "measured_on": "ce84958725544347766c38b83e389b13bc5c238bc40cd47253fdd9c992545eaa"
+   "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+   "note": "this number was measured on the installation named here, not on the one reading it"
   },
   "disk_mb_per_minute": {
    "value": 0,
    "unit": "MB/min",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -642,7 +645,7 @@
    "unit": "mb",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -655,7 +658,7 @@
    "unit": "pixels",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -668,7 +671,7 @@
    "unit": "pages",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -681,7 +684,7 @@
    "unit": "seconds",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -694,7 +697,7 @@
    "unit": "fps",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -707,7 +710,7 @@
    "unit": "frames",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -720,7 +723,7 @@
    "unit": "workers",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -762,7 +765,7 @@
   "unit": "ok runs",
   "basis": "policy",
   "measured_at": null,
-  "expires_at": "2027-03-27",
+  "expires_at": "2027-03-29",
   "sample": null,
   "source": null,
   "derived_from": [
@@ -779,7 +782,7 @@
    "unit": "ms",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-27",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [

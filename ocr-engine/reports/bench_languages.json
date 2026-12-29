@@ -11,27 +11,27 @@
   {
    "language": "ar",
    "script": "arabic",
-   "median_ms": 856.1,
+   "median_ms": 484.0,
    "range_ms": {
-    "low": 851.1,
-    "high": 870.9
+    "low": 484.0,
+    "high": 485.0
    },
    "n": 3,
    "cer_by_condition": {
     "clean": 0.0,
-    "small": 0.0244,
+    "small": 0.0976,
     "dark": 0.0,
     "outlined": 0.0
    },
-   "worst_cer": 0.0244
+   "worst_cer": 0.0976
   },
   {
    "language": "en",
    "script": "latin",
-   "median_ms": 881.3,
+   "median_ms": 516.0,
    "range_ms": {
-    "low": 862.9,
-    "high": 1067.9
+    "low": 484.0,
+    "high": 531.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -45,121 +45,100 @@
   {
    "language": "fr",
    "script": "french",
-   "median_ms": 639.9,
-   "range_ms": {
-    "low": 633.9,
-    "high": 664.8
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.0
+   "worst_cer": null
   },
   {
    "language": "de",
    "script": "german",
-   "median_ms": 874.5,
-   "range_ms": {
-    "low": 849.4,
-    "high": 928.8
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.0
+   "worst_cer": null
   },
   {
    "language": "tr",
    "script": "turkish",
-   "median_ms": 842.3,
-   "range_ms": {
-    "low": 836.1,
-    "high": 848.4
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.0
+   "worst_cer": null
   },
   {
    "language": "ko",
    "script": "korean",
-   "median_ms": 1033.5,
-   "range_ms": {
-    "low": 1027.8,
-    "high": 1047.6
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0667,
-    "small": 0.2,
-    "dark": 0.0667,
-    "outlined": 0.0667
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.2
+   "worst_cer": null
   },
   {
    "language": "ja",
    "script": "japanese",
-   "median_ms": 1467.1,
-   "range_ms": {
-    "low": 1462.9,
-    "high": 1469.1
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0625
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.0625
+   "worst_cer": null
   },
   {
    "language": "es",
    "script": "spanish",
-   "median_ms": 886.5,
-   "range_ms": {
-    "low": 882.1,
-    "high": 915.1
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.0
+   "worst_cer": null
   },
   {
    "language": "zh-Hans",
    "script": "chinese",
-   "median_ms": 1072.7,
-   "range_ms": {
-    "low": 1047.6,
-    "high": 1078.2
-   },
-   "n": 3,
+   "median_ms": null,
+   "range_ms": null,
+   "n": 0,
    "cer_by_condition": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.25
+    "clean": null,
+    "small": null,
+    "dark": null,
+    "outlined": null
    },
-   "worst_cer": 0.25
+   "worst_cer": null
   }
  ]
 }

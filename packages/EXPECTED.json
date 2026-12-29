@@ -19,9 +19,9 @@
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
       "cut": "r69",
-      "build": "1.0.0+dcc0eedf308c",
-      "sha256": "a0d8968944e573b5bbc94530b9d0421740c8cf177ca8ef6d04ba14bccfaf37f4",
-      "status": "unsigned candidate: ocr repacked on 2026-12-29 from the r69 tree (sync/ocr-r69-into-repo) with the repairs the gates named: the corpus manifest is corpus/sources.json so the engine's exclusion rule is untouched (c21), the free-text unit reads 'ms per 10 s' (c20), the withheld-shape rows carry not_applicable entries (c04/c24), and every envelope carries the declared window (c23). The measurement table in these bytes was taken on the build machine, not on the runner; the runner re-measure repacks it. r69 signed cut is unchanged in git history. This is not a sign-off."
+      "build": "1.0.0+48f0d03a2074",
+      "sha256": "8d70a38fec4555236bac470fea4255b7f5046e423903aaff3a70a3e678bfa42e",
+      "status": "unsigned candidate: ocr repacked from the runner's own re-measure on 2026-12-29 (run 52602951791, nine-script corpus and digit images pinned by sha256, the runner's choco tesseract doing the measuring). The tree carries the repairs the gates named: corpus/sources.json, 'ms per 10 s', the withheld-shape not_applicable entries, and the measurement window. This is not a sign-off."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",

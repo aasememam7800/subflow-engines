@@ -2,79 +2,82 @@
  "language": "ko",
  "script": "korean",
  "cost": {
-  "values": [
-   1027.8,
-   1033.5,
-   1047.6
-  ],
-  "n": 3,
-  "median": 1033.5,
-  "range": {
-   "low": 1027.8,
-   "high": 1047.6
-  }
+  "values": [],
+  "n": 0,
+  "median": null,
+  "range": null
  },
  "quality": {
   "conditions": {
    "clean": {
     "file": "korean_1_clean.png",
     "reference": "회의는 목요일 오전 아홉 시 반입니다",
-    "text": "회의는 목요일 오전 아홈시반입 니다",
-    "status": "ok",
-    "cer": 0.0667
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "small": {
     "file": "korean_1_small.png",
     "reference": "회의는 목요일 오전 아홉 시 반입니다",
-    "text": "회의는 목요일 오전 OFS 시반입 니다",
-    "status": "ok",
-    "cer": 0.2
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "dark": {
     "file": "korean_1_dark.png",
     "reference": "회의는 목요일 오전 아홉 시 반입니다",
-    "text": "회의는 목요일 오전 아홈시반입 니다",
-    "status": "ok",
-    "cer": 0.0667
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "outlined": {
     "file": "korean_1_outlined.png",
     "reference": "회의는 목요일 오전 아홉 시 반입니다",
-    "text": "회의는 목요일 오전 아옵시반입 니다",
-    "status": "ok",
-    "cer": 0.0667
+    "text": "",
+    "status": "failed",
+    "cer": null
    }
   },
-  "cer_values": [
-   0.0667,
-   0.2,
-   0.0667,
-   0.0667
-  ],
-  "worst": 0.2,
-  "median": 0.0667
+  "cer_values": [],
+  "worst": null,
+  "median": null
  },
  "timed": [
   {
-   "ms": 1047.6,
-   "status": "ok",
-   "text": "회의는 목요일 오전 아홈시반입 니다",
-   "errors": []
+   "ms": 63.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) kor did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'kor+eng' and that model is not there. Installed: ara, eng"
+    }
+   ]
   },
   {
-   "ms": 1033.5,
-   "status": "ok",
-   "text": "회의는 목요일 오전 아홈시반입 니다",
-   "errors": []
+   "ms": 62.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) kor did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'kor+eng' and that model is not there. Installed: ara, eng"
+    }
+   ]
   },
   {
-   "ms": 1027.8,
-   "status": "ok",
-   "text": "회의는 목요일 오전 아홈시반입 니다",
-   "errors": []
+   "ms": 63.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) kor did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'kor+eng' and that model is not there. Installed: ara, eng"
+    }
+   ]
   }
  ],
- "measured_at": "2026-12-27T08:34:13+0200",
+ "measured_at": "2026-12-29T20:07:20+0000",
  "engine_version": "1.0.0",
- "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

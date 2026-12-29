@@ -2,79 +2,82 @@
  "language": "es",
  "script": "spanish",
  "cost": {
-  "values": [
-   882.1,
-   886.5,
-   915.1
-  ],
-  "n": 3,
-  "median": 886.5,
-  "range": {
-   "low": 882.1,
-   "high": 915.1
-  }
+  "values": [],
+  "n": 0,
+  "median": null,
+  "range": null
  },
  "quality": {
   "conditions": {
    "clean": {
     "file": "spanish_1_clean.png",
     "reference": "La reunión es el jueves a las nueve y media.",
-    "text": "La reunión es el jueves a las nueve y media.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "small": {
     "file": "spanish_1_small.png",
     "reference": "La reunión es el jueves a las nueve y media.",
-    "text": "La reunión es el jueves a las nueve y media.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "dark": {
     "file": "spanish_1_dark.png",
     "reference": "La reunión es el jueves a las nueve y media.",
-    "text": "La reunión es el jueves a las nueve y media.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    },
    "outlined": {
     "file": "spanish_1_outlined.png",
     "reference": "La reunión es el jueves a las nueve y media.",
-    "text": "La reunión es el jueves a las nueve y media.",
-    "status": "ok",
-    "cer": 0.0
+    "text": "",
+    "status": "failed",
+    "cer": null
    }
   },
-  "cer_values": [
-   0.0,
-   0.0,
-   0.0,
-   0.0
-  ],
-  "worst": 0.0,
-  "median": 0.0
+  "cer_values": [],
+  "worst": null,
+  "median": null
  },
  "timed": [
   {
-   "ms": 886.5,
-   "status": "ok",
-   "text": "La reunión es el jueves a las nueve y media.",
-   "errors": []
+   "ms": 62.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) spa did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'spa' and that model is not there. Installed: ara, eng"
+    }
+   ]
   },
   {
-   "ms": 915.1,
-   "status": "ok",
-   "text": "La reunión es el jueves a las nueve y media.",
-   "errors": []
+   "ms": 63.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) spa did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'spa' and that model is not there. Installed: ara, eng"
+    }
+   ]
   },
   {
-   "ms": 882.1,
-   "status": "ok",
-   "text": "La reunión es el jueves a las nueve y media.",
-   "errors": []
+   "ms": 62.0,
+   "status": "failed",
+   "text": "",
+   "errors": [
+    {
+     "code": "language_not_loaded",
+     "detail": "the language model(s) spa did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'spa' and that model is not there. Installed: ara, eng"
+    }
+   ]
   }
  ],
- "measured_at": "2026-12-27T08:34:26+0200",
+ "measured_at": "2026-12-29T20:07:20+0000",
  "engine_version": "1.0.0",
- "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

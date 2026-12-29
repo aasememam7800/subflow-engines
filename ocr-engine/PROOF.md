@@ -3,9 +3,9 @@
 This is the dev cut for the shipped archive
 
     ocr-engine-1.0.0-shipped.tar.gz
-    sha256 e93970f92674d5398a8570ea0aa3154dc9c09b259a276006029af6769daf427b
-    33703180 bytes
-    build 1.0.0+dcc0eedf308c
+    sha256 8d70a38fec4555236bac470fea4255b7f5046e423903aaff3a70a3e678bfa42e
+    33579678 bytes
+    build 1.0.0+48f0d03a2074
 
 SUITE ON THE SHIPPED ARCHIVE: this line is written from SUITE-ON-ARCHIVE.json
 when that report exists, and says so plainly when it does not. The counts below are
