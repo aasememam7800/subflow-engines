@@ -42,6 +42,14 @@ on:
         description: 'Dispatch only: run the whole suite first, then time this one test N times on the load the suite leaves behind'
         type: string
         default: ''
+      remeasure_formats:
+        description: 'Dispatch only: re-measure the formats tables on this runner and upload them (manual; the shipped tables were measured on the builder FFmpeg, so on this runner every cost is withheld)'
+        type: string
+        default: 'false'
+      remeasure_spacing:
+        description: 'Dispatch only: seconds between the three re-measure passes'
+        type: number
+        default: 600
 
 permissions:
   contents: read
@@ -2176,3 +2184,50 @@ jobs:
             exit 1
           fi
 
+  formats_remeasure:
+    name: formats-remeasure (manual, windows-latest)
+    # Manual only, and only from a dispatch. The tables the package ships were
+    # measured on the builder machine (ffmpeg 8.1.3-instinct); on this runner the
+    # engine withholds every cost as measured on another build, which is what
+    # turns c06 and c24 red here and green on the builder. This re-measures with
+    # the pinned CI FFmpeg below, so the numbers belong to the build the gate
+    # runs, and uploads the tables. It never commits: a human packs the archive
+    # and lands it with packages/EXPECTED.json in one commit.
+    if: github.event_name == 'workflow_dispatch' && inputs.remeasure_formats == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Re-measure the formats tables on this runner
+        shell: pwsh
+        env:
+          AUDIT_SPACING_SECONDS: ${{ inputs.remeasure_spacing }}
+        run: ./.github/scripts/formats-remeasure.ps1
+
+      - name: Upload the regenerated tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: formats-remeasure-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            formats-engine/data/capability.json
+            formats-engine/data/audit.json
+            formats-engine/reports/capability-report.md
+            formats-engine/measurements.json
+            formats-engine/manifest.json
