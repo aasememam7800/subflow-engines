@@ -34,6 +34,23 @@
       "contents": "the dev corpora the ocr benches read - corpus9/ (160 rendered images over the nine scripts bench_languages names, plus sources.json), pages/, corpus/, digits/ (the four cases check_digits reads) and video_en.mp4 - unpacked into ocr-engine/.cache/",
       "why": "rendered off-runner because Pillow's Windows wheels ship without libraqm, so make_corpus.py and bench_pages.py both raise KeyError 'setting text direction, language or font features is not supported without libraqm' on the runner (runs 52586194268 and 52589072668). These are inputs, not measurements: the ocr re-measure job checks this sha256 before it copies anything into place, and the table it produces is the runner's own tesseract over these bytes. The repository already made the same call for the Arabic video, a committed asset rendered once on a machine with raqm and described by tests/assets/video_ar.json.",
       "reproduce": "python3 tools/make_corpus.py .cache/corpus9; python3 tools/make_corpus.py .cache/corpus; python3 tools/bench_pages.py --rebuild; tools/make_video.build(.cache/video_en.mp4, EN_CUES, script='latin'); then tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner and gzip -n -9"
+    },
+    "ocr-tessdata-extra": {
+      "file": "ocr-tessdata-extra.tar.gz",
+      "branch": "ci/ocr-dev-corpus",
+      "sha256": "e1646b5344386b725acd8e58cb29c7f8bdfd23689edd59df95b7f9565f1d669b",
+      "bytes": 8970348,
+      "contents": "fra, deu, tur, spa, jpn, kor and chi_sim traineddata from tesseract-ocr/tessdata_fast",
+      "why": "choco's tesseract installs ara and eng only, so on a Windows runner seven of the nine languages bench_languages asks for cannot be read at all - their reports came back with cost.values of length zero and no number existed to publish (run 52618066051). These are inputs, not measurements: they are installed into the package's tessdata before any measurement runs, so the installation identity digests them and every row is measured with the same nine models in place.",
+      "per_file_sha256": {
+        "chi_sim": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+        "deu": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+        "fra": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+        "jpn": "1f5de9236d2e85f5fdf4b3c500f2d4926f8d9449f28f5394472d9e8d83b91b4d",
+        "kor": "6b85e11d9bbf07863b97b3523b1b112844c43e713df8b66418a081fd1060b3b2",
+        "spa": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464",
+        "tur": "7393381111e1152420fc4092cb44eef4237580d21b92bf30d7d221aad192c6b7"
+      }
     }
   }
 }
