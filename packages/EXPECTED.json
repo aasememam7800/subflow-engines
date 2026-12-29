@@ -5,9 +5,9 @@
     "formats-engine": {
       "file": "formats-engine.tar.gz",
       "cut": "r64",
-      "build": "1.3.2+0d3bfa258ba2",
-      "sha256": "4ab366301cd2cbf5dce18786b644d3c60cd14503f1faa869ae998d30c5cf5b78",
-      "status": "unsigned candidate: formats r64 is not signed, and the sha256 above records ONE pack of this tree rather than a reproducible identity. pack.sh writes a plain `tar czf`, so file mtimes and the gzip header timestamp are inside the hash: two packs of the identical tree - same tree_build 1.3.2+0d3bfa258ba2 - came out 223720 bytes at 4ab366301cd2cbf5dce18786b644d3c60cd14503f1faa869ae998d30c5cf5b78 and 222915 at 0782342d, so a reviewer cannot reproduce this field by re-cutting, and a green verdict on it is a verdict on these bytes only. r63 (1.3.2+a847bdff34a6, 1ffed3633cce34520ec938968d044604056522ca8f7d81fcda691d94f75fae45) remains the last signed cut. A pack that pins mtime, owner and the gzip header - what ocr-engine/tools/make_dist.py already does - or a number stamped by the cutting job, is what would make this field checkable."
+      "build": "1.3.2+d3a566062c8c",
+      "sha256": "83370622d1aaf60e404a8f0800a787bd82217f9319f392713c6ee3e978dce842",
+      "status": "unsigned candidate: formats r64 is not signed. r63 (1.3.2+a847bdff34a6, 1ffed3633cce34520ec938968d044604056522ca8f7d81fcda691d94f75fae45) remains the last signed cut. The sha256 above IS reproducible now: the packer writes sorted paths, mtime 0, uid and gid 0, no owner names, mode by entry kind and a gzip header with no timestamp, and two consecutive packs of this tree gave this sha and byte-identical archives, as did a re-pack after changing two shipped files' mtimes. The tables in this archive are still the builder's, measured on ffmpeg 8.1.3-instinct (identity 424aaf08a1a1fbff); the re-measure on windows-latest replaces them and the archive is re-cut from that tree, so this sha is superseded rather than signed. It is not a sign-off."
     },
     "tts-engine": {
       "file": "tts-engine.zip",
