@@ -467,6 +467,19 @@ def main() -> int:
         "rename": ("scheduled for the 1.4.14 motion, together with a gate that checks the "
                    "command can be followed instead of checking that the field is named"),
     }
+    # A ROW THE REBUILD CANNOT BUILD IS NOT CARRIED. Until this, the upsert only wrote the
+    # rows it could build and left every other row exactly as it found it, so a table that
+    # came in stamped by another machine went out with those rows still claiming it. That is
+    # how the ocr archive published fourteen rows measured here under a runner's name (gate
+    # 1.4.5's c06_cost_arithmetic, run 52614142586). A row is now kept only when its stamp is
+    # this installation's, and the ones dropped are printed by name and reason.
+    own = _identity.identity()
+    carried = [row.get("id") for row in records
+               if row.get("measured_on") and row.get("measured_on") != own]
+    if carried:
+        print("dropped, measured by another installation and not rebuilt from a report here: "
+              + ", ".join(sorted(carried)))
+        records[:] = [row for row in records if row.get("measured_on") == own]
     _apply_shape(records)
     document.pop("generated_at", None)
     print("generated_at (console only, not written): "
