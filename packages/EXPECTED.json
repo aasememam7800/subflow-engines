@@ -19,9 +19,9 @@
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
       "cut": "r69",
-      "build": "1.0.0+48f0d03a2074",
-      "sha256": "8d70a38fec4555236bac470fea4255b7f5046e423903aaff3a70a3e678bfa42e",
-      "status": "unsigned candidate: ocr repacked from the runner's own re-measure on 2026-12-29 (run 52602951791, nine-script corpus and digit images pinned by sha256, the runner's choco tesseract doing the measuring). The tree carries the repairs the gates named: corpus/sources.json, 'ms per 10 s', the withheld-shape not_applicable entries, and the measurement window. This is not a sign-off."
+      "build": "1.0.0+00e3234a67c5",
+      "sha256": "83a4c3fe9ab9da0b10c7a043fcc8369567e84166a0950b46cfe474f348797a5d",
+      "status": "unsigned candidate: ocr repacked from the runner's own re-measure (run 52602951791), then re-cut once more for c04: build_identity.identity is null on a machine that cannot name its tesseract installation, and the answer now carries the not_applicable entry that explains it, which is what the conformance gate named. Not a sign-off."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",

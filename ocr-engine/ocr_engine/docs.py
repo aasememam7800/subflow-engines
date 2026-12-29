@@ -940,7 +940,13 @@ def capabilities(state, live: bool = False) -> dict:
                               {"field": "costs[].samples",
                                "reason": "no sample was taken on this installation, so "
                                          "these rows carry no sample set"}]
-                             if withheld_costs else []),
+                             if withheld_costs else [])
+                          + ([{"field": "build_identity.identity",
+                               "reason": "this process cannot name the installation it "
+                                         "reads with, so the answer says so in "
+                                         "build_identity_reason and the identity is null: "
+                                         + (_build_reason() or "no reason recorded")}]
+                             if _installation_identity() is None else []),
         "cost_rule": COST_RULE,
         "min_samples": min_samples(),
     }
