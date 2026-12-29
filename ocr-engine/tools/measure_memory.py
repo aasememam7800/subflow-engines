@@ -1,5 +1,5 @@
 """Measure peak memory of a real read and write it to reports/memory.json."""
-import json, os, resource, sys, time
+import json, os, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -29,7 +29,20 @@ def peak_mb() -> float:
                 return round(int(line.split()[1]) / 1024, 1)
     except OSError:
         pass
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+    try:  # Unix without /proc: an upper bound, as the docstring says
+        import resource
+        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+    except ImportError:
+        pass
+    # Windows has neither /proc nor resource (run 52599622515 died on "No module
+    # named 'resource'"). peak_wset is the same quantity VmHWM is: this process's
+    # own high-water mark, in bytes, not the parent's.
+    try:
+        import psutil
+        return round(psutil.Process().memory_info().peak_wset / (1024 * 1024), 1)
+    except ImportError:
+        raise SystemExit("no way to read this process's peak memory on this platform: "
+                         "no /proc/self/status, no resource module, and psutil is not installed")
 
 
 def main() -> int:
