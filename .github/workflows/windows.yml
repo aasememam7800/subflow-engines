@@ -2317,6 +2317,40 @@ jobs:
           }
           & (Join-Path $install 'tesseract.exe') --version
 
+      - name: Install the models the runner does not ship
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # choco's tesseract carries ara and eng only, so seven of the nine languages
+          # bench_languages asks for cannot be read here at all: their reports came back
+          # with cost.values of length zero (run 52618066051). The models are an input,
+          # pinned by sha256, and they go in BEFORE anything is measured: the
+          # installation identity is the digest of the binary plus every model the
+          # engine resolves, so adding them later would stamp the first measurements
+          # with an identity the table can no longer match.
+          $record = (Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json).inputs.'ocr-tessdata-extra'
+          if (-not $record) { Write-Error 'packages/EXPECTED.json records no pinned extra tessdata'; exit 1 }
+          git fetch --depth 1 origin ci/ocr-dev-corpus
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the inputs branch could not be fetched'; exit 1 }
+          $stage = Join-Path $env:RUNNER_TEMP 'tessdata-stage'
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          git --work-tree=$stage checkout FETCH_HEAD -- $record.file
+          if ($LASTEXITCODE -ne 0) { Write-Error "the tessdata archive $($record.file) is not in that branch"; exit 1 }
+          $archive = Join-Path $stage $record.file
+          $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "  extra tessdata: $($record.file), sha256 $digest, pinned $($record.sha256)"
+          if ($digest -ne $record.sha256) {
+            Write-Error "the extra tessdata is NOT the pinned bytes: sha256 $digest against $($record.sha256), so nothing was measured"
+            exit 1
+          }
+          tar -xzf $archive -C $stage
+          New-Item -ItemType Directory -Force -Path 'ocr-engine/tessdata' | Out-Null
+          Copy-Item -Force (Join-Path $stage 'ocr-tessdata-extra/*.traineddata') 'ocr-engine/tessdata/'
+          $have = @(Get-ChildItem 'ocr-engine/tessdata' -Filter '*.traineddata').Count
+          Write-Output "  models in the package tessdata now: $have"
+          if ($have -lt 9) { Write-Error "only $have traineddata files are in place; the bench asks for nine languages"; exit 1 }
+
       - name: Put the dev inputs where the benches read them
         shell: pwsh
         run: |
