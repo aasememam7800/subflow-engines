@@ -33,7 +33,7 @@
   "tts_engine/api.py": "655f32f0da4bbc70825a75370003a2f65d468c7a86b008f1a879723b74edd2e4",
   "tts_engine/audio.py": "19f73c842f031ab44b9aa70a09b10eb6a2b498c84333b46aee239bbcf332eea1",
   "tts_engine/cli.py": "60228641d10ec7148243fcde77677e9a65cad1a1c5e3c652fdff9de0ceeca265",
-  "tts_engine/contract.py": "45f5348a477464cf04b36c6fe5cf3123119583d146515dba95108059b55dec74",
+  "tts_engine/contract.py": "4e8646dea0d2a210c846a0e22e1dbac89031b3eaf5f96137069322eff086d112",
   "tts_engine/dispatch.py": "722dc3eedb74cb23c405611726ef442135eb86089478b0b47207d950bbd5f439",
   "tts_engine/dub.py": "a39718c06977e112d4d21f744b305acd87540b7531557aa2fbb11be01a6d5ba1",
   "tts_engine/language_check.py": "206890050515d39247af4a98a49602431beb48d0701960fbcba10b92b2ffb677",

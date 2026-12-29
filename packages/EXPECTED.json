@@ -12,7 +12,7 @@
     "tts-engine": {
       "file": "tts-engine.zip",
       "cut": "r77",
-      "build": "0.4.0+59bff5ef3436",
+      "build": "0.4.0+e782bc9220c0",
       "sha256": "51de7679d9a2324a143c480d4ba7427e800f938737962388b4448f8cde2be7e2",
       "status": "unsigned candidate: tts repacked from the tree on 2026-12-29. Two document defects of its own are fixed in this cut: refresh_after declared 24 hours while every measured envelope carried 90 days (c23), and capabilities(live=True) raised a bare OSError when the network was blocked instead of answering live=false (c19). r76 remains the last signed cut. This is not a sign-off."
     },
@@ -20,7 +20,7 @@
       "file": "ocr-engine.tar.gz",
       "cut": "r69",
       "build": "1.0.0+dcc0eedf308c",
-      "sha256": "e93970f92674d5398a8570ea0aa3154dc9c09b259a276006029af6769daf427b",
+      "sha256": "a0d8968944e573b5bbc94530b9d0421740c8cf177ca8ef6d04ba14bccfaf37f4",
       "status": "unsigned candidate: ocr repacked on 2026-12-29 from the r69 tree (sync/ocr-r69-into-repo) with the repairs the gates named: the corpus manifest is corpus/sources.json so the engine's exclusion rule is untouched (c21), the free-text unit reads 'ms per 10 s' (c20), the withheld-shape rows carry not_applicable entries (c04/c24), and every envelope carries the declared window (c23). The measurement table in these bytes was taken on the build machine, not on the runner; the runner re-measure repacks it. r69 signed cut is unchanged in git history. This is not a sign-off."
     }
   },
