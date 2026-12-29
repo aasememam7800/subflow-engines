@@ -2279,6 +2279,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r ocr-engine/requirements.txt
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine dependencies did not install'; exit 1 }
+          # The measuring tools import more than the engine declares: check_digits
+          # goes through tools/font_id.py, which reads a font with fontTools. It is
+          # a tooling dependency, so it belongs to this job rather than to the
+          # engine's requirements, and run 52592081527 died on it with
+          # "ModuleNotFoundError: No module named 'fontTools'" after both benches
+          # had already measured.
+          python -m pip install fonttools
+          if ($LASTEXITCODE -ne 0) { Write-Error 'fonttools did not install, and check_digits cannot run without it'; exit 1 }
 
       - name: Install tesseract the way a Windows machine gets it
         shell: pwsh
