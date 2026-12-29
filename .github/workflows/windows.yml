@@ -2294,29 +2294,54 @@ jobs:
           }
           & (Join-Path $install 'tesseract.exe') --version
 
-      - name: Put the dev corpus where the benches read it
+      - name: Put the dev inputs where the benches read them
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # The benches read .cache/corpus9, the dev corpus, which is not committed
-          # here and cannot be built here: make_corpus renders Arabic through PIL
-          # with direction and features, and Pillow's Windows wheels ship without
-          # libraqm, so draw.text raises "setting text direction, language or font
-          # features is not supported without libraqm" (run 52586194268). The
-          # corpus is an input, not a measurement, so it is fetched as bytes from
-          # the ci/ocr-dev-corpus branch and the runner still measures with its own
-          # tesseract. tools/make_corpus.py .cache/corpus9 reproduces those bytes
-          # anywhere libraqm is present.
+          # The benches read .cache/corpus9, .cache/pages, .cache/corpus and
+          # .cache/video_en.mp4. None of it can be rendered here: every one of them
+          # is drawn with Pillow, and Pillow's Windows wheels ship without libraqm,
+          # so draw.text raises "setting text direction, language or font features
+          # is not supported without libraqm" (runs 52586194268, 52589072668). The
+          # repository already made this call for the Arabic video, which is a
+          # committed asset rendered once on a machine with raqm and described by
+          # tests/assets/video_ar.json.
+          #
+          # These are inputs, not measurements. The runner measures over them with
+          # its own tesseract, which is what makes the table the runner's own. The
+          # bytes are pinned: packages/EXPECTED.json records the sha256 of the
+          # archive, and this step refuses to copy anything into place if the
+          # branch holds different bytes, because a branch can move under a re-run
+          # and two runs must be able to say they measured the same input.
+          $record = (Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json).inputs.'ocr-dev-inputs'
+          if (-not $record) { Write-Error 'packages/EXPECTED.json records no pinned ocr dev inputs, so the benches would read whatever the branch happens to hold'; exit 1 }
           git fetch --depth 1 origin ci/ocr-dev-corpus
-          if ($LASTEXITCODE -ne 0) { Write-Error 'the dev corpus branch could not be fetched'; exit 1 }
-          git --work-tree=. checkout FETCH_HEAD -- ocr-dev-corpus
-          if ($LASTEXITCODE -ne 0) { Write-Error 'the dev corpus is not in that branch'; exit 1 }
-          New-Item -ItemType Directory -Force -Path 'ocr-engine/.cache/corpus9' | Out-Null
-          Copy-Item -Recurse -Force 'ocr-dev-corpus/*' 'ocr-engine/.cache/corpus9/'
-          Remove-Item -Recurse -Force 'ocr-dev-corpus'
-          if (-not (Test-Path 'ocr-engine/.cache/corpus9/sources.json')) {
-            Write-Error 'the corpus landed without its sources.json, so the benches would read an empty corpus'
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the dev inputs branch could not be fetched'; exit 1 }
+          $stage = Join-Path $env:RUNNER_TEMP 'ocr-inputs-stage'
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          git --work-tree=$stage checkout FETCH_HEAD -- $record.file
+          if ($LASTEXITCODE -ne 0) { Write-Error "the dev inputs archive $($record.file) is not in that branch"; exit 1 }
+          $archive = Join-Path $stage $record.file
+          $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "  dev inputs: $($record.file), sha256 $digest, pinned $($record.sha256)"
+          if ($digest -ne $record.sha256) {
+            Write-Error "the dev inputs are NOT the pinned bytes: the archive on ci/ocr-dev-corpus is sha256 $digest and packages/EXPECTED.json records $($record.sha256), so nothing was measured and no table was produced"
             exit 1
+          }
+          tar -xzf $archive -C $stage
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the pinned inputs archive did not unpack'; exit 1 }
+          $root = Join-Path $stage 'ocr-dev-inputs'
+          New-Item -ItemType Directory -Force -Path 'ocr-engine/.cache' | Out-Null
+          foreach ($name in @('corpus9', 'pages', 'corpus')) {
+            Copy-Item -Recurse -Force (Join-Path $root $name) "ocr-engine/.cache/$name"
+          }
+          Copy-Item -Force (Join-Path $root 'video_en.mp4') 'ocr-engine/.cache/video_en.mp4'
+          foreach ($needed in @('corpus9/sources.json', 'pages', 'corpus', 'video_en.mp4')) {
+            if (-not (Test-Path "ocr-engine/.cache/$needed")) {
+              Write-Error "the dev inputs landed without $needed, so the benches would read an empty corpus"
+              exit 1
+            }
           }
 
       - name: Re-measure the ocr tables on this runner
@@ -2324,8 +2349,6 @@ jobs:
         working-directory: ocr-engine
         run: |
           $ErrorActionPreference = 'Stop'
-          python tools/bench_pages.py --rebuild
-          if ($LASTEXITCODE -ne 0) { Write-Error 'bench_pages --rebuild (the page cache) failed'; exit 1 }
           # The sequence the tools' own docstrings name: the benches write reports/,
           # the quality records are rebuilt from those reports, and the manifest is
           # regenerated from the code last so it describes the tree it ships.
