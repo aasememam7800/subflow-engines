@@ -1103,6 +1103,12 @@ jobs:
             Write-Error 'no contract set reached this step: the versions are read from the layer in the step that uses them, so an empty value here means this step was given nothing'
             exit 1
           }
+          # out/ is written by the gate step above, which creates it only when it
+          # gets that far. This step runs with if: always(), so on a run where the
+          # gate died early there is no out/ and the first redirect here fails on
+          # a missing directory rather than on the containment rule it exists to
+          # prove. Create it, then the failure means what it says.
+          New-Item -ItemType Directory -Force -Path out | Out-Null
           foreach ($mode in @('fold', 'junction', 'symlink', 'prefix', 'caseprefix')) {
             Write-Output "== containment case: $mode"
             $env:GATE_C16_MODE = $mode
@@ -1456,6 +1462,12 @@ jobs:
       - name: Every step this job was supposed to run actually ran
         if: always()
         shell: pwsh
+        env:
+          # Without this the token expands to nothing and the script exits on
+          # "argument --token: expected one argument" before it checks a single
+          # step. The engine-link job's copy of this step carries the same block;
+          # this one did not, so the job could never be green on any head.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
           python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.5' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
@@ -2287,6 +2299,14 @@ jobs:
         working-directory: ocr-engine
         run: |
           $ErrorActionPreference = 'Stop'
+          # The benches read the dev corpora under .cache, which are built here and
+          # never committed (docs/ENGINE-NOTES.md: they do not ship). Without this
+          # the first bench dies on a missing .cache/corpus9/sources.json, which is
+          # what run 52582505472's ocr-remeasure did.
+          python tools/make_corpus.py .cache/corpus9
+          if ($LASTEXITCODE -ne 0) { Write-Error 'make_corpus failed'; exit 1 }
+          python tools/bench_pages.py --rebuild
+          if ($LASTEXITCODE -ne 0) { Write-Error 'bench_pages --rebuild (the page cache) failed'; exit 1 }
           # The sequence the tools' own docstrings name: the benches write reports/,
           # the quality records are rebuilt from those reports, and the manifest is
           # regenerated from the code last so it describes the tree it ships.
