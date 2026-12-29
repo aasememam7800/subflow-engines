@@ -24,5 +24,16 @@
       "status": "unsigned candidate: ocr repacked on 2026-12-29 from the r69 tree (sync/ocr-r69-into-repo) with the repairs the gates named: the corpus manifest is corpus/sources.json so the engine's exclusion rule is untouched (c21), the free-text unit reads 'ms per 10 s' (c20), the withheld-shape rows carry not_applicable entries (c04/c24), and every envelope carries the declared window (c23). The measurement table in these bytes was taken on the build machine, not on the runner; the runner re-measure repacks it. r69 signed cut is unchanged in git history. This is not a sign-off."
     }
   },
-  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
+  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
+  "inputs": {
+    "ocr-dev-inputs": {
+      "file": "ocr-dev-inputs.tar.gz",
+      "branch": "ci/ocr-dev-corpus",
+      "sha256": "2e686fa9eee3f0e0e54036094dc0e4e715dfb3b20737c2273dfdb43f6d59a28a",
+      "bytes": 11588854,
+      "contents": "the dev corpora the ocr benches read - corpus9/ (80 rendered images and sources.json), pages/, corpus/, and video_en.mp4 - unpacked into ocr-engine/.cache/",
+      "why": "rendered off-runner because Pillow's Windows wheels ship without libraqm, so make_corpus.py and bench_pages.py both raise KeyError 'setting text direction, language or font features is not supported without libraqm' on the runner (runs 52586194268 and 52589072668). These are inputs, not measurements: the ocr re-measure job checks this sha256 before it copies anything into place, and the table it produces is the runner's own tesseract over these bytes. The repository already made the same call for the Arabic video, a committed asset rendered once on a machine with raqm and described by tests/assets/video_ar.json.",
+      "reproduce": "python3 tools/make_corpus.py .cache/corpus9; python3 tools/make_corpus.py .cache/corpus; python3 tools/bench_pages.py --rebuild; tools/make_video.build(.cache/video_en.mp4, EN_CUES, script='latin'); then tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner and gzip -n -9"
+    }
+  }
 }
