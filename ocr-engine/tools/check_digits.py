@@ -26,7 +26,24 @@ from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from ocr_engine.imageops import prepare  # noqa: E402
 from ocr_engine.tesseract import Tesseract  # noqa: E402
 
-FONT = "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"  # where this machine keeps it; the record names the font, not the path
+# The record names the font, not the path, and the same file is carried in the
+# repository, so the tool finds it wherever it runs: the runner is Windows and has
+# no /usr/share/fonts, which is where run 52595924056 died ("OSError: cannot open
+# resource" from ImageFont.truetype). The committed asset is the same Noto Sans
+# Arabic the system path holds, and font_id.identify reads the identity out of the
+# file itself, so the record cannot claim a font these bytes are not.
+FONT_CANDIDATES = [
+    ROOT / "tests" / "assets" / "fonts" / "NotoSansArabic-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+]
+
+
+def _font() -> str:
+    for candidate in FONT_CANDIDATES:
+        if Path(candidate).exists():
+            return str(candidate)
+    raise SystemExit("no Noto Sans Arabic font found: looked in "
+                     + ", ".join(str(c) for c in FONT_CANDIDATES))
 CASES = [
     ("digits_only", "١٢٣٤"),
     ("digits_with_unit", "١٢٣٤ جنيهًا"),
@@ -38,7 +55,8 @@ PSMS = [7, 6, 3]
 
 def main() -> int:
     engine = Tesseract()
-    font = ImageFont.truetype(FONT, 48)
+    path = _font()
+    font = ImageFont.truetype(path, 48)
     rows = []
     for name, text in CASES:
         for psm in PSMS:
@@ -50,7 +68,7 @@ def main() -> int:
                          "observed": got["text"], "confidence": round(got["conf"], 1),
                          "exact": got["text"] == text})
     out = ROOT / "reports" / "digits_ar.json"
-    out.write_text(json.dumps({"font": font_id.identify(FONT), "lang": "ara", "cases": rows, **stamp()},
+    out.write_text(json.dumps({"font": font_id.identify(path), "lang": "ara", "cases": rows, **stamp()},
                               indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for row in rows:
         print(f"{row['case']:20s} psm {row['psm']}  {row['observed']!r:38s} "
