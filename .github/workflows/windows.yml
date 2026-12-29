@@ -50,6 +50,10 @@ on:
         description: 'Dispatch only: seconds between the three re-measure passes'
         type: number
         default: 600
+      remeasure_ocr:
+        description: 'Dispatch only: re-measure the ocr tables on this runner with its own tesseract and upload them (manual)'
+        type: string
+        default: 'false'
 
 permissions:
   contents: read
@@ -2231,3 +2235,82 @@ jobs:
             formats-engine/reports/capability-report.md
             formats-engine/measurements.json
             formats-engine/manifest.json
+
+  ocr_remeasure:
+    name: ocr-remeasure (manual, windows-latest)
+    # Manual only, and only from a dispatch. The ocr table ships with the
+    # installation that measured it - tesseract 4.1.1 on the builder - and on this
+    # runner choco installs a different build, so every language row reads as
+    # foreign and is published as not_measured_here with no number. That is what
+    # makes c04 and c23 judge an empty document here and pass on the builder, and
+    # why gate 1.4.5's c06 cannot be satisfied without a measurement taken on this
+    # machine. This re-measures with the runner's own tesseract and uploads the
+    # tables; a human packs the archive with tools/make_dist.py and lands it with
+    # packages/EXPECTED.json in one commit. It never commits.
+    if: github.event_name == 'workflow_dispatch' && inputs.remeasure_ocr == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install what the ocr engine declares
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --upgrade pip
+          python -m pip install -r ocr-engine/requirements.txt
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine dependencies did not install'; exit 1 }
+
+      - name: Install tesseract the way a Windows machine gets it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The same install the ocr-engine job uses, and the point of this job: the
+          # table has to be measured by the installation the runner will read with.
+          choco install tesseract --no-progress -y
+          $install = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          & (Join-Path $install 'tesseract.exe') --version
+
+      - name: Re-measure the ocr tables on this runner
+        shell: pwsh
+        working-directory: ocr-engine
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The sequence the tools' own docstrings name: the benches write reports/,
+          # the quality records are rebuilt from those reports, and the manifest is
+          # regenerated from the code last so it describes the tree it ships.
+          python tools/bench_languages.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'bench_languages failed'; exit 1 }
+          python tools/bench_pages.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'bench_pages failed'; exit 1 }
+          python tools/check_digits.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'check_digits failed'; exit 1 }
+          python tools/measure_memory.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'measure_memory failed'; exit 1 }
+          python tools/measure_models.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'measure_models failed'; exit 1 }
+          python tools/build_quality_records.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'build_quality_records failed'; exit 1 }
+          python tools/build_manifest.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'build_manifest failed'; exit 1 }
+
+      - name: Upload the regenerated tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocr-remeasure-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            ocr-engine/ocr_engine/measurements.json
+            ocr-engine/manifest.json
+            ocr-engine/reports/**
