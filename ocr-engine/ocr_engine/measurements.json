@@ -211,7 +211,7 @@
   },
   "quality.read.named.en": {
    "id": "quality.read.named.en",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -274,7 +274,7 @@
   },
   "quality.read.named.ar": {
    "id": "quality.read.named.ar",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0317,
@@ -337,7 +337,7 @@
   },
   "quality.read.named.fr": {
    "id": "quality.read.named.fr",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -389,10 +389,10 @@
     "outlined": 0.0286
    },
    "by_value_conditions": {
-    "clean": 0.0,
+    "clean": 0.0222,
     "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "dark": 0.0222,
+    "outlined": 0.0222
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two fr pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_fr.json",
@@ -400,7 +400,7 @@
   },
   "quality.read.named.de": {
    "id": "quality.read.named.de",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -463,7 +463,7 @@
   },
   "quality.read.named.tr": {
    "id": "quality.read.named.tr",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -515,9 +515,9 @@
     "outlined": 0.0
    },
    "by_value_conditions": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
+    "clean": 0.0244,
+    "small": 0.0244,
+    "dark": 0.0244,
     "outlined": 0.0
    },
    "reads_per_condition": 2,
@@ -526,7 +526,7 @@
   },
   "quality.read.named.es": {
    "id": "quality.read.named.es",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -589,7 +589,7 @@
   },
   "quality.read.named.ja": {
    "id": "quality.read.named.ja",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -652,7 +652,7 @@
   },
   "quality.read.named.ko": {
    "id": "quality.read.named.ko",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -704,10 +704,10 @@
     "outlined": 0.1311
    },
    "by_value_conditions": {
-    "clean": 0.0,
-    "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "clean": 0.0222,
+    "small": 0.0222,
+    "dark": 0.0222,
+    "outlined": 0.0222
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two ko pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_ko.json",
@@ -715,7 +715,7 @@
   },
   "quality.read.named.zh-Hans": {
    "id": "quality.read.named.zh-Hans",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "cer",
    "values": [
     0.0,
@@ -736,22 +736,22 @@
     0.025
    ],
    "raw_values": [
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.2647,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5306,
-    0.5714,
-    0.5714
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.0816,
+    0.1224,
+    0.1224
    ],
    "n": 16,
    "conditions": {
@@ -761,16 +761,16 @@
     "outlined": 0.025
    },
    "raw_conditions": {
-    "clean": 0.5306,
-    "small": 0.5306,
-    "dark": 0.5306,
-    "outlined": 0.5714
+    "clean": 0.0816,
+    "small": 0.0816,
+    "dark": 0.0816,
+    "outlined": 0.1224
    },
    "by_value_conditions": {
-    "clean": 0.0,
+    "clean": 0.025,
     "small": 0.0,
-    "dark": 0.0,
-    "outlined": 0.0
+    "dark": 0.025,
+    "outlined": 0.025
    },
    "reads_per_condition": 2,
    "evidence": "16 reads of two zh-Hans pages, 2 per condition, raw and normalised character error against the known text, rows in reports/bench_pages_zh-Hans.json",
@@ -834,14 +834,12 @@
   },
   "cost.memory": {
    "id": "cost.memory",
-   "recorded_at": "2026-12-26T18:31:44+0200",
+   "recorded_at": "2026-12-29T17:19:18+0200",
    "unit": "mb",
    "values": [
-    110.3,
-    110.3,
-    110.1
+    71.9
    ],
-   "n": 3,
+   "n": 1,
    "evidence": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process",
    "how_to_reproduce": "python3 tools/measure_memory.py",
    "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
@@ -868,14 +866,12 @@
   },
   "cost.memory.peak": {
    "id": "cost.memory.peak",
-   "recorded_at": "2026-12-26T18:31:44+0200",
+   "recorded_at": "2026-12-29T17:19:18+0200",
    "unit": "mb",
    "values": [
-    110.3,
-    110.3,
-    110.1
+    71.9
    ],
-   "n": 3,
+   "n": 1,
    "evidence": "the peak of the run above, which is the larger of the image and video passes",
    "how_to_reproduce": "python3 tools/measure_memory.py",
    "sample": "median of 3 runs (110.3, 110.3, 110.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, one process each",
@@ -937,7 +933,7 @@
   },
   "quality.numerals.ar": {
    "id": "quality.numerals.ar",
-   "recorded_at": "2026-12-26T18:31:46+0200",
+   "recorded_at": "2026-12-29T17:19:53+0200",
    "unit": "case",
    "values": [
     0.0,

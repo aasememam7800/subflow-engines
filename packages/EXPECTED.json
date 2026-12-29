@@ -18,10 +18,10 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r69",
-      "build": "1.0.0+fe5e13c16934",
-      "sha256": "38c9e83b3e4dcc99ca03d8075e6c37d2d2aee62050364c6e34acc7a9814f2244",
-      "status": "signed as engine and as package by the independent reviewer: ocr r69 re-cut, 323 members. The first r69 (96156497) was refused as a package on reports/suite_on_archive.json, a report inside the archive naming another archive's digest; that file is gone from these bytes. Carries contract_text 0c095055a1ce. The cut's own SUITE-ON-ARCHIVE.json has one wrong field, extracted_files 346 against 323 members, because it counts the extraction after the run; no PROOF claim uses it"
+      "cut": "r70",
+      "build": "1.0.0+aa763d1ad570",
+      "sha256": "c896cdf8efc8a35683f7236147bfa44a89b5400c40020880250337630ad0d904",
+      "status": "candidate unsigned: ocr r70 re-cut from fix/ocr-merge-readiness@f5f5a99 on Aasem Windows device, shipped-only 62 files, memory measured on device 71.9 MB, awaiting independent reviewer signature"
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
