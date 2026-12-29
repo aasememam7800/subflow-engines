@@ -29,9 +29,9 @@
     "ocr-dev-inputs": {
       "file": "ocr-dev-inputs.tar.gz",
       "branch": "ci/ocr-dev-corpus",
-      "sha256": "7cd3e0a1fe3b2b81542d5d3aaeff40649db02a33b15027429e63af1277258077",
-      "bytes": 16256579,
-      "contents": "the dev corpora the ocr benches read - corpus9/ (160 rendered images over the nine scripts bench_languages names, plus sources.json), pages/, corpus/, and video_en.mp4 - unpacked into ocr-engine/.cache/",
+      "sha256": "39c833ee29aca53767c268b7175e87b79393c2644576dc54986067b2ddb50f49",
+      "bytes": 16277552,
+      "contents": "the dev corpora the ocr benches read - corpus9/ (160 rendered images over the nine scripts bench_languages names, plus sources.json), pages/, corpus/, digits/ (the four cases check_digits reads) and video_en.mp4 - unpacked into ocr-engine/.cache/",
       "why": "rendered off-runner because Pillow's Windows wheels ship without libraqm, so make_corpus.py and bench_pages.py both raise KeyError 'setting text direction, language or font features is not supported without libraqm' on the runner (runs 52586194268 and 52589072668). These are inputs, not measurements: the ocr re-measure job checks this sha256 before it copies anything into place, and the table it produces is the runner's own tesseract over these bytes. The repository already made the same call for the Arabic video, a committed asset rendered once on a machine with raqm and described by tests/assets/video_ar.json.",
       "reproduce": "python3 tools/make_corpus.py .cache/corpus9; python3 tools/make_corpus.py .cache/corpus; python3 tools/bench_pages.py --rebuild; tools/make_video.build(.cache/video_en.mp4, EN_CUES, script='latin'); then tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner and gzip -n -9"
     }

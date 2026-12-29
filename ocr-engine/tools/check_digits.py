@@ -53,6 +53,26 @@ CASES = [
 PSMS = [7, 6, 3]
 
 
+def _image(name: str, text: str, font) -> "Image.Image":
+    """The case's image: the pinned one when it is there, otherwise drawn here.
+
+    Drawing Arabic through PIL needs libraqm for direction and language, and
+    Pillow's Windows wheels ship without it - run 52597088438 died at
+    draw.text on exactly that. The images are inputs, not measurements, so the
+    four of them are rendered once where raqm exists, pinned by the inputs
+    archive, and the runner measures over those bytes with its own tesseract.
+    Without the pinned file the tool still draws, which is what a machine with
+    raqm does.
+    """
+    pinned = ROOT / ".cache" / "digits" / f"{name}.png"
+    if pinned.exists():
+        return Image.open(pinned).convert("RGB")
+    img = Image.new("RGB", (900, 100), (255, 255, 255))
+    ImageDraw.Draw(img).text((880, 50), text, font=font, fill=(0, 0, 0),
+                             anchor="rm", direction="rtl", language="ar")
+    return img
+
+
 def main() -> int:
     engine = Tesseract()
     path = _font()
@@ -60,9 +80,7 @@ def main() -> int:
     rows = []
     for name, text in CASES:
         for psm in PSMS:
-            img = Image.new("RGB", (900, 100), (255, 255, 255))
-            ImageDraw.Draw(img).text((880, 50), text, font=font, fill=(0, 0, 0),
-                                     anchor="rm", direction="rtl", language="ar")
+            img = _image(name, text, font)
             got = engine.ocr(prepare(img).image, lang="ara", psm=psm)
             rows.append({"case": name, "expected": text, "psm": psm,
                          "observed": got["text"], "confidence": round(got["conf"], 1),
