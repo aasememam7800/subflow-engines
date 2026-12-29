@@ -1391,7 +1391,18 @@ jobs:
               Write-Error "the subject for $engine is a dev tree: it carries $($undeclared -join ', ') at its root and its manifest declares none of them, so no verdict was produced"
               exit 1
             }
-            Copy-Item -Recurse -Force $pkg (Join-Path $root $engine)
+            $dest = Join-Path $root $engine
+            if ($pkg -eq $stage) {
+              # A flat archive: its package root is the staging directory itself.
+              # Copying that directory to a path that does not exist yet produced a
+              # subject the gate could not read as a directory (run 52590385793:
+              # "g145-subjects/ocr-engine is not a directory"), so the contents are
+              # copied into a directory made for them instead.
+              New-Item -ItemType Directory -Force -Path $dest | Out-Null
+              Copy-Item -Recurse -Force (Join-Path $stage '*') $dest
+            } else {
+              Copy-Item -Recurse -Force $pkg $dest
+            }
             Write-Output "  $engine -> g145-subjects/$engine ($((Get-ChildItem -Recurse -File (Join-Path $root $engine) | Measure-Object).Count) files, from the shipped artefact)"
           }
 
