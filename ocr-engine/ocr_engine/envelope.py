@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import datetime
 
-from .const import ENVELOPE_DAYS
+from .const import ENVELOPE_DAYS, POLICY_ANCHOR_DATE
 
 
 def _date(value: str | None = None) -> str:
@@ -36,8 +36,15 @@ def derived(value, unit: str, *, derived_from, at: str | None = None,
             "derived_from": sources, "sample_ref": None}
 
 
-def policy(value, unit: str, *, rule: str, days: int = ENVELOPE_DAYS) -> dict:
-    """A number that comes from a stated rule rather than a measurement."""
+def policy(value, unit: str, *, rule: str, days: int = ENVELOPE_DAYS,
+           at: str | None = None) -> dict:
+    """A number that comes from a stated rule rather than a measurement.
+
+    Its expiry counts from POLICY_ANCHOR_DATE, the day the policy numbers were
+    last reviewed, never from today: counting from today moves the expiry
+    forward every day, so it never arrives and the shipped manifest matches
+    the generated one only on the day it was built."""
     return {"value": value, "unit": unit, "basis": "policy", "measured_at": None,
-            "expires_at": expiry(None, days), "sample": None, "source": None,
+            "expires_at": expiry(at or POLICY_ANCHOR_DATE, days),
+            "sample": None, "source": None,
             "derived_from": [rule], "sample_ref": None}
