@@ -2341,11 +2341,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'the pinned inputs archive did not unpack'; exit 1 }
           $root = Join-Path $stage 'ocr-dev-inputs'
           New-Item -ItemType Directory -Force -Path 'ocr-engine/.cache' | Out-Null
-          foreach ($name in @('corpus9', 'pages', 'corpus')) {
+          foreach ($name in @('corpus9', 'pages', 'corpus', 'digits')) {
             Copy-Item -Recurse -Force (Join-Path $root $name) "ocr-engine/.cache/$name"
           }
           Copy-Item -Force (Join-Path $root 'video_en.mp4') 'ocr-engine/.cache/video_en.mp4'
-          foreach ($needed in @('corpus9/sources.json', 'pages', 'corpus', 'video_en.mp4')) {
+          foreach ($needed in @('corpus9/sources.json', 'pages', 'corpus', 'digits', 'video_en.mp4')) {
             if (-not (Test-Path "ocr-engine/.cache/$needed")) {
               Write-Error "the dev inputs landed without $needed, so the benches would read an empty corpus"
               exit 1
