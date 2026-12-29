@@ -2383,6 +2383,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error 'check_digits failed'; exit 1 }
           python tools/measure_memory.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'measure_memory failed'; exit 1 }
+          # The benches write reports/; nothing rebuilds ocr_engine/measurements.json
+          # from them without this, so the job used to upload the table it checked
+          # out - the builder's rows with the builder's stamps - and every number in
+          # it read as foreign on the runner. That is what gate 1.4.5's
+          # c06_cost_arithmetic found ("ocr field=costs[0].cost: expected a dict;
+          # found NoneType"), and what the engine's own
+          # test_the_identity_on_a_published_number_is_the_engines_own names.
+          python tools/build_quality_records.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'build_quality_records failed'; exit 1 }
           python tools/measure_models.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'measure_models failed'; exit 1 }
           python tools/build_quality_records.py
