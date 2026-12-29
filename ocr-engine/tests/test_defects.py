@@ -295,15 +295,39 @@ def _package_tessdata() -> Path:
     return package_tessdata()
 
 
-def _clip(path, seconds: float, fps: int = 2) -> Path:
+def _clip(path, seconds: float, fps: int = 2, text: str = "CUE {n}",
+          audio_seconds: float | None = None) -> Path:
     """A clip built here, so the test does not depend on a fixture that only exists
-    on the machine it was written on."""
+    on the machine it was written on.
+
+    The frames are drawn with Pillow and the packaged font, never with ffmpeg's
+    drawtext: drawtext resolves its font through Fontconfig, which a Windows
+    ffmpeg does not carry, so on the device the filter rendered no text at all
+    and the one-frame-shortfall test read an empty clip (169 pass, that one
+    fail). Pillow plus the shipped DejaVu renders the same pixels everywhere;
+    ffmpeg only encodes."""
     import subprocess
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
-                    "lavfi", "-i", f"color=c=white:s=320x180:d={seconds}:r={fps}",
-                    "-vf", "drawtext=text='CUE %{n}':fontsize=24:fontcolor=black:"
-                           "x=10:y=150", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    str(path)], check=True, timeout=60)
+    import tempfile
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    path = Path(path)
+    font = ImageFont.truetype(font_file("latin"), 32)
+    frames = max(1, int(seconds * fps + 1e-9))
+    with tempfile.TemporaryDirectory(dir=path.parent) as frames_dir:
+        for index in range(frames):
+            img = Image.new("RGB", (320, 180), "white")
+            ImageDraw.Draw(img).text((10, 135), text.format(n=index), font=font,
+                                     fill="black")
+            img.save(Path(frames_dir) / f"f{index:04d}.png")
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+               "-framerate", str(fps), "-i", str(Path(frames_dir) / "f%04d.png")]
+        if audio_seconds is not None:
+            cmd += ["-f", "lavfi", "-i",
+                    f"sine=frequency=440:duration={audio_seconds}",
+                    "-map", "0:v", "-map", "1:a", "-c:a", "aac"]
+        cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)]
+        subprocess.run(cmd, check=True, timeout=60)
     return path
 
 
@@ -411,16 +435,9 @@ def test_a_clip_whose_audio_outlasts_its_video_is_not_refused(tmp_path):
     from the container duration, and drop the video stream's own duration out of the
     probe."""
     import json
-    import subprocess
     from ocr_engine import create_engine
-    clip = tmp_path / "av.mp4"
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                    "-f", "lavfi", "-i", "color=c=white:s=320x180:d=3:r=2",
-                    "-f", "lavfi", "-i", "sine=frequency=440:duration=4.5",
-                    "-map", "0:v", "-map", "1:a",
-                    "-vf", "drawtext=text='AUDIO LONGER':fontsize=24:fontcolor=black:"
-                           "x=10:y=150", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", str(clip)], check=True, timeout=60)
+    clip = _clip(tmp_path / "av.mp4", seconds=3.0, text="AUDIO LONGER",
+                 audio_seconds=4.5)
     from ocr_engine.video import probe
     measured = probe(str(clip))
     assert measured["video_duration"] == 3.0, measured
@@ -442,7 +459,6 @@ def test_a_tessdata_without_configs_is_refused_on_the_video_path_too(tmp_path):
     """The configs guard ran only on the page path, so a video read returned ok with
     zero cues and a one-byte text file. Mutation: drop the guard from _read_video
     and this returns ok with no cues."""
-    import subprocess
     from ocr_engine import create_engine
     tess = tmp_path / "tessdata"
     tess.mkdir()
@@ -458,12 +474,7 @@ def test_a_tessdata_without_configs_is_refused_on_the_video_path_too(tmp_path):
         assert source.exists(), (f"the package's tessdata is not beside the source "
                                  f"({source}); this test cannot prove its fix without it")
         (tess / source.name).write_bytes(source.read_bytes())
-    clip = tmp_path / "clip.mp4"
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
-                    "lavfi", "-i", "color=c=white:s=320x180:d=2:r=2", "-vf",
-                    "drawtext=text='X':fontsize=24:fontcolor=black:x=10:y=150",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)],
-                   check=True, timeout=60)
+    clip = _clip(tmp_path / "clip.mp4", seconds=2.0, text="X")
     result = create_engine(state_path=str(tmp_path / "state")).run(
         {"job_id": "c", "operation": "read",
          "inputs": [{"kind": "video", "path": str(clip)}],
@@ -519,17 +530,11 @@ def test_a_one_frame_shortfall_still_produces_an_output(tmp_path, monkeypatch):
     that did not say why. Mutation: set expect back to {"frames": total} before the
     branch and this fails with readback_failed and no output."""
     import json
-    import subprocess
     from ocr_engine import engine as engine_module
     from ocr_engine import video as video_module
     from ocr_engine import create_engine
 
-    clip = tmp_path / "clip.mp4"
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
-                    "lavfi", "-i", "color=c=white:s=320x180:d=2:r=2", "-vf",
-                    "drawtext=text='CUE':fontsize=24:fontcolor=black:x=10:y=150",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip)],
-                   check=True, timeout=60)
+    clip = _clip(tmp_path / "clip.mp4", seconds=2.0, text="CUE")
     real_probe = video_module.probe
 
     def probe_half_a_frame_longer(path, ffmpeg=None):
