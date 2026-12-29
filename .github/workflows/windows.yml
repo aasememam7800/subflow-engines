@@ -2285,8 +2285,8 @@ jobs:
           # engine's requirements, and run 52592081527 died on it with
           # "ModuleNotFoundError: No module named 'fontTools'" after both benches
           # had already measured.
-          python -m pip install fonttools
-          if ($LASTEXITCODE -ne 0) { Write-Error 'fonttools did not install, and check_digits cannot run without it'; exit 1 }
+          python -m pip install fonttools psutil
+          if ($LASTEXITCODE -ne 0) { Write-Error 'fonttools or psutil did not install, and check_digits and measure_memory cannot run without them'; exit 1 }
 
       - name: Install tesseract the way a Windows machine gets it
         shell: pwsh
