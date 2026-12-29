@@ -19,6 +19,11 @@ from pathlib import Path
 from ocr_engine.pipeline import OcrConfig, Reader as OcrEngine
 from ocr_engine.text import normalized_cer, normalized_wer, cer
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 
 SCRIPT_LANG = {
     "latin": "eng", "arabic": "ara", "japanese": "jpn", "korean": "kor",
@@ -27,11 +32,24 @@ SCRIPT_LANG = {
 }
 
 
+def _described_without_machine_paths(described: dict) -> dict:
+    """The engine's own description, with this machine's directories taken out.
+
+    `tessdata` is a path on the box that ran the bench. The models are identified by
+    their digests in the measurement table, so the directory adds nothing a reader can
+    use and names a machine they do not have."""
+    out = dict(described)
+    tessdata = out.get("tessdata")
+    if isinstance(tessdata, str) and tessdata:
+        out["tessdata"] = Path(tessdata).name
+    return out
+
+
 def run(corpus_dir: str | Path, *, lang: str = "auto", out_json: str | None = None,
         out_md: str | None = None, scripts: list[str] | None = None,
         conditions: list[str] | None = None, workers: int = 2) -> dict:
     corpus_dir = Path(corpus_dir)
-    manifest = json.loads((corpus_dir / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((corpus_dir / "sources.json").read_text(encoding="utf-8"))
     engines: dict[str, OcrEngine] = {}
 
     def engine_for(item: dict) -> OcrEngine:
@@ -86,7 +104,11 @@ def run(corpus_dir: str | Path, *, lang: str = "auto", out_json: str | None = No
         }
 
     summary = {
-        "engine": (next(iter(engines.values())) if engines else OcrEngine(OcrConfig(lang=lang))).describe(),
+        # the models are named by what they are, not by where this machine keeps them:
+        # a report that records /tmp/<tree>/tessdata names a path that exists on one
+        # machine and nowhere else, and the record is read by people who do not have it
+        "engine": _described_without_machine_paths(
+            (next(iter(engines.values())) if engines else OcrEngine(OcrConfig(lang=lang))).describe()),
         "lang": lang,
         "workers": workers,
         "conditions": sorted({r["condition"] for r in rows}),
@@ -102,6 +124,7 @@ def run(corpus_dir: str | Path, *, lang: str = "auto", out_json: str | None = No
         "by_script": {k: summarise(v) for k, v in sorted(by_script.items())},
         "rows": rows,
     }
+    summary.update(stamp())
     if out_json:
         Path(out_json).write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     if out_md:
@@ -154,3 +177,6 @@ if __name__ == "__main__":
                   workers=args.workers)
     print(json.dumps({k: summary[k] for k in ("images", "overall", "by_condition", "by_script")},
                      indent=2, ensure_ascii=False))
+
+
+

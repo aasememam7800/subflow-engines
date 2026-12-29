@@ -15,6 +15,11 @@ import tempfile
 import time
 from pathlib import Path
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -36,7 +41,16 @@ def _read(engine, item, tag, work, job_id):
     elapsed = round((time.monotonic() - started) * 1000, 1)
     text = ""
     if result["status"] == "ok":
-        document = json.loads((out / "out.json").read_text(encoding="utf-8"))
+        # the file the engine SAYS it wrote, not a guessed name: out/out.json is a
+        # convention this tool invented, and a read that failed or an engine that
+        # names its output after the job turned into a FileNotFoundError that blamed
+        # the file rather than the read
+        structured = next((entry for entry in result.get("outputs") or []
+                           if entry.get("kind") == "structured"), None)
+        if not structured:
+            raise SystemExit(f"a read of {item['file']} returned ok and declared no "
+                             f"structured output: {result.get('outputs')}")
+        document = json.loads(Path(structured["path"]).read_text(encoding="utf-8"))
         text = document["text"]
     return {"ms": elapsed, "status": result["status"], "text": text,
             "errors": result["errors"]}
@@ -46,7 +60,7 @@ def main(argv=None) -> int:
     from ocr_engine import OcrEngine
     from ocr_engine.text import normalized_cer
 
-    manifest = json.loads((CORPUS / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((CORPUS / "sources.json").read_text(encoding="utf-8"))
     by_script = {}
     for item in manifest:
         by_script.setdefault(item["script"], {})[item["condition"]] = item
@@ -85,6 +99,7 @@ def main(argv=None) -> int:
                                 "median": (sorted(cers)[len(cers) // 2]
                                            if cers else None)},
                     "timed": timed}
+        document.update(stamp())
         (ROOT / "reports" / f"bench_lang_{tag}.json").write_text(
             json.dumps(document, ensure_ascii=False, indent=1) + "\n",
             encoding="utf-8")

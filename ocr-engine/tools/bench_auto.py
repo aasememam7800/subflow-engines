@@ -12,13 +12,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ocr_engine.pipeline import OcrConfig, Reader as OcrEngine  # noqa: E402
 from ocr_engine.text import normalized_cer  # noqa: E402
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SHIPPED = OcrConfig().candidate_langs
 WORKERS = 1
 
 
 def main() -> int:
-    manifest = json.loads((ROOT / ".cache" / "corpus9" / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ROOT / ".cache" / "corpus9" / "sources.json").read_text(encoding="utf-8"))
     items = [i for i in manifest if i["condition"] == "clean"]
     engine = OcrEngine(OcrConfig())
 
@@ -38,6 +43,7 @@ def main() -> int:
            "samples": len(ms),
            "cer_mean": round(statistics.fmean(r["cer"] for r in rows), 4),
            "cer_median": round(statistics.median([r["cer"] for r in rows]), 4), "rows": rows}
+    out.update(stamp())
     (ROOT / "reports" / "bench_auto.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps({k: out[k] for k in ("value_ms", "range_ms", "samples", "cer_median", "workers")}, indent=2))
     return 0

@@ -1,0 +1,80 @@
+{
+ "language": "zh-Hans",
+ "script": "chinese",
+ "cost": {
+  "values": [
+   1047.6,
+   1072.7,
+   1078.2
+  ],
+  "n": 3,
+  "median": 1072.7,
+  "range": {
+   "low": 1047.6,
+   "high": 1078.2
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "chinese_1_clean.png",
+    "reference": "会议改到星期四上午九点半。",
+    "text": "会议改到星期四上午九点半 。",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "chinese_1_small.png",
+    "reference": "会议改到星期四上午九点半。",
+    "text": "会议改到星期四上午九点半 。",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "chinese_1_dark.png",
+    "reference": "会议改到星期四上午九点半。",
+    "text": "会议改到星期四上午九点半 。",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "chinese_1_outlined.png",
+    "reference": "会议改到星期四上午九点半。",
+    "text": "会议改到星期四上年九总半 s",
+    "status": "ok",
+    "cer": 0.25
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.25
+  ],
+  "worst": 0.25,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 1078.2,
+   "status": "ok",
+   "text": "会议改到星期四上午九点半 。",
+   "errors": []
+  },
+  {
+   "ms": 1072.7,
+   "status": "ok",
+   "text": "会议改到星期四上午九点半 。",
+   "errors": []
+  },
+  {
+   "ms": 1047.6,
+   "status": "ok",
+   "text": "会议改到星期四上午九点半 。",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-27T08:34:33+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

@@ -20,9 +20,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
 sys.path.insert(0, str(ROOT))
 
 import numpy as np  # noqa: E402
+import font_id
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from ocr_engine import numerals  # noqa: E402
@@ -78,7 +84,7 @@ def main() -> int:
             prepared, [dict(r) for r in first["rows"]], tess, "eng")
         after = " ".join(r["text"] for r in repaired_rows)
         rows.append({
-            "expected": text, "font": font_path, "first": first["text"],
+            "expected": text, "font": font_id.identify(font_path), "first": first["text"],
             "after_repair": after, "repairs": repairs,
             "missing_glyphs": _missing_glyphs(text, font_path),
             "cer": {"no_repair_as_written": round(cer(text, first["text"]), 4),
@@ -96,7 +102,7 @@ def main() -> int:
                               "repairs": result.pages[0].meta.get("numeric_repairs", [])})
 
     out = ROOT / "reports" / "numerals_repair.json"
-    out.write_text(json.dumps({"cases": rows, "page": page_rows}, indent=1,
+    out.write_text(json.dumps({"cases": rows, "page": page_rows, **stamp()}, indent=1,
                               ensure_ascii=False) + "\n", encoding="utf-8")
     for row in rows:
         print(f"{row['expected']!r:34s} first {row['first']!r:24s} "

@@ -21,7 +21,10 @@ MAX_PDF_PAGES = 2000
 FRAMES_PER_SECOND = 2.0
 FRAMES_PER_SECOND_RULE = (
     "two frames a second is the rate burned-in text changes at: more repeats work "
-    "on frames that cannot differ, fewer misses a cue shorter than the interval")
+    "on frames that cannot differ, fewer misses a cue shorter than the interval. A "
+    "rate above it is refused with bad_option rather than attempted: a source asked "
+    "for more frames than it holds answers with fewer, which arrived as a "
+    "missing-frames diagnosis instead of a refusal")
 MAX_FRAMES = 3600
 # how many frames are written to disk at once while a video is read
 FRAME_WINDOW = 40
@@ -55,14 +58,6 @@ MAX_VIDEO_SECONDS_RULE = (
     "half an hour, which is the frame budget at the stated rate; a longer file is "
     "refused with video_too_long rather than read in part")
 ENVELOPE_DAYS = 90
-# The day the policy numbers below were last reviewed, which is the day their
-# expiry counts from. It is a constant, not today: a policy envelope expiring
-# 90 days after whenever it is generated never expires, and the shipped
-# manifest then equals the generated one only on the day it was built, so the
-# suite went red the next morning with no code change. Bump this date, and
-# regenerate manifest.json, when the policy numbers are reviewed or the
-# version changes, whichever comes first (the manifest's expiry_rule).
-POLICY_ANCHOR_DATE = "2026-12-26"
 MIN_SAMPLES = 3
 
 LICENCE = {
@@ -108,12 +103,19 @@ MODEL_TESSERACT_MAJOR = 4
 # with a different name: the app reads the manifest and believes something false.
 # So the manifest states a range, the range is what has been measured, and the
 # engine reports the version it found and refuses what is outside it.
-TESSERACT_TESTED = ("4.1.1", "5.3.4")
+# The measured version. 5.x is ACCEPTED, not measured here: the only tesseract 5
+# run on record was an external review's, in its own sandbox, against fe0bd62a - a
+# superseded build - and this package has no artefact from it. Saying "measured" of
+# a run somebody else made on other bytes is how a review became a measurement in
+# three shipped documents at once.
+TESSERACT_TESTED = ("4.1.1",)
+TESSERACT_ACCEPTED_UNMEASURED = ("5.3.4",)
 TESSERACT_SUPPORTED_MAJORS = (4, 5)
 TESSERACT_SUPPORTED_RULE = (
-    "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured "
-    "on this package. A 3.x or a 6.x binary has not been measured and is refused by "
-    "name rather than trusted")
+    "tesseract 4.1.1 was measured on this package. 5.x is accepted but not measured "
+    "here: the only 5.x run on record was an external review's, against an earlier "
+    "build, and no artefact in this package comes from it. A 3.x or a 6.x binary is "
+    "refused by name rather than trusted")
 OPTIONAL_MODEL_SOURCE = ("the tessdata_best release of the same tesseract version, "
                          "downloaded by the app into the tessdata directory it "
                          "already resolves")
