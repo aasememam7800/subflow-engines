@@ -3,15 +3,15 @@
  "script": "latin",
  "cost": {
   "values": [
-   484.0,
-   516.0,
-   531.0
+   765.0,
+   766.0,
+   781.0
   ],
   "n": 3,
-  "median": 516.0,
+  "median": 766.0,
   "range": {
-   "low": 484.0,
-   "high": 531.0
+   "low": 765.0,
+   "high": 781.0
   }
  },
  "quality": {
@@ -56,25 +56,25 @@
  },
  "timed": [
   {
-   "ms": 531.0,
+   "ms": 781.0,
    "status": "ok",
    "text": "Meeting moved to Thursday at 9:30 in room 214.",
    "errors": []
   },
   {
-   "ms": 516.0,
+   "ms": 766.0,
    "status": "ok",
    "text": "Meeting moved to Thursday at 9:30 in room 214.",
    "errors": []
   },
   {
-   "ms": 484.0,
+   "ms": 765.0,
    "status": "ok",
    "text": "Meeting moved to Thursday at 9:30 in room 214.",
    "errors": []
   }
  ],
- "measured_at": "2026-12-29T20:07:18+0000",
+ "measured_at": "2026-12-29T21:51:58+0000",
  "engine_version": "1.0.0",
  "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

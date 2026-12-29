@@ -2,82 +2,79 @@
  "language": "ja",
  "script": "japanese",
  "cost": {
-  "values": [],
-  "n": 0,
-  "median": null,
-  "range": null
+  "values": [
+   1375.0,
+   1375.0,
+   1579.0
+  ],
+  "n": 3,
+  "median": 1375.0,
+  "range": {
+   "low": 1375.0,
+   "high": 1579.0
+  }
  },
  "quality": {
   "conditions": {
    "clean": {
     "file": "japanese_1_clean.png",
     "reference": "会議は木曜日の午前九時半からです",
-    "text": "",
-    "status": "failed",
-    "cer": null
+    "text": "会議は木曜日の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0
    },
    "small": {
     "file": "japanese_1_small.png",
     "reference": "会議は木曜日の午前九時半からです",
-    "text": "",
-    "status": "failed",
-    "cer": null
+    "text": "会議は木曜日の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0
    },
    "dark": {
     "file": "japanese_1_dark.png",
     "reference": "会議は木曜日の午前九時半からです",
-    "text": "",
-    "status": "failed",
-    "cer": null
+    "text": "会議は木曜日の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0
    },
    "outlined": {
     "file": "japanese_1_outlined.png",
     "reference": "会議は木曜日の午前九時半からです",
-    "text": "",
-    "status": "failed",
-    "cer": null
+    "text": "会議は木曜目の午前九時半からです",
+    "status": "ok",
+    "cer": 0.0625
    }
   },
-  "cer_values": [],
-  "worst": null,
-  "median": null
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0625
+  ],
+  "worst": 0.0625,
+  "median": 0.0
  },
  "timed": [
   {
-   "ms": 62.0,
-   "status": "failed",
-   "text": "",
-   "errors": [
-    {
-     "code": "language_not_loaded",
-     "detail": "the language model(s) jpn did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'jpn+eng' and that model is not there. Installed: ara, eng"
-    }
-   ]
+   "ms": 1375.0,
+   "status": "ok",
+   "text": "会議は木曜日の午前九時半からです",
+   "errors": []
   },
   {
-   "ms": 63.0,
-   "status": "failed",
-   "text": "",
-   "errors": [
-    {
-     "code": "language_not_loaded",
-     "detail": "the language model(s) jpn did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'jpn+eng' and that model is not there. Installed: ara, eng"
-    }
-   ]
+   "ms": 1579.0,
+   "status": "ok",
+   "text": "会議は木曜日の午前九時半からです",
+   "errors": []
   },
   {
-   "ms": 62.0,
-   "status": "failed",
-   "text": "",
-   "errors": [
-    {
-     "code": "language_not_loaded",
-     "detail": "the language model(s) jpn did not load from D:\\a\\subflow-engines\\subflow-engines\\ocr-engine\\tessdata: the read asked for 'jpn+eng' and that model is not there. Installed: ara, eng"
-    }
-   ]
+   "ms": 1375.0,
+   "status": "ok",
+   "text": "会議は木曜日の午前九時半からです",
+   "errors": []
   }
  ],
- "measured_at": "2026-12-29T20:07:20+0000",
+ "measured_at": "2026-12-29T21:52:37+0000",
  "engine_version": "1.0.0",
  "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

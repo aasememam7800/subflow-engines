@@ -19,9 +19,9 @@
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
       "cut": "r69",
-      "build": "1.0.0+00e3234a67c5",
-      "sha256": "83a4c3fe9ab9da0b10c7a043fcc8369567e84166a0950b46cfe474f348797a5d",
-      "status": "unsigned candidate: ocr repacked from the runner's own re-measure (run 52602951791), then re-cut once more for c04: build_identity.identity is null on a machine that cannot name its tesseract installation, and the answer now carries the not_applicable entry that explains it, which is what the conformance gate named. Not a sign-off."
+      "build": "1.0.0+b4e666e0f43f",
+      "sha256": "6d58d46a2543eebed6649cb61aa783bd3bb70d4c034db1b2ceba472428b90e28",
+      "status": "unsigned candidate: ocr repacked from the runner's own re-measure with all nine language models pinned and installed before measuring (run 52621308443). 30 rows, every one stamped with the runner's installation identity 427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9. The tree carries the repairs the gates named: corpus/sources.json, 'ms per 10 s', the withheld-shape and build_identity not_applicable entries, the measurement window, and a rebuild that never carries a row it could not build. Not a sign-off."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
