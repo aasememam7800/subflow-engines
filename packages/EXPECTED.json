@@ -11,10 +11,10 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r76",
-      "build": "0.4.0+7a382298cb59",
-      "sha256": "81075726e48f0ad738940b77fa8b121eda510bcfae6d6faed6bbdfa5f845af2c",
-      "status": "signed: tts r76 is signed by the independent reviewer, as a re-cut of the same number; the first r76 (f7964ea6) was signed, superseded, and its bytes are deleted. Carries contract_text 0c095055a1ce"
+      "cut": "r77",
+      "build": "0.4.0+5cc57704f105",
+      "sha256": "273cb41ddfb67cf81f95377c11bb5689f2361a21160615659b0ec7b7953fe96a",
+      "status": "candidate, unsigned: tts r77 re-cut from fix/tts-explicit-provider@d62b4ea9d471b68515c653f0c6925537912d8fe2 (explicit provider + privacy consent gate), awaiting independent reviewer signature; not a signed subject until signed"
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
