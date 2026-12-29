@@ -73,16 +73,16 @@ env:
   FFMPEG_FALLBACK_SHA256: 'c678a19b29bf283f296604f8c0c2a03e948385fa0e1ebfcf7fb1b9d0b458f16f'
 
 jobs:
-  formats_engine:
-    name: formats-engine (required, offline)
+  formats_suite:
+    name: formats-suite (required, offline)
     runs-on: windows-latest
-    # 50, not 30. Until the console detach the suite died at about four minutes and
-    # the job never came close to its ceiling. It now runs to the end - 20m 50s on
-    # the 79fb10b run - and the FFmpeg measurement that follows it took another
-    # 13m 22s, so the job reached 35 minutes and was cancelled with no result at all.
-    # A job that is killed at a ceiling tells nobody anything about the engine, which
-    # is the same reason the detach exists. Nothing else about the job changes.
-    timeout-minutes: 50
+    # The suite on its own, with nothing after it. Until this split the same job
+    # also ran the FFmpeg measurement - all eight audit shards in sequence - and
+    # reached 35 minutes against a 50-minute ceiling on #9, #10 and #11 and was
+    # cancelled with no result at all. A ceiling that kills the job tells nobody
+    # anything about the engine, and raising the ceiling only hides how fragile
+    # the pair is. The suite is the gate; the measurement is the measurement.
+    timeout-minutes: 30
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -127,31 +127,6 @@ jobs:
           Write-Output "build inside the archive: $($m.build)"
           Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
           Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
-
-      - name: Keep the audit the package shipped, before this runner writes over it
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # r26 ships data/audit.json and the measurement writes to the same
-          # path, so the builder's rows are copied out first. Without this the
-          # diff at the end would compare the runner's audit with itself.
-          $shipped = '.shipped/formats-engine/data/audit.json'
-          if (Test-Path $shipped) {
-            $out = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
-            Copy-Item $shipped $out -Force
-            $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
-            Write-Output "shipped audit kept at $out, sha256 $hash"
-            # Read it back with PowerShell, from the same path it was written to.
-            # An earlier version read $env:TEMP while copying into
-            # $env:RUNNER_TEMP, which are different directories on this image,
-            # so the step failed and every later step without always() was
-            # skipped - including the FFmpeg install and the measurement.
-            $audit = Get-Content $out -Raw | ConvertFrom-Json
-            Write-Output "shipped build: $($audit.build | ConvertTo-Json -Compress)"
-            Write-Output "shipped rows: $(@($audit.results).Count)"
-          } else {
-            Write-Output "no shipped audit at $shipped, so no diff will be possible"
-          }
 
       - name: Put a pinned FFmpeg on PATH
         shell: pwsh
@@ -289,25 +264,212 @@ jobs:
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
           }
 
-      - name: Measure this runner's FFmpeg, prove every container by round trip, write the report
-        # Measurement, not the gate: it runs even when the suite above failed,
-        # so a red run still says what this build can do.
-        if: always()
+      - name: Read a file from a Windows path with a space and Arabic characters
+        working-directory: .shipped/formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'مجلد اختبار with space'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $src = Join-Path $dir 'مقطع test.wav'
+          ffmpeg -v error -y -f lavfi -i 'sine=frequency=440:duration=1' $src
+          if ($LASTEXITCODE -ne 0) { Write-Error 'ffmpeg could not write into a non-ASCII path'; exit 1 }
+          python -m formats_engine.cli probe $src
+          if ($LASTEXITCODE -ne 0) { Write-Error 'probe refused a readable file in a non-ASCII path'; exit 1 }
+
+  formats_measure:
+    name: formats-measure (required, offline)
+    # Eight jobs, one shard each. Every shard is the same measurement the single
+    # job used to run in a loop, so the table the report merges is the table that
+    # job wrote; what changes is that a shard fails on its own, names itself, and
+    # no shard waits for the seven others. fail-fast is off: one shard's red is a
+    # fact about one eighth of the table, and the report needs the other seven to
+    # say anything at all.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The CLI takes --shard i/n zero-based (formats_engine/audit.py), so the
+        # eight shards are 0..7, exactly as the loop this replaces ran them.
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Extract the signed package, and name the bytes this job tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The subject of this repository is the signed cut in packages/, and the
+          # gate judges a candidate by extracting the archive and running on that.
+          # This job used to run the repository's own dev tree instead, which is a
+          # different build: on 2026-12-27 the dev tree was 1.3.2+8293e07ada59 and
+          # the signed archive was 1.3.2+fde38766f0f2, and the two Windows failures
+          # this job reported were the dev tree's stale all-or-nothing foreign-table
+          # assertions at tests/test_engine.py:1758 and :4203, which the signed cut
+          # had already replaced with the row-level rule. A Windows row is only a
+          # statement about the bytes when it is produced from them, so the suite
+          # and every measurement below run inside the extracted archive and the
+          # dev tree is no longer tested by CI at all. The archive is the
+          # deliverable; the dev tree is not.
+          $archive = 'packages/formats-engine.tar.gz'
+          if (-not (Test-Path $archive)) { Write-Error "no signed archive at $archive"; exit 1 }
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "signed archive tested: $archive sha256 $hash"
+          $expected = (Get-Content packages/EXPECTED.json -Raw | ConvertFrom-Json).engines.'formats-engine'
+          Write-Output "EXPECTED.json names: cut $($expected.cut) build $($expected.build) sha256 $($expected.sha256)"
+          if ($hash -ne $expected.sha256) {
+            Write-Output "WARNING: the archive is not the digest EXPECTED.json names, so the subject is stale and the subject-staleness check is the row that says so"
+          }
+          New-Item -ItemType Directory -Force .shipped | Out-Null
+          tar -xzf $archive -C .shipped
+          if ($LASTEXITCODE -ne 0) { Write-Error "tar could not extract $archive"; exit 1 }
+          $manifest = '.shipped/formats-engine/manifest.json'
+          if (-not (Test-Path $manifest)) { Write-Error 'the archive did not extract to .shipped/formats-engine, so nothing below would be about the package'; exit 1 }
+          $m = Get-Content $manifest -Raw | ConvertFrom-Json
+          Write-Output "build inside the archive: $($m.build)"
+          Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
+          Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Measure one shard of this runner's FFmpeg, prove every container by round trip
         working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           python -m formats_engine.cli catalog
           if ($LASTEXITCODE -ne 0) { Write-Error 'catalog failed'; exit 1 }
-          # Every shard, not one. The number this build is judged by is the
-          # total across all of them, and one shard cannot be compared with it.
-          foreach ($i in 0..7) {
-            python -m formats_engine.cli audit --shard "$i/8" --out "data/audit-win-part-$i.json"
-            if ($LASTEXITCODE -ne 0) { Write-Error "audit shard $i/8 failed"; exit 1 }
+          $shard = '${{ matrix.shard }}'
+          python -m formats_engine.cli audit --shard "$shard/8" --out "data/audit-win-part-$shard.json"
+          if ($LASTEXITCODE -ne 0) { Write-Error "audit shard $shard/8 failed"; exit 1 }
+
+      - name: Upload this shard's audit rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formats-win-part-${{ matrix.shard }}
+          path: .shipped/formats-engine/data/audit-win-part-${{ matrix.shard }}.json
+          if-no-files-found: warn
+
+  formats_report:
+    name: formats-report (required, offline)
+    # Measurement, not the gate: it runs even when the suite or a shard is red, so
+    # a red run still says what this build can do. It measures nothing itself - it
+    # merges the eight shard audits and writes the table, the report and the build
+    # identity from them.
+    needs: [formats_measure]
+    if: always()
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Extract the signed package, and name the bytes this job tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The subject of this repository is the signed cut in packages/, and the
+          # gate judges a candidate by extracting the archive and running on that.
+          # This job used to run the repository's own dev tree instead, which is a
+          # different build: on 2026-12-27 the dev tree was 1.3.2+8293e07ada59 and
+          # the signed archive was 1.3.2+fde38766f0f2, and the two Windows failures
+          # this job reported were the dev tree's stale all-or-nothing foreign-table
+          # assertions at tests/test_engine.py:1758 and :4203, which the signed cut
+          # had already replaced with the row-level rule. A Windows row is only a
+          # statement about the bytes when it is produced from them, so the suite
+          # and every measurement below run inside the extracted archive and the
+          # dev tree is no longer tested by CI at all. The archive is the
+          # deliverable; the dev tree is not.
+          $archive = 'packages/formats-engine.tar.gz'
+          if (-not (Test-Path $archive)) { Write-Error "no signed archive at $archive"; exit 1 }
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "signed archive tested: $archive sha256 $hash"
+          $expected = (Get-Content packages/EXPECTED.json -Raw | ConvertFrom-Json).engines.'formats-engine'
+          Write-Output "EXPECTED.json names: cut $($expected.cut) build $($expected.build) sha256 $($expected.sha256)"
+          if ($hash -ne $expected.sha256) {
+            Write-Output "WARNING: the archive is not the digest EXPECTED.json names, so the subject is stale and the subject-staleness check is the row that says so"
           }
-          # PowerShell hands a wildcard to a native program literally, so the
-          # part list is built here instead of being globbed.
+          New-Item -ItemType Directory -Force .shipped | Out-Null
+          tar -xzf $archive -C .shipped
+          if ($LASTEXITCODE -ne 0) { Write-Error "tar could not extract $archive"; exit 1 }
+          $manifest = '.shipped/formats-engine/manifest.json'
+          if (-not (Test-Path $manifest)) { Write-Error 'the archive did not extract to .shipped/formats-engine, so nothing below would be about the package'; exit 1 }
+          $m = Get-Content $manifest -Raw | ConvertFrom-Json
+          Write-Output "build inside the archive: $($m.build)"
+          Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
+          Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
+
+      - name: Keep the audit the package shipped, before this runner writes over it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # r26 ships data/audit.json and the measurement writes to the same
+          # path, so the builder's rows are copied out first. Without this the
+          # diff at the end would compare the runner's audit with itself.
+          $shipped = '.shipped/formats-engine/data/audit.json'
+          if (Test-Path $shipped) {
+            $out = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
+            Copy-Item $shipped $out -Force
+            $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
+            Write-Output "shipped audit kept at $out, sha256 $hash"
+            # Read it back with PowerShell, from the same path it was written to.
+            # An earlier version read $env:TEMP while copying into
+            # $env:RUNNER_TEMP, which are different directories on this image,
+            # so the step failed and every later step without always() was
+            # skipped - including the FFmpeg install and the measurement.
+            $audit = Get-Content $out -Raw | ConvertFrom-Json
+            Write-Output "shipped build: $($audit.build | ConvertTo-Json -Compress)"
+            Write-Output "shipped rows: $(@($audit.results).Count)"
+          } else {
+            Write-Output "no shipped audit at $shipped, so no diff will be possible"
+          }
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Collect the shard audits this run produced
+        uses: actions/download-artifact@v4
+        with:
+          pattern: formats-win-part-*
+          path: .shipped/formats-engine/data
+          merge-multiple: true
+
+      - name: Merge the shard audits and write the report
+        working-directory: .shipped/formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A shard whose artifact is missing is named here rather than dropped: a
+          # table merged from seven of eight shards is not the table this build is
+          # judged by, and the number it produces would look like a result.
           $parts = @(0..7 | ForEach-Object { "data/audit-win-part-$_.json" })
+          $missing = @($parts | Where-Object { -not (Test-Path $_) })
+          if ($missing.Count -gt 0) {
+            Write-Error "missing shard audits: $($missing -join ', ')"
+            exit 1
+          }
           python -m formats_engine.cli merge-audit @parts --out data/audit.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'merge-audit failed'; exit 1 }
           python -m formats_engine.cli report
@@ -350,19 +512,6 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
           python ../../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
-
-      - name: Read a file from a Windows path with a space and Arabic characters
-        working-directory: .shipped/formats-engine
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $dir = Join-Path $env:RUNNER_TEMP 'مجلد اختبار with space'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $src = Join-Path $dir 'مقطع test.wav'
-          ffmpeg -v error -y -f lavfi -i 'sine=frequency=440:duration=1' $src
-          if ($LASTEXITCODE -ne 0) { Write-Error 'ffmpeg could not write into a non-ASCII path'; exit 1 }
-          python -m formats_engine.cli probe $src
-          if ($LASTEXITCODE -ne 0) { Write-Error 'probe refused a readable file in a non-ASCII path'; exit 1 }
 
       - name: What the rows that did not verify actually are
         # Always: the counts say this build failed somewhere, the buckets say
@@ -1942,7 +2091,7 @@ jobs:
 
   report:
     name: report (required, offline)
-    needs: [formats_engine, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
+    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -1980,7 +2129,9 @@ jobs:
           # without being added here shows up as "unknown" rather than quietly
           # dropping out - the row is built from this list, not from whatever
           # the needs block happens to contain.
-          formats="${{ needs.formats_engine.result }}"
+          formats="${{ needs.formats_suite.result }}"
+          measure="${{ needs.formats_measure.result }}"
+          formats_report="${{ needs.formats_report.result }}"
           tts="${{ needs.tts_engine.result }}"
           live="${{ needs.tts_live.result }}"
           conformance="${{ needs.conformance.result }}"
@@ -1992,7 +2143,9 @@ jobs:
             echo
             echo "| subject | job | kind | result |"
             echo "| --- | --- | --- | --- |"
-            echo "| formats-engine | formats-engine | required, offline | ${formats} |"
+            echo "| formats-engine suite | formats-suite | required, offline | ${formats} |"
+            echo "| formats-engine measurement (8 shards) | formats-measure | required, offline | ${measure} |"
+            echo "| formats-engine report | formats-report | required, offline | ${formats_report} |"
             echo "| tts-engine | tts-engine | required, offline | ${tts} |"
             echo "| ocr-engine | ocr-engine | required, offline | ${ocr} |"
             echo "| conformance (gate over the shipped subjects) | conformance | required, offline | ${conformance} |"
@@ -2005,7 +2158,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           failed=0
           broken=""
-          for pair in "formats-engine=$formats" "tts-engine=$tts" "ocr-engine=$ocr" \
+          for pair in "formats-suite=$formats" "formats-measure=$measure" \
+                      "formats-report=$formats_report" "tts-engine=$tts" "ocr-engine=$ocr" \
                       "conformance=$conformance" "conformance-gate-1.4.5=$gate" \
                       "engine-link=$link"; do
             name="${pair%%=*}"
@@ -2021,3 +2175,4 @@ jobs:
             echo "::error::required jobs did not succeed:$broken"
             exit 1
           fi
+
