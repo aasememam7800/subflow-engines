@@ -128,6 +128,7 @@ LIVE = pytest.mark.skipif(os.environ.get("RUN_LIVE_TTS") != "1",
 @LIVE
 def test_live_punctuation_heavy_arabic_passes(tmp_path):
     """The reviewer's two failing lines, spoken by the real voice, end to end."""
+    from tts_engine.privacy import require_consent
     from tts_engine.providers.edge import EdgeProvider
 
     lines = ["لا، لا، لا، لا...", "أنا... مش... عارف... بصراحة... كده"]
@@ -138,7 +139,9 @@ def test_live_punctuation_heavy_arabic_passes(tmp_path):
                    encoding="utf-8")
     opts = DubOptions(voice="ar-EG-SalmaNeural", out_dir=str(tmp_path / "out"),
                       provider="edge", language="ar")
-    report = asyncio.run(dub_file(str(src), opts, EdgeProvider()))
+    provider = EdgeProvider()
+    require_consent(provider, affirmed_this_run=True)  # RUN_LIVE_TTS=1 is the opt-in
+    report = asyncio.run(dub_file(str(src), opts, provider))
     assert report["totals"]["failed"] == 0, report["warnings"]
     # fitted or slightly compressed are both fine here; what must not appear is
     # a coverage failure on a line the voice spoke in full

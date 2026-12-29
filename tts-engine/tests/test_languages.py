@@ -101,7 +101,7 @@ def test_the_public_entry_point_returns_paths_per_language(tmp_path):
     src.write_text(SRT, encoding="utf-8")
     result = dub(DubRequest(subtitles=str(src), out_dir=str(tmp_path / "out"),
                             languages=[Target("ar", "slow-ar"), Target("en", "fast-en")],
-                            provider="tone", allow_script_mismatch=True),
+                            provider="voicespeed", allow_script_mismatch=True),
                      provider=VoiceSpeedProvider())
     assert result.ok
     assert result.api_version == 1
@@ -120,7 +120,7 @@ def test_the_entry_point_propagates_a_language_refusal(tmp_path):
     src.write_text(SRT, encoding="utf-8")
     with pytest.raises(VoiceLanguageError):
         dub(DubRequest(subtitles=str(src), out_dir=str(tmp_path / "out"),
-                       languages=[Target("fr", "slow-ar")], provider="tone",
+                       languages=[Target("fr", "slow-ar")], provider="voicespeed",
                        allow_script_mismatch=True),
             provider=VoiceSpeedProvider())
 

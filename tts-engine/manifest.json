@@ -3,7 +3,7 @@
   "id": "tts",
   "name": "tts",
   "version": "0.4.0",
-  "build": "0.4.0+b3e761429ada",
+  "build": "0.4.0+42a895a8aa69",
   "shipped_paths": [
     "AUDIT.md",
     "CONTRACT.md",

@@ -5,8 +5,8 @@ characters-per-second bound was derived from. Run it and compare: a person
 holding only this archive should be able to check a published number rather than
 trust it.
 
-    python3 tools/matrix_run.py --out /tmp/matrix      # all nine languages
-    python3 tools/matrix_run.py --out /tmp/matrix ar en
+    python3 tools/matrix_run.py --out /tmp/matrix --online-consent   # all nine languages
+    python3 tools/matrix_run.py --out /tmp/matrix --online-consent ar en
 
 Needs: `edge-tts` and `numpy` installed, `ffmpeg` and `ffprobe` on PATH, and a
 network, because the voices are Microsoft Edge's and it is a live service. With
@@ -32,6 +32,7 @@ sys.path.insert(0, ROOT)
 from tts_engine import subtitles                                     # noqa: E402
 from tts_engine.dub import (DubOptions, MAX_CPS, MIN_CPS, MIN_SPEECH_MS,  # noqa: E402
                             cue_audio_problem, dub_file, spoken_coverage)
+from tts_engine.privacy import require_consent                       # noqa: E402
 from tts_engine.providers import get_provider                        # noqa: E402
 from tts_engine.verify import verify_dir                             # noqa: E402
 
@@ -73,13 +74,14 @@ def measure(report):
     return cues
 
 
-async def one(entry, out_root, total_ms):
+async def one(entry, out_root, total_ms, online_consent=False):
     label = entry["label"]
     src = os.path.join(out_root, label, "in.srt")
     os.makedirs(os.path.dirname(src), exist_ok=True)
     with open(src, "w", encoding="utf-8") as fh:
         fh.write(build_srt(entry["texts"]))
     provider = get_provider("edge")
+    require_consent(provider, affirmed_this_run=online_consent)
     opts = DubOptions(voice=entry["voice"], out_dir=os.path.join(out_root, label),
                       provider="edge", total_ms=total_ms, language=entry["language"])
     report = await dub_file(src, opts, provider)
@@ -114,6 +116,9 @@ def summarise(rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="re-measure the nine-language matrix")
     parser.add_argument("--out", required=True, help="directory for the fresh runs")
+    parser.add_argument("--online-consent", action="store_true",
+                        help="affirm the privacy notice: each sample line is sent "
+                             "to the online Edge service over the internet")
     parser.add_argument("languages", nargs="*", help="labels to run; default all nine")
     args = parser.parse_args(argv)
 
@@ -128,7 +133,8 @@ def main(argv=None):
         if entry["label"] not in wanted:
             continue
         print("%s: %s ..." % (entry["label"], entry["voice"]), flush=True)
-        row = asyncio.run(one(entry, args.out, record["total_ms_per_language"]))
+        row = asyncio.run(one(entry, args.out, record["total_ms_per_language"],
+                              online_consent=args.online_consent))
         print("  spoken %d failed %d verify %s placement %s ms"
               % (row["spoken"], row["failed"], row["verify_ok"], row["placement_mean_ms"]),
               flush=True)

@@ -149,6 +149,10 @@ def test_edge_synthesis_is_bounded_by_its_timeout_and_leaves_no_partial(tmp_path
 
     target = tmp_path / "cue.mp3"
     provider = Hanging(timeout_s=0.2)
+    # Edge refuses without recorded consent; this test is about the
+    # timeout, so it affirms the notice explicitly
+    from tts_engine.privacy import require_consent
+    require_consent(provider, affirmed_this_run=True)
     started = time.monotonic()
     with pytest.raises(ProviderError) as caught:
         asyncio.run(provider.synthesize("hello there", "en-US-AriaNeural", str(target)))

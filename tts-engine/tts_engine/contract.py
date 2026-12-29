@@ -717,14 +717,23 @@ class Engine:
                 kwargs["cache_dir"] = cache
         return get_provider(name, **kwargs)
 
-    def _catalogue(self, provider=None) -> dict:
-        """The voice counts: the shipped record, or a live query when one is passed."""
+    def _catalogue(self, provider=None, online_consent: bool = False) -> dict:
+        """The voice counts: the shipped record, or a live query when one is passed.
+
+        A live query is a network call when the provider is online, so it
+        passes the same consent gate as a dub: affirmed this run, or a
+        consent record in this engine's state. The shipped record needs
+        neither a provider nor consent - nothing leaves the machine.
+        """
         record = read_measurements()
         if provider is None:
             if record.get("catalogue"):
                 self._last_catalogue = record["catalogue"]
                 return record["catalogue"]
             provider = self._provider()
+        from .privacy import require_consent
+        require_consent(provider, state_path=self.state.path or "",
+                        affirmed_this_run=online_consent)
         voices = asyncio.run(provider.list_voices())
         self.state.update({"catalog": [
             {"id": v.short_name, "locale": v.locale, "gender": v.gender,
@@ -755,8 +764,8 @@ class Engine:
                     break
         return resources
 
-    def build_manifest(self, provider=None) -> dict:
-        catalogue = self._catalogue(provider)
+    def build_manifest(self, provider=None, online_consent: bool = False) -> dict:
+        catalogue = self._catalogue(provider, online_consent=online_consent)
         provider_name = catalogue["provider"]
         counts = dict(catalogue["by_language"])
         genders = dict(catalogue["by_gender"])
@@ -947,7 +956,8 @@ class Engine:
         return {"engine": ID, "version": VERSION,
                 "catalogue": catalogue, "artefacts": artefacts}
 
-    def refresh_manifest(self, provider=None, target_dir: str = None) -> dict:
+    def refresh_manifest(self, provider=None, target_dir: str = None,
+                         online_consent: bool = False) -> dict:
         """Regenerate the manifest and the measurements record into target_dir.
 
         The package directory is never written to: an installed engine may sit
@@ -955,7 +965,7 @@ class Engine:
         not a record. With no target_dir the pair lands in a fresh temporary
         directory, whose path the result names.
         """
-        manifest = self.build_manifest(provider)
+        manifest = self.build_manifest(provider, online_consent=online_consent)
         target = target_dir or tempfile.mkdtemp(prefix="tts-manifest-")
         os.makedirs(target, exist_ok=True)
         written = []
@@ -981,10 +991,28 @@ class Engine:
         return {"manifest": manifest, "written": written, "target_dir": target}
 
     # -- capabilities -----------------------------------------------------
-    def capabilities(self, live: bool = True, provider=None) -> dict:
-        provider = provider or self._provider()
+    def capabilities(self, live: bool = True, provider=None,
+                     online_consent: bool = False) -> dict:
+        # No provider is chosen for the caller, here either. Offline, the
+        # answer is read from stored state and the shipped catalogue
+        # record names the provider it was measured with - naming a
+        # record is not choosing a provider to run, and nothing leaves
+        # the machine. Live, a provider must have been chosen (injected
+        # or Engine(provider_name=...)) and an online one must pass the
+        # consent gate before its catalogue is fetched, because that
+        # fetch already contacts the service.
+        if provider is None and (live or self.provider_name):
+            provider = self._provider()
+        if provider is not None:
+            provider_name = str(getattr(provider, "name", "") or "")
+        else:
+            catalogue = read_measurements().get("catalogue") or {}
+            provider_name = str(catalogue.get("provider") or "")
         stored = self.state.get()
         if live:
+            from .privacy import require_consent
+            require_consent(provider, state_path=self.state.path or "",
+                            affirmed_this_run=online_consent)
             voices = asyncio.run(provider.list_voices())
             self.state.update({"catalog": [
                 {"id": v.short_name, "locale": v.locale, "gender": v.gender,
@@ -992,7 +1020,7 @@ class Engine:
         else:
             from .models import Voice
             voices = [Voice(row["id"], row["locale"], row.get("gender", ""),
-                            row["id"], row.get("provider", provider.name))
+                            row["id"], row.get("provider") or provider_name)
                       for row in stored.get("catalog", [])]
         grouped = group_voices(voices)
         # `languages` answers one question - which languages this engine has proven -
@@ -1011,11 +1039,11 @@ class Engine:
             languages.append({
                 "tag": tag,
                 "name": name,
-                "needs_key": provider.name != "edge",
+                "needs_key": provider_name != "edge",
                 "proven": True,
                 "voices": [{"id": v.short_name, "locale": v.locale, "gender": v.gender,
-                            "provider": v.provider or provider.name,
-                            "needs_key": provider.name != "edge",
+                            "provider": v.provider or provider_name,
+                            "needs_key": provider_name != "edge",
                             "licence": LICENCE,
                             "note": v.display_name or ""} for v in rows] if rows else None,
                 # A code in both modes, because a key whose type changes with the
@@ -1026,8 +1054,8 @@ class Engine:
         voice_catalogue = None if not grouped else [
             {"tag": tag, "voices": [
                 {"id": v.short_name, "locale": v.locale, "gender": v.gender,
-                 "provider": v.provider or provider.name,
-                 "needs_key": provider.name != "edge", "licence": LICENCE,
+                 "provider": v.provider or provider_name,
+                 "needs_key": provider_name != "edge", "licence": LICENCE,
                  "note": v.display_name or ""} for v in grouped[tag]]}
             for tag in sorted(grouped)]
         return {

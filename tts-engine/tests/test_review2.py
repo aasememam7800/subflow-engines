@@ -163,7 +163,8 @@ def test_overlapping_input_cues_are_moved_and_reported(tmp_path):
 
 
 def test_no_full_length_scratch_file_is_written(tmp_path):
-    report = run_dub(tmp_path, SRT3)
+    # clips are dropped by default now; this test inspects them, so it asks
+    report = run_dub(tmp_path, SRT3, keep_clips=True)
     clips = os.path.join(report["out_dir"], "clips")
     names = os.listdir(clips)
     assert "mix.tmp" not in names

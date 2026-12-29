@@ -198,8 +198,10 @@ def test_two_runs_in_one_directory_keep_their_clips_apart(tmp_path):
                             "A different opening line entirely.")
     src_a = write_srt(tmp_path / "a", SRT_FIT)
     src_b = write_srt(tmp_path / "b", other)
-    first = dub(src_a, out, ToneProvider())
-    second = dub(src_b, out, ToneProvider())
+    # clips are dropped by default now; keeping them is the explicit ask
+    # this test is about
+    first = dub(src_a, out, ToneProvider(), keep_clips=True)
+    second = dub(src_b, out, ToneProvider(), keep_clips=True)
     assert first["clips_dir"] != second["clips_dir"]
     assert first["clips_dir"].startswith("clips")
     dir_a = os.path.join(str(out), first["clips_dir"])
@@ -210,7 +212,7 @@ def test_two_runs_in_one_directory_keep_their_clips_apart(tmp_path):
     assert os.path.getsize(clip_a) != os.path.getsize(clip_b)
     # a third run of the first source reuses its own namespace, so it is
     # reproducible rather than merely unique
-    third = dub(src_a, out, ToneProvider())
+    third = dub(src_a, out, ToneProvider(), keep_clips=True)
     assert third["clips_dir"] == first["clips_dir"]
     # each run's report points at its own clips and verifies against them
     for report in (first, second, third):
@@ -1065,7 +1067,8 @@ def test_the_live_answer_keeps_the_shape_and_the_meaning_of_the_offline_one(tmp_
 
     engine = contract.Engine(state_path=str(tmp_path / "state.json"))
     offline = engine.capabilities(live=False)
-    live = engine.capabilities(live=True, provider=Catalogue())
+    live = engine.capabilities(live=True, provider=Catalogue(),
+                               online_consent=True)
 
     assert set(offline) == set(live), sorted(set(offline) ^ set(live))
     assert [row["tag"] for row in live["languages"]] == \

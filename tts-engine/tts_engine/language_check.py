@@ -116,8 +116,14 @@ async def check_language(provider, spec: LanguageSpec, out_dir: str) -> dict:
 
 
 async def check_all(provider_name: str, out_dir: str,
-                    languages: Optional[List[str]] = None) -> dict:
+                    languages: Optional[List[str]] = None,
+                    online_consent: bool = False, state_path: str = "") -> dict:
     provider = get_provider(provider_name)
+    # Same gate as every other entry point, before the catalogue fetch:
+    # an online provider sends each sample line to the service.
+    from .privacy import require_consent
+    require_consent(provider, state_path=state_path,
+                    affirmed_this_run=online_consent)
     specs = LANGUAGES
     if languages:
         wanted = {l.strip().lower() for l in languages}
@@ -164,11 +170,22 @@ def matrix_markdown(matrix: dict) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="tts_engine.language_check")
     parser.add_argument("--out", default="out/languages")
-    parser.add_argument("--provider", required=True)
+    parser.add_argument("--provider", required=True,
+                        help="voice provider, chosen explicitly (edge = online Edge service)")
+    parser.add_argument("--online-consent", action="store_true",
+                        help="affirm the privacy notice for an online provider: "
+                             "each sample line is sent to the service over the internet")
+    parser.add_argument("--state-dir", default=None,
+                        help="directory holding engine-state.json, where a consent "
+                             "record persists")
     parser.add_argument("--languages", default=None, help="comma separated subset")
     args = parser.parse_args(argv)
     langs = args.languages.split(",") if args.languages else None
-    matrix = asyncio.run(check_all(args.provider, args.out, langs))
+    state_path = (os.path.join(args.state_dir, "engine-state.json")
+                  if args.state_dir else "")
+    matrix = asyncio.run(check_all(args.provider, args.out, langs,
+                                   online_consent=args.online_consent,
+                                   state_path=state_path))
     print(matrix_markdown(matrix))
     return 0 if matrix["ok"] else 1
 

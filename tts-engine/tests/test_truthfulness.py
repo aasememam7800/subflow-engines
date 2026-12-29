@@ -246,7 +246,8 @@ def test_the_cli_takes_an_explicit_state_dir(tmp_path, monkeypatch):
     monkeypatch.delenv("ENGINE_STATE_DIR", raising=False)
     home = os.path.expanduser("~")
     hidden_before = os.path.exists(os.path.join(home, ".instinct"))
-    refused = subprocess.run([sys.executable, "-m", "tts_engine.cli", "capabilities"],
+    refused = subprocess.run([sys.executable, "-m", "tts_engine.cli", "capabilities",
+                              "--provider", "tone"],
                              cwd=ROOT, capture_output=True, text=True)
     assert refused.returncode != 0
     assert "no state path supplied" in refused.stderr
@@ -255,7 +256,7 @@ def test_the_cli_takes_an_explicit_state_dir(tmp_path, monkeypatch):
 
     state_dir = tmp_path / "state"
     ok = subprocess.run([sys.executable, "-m", "tts_engine.cli", "capabilities",
-                         "--state-dir", str(state_dir)],
+                         "--provider", "tone", "--state-dir", str(state_dir)],
                         cwd=ROOT, capture_output=True, text=True)
     assert ok.returncode == 0, ok.stderr
     assert json.loads(ok.stdout)["engine"] == "tts"
