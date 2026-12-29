@@ -164,7 +164,7 @@ def matrix_markdown(matrix: dict) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="tts_engine.language_check")
     parser.add_argument("--out", default="out/languages")
-    parser.add_argument("--provider", default="edge")
+    parser.add_argument("--provider", required=True)
     parser.add_argument("--languages", default=None, help="comma separated subset")
     args = parser.parse_args(argv)
     langs = args.languages.split(",") if args.languages else None

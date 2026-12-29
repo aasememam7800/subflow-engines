@@ -20,6 +20,9 @@ from .base import TTSProvider
 class ToneProvider(TTSProvider):
     name = "tone"
     audio_ext = ".wav"
+    network = False
+    paid = False
+    service_name = "offline tone provider (test double)"
 
     def __init__(self, chars_per_second: float = 15.0, lead_ms: int = 60, sr: int = audio.SR):
         self.cps = chars_per_second

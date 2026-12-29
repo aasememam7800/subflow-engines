@@ -52,7 +52,7 @@ async def _dub(args) -> int:
         max_parallel=args.max_parallel,
         strip_markup=not args.keep_markup,
         total_ms=args.total_ms,
-        keep_clips=not args.drop_clips,
+        keep_clips=args.keep_clips,
         allow_script_mismatch=args.allow_script_mismatch,
         encoding=args.encoding or "",
         sync=SyncOptions(max_speed=args.max_speed, min_gap_ms=args.min_gap,
@@ -139,7 +139,8 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("voices", help="list available voices")
-    p.add_argument("--provider", default="edge")
+    p.add_argument("--provider", required=True,
+                   help="voice provider, chosen explicitly (edge = online Edge service)")
     p.add_argument("--lang", default="")
     p.add_argument("--gender", default="")
     p.add_argument("--limit", type=int, default=50)
@@ -151,7 +152,8 @@ def main(argv=None) -> int:
     p.add_argument("--lang", action="append", default=None,
                    help="language or language=voice, repeatable: --lang ar=ar-EG-SalmaNeural --lang en")
     p.add_argument("--out", required=True)
-    p.add_argument("--provider", default="edge")
+    p.add_argument("--provider", required=True,
+                   help="voice provider, chosen explicitly (edge = online Edge service)")
     p.add_argument("--fmt", default="mp3", choices=["mp3", "wav"])
     p.add_argument("--max-speed", type=float, default=1.6)
     p.add_argument("--min-gap", type=int, default=40)
@@ -161,7 +163,13 @@ def main(argv=None) -> int:
     p.add_argument("--total-ms", type=int, default=None)
     p.add_argument("--max-parallel", type=int, default=4)
     p.add_argument("--keep-markup", action="store_true")
-    p.add_argument("--drop-clips", action="store_true", help="delete the per-cue clips when done")
+    p.add_argument("--keep-clips", dest="keep_clips", action="store_true",
+                   help="keep the per-cue clips (about 4.5 MiB per minute of film, "
+                        "per language); dropped by default, verify does not need them")
+    # Deprecated alias, accepted so old scripts keep working with the new
+    # meaning already in force: clips are dropped unless --keep-clips.
+    p.add_argument("--drop-clips", dest="keep_clips", action="store_false",
+                   help="deprecated: clips are dropped by default")
     p.add_argument("--allow-script-mismatch", action="store_true",
                    help="speak text whose script differs from the voice (the engine does not translate)")
     p.add_argument("--encoding", default=None,
@@ -177,7 +185,8 @@ def main(argv=None) -> int:
                        help="print the capability answer (needs a state path)")
     p.add_argument("--state-dir", default=None,
                    help=f"directory holding engine-state.json (or set {STATE_VAR})")
-    p.add_argument("--provider", default="edge")
+    p.add_argument("--provider", required=True,
+                   help="voice provider, chosen explicitly (edge = online Edge service)")
     p.add_argument("--live", action="store_true", help="query the provider instead of the snapshot")
 
     p = sub.add_parser("manifest", help="print the manifest")

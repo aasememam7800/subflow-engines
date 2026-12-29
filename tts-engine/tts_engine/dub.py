@@ -410,7 +410,7 @@ CHUNK = 1_000_000  # samples handled at a time when measuring and writing
 class DubOptions:
     voice: str
     out_dir: str
-    provider: str = "edge"
+    provider: str = ""   # label of the already-chosen provider; "" = none chosen
     sr: int = audio.SR
     fmt: str = "mp3"                # "mp3" or "wav"
     max_parallel: int = 4
@@ -419,7 +419,7 @@ class DubOptions:
     target_rms_dbfs: float = -20.0
     max_gain_db: float = 12.0
     total_ms: Optional[int] = None
-    keep_clips: bool = True
+    keep_clips: bool = False   # see api.DubRequest.keep_clips: opt-in, size announced
     file_prefix: str = "dub"
     report_stem: str = "report"
     language: str = ""

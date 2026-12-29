@@ -52,6 +52,9 @@ def _inside_package(path: str) -> bool:
 class EdgeProvider(TTSProvider):
     name = "edge"
     audio_ext = ".mp3"
+    network = True
+    paid = False   # no key, no charge - and no commercial licence either
+    service_name = "Microsoft Edge online voice service (via edge-tts)"
 
     # this service throttles rather than refusing outright, so a request is
     # worth three attempts with growing gaps, and a refusal slows the whole run
@@ -105,7 +108,16 @@ class EdgeProvider(TTSProvider):
         except OSError:
             pass
 
+    def _require_consent(self) -> None:
+        # Defence in depth: even a caller that bypasses api/contract and
+        # constructs EdgeProvider directly cannot send text (or fetch the
+        # catalogue) until privacy.require_consent() marked this instance.
+        if not self.consent_granted:
+            from ..privacy import PrivacyConsentRequired
+            raise PrivacyConsentRequired(self.name, self.service_name)
+
     async def list_voices(self) -> List[Voice]:
+        self._require_consent()
         if self._voices is not None:
             return self._voices
         raw = None
@@ -139,6 +151,7 @@ class EdgeProvider(TTSProvider):
         attempt deletes its partial file, and is retryable like any other
         refusal; a bad request (empty text) is not retried at all.
         """
+        self._require_consent()
         if not text.strip():
             raise ValueError("cannot synthesize empty text")
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)

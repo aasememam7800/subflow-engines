@@ -14,11 +14,30 @@ from typing import Callable, Dict, List, Optional, Sequence, Union
 from .dub import (PROGRESS_STAGES, STAGE_DONE, STAGE_VERIFYING, DubOptions,
                   RunCancelled, dub_targets)
 from .providers import get_provider
+from .providers.base import ProviderError
 from .sync import SyncOptions
 from .targets import Target
 from .verify import verify_dir
 
 API_VERSION = 1
+
+
+class ProviderNotSpecifiedError(ValueError):
+    """No provider was chosen, so nothing may run and nothing was sent.
+
+    The online Edge service is an explicit opt-in add-on, never a default:
+    a caller that forgets to choose gets this refusal, not a silent trip
+    to the network (and never a silent switch to a paid provider either).
+    """
+
+    code = "provider_not_specified"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "provider_not_specified: choose a voice provider explicitly "
+            "(for example 'edge' for the online Edge service, or an "
+            "offline provider); no provider was chosen and none will be "
+            "selected for you - nothing was sent anywhere")
 
 
 @dataclass
@@ -27,7 +46,18 @@ class DubRequest:
     subtitles: str
     out_dir: str
     languages: Sequence[Union[Target, str]]
-    provider: str = "edge"
+    # "" means "not chosen" and dub()/dub_async() refuse it by name
+    # (provider_not_specified). There is deliberately no default provider:
+    # the only network provider today, Edge, is unofficial and not licensed
+    # for commercial audio, so choosing it must be a visible decision.
+    provider: str = ""
+    # Privacy gate (patch 02): the app sets online_consent=True only after
+    # showing the notice and getting an explicit yes, and passes the
+    # app-owned state_path so the consent record persists. With neither a
+    # stored record nor this affirmation, a network provider is refused
+    # with privacy_consent_required before list_voices() is called.
+    online_consent: bool = False
+    state_path: str = ""
     fmt: str = "mp3"
     max_speed: float = 1.6
     min_gap_ms: int = 40
@@ -36,7 +66,10 @@ class DubRequest:
     total_ms: Optional[int] = None
     max_parallel: int = 4
     strip_markup: bool = True
-    keep_clips: bool = True
+    # Per-cue clips cost about 4.5 MiB per minute of film per language
+    # (README, measured) and verify does not need them. Opt-in only, with
+    # the size announced by the app before the run.
+    keep_clips: bool = False
     verify: bool = True
     allow_script_mismatch: bool = False
     encoding: str = ""
@@ -116,8 +149,26 @@ def _emit(progress, job_id: str, stage: str, done: int = 0, total: int = 1,
 
 
 async def dub_async(request: DubRequest, provider=None, cancel=None) -> DubResult:
-    provider = provider or get_provider(request.provider)
+    # Resolve the provider before reading subtitles or listing voices:
+    # list_voices() on a network provider already contacts the service,
+    # so the refusal must land before any of that.
+    chosen = str(request.provider or "").strip().lower()
+    if provider is None:
+        if not chosen:
+            raise ProviderNotSpecifiedError()
+        provider = get_provider(chosen)  # unknown name: provider_unknown, no fallback
+    elif chosen and chosen != str(getattr(provider, "name", "")).lower():
+        # An injected object plus a different name used to silently ignore
+        # the name. Refuse instead of guessing which one the caller meant.
+        raise ProviderError(
+            f"provider_mismatch: request asks for {chosen!r} but the "
+            f"injected provider is {getattr(provider, 'name', provider)!r}; "
+            f"pass one or the other, not two different providers",
+            code="provider_mismatch")
     targets = _targets(request.languages)
+    from .privacy import require_consent
+    require_consent(provider, state_path=request.state_path,
+                    affirmed_this_run=request.online_consent)
     try:
         reports = await dub_targets(request.subtitles, targets, _options(request, provider.name),
                                     provider, cancel=cancel, progress=request.progress)

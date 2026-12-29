@@ -631,7 +631,7 @@ def group_voices(voices) -> Dict[str, List]:
 class Engine:
     id = ID
 
-    def __init__(self, state_path: Optional[str] = None, provider_name: str = "edge"):
+    def __init__(self, state_path: Optional[str] = None, provider_name: str = ""):
         self.state = StateStore(state_path, ID)
         self.provider_name = provider_name
 
@@ -1174,7 +1174,27 @@ class Engine:
                                      f"the length of {video_source} could not be read")])
 
         try:
+            # A job must name its provider. Engine(provider_name=...) is a
+            # construction-time choice by the app, not a per-job default the
+            # engine may invent; with neither present the job is refused
+            # before any catalogue or text leaves the machine.
+            if not str(options.get("provider") or self.provider_name or "").strip():
+                return failed([error(
+                    "provider_not_specified",
+                    "choose a voice provider explicitly (for example 'edge' "
+                    "for the online Edge service, or an offline provider); "
+                    "no provider was chosen and none will be selected for "
+                    "you - nothing was sent anywhere")])
             provider = self._provider(options.get("provider", self.provider_name))
+            # Same gate on the job path, before catalogue/text: the job
+            # affirms via options.online_consent (app showed the notice),
+            # or a stored record in this engine's state covers it.
+            from .privacy import PrivacyConsentRequired, require_consent
+            try:
+                require_consent(provider, state_path=self.state.path,
+                                affirmed_this_run=bool(options.get("online_consent", False)))
+            except PrivacyConsentRequired as exc:
+                return failed([error(exc.code, str(exc))])
         except Exception as exc:
             # a provider that cannot even be built is a failed job with a code
             return failed([error("provider_unavailable",
@@ -1206,6 +1226,7 @@ class Engine:
             opts = DubOptions(voice="", out_dir=job.get("outputs_dir") or "out",
                           provider=provider.name,
                           fmt=options.get("format", "mp3"),
+                          keep_clips=bool(options.get("keep_clips", False)),
                           max_parallel=int(options.get("max_parallel", 4)),
                           total_ms=options.get("total_ms"),
                           allow_script_mismatch=bool(options.get("allow_script_mismatch", False)),

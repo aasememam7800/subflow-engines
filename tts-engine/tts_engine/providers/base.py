@@ -10,7 +10,17 @@ from ..models import SynthResult, Voice
 
 
 class ProviderError(RuntimeError):
-    """Raised when a provider cannot list voices or synthesize."""
+    """Raised when a provider cannot list voices or synthesize.
+
+    `code` is the stable machine-readable refusal name the app localises;
+    the message is the human fallback. Codes used by the merge gate:
+    provider_not_specified, provider_unknown, provider_mismatch,
+    privacy_consent_required (patch 02).
+    """
+
+    def __init__(self, message: str, code: str = "provider_failed") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class Cancelled(RuntimeError):
@@ -33,6 +43,14 @@ class TTSProvider(ABC):
 
     name = "base"
     audio_ext = ".mp3"
+
+    # Privacy/cost declaration the consent gate reads. Defaults are the
+    # worst case on purpose: an adapter that forgets to declare is treated
+    # as network+paid and gated, never waved through.
+    network = True
+    paid = True
+    service_name = ""
+    consent_granted = False   # set only by privacy.require_consent()
 
     # What this adapter knows about its own service. An adapter that declares a
     # rate is paced to it; the engine never invents a rate of its own.

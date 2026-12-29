@@ -5,6 +5,7 @@ import os
 import shutil
 import re
 import subprocess
+import sys
 import threading
 import time
 import wave
@@ -86,6 +87,21 @@ TOOL_POLL_S = 0.1
 _CANCEL = threading.local()
 
 
+def _creation_flags() -> int:
+    """CREATE_NO_WINDOW on Windows, 0 everywhere else (gap G1).
+
+    Without it, every ffmpeg/ffprobe spawn from a windowed app flashes a
+    console window - once per probe, decode, and encode. The constant
+    exists only on Windows, so it is read with getattr; the platform
+    guard keeps a non-Windows build from ever passing a stray flag.
+    DETACHED_PROCESS is deliberately not used: the child stays in our
+    process group so cancel/kill and pipe behaviour are unchanged.
+    """
+    if sys.platform != "win32":
+        return 0
+    return getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
 class ToolCancelled(RuntimeError):
     """The caller asked the run to stop while an external tool was running."""
 
@@ -123,7 +139,8 @@ def _run(args: list, stdin: Optional[bytes] = None,
     name = os.path.basename(str(args[0]))
     proc = subprocess.Popen(args,
                             stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            creationflags=_creation_flags())
     deadline = time.monotonic() + limit
     payload = stdin
     while True:
@@ -284,7 +301,8 @@ def stream_pcm_blocks(path: str, sr: int = SR, block_samples: int = 1_000_000):
     """Decode to mono int16 and yield it in blocks, never holding the whole file."""
     proc = subprocess.Popen([ffmpeg_bin(), "-v", "error", "-i", path, "-vn", "-f", "s16le",
                              "-acodec", "pcm_s16le", "-ac", "1", "-ar", str(sr), "-"],
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            creationflags=_creation_flags())
     limit = tool_timeout()
     state = {"timed_out": False}
 
