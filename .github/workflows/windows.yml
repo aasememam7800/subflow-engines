@@ -2294,17 +2294,36 @@ jobs:
           }
           & (Join-Path $install 'tesseract.exe') --version
 
+      - name: Put the dev corpus where the benches read it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The benches read .cache/corpus9, the dev corpus, which is not committed
+          # here and cannot be built here: make_corpus renders Arabic through PIL
+          # with direction and features, and Pillow's Windows wheels ship without
+          # libraqm, so draw.text raises "setting text direction, language or font
+          # features is not supported without libraqm" (run 52586194268). The
+          # corpus is an input, not a measurement, so it is fetched as bytes from
+          # the ci/ocr-dev-corpus branch and the runner still measures with its own
+          # tesseract. tools/make_corpus.py .cache/corpus9 reproduces those bytes
+          # anywhere libraqm is present.
+          git fetch --depth 1 origin ci/ocr-dev-corpus
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the dev corpus branch could not be fetched'; exit 1 }
+          git --work-tree=. checkout FETCH_HEAD -- ocr-dev-corpus
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the dev corpus is not in that branch'; exit 1 }
+          New-Item -ItemType Directory -Force -Path 'ocr-engine/.cache/corpus9' | Out-Null
+          Copy-Item -Recurse -Force 'ocr-dev-corpus/*' 'ocr-engine/.cache/corpus9/'
+          Remove-Item -Recurse -Force 'ocr-dev-corpus'
+          if (-not (Test-Path 'ocr-engine/.cache/corpus9/sources.json')) {
+            Write-Error 'the corpus landed without its sources.json, so the benches would read an empty corpus'
+            exit 1
+          }
+
       - name: Re-measure the ocr tables on this runner
         shell: pwsh
         working-directory: ocr-engine
         run: |
           $ErrorActionPreference = 'Stop'
-          # The benches read the dev corpora under .cache, which are built here and
-          # never committed (docs/ENGINE-NOTES.md: they do not ship). Without this
-          # the first bench dies on a missing .cache/corpus9/sources.json, which is
-          # what run 52582505472's ocr-remeasure did.
-          python tools/make_corpus.py .cache/corpus9
-          if ($LASTEXITCODE -ne 0) { Write-Error 'make_corpus failed'; exit 1 }
           python tools/bench_pages.py --rebuild
           if ($LASTEXITCODE -ne 0) { Write-Error 'bench_pages --rebuild (the page cache) failed'; exit 1 }
           # The sequence the tools' own docstrings name: the benches write reports/,
