@@ -122,5 +122,13 @@
   "Record the Windows environment this run got",
   "Re-measure the formats tables on this runner",
   "Upload the regenerated tables"
+ ],
+ "ocr-remeasure": [
+  "Check out the code",
+  "Set up Python 3.11 (64-bit)",
+  "Install what the ocr engine declares",
+  "Install tesseract the way a Windows machine gets it",
+  "Re-measure the ocr tables on this runner",
+  "Upload the regenerated tables"
  ]
 }

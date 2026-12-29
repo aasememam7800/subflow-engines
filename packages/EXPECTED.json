@@ -4,17 +4,17 @@
   "engines": {
     "formats-engine": {
       "file": "formats-engine.tar.gz",
-      "cut": "r64",
-      "build": "1.3.2+d3a566062c8c",
-      "sha256": "83370622d1aaf60e404a8f0800a787bd82217f9319f392713c6ee3e978dce842",
-      "status": "unsigned candidate: formats r64 is not signed. r63 (1.3.2+a847bdff34a6, 1ffed3633cce34520ec938968d044604056522ca8f7d81fcda691d94f75fae45) remains the last signed cut. The sha256 above IS reproducible now: the packer writes sorted paths, mtime 0, uid and gid 0, no owner names, mode by entry kind and a gzip header with no timestamp, and two consecutive packs of this tree gave this sha and byte-identical archives, as did a re-pack after changing two shipped files' mtimes. The tables in this archive are still the builder's, measured on ffmpeg 8.1.3-instinct (identity 424aaf08a1a1fbff); the re-measure on windows-latest replaces them and the archive is re-cut from that tree, so this sha is superseded rather than signed. It is not a sign-off."
+      "cut": "r65",
+      "build": "1.3.2+2598d551e831",
+      "sha256": "4dec9eb0747f388489fcace6dcaed5e68ce5e2d875bdaf745429ee39dceaedf1",
+      "status": "unsigned candidate: formats r65 re-measured on windows-latest with the pinned CI FFmpeg (gyan 9.1, same pins as windows.yml) by the formats_remeasure job, because the r64 tables were the builder's (ffmpeg 8.1.3-instinct, identity 424aaf08a1a1fbff) and the engine withholds every cost measured on another build, which is what made c24 and 1.4.5's c06 red on the runner. The tables in this archive are the runner's own measurement. r63 (1.3.2+a847bdff34a6) remains the last signed cut. This is not a sign-off."
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r76",
-      "build": "0.4.0+7a382298cb59",
-      "sha256": "81075726e48f0ad738940b77fa8b121eda510bcfae6d6faed6bbdfa5f845af2c",
-      "status": "signed: tts r76 is signed by the independent reviewer, as a re-cut of the same number; the first r76 (f7964ea6) was signed, superseded, and its bytes are deleted. Carries contract_text 0c095055a1ce"
+      "cut": "r77",
+      "build": "0.4.0+4d0a561ca8fa",
+      "sha256": "f799c5de40491a63e84eed3fae9a621697dc620be25e6812cf60692803ab745c",
+      "status": "unsigned candidate: tts repacked from the tree on 2026-12-29 because the shipped r76 manifest's build_identity no longer matched what the code generates (c05: two binary sha256s and the identity string). r76 remains the last signed cut. This is not a sign-off."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
