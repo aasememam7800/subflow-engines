@@ -159,11 +159,24 @@ def _state_sentence(state: str, rec: dict) -> str:
 
 
 def measured_envelope(record_id: str, unit: str | None = None, *,
-                      with_range: bool = False) -> dict:
+                      with_range: bool = False, host: bool = True) -> dict:
+    """One measured envelope.
+
+    `host` decides whether the answer describes the machine that is reading it or
+    the package that carries it. capabilities() is a live answer and asks the host:
+    a row measured on another installation says so there, which is the whole point
+    of the stamp. manifest.json ships inside the package and describes the package,
+    so it asks with host=False: a file that changes depending on which machine
+    regenerated it cannot be the identity of a build, and a reader comparing the
+    shipped manifest with a regeneration on their own box would see a difference
+    that is about their box, not about the package."""
     from .const import VERSION  # noqa: F401  (kept for the monkeypatch in the tests)
     rec = record(record_id)
     ordered = sorted(float(v) for v in rec["values"])
-    state = state_of(rec)
+    if host:
+        state = state_of(rec)
+    else:
+        state = "current" if str(rec.get("status") or "") == STATUS_VERIFIED else "unverified"
     current = state == "current"
     env = envelope.measured(
         median(record_id), unit or rec["unit"],

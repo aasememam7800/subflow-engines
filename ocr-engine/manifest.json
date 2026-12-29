@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+a9d7fb625f99",
+ "build": "1.0.0+b06e92f58e6e",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -469,7 +469,7 @@
      "basis": "measured",
      "measured_at": "2026-12-27T08:32:14+0200",
      "expires_at": "2027-03-27",
-     "sample": "measured on installation 427ab0087910, not on this one (ce8495872554): the figure is another machine's number, so it expires at its own date",
+     "sample": "median of 3 ok runs: 3 timed video reads of a 10 s 1280x720 clip at 2 fps, whole frame, one worker, every row in reports/bench_video_full_w1.json",
      "source": "measurements.json",
      "derived_from": null,
      "sample_ref": "file:ocr_engine/measurements.json#cost.read.video_10s",
@@ -477,8 +477,7 @@
       "low": 20129.5,
       "high": 20418.6
      },
-     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
-     "note": "this number was measured on the installation named here, not on the one reading it"
+     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
     }
    },
    {
@@ -490,7 +489,7 @@
      "basis": "measured",
      "measured_at": "2026-12-27T08:33:02+0200",
      "expires_at": "2027-03-27",
-     "sample": "measured on installation 427ab0087910, not on this one (ce8495872554): the figure is another machine's number, so it expires at its own date",
+     "sample": "median of 3 ok runs: 3 timed video reads of the same clip, subtitle_band, one worker, every row in reports/bench_video_subtitle_band_w1.json",
      "source": "measurements.json",
      "derived_from": null,
      "sample_ref": "file:ocr_engine/measurements.json#cost.read.video_10s_band",
@@ -498,8 +497,7 @@
       "low": 15006.6,
       "high": 15184.4
      },
-     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
-     "note": "this number was measured on the installation named here, not on the one reading it"
+     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
     }
    }
   ],
@@ -525,7 +523,7 @@
    "basis": "measured",
    "measured_at": "2026-12-29T22:22:15+0000",
    "expires_at": "2027-03-29",
-   "sample": "measured on installation 427ab0087910, not on this one (ce8495872554): the figure is another machine's number, so it expires at its own date",
+   "sample": "no verified measurement: the row names no installation that took it, so it expires at its own date",
    "source": "measurements.json",
    "derived_from": null,
    "sample_ref": "file:ocr_engine/measurements.json#cost.memory.peak",

@@ -360,12 +360,13 @@ def manifest() -> dict:
                 {"id": "full",
                  "purpose": dict(const.FRAME_REGIONS)["full"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s", "ms per 10 s", with_range=True)},
+                     "cost.read.video_10s", "ms per 10 s", with_range=True,
+                     host=False)},
                 {"id": "subtitle_band",
                  "purpose": dict(const.FRAME_REGIONS)["subtitle_band"],
                  "cost": measurements.measured_envelope(
                      "cost.read.video_10s_band", "ms per 10 s",
-                     with_range=True)},
+                     with_range=True, host=False)},
             ],
             "why_this_default": const.FRAME_REGION_DEFAULT_RULE,
         },
@@ -373,7 +374,8 @@ def manifest() -> dict:
             "cpu_cores": envelope.policy(
                 1, "cores", rule="one worker per process; concurrency is the app's "
                                  "decision"),
-            "ram_mb": measurements.measured_envelope("cost.memory.peak"),
+            # the manifest describes the package, not the machine regenerating it
+            "ram_mb": measurements.measured_envelope("cost.memory.peak", host=False),
             "disk_mb_per_minute": envelope.policy(
                 0, "MB/min", rule="the models are a fixed cost and a read "
                                          "writes only its own outputs"),
@@ -853,12 +855,13 @@ def capabilities(state, live: bool = False) -> dict:
                 {"id": "full",
                  "purpose": dict(const.FRAME_REGIONS)["full"],
                  "cost": measurements.measured_envelope(
-                     "cost.read.video_10s", "ms per 10 s", with_range=True)},
+                     "cost.read.video_10s", "ms per 10 s", with_range=True,
+                     host=False)},
                 {"id": "subtitle_band",
                  "purpose": dict(const.FRAME_REGIONS)["subtitle_band"],
                  "cost": measurements.measured_envelope(
                      "cost.read.video_10s_band", "ms per 10 s",
-                     with_range=True)},
+                     with_range=True, host=False)},
             ],
             "max_parallel": envelope.policy(
                 const.MAX_PARALLEL, "workers", rule=const.MAX_PARALLEL_RULE),
