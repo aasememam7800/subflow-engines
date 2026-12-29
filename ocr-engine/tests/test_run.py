@@ -145,6 +145,20 @@ def test_the_shipped_manifest_equals_the_generated_one():
         "manifest.json is stale: run python3 tools/build_manifest.py"
 
 
+def test_a_policy_envelope_expires_from_its_review_date_not_from_today():
+    """A policy expiry counted from today moves forward daily, so it never
+    arrives and the shipped manifest matches the generated one only on the
+    day it was built: the suite went red the next morning, unchanged."""
+    import datetime
+
+    from ocr_engine import const, envelope
+
+    number = envelope.policy(1, "cores", rule="one worker per process")
+    anchor = datetime.date.fromisoformat(const.POLICY_ANCHOR_DATE)
+    expected = (anchor + datetime.timedelta(days=const.ENVELOPE_DAYS)).isoformat()
+    assert number["expires_at"] == expected
+
+
 def test_a_malformed_inputs_is_a_named_failure_not_a_raise(engine, tmp_path):
     for bad in ("a string", ["a string"], [{"no_path": 1}], 42, None, [None]):
         result = engine.run({"job_id": "bad", "operation": "read",
