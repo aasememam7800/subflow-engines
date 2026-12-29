@@ -39,6 +39,7 @@ Anything else refuses, because a silent fallback is the dishonest one.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import pathlib
@@ -194,8 +195,11 @@ def main(argv=None) -> int:
              "a commit that exists on this machine. Pass --repository URL if you know "
              "where it lives, or --local-only if that is what you mean, and the "
              "archive will say so in its README.")
-    packed_at = subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"],
-                               capture_output=True, text=True).stdout.strip()
+    # Reproducible: packed_at derives from SOURCE_DATE_EPOCH, never wall clock.
+    import datetime, os
+    _epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
+    packed_at = datetime.datetime.fromtimestamp(
+        _epoch, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     with tempfile.TemporaryDirectory(prefix="pack-") as staging_text:
         staging = pathlib.Path(staging_text)
@@ -249,8 +253,20 @@ def main(argv=None) -> int:
                                                encoding="utf-8")
 
         out.parent.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(out, "w:gz") as archive:
-            archive.add(root, arcname=PACKAGE)
+        def _clean(info):
+            info.mtime = 0; info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            info.mode = 0o755 if info.isdir() or info.mode & 0o111 else 0o644
+            return info
+        with open(out, "wb") as raw, gzip.GzipFile(
+                filename="", mode="wb", fileobj=raw, mtime=0) as gz, \
+                tarfile.open(fileobj=gz, mode="w",
+                             format=tarfile.GNU_FORMAT) as archive:
+            archive.add(root, arcname=PACKAGE, recursive=False, filter=_clean)
+            for _p in sorted(root.rglob("*"),
+                             key=lambda q: q.relative_to(root).as_posix()):
+                archive.add(_p, arcname=f"{PACKAGE}/{_p.relative_to(root).as_posix()}",
+                            recursive=False, filter=_clean)
 
     print(f"packed {out}")
     print(f"  version    {version}  (contract {implemented}, reads {', '.join(supported)})")
