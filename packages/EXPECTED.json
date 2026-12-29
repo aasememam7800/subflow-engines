@@ -18,10 +18,10 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r70",
-      "build": "1.0.0+1a519de06ae0",
-      "sha256": "15f7480298b948680894718df7d6a6a2f03920289696ce7dbdb053a146a953de",
-      "status": "unsigned candidate: ocr repacked from the runner's own re-measure with all nine language models pinned and installed before measuring (run 52625405881). 30 rows, every one stamped with the runner's installation identity 427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9. r70 adds the repairs read off the failing logs: every cost row withheld on an installation that did not take the number is also named in costs_not_measured, which is what c06 reads to exempt it (the archive carries no tesseract binary, so on the gate's machine every row is withheld and c06 was judging three null members as a failed measurement); and the shipped manifest is regenerated after make_dist, which rewrites reports/ and corpus/ from .cache, so the manifest names the tree that actually ships. The corpus pages are the pinned ones, byte-identical to the commit. Not a sign-off."
+      "cut": "r71",
+      "build": "1.0.0+a9d7fb625f99",
+      "sha256": "2f98d991b4e9b73935d941dbf2a4da53fb9767105e56e199e678081cfa9cd210",
+      "status": "unsigned candidate: ocr repacked from the runner's own re-measure with all nine language models pinned and installed before measuring (run 52625405881). 30 rows, every one stamped with the runner's installation identity 427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9. r71 adds: every cost row withheld on an installation that did not take the number is named in costs_not_measured, which is what c06 reads to exempt it; the gate 1.4.5 job installs the tesseract the shipped table names, checked by binary hash and version, so the identity matches and c06 judges real cost arithmetic (verdict on 0024558: PASS 59 pass 0 fail 1 skip 3 not applicable); and the new record code is declared in the code-scan exemption list. The shipped manifest is regenerated after packing. The corpus pages are the pinned ones, byte-identical to the commit. Not a sign-off."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",

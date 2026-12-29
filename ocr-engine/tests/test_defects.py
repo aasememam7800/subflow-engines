@@ -2295,7 +2295,8 @@ def test_every_code_the_engine_emits_is_declared(tmp_path):
     root = Path(ocr_engine.__file__).parent
     # stage and reason codes are carried by progress events and report records, not
     # by errors: each is named here so the exemption is a list someone can check
-    not_errors = {"ffmpeg_decode", "video_per_language", "writer", "pdf_page_render"}
+    not_errors = {"ffmpeg_decode", "video_per_language", "writer", "pdf_page_render",
+                  "cost_table_not_measured_here"}
     emitted = set()
     for path in sorted(root.glob("*.py")):
         emitted |= set(re.findall(r'"code":\s*"([a-z_]+)"',
