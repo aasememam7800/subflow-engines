@@ -182,3 +182,37 @@ reached: a handler cannot catch a syscall that does not come back. The drive was
 replaced by a file where the parent directory would be, which fails fast and deterministically on
 every machine. The ACE knowledge is kept in w01's docstring with the frames, because a condition
 that was measured and abandoned should not have to be rediscovered.
+
+## A run that ended failure, and a row that said it was still open
+
+r74's row in `packages/EXPECTED.json` carries this sentence, written at 20:26 on 2026-12-28 and
+signed by the reviewer at 20:28:
+
+> The run is still open on formats-engine (job 161935168832), which is a different engine and the
+> hang recorded as issue #6: the ocr measurement is concluded and the run's remaining openness is
+> formats, not this engine.
+
+That sentence was true when it was written and it is not true now. Run 52354950506 ended at
+19:06:16Z, which is 21:06 in Egypt, with conclusion **failure**. The formats-engine job
+161935168832 completed **success** at 19:05:55Z after 50 minutes 39 seconds, so the hang in #6 did
+not recur on this run: what looked like a hang at 20:26 was a job that had another 40 minutes to
+go. The failures are:
+
+- `engine-link` (required), job 161935168487: the formats cost-row assertion in issue #7.
+- `report` (required), job 161965662213: `check_expected_steps.py`, because six steps the workflow
+  defines are in no `expected-steps.json` list. Two of the six are the steps added to the
+  conformance job that same evening - the tesseract install and the permanent diagnostic - so the
+  run was red partly because of the two changes that made the row worth writing.
+- `conformance-gate-1.4.5` (advisory): red by construction while the packages are cut for 1.4,
+  which the report row itself says.
+
+The row is not edited, and that is deliberate. A signed entry whose sentence changes afterwards
+makes every other sentence in it open to the same question, and the signature is worth something
+because what it covered cannot change. So the row stays as it was, wrong about the run's ending and
+right about everything the measurement itself rests on, and this note is the correction that points
+at it: the ocr job succeeded, the gate's verdict stands, and the run's colour is two other jobs.
+
+The lesson is the one already written above, in a new place: "still open" is a statement about the
+present tense, and a report that makes one is making a measurement with a timestamp. What the row
+should have said is what it could have known - the ocr job finished at 18:24:53Z, and whether
+formats finishes is a fact about a run, not about these bytes.
