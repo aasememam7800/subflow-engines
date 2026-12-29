@@ -2288,6 +2288,10 @@ jobs:
           python -m pip install fonttools psutil
           if ($LASTEXITCODE -ne 0) { Write-Error 'fonttools or psutil did not install, and check_digits and measure_memory cannot run without them'; exit 1 }
 
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
       - name: Install tesseract the way a Windows machine gets it
         shell: pwsh
         run: |
