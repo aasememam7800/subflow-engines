@@ -329,7 +329,11 @@ def test_the_cli_reports_cancellation_with_its_own_exit_code(tmp_path, monkeypat
 def test_a_hung_subprocess_is_killed_at_its_bound():
     start = time.monotonic()
     with pytest.raises(RuntimeError) as err:
-        audio._run(["sleep", "5"], timeout=0.4)
+        # sys.executable, not the Unix `sleep` command: Windows has no
+        # sleep.exe, so the child died with FileNotFoundError before the
+        # timeout this test exists to prove was ever reached.
+        audio._run([sys.executable, "-c", "import time; time.sleep(5)"],
+                   timeout=0.4)
     assert "time limit" in str(err.value)
     assert time.monotonic() - start < 3.0
 
@@ -487,6 +491,18 @@ def test_the_retry_and_pacing_contract_has_a_single_attempt_default():
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import archive_policy  # noqa: E402  the rule the packer itself applies
 
+import shutil as _shutil  # noqa: E402
+
+# tools/pack.sh is a POSIX shell script. On a machine with no `sh` on PATH
+# (a stock Windows install) these four end-to-end packer tests cannot run
+# the packer at all: subprocess raised FileNotFoundError, which read as a
+# packer failure when nothing had been packed or refused. Skip by name
+# there; the policy tests above still run everywhere, and any machine
+# with a shell (Linux, macOS, Git Bash on PATH) runs the packer for real.
+requires_sh = pytest.mark.skipif(
+    _shutil.which("sh") is None,
+    reason="tools/pack.sh needs a POSIX sh on PATH (absent on stock Windows)")
+
 SKIP_DIRS = set(archive_policy.PACKER_CLEANS) | {".git"}
 
 
@@ -566,6 +582,7 @@ def _refresh_manifest(root):
     assert done.returncode == 0, done.stderr[-2000:]
 
 
+@requires_sh
 def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path):
     # The end-to-end form: the packer is the thing that decides what ships, so
     # the refusal has to come from it, on a tree that really holds the file.
@@ -614,6 +631,7 @@ def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path)
     assert "never ships" in out, out[-2000:]        # the policy's own reason
 
 
+@requires_sh
 def test_the_packer_accepts_the_tree_as_it_stands():
     done = subprocess.run(["sh", os.path.join(ROOT, "tools", "pack.sh"), "--check"],
                           capture_output=True, text=True, cwd=ROOT)
@@ -663,6 +681,7 @@ def test_the_licence_texts_named_are_the_ones_shipped():
     assert "LICENSES/" in third_party
 
 
+@requires_sh
 def test_the_packer_names_the_archive_root_the_policy_names(tmp_path):
     """The seam a shell script cannot import: what pack.sh names the root versus the policy.
 
@@ -705,6 +724,7 @@ def test_the_packer_names_the_archive_root_the_policy_names(tmp_path):
     assert not archive_policy.check_paths(names), archive_policy.check_paths(names)
 
 
+@requires_sh
 def test_the_build_value_recomputes_from_the_archive(tmp_path):
     """`build` must be recomputable by whoever holds the archive, not only by the tree.
 
