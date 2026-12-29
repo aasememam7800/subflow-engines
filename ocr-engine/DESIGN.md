@@ -396,26 +396,21 @@ State this to the user rather than implying coverage:
 
 `capabilities(live=True)` refreshes the volatile facts in the answer: which tesseract
 and ffmpeg are on the machine, which models are present, whether the PDF renderer
-imports. That probe is local. It reaches no network, so with the network blocked it
-cannot tell a live answer from a snapshot, and it refuses rather than answering
-`live: true` about facts it could not check:
-
-    from ocr_engine import create_engine, OcrEngineError
-    engine = create_engine()
-    try:
-        caps = engine.capabilities(live=True)
-    except OcrEngineError as exc:
-        if str(exc).startswith("live_probe_local_only:"):
-            caps = engine.capabilities(live=False)   # the snapshot, current as of the
-                                                     # measurements in this package
-        else:
-            raise
+imports. That probe is local and opens no socket: the answer carries
+`live_probe.source: "local"` and `live_probe.network_probe: false`. A network
+reachability check exists only as an explicit opt-in,
+`capabilities(live=True, network_probe=True)`, which opens one TCP connection
+to 1.1.1.1:53 with no payload and refuses by name
+(`live_probe_local_only:`) when it cannot reach out. No caller causes a
+network connection by asking what is installed on this machine.
 
 `live: false` is not a statement that the engine is unavailable: the snapshot carries
 the same capability data and `measurements.json` says when each number was measured.
-The refusal exists because the contract's live rule (CONTRACT.md 120-123) was written
-for an engine whose live path reaches the network, and this one's does not. That is a
-contract gap recorded as a 1.5 item, not a property of this engine.
+The contract's live rule (CONTRACT.md 120-123) was written for an engine whose
+live path reaches the network, and this one's does not: declaring a local live
+source is a contract amendment, recorded as a 1.5 item, and until it lands the
+conformance gate's blocked-network check and this engine disagree by design
+rather than by a socket opened to satisfy the check.
 
 ## 11b. Running the conformance gate: two invocations, two purposes
 

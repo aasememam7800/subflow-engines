@@ -112,10 +112,15 @@ class OcrEngine:
         """The same document, regenerated. The gate compares the two."""
         return docs.manifest()
 
-    def capabilities(self, live: bool = False) -> dict:
-        # the guard lives in docs.capabilities and in the probe itself, so a caller
-        # of the module function gets the same rule as a caller of the engine
-        return docs.capabilities(self.state, live=live)
+    def capabilities(self, live: bool = False,
+                     network_probe: bool = False) -> dict:
+        # live is a local probe by default and opens no socket: which
+        # binary, which models, whether the PDF renderer imports. A
+        # network reachability check happens only when the caller
+        # explicitly asks for one with network_probe=True, so no call
+        # this engine makes reaches the network silently.
+        return docs.capabilities(self.state, live=live,
+                                 network_probe=network_probe)
 
     # -- the run ---------------------------------------------------------
     def run(self, job: dict, progress=None, cancel=None) -> dict:

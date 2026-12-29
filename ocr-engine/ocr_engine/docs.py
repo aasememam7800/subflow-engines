@@ -313,6 +313,9 @@ def manifest() -> dict:
             "disk_mb_per_minute": envelope.policy(
                 0, "MB/min", rule="the models are a fixed cost and a read "
                                          "writes only its own outputs"),
+            # false means no read, model or output needs the network, and
+            # no socket is opened by default. The one connection this
+            # package can make is the explicit opt-in in capabilities()
             "network": False,
             "gpu": False,
             "external_binaries": [
@@ -491,30 +494,30 @@ def _model_present(model: str) -> bool:
 # what the guard observed, not the cause it cannot see: on a false refusal a firewall
 # that drops the address the probe tries is the likelier story, and this sentence is
 # the one the app quotes to a person
-LIVE_REFUSAL = ("live_probe_local_only: the network could not be reached from here; "
-                "a firewall that drops the address this probe tries looks the same as "
-                "no network. Ask again with live=False for the snapshot: it needs no "
-                "network, and it is current as of the measurements in this package")
+LIVE_REFUSAL = ("live_probe_local_only: the network probe you asked for could "
+                "not reach the network from here; a firewall that drops the "
+                "address this probe tries looks the same as no network. Ask "
+                "again with live=True and network_probe=False for the local "
+                "probe, which opens no socket, or with live=False for the "
+                "snapshot")
 
 
 def _require_network() -> None:
-    """Refuse a live answer when the network is blocked.
+    """Refuse when an explicitly requested network probe cannot reach out.
 
-    CONTRACT.md 120-123 and live-rule.md rule 3: with no network, live=True either
-    answers live:false or fails with a named code. Answering live:false would tell the
-    app that OCR is unavailable while every binary it needs is installed, so this
-    raises instead. The check lives here, in the probe, rather than at the engine's
-    entry point, so that every caller of the capability answer inherits it - a rule
-    enforced at one entry point is the shape that keeps turning into a second copy.
+    This runs only when the caller passes network_probe=True to
+    capabilities(): the live facts themselves are local, so by default no
+    socket is opened and resources.network stays false. A caller who asks
+    for the reachability check gets a named refusal when it fails, never
+    a silent fallback that claims the check passed.
     """
     import socket
 
-    # The cheapest call the conformance gate blocks, bounded so that an offline app
-    # pays a fraction of a second rather than seconds. There is no call that tells
-    # "this process may not use the network" apart from "this network blocks the one
-    # address I happened to try": a firewall that drops this address gives a false
-    # refusal, which costs freshness and not function because the caller falls back to
-    # live=False. That residual is written down in AUDIT.md rather than papered over.
+    # Bounded so an explicitly requested probe pays a fraction of a second
+    # rather than seconds. There is no call that tells "this process may
+    # not use the network" apart from "this network blocks the one address
+    # I happened to try": a firewall that drops this address gives a false
+    # refusal, which the caller who asked for the probe sees by name.
     try:
         socket.create_connection(("1.1.1.1", 53), timeout=0.25).close()
     except OSError:
@@ -554,8 +557,13 @@ def _live_probe() -> dict:
     return probe
 
 
-def capabilities(state, live: bool = False) -> dict:
-    if live:
+def capabilities(state, live: bool = False,
+                 network_probe: bool = False) -> dict:
+    # live refreshes local facts only. The socket below is opt-in: a
+    # caller who did not ask for a network check must not cause one, and
+    # an app must not be able to reach the network by asking what is
+    # installed on this machine.
+    if live and network_probe:
         _require_network()
     costs = [
         measurements.cost_row(
@@ -608,7 +616,10 @@ def capabilities(state, live: bool = False) -> dict:
         # that changes on every call cannot be compared with another one. When the
         # catalogue was probed lives in measurements.json as catalogue.fetched_at.
         "live": bool(live),
-        **({"live_probe": _live_probe()} if live else {}),
+        **({"live_probe": {**_live_probe(),
+                            "source": "local",
+                            "network_probe": bool(network_probe)}}
+           if live else {}),
         "operations": [
             {"id": "read", "available": True, "reason": None},
         ],
