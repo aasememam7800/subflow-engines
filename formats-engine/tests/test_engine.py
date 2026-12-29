@@ -2327,7 +2327,9 @@ class StaleClaimTests(unittest.TestCase):
     def test_a_dead_process_lock_is_taken_over(self):
         out = tempfile.mkdtemp(prefix="formats-engine-claim-out-")
         lock = os.path.join(out, "in.flac.lock")
-        dead = subprocess.Popen(["true"])
+        # No `true` on Windows: the interpreter itself is the portable
+        # process that exits at once and leaves a dead pid behind.
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
         dead.wait()
         with open(lock, "w", encoding="ascii") as handle:
             handle.write("%d 0\n" % dead.pid)
