@@ -50,10 +50,12 @@
     "Extract the engines cold, into a fresh directory",
     "Say which gate this is, by archive hash and by its own version",
     "Run the conformance gate against the engines in this repository",
+    "Install tesseract, so the gate's probe can actually read",
     "Prove the containment rules on this platform",
     "The one variant that does not answer as expected here, by field",
     "Prove every check can fail on this platform",
-    "Upload the conformance report"
+    "Upload the conformance report",
+    "Print the run result's outputs beside the outputs directory"
   ],
   "engine-link": [
     "Check out the code",
@@ -83,13 +85,17 @@
     "Set up Python 3.11 (64-bit)",
     "Put a pinned FFmpeg on PATH",
     "Install tesseract the way a Windows machine gets it",
+    "Name the repository's tree, when that is what this run measures",
+    "Put the repository's checklist in the tree, when the twelve are the thing being measured",
     "Install the test dependency",
     "Where the engine finds tesseract, and what it does when it cannot",
     "What the engine does on this machine, by case",
     "Does Arabic fail always here, or only when the path is not ASCII",
     "Which of the twelve Windows questions this tree can answer",
     "The twelve Windows questions on their own, with their own count",
+    "One checklist question alone, with a stated bound",
     "The questions' own stdout and stderr, whatever happened",
+    "Take the repository's checklist back out, so the suite measures the shipped tree",
     "Which scripts this runner can render, as a report and not a gate",
     "Run the engine's own test suite",
     "How long this job took"
