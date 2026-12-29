@@ -230,6 +230,65 @@ def _today() -> str:
     return _dt.date.today().isoformat()
 
 
+PINNED_DATE = "2026-12-26"
+
+_MEASUREMENTS = None
+
+
+def _measurements() -> dict:
+    """The measurements file the manifest is built on, loaded once."""
+    global _MEASUREMENTS
+    if _MEASUREMENTS is None:
+        try:
+            with open(MEASUREMENTS_PATH, encoding="utf-8") as fh:
+                _MEASUREMENTS = json.load(fh)
+        except (OSError, ValueError):
+            _MEASUREMENTS = {}
+    return _MEASUREMENTS
+
+
+def _recorded_at(ref: Optional[str]) -> Optional[str]:
+    """The date the artefact a `sample_ref` names records for itself.
+
+    An envelope that says `basis: measured` and carries `measured_at` must be
+    dated by the measurement, not by the build. Those were the same day for
+    the cut that shipped this tree by luck; a build on any later day dated
+    every envelope after the artefact it cites, and a re-build moved the date
+    without re-measuring - which also silently renewed the 90-day expiry the
+    audit promises. (Backported from the signed r76 cut, where this fix
+    already ships; the dev tree never received it.)
+    """
+    if not ref or not isinstance(ref, str):
+        return None
+    prefix = "file:measurements.json#artefacts."
+    if not ref.startswith(prefix):
+        return None
+    entry = (_measurements().get("artefacts") or {}).get(ref[len(prefix):]) or {}
+    recorded = entry.get("recorded_at")
+    return str(recorded)[:10] if recorded else None
+
+
+def _manifest_date() -> str:
+    """The date the manifest's envelopes carry when nothing better is known.
+
+    The manifest ships inside the package, so a date read from the clock made
+    every policy envelope - and every `expires_at` derived from one - a
+    function of the day the file was built, and the comparison of the shipped
+    manifest with a regenerated one passed only on the build day. The date
+    comes from the measurements the manifest is built on: the newest
+    measurement, which moves exactly when something was measured, the only
+    event that justifies renewing an expiry. PINNED_DATE survives only as
+    the last resort for an unreadable file.
+    """
+    measurements = _measurements()
+    dates = [str(artefact.get("recorded_at"))[:10]
+             for artefact in (measurements.get("artefacts") or {}).values()
+             if artefact.get("recorded_at")]
+    if dates:
+        return max(dates)
+    return str(measurements.get("measured_on") or PINNED_DATE)[:10]
+
+
 def disk_basis() -> dict:
     """What a dub costs on disk, as a basis with a stated tolerance.
 
@@ -450,7 +509,7 @@ def measured(value, unit: str, sample: str, at: Optional[str] = None,
     that has to resolve for the envelope to count as measured. A sample string
     with nothing behind it is the defect this field exists to prevent.
     """
-    today = at or _today()
+    today = at or _recorded_at(ref) or _manifest_date()
     base = _dt.date.fromisoformat(today)
     expiry = (base + _dt.timedelta(days=expires_days)).isoformat()
     envelope = {"value": value, "unit": unit, "basis": "measured",
@@ -464,7 +523,8 @@ def measured(value, unit: str, sample: str, at: Optional[str] = None,
 
 
 def derived(value, unit: str, from_: List[str], expires_days: int = ENVELOPE_DAYS):
-    expiry = (_dt.date.today() + _dt.timedelta(days=expires_days)).isoformat()
+    expiry = (_dt.date.fromisoformat(_manifest_date())
+              + _dt.timedelta(days=expires_days)).isoformat()
     return {"value": value, "unit": unit, "basis": "derived", "measured_at": None,
             "expires_at": expiry, "measured_version": VERSION, "sample": None,
             "sample_ref": None, "source": None, "derived_from": list(from_)}
@@ -493,7 +553,7 @@ def policy(value, unit: str, rule: str, at: Optional[str] = None):
     derived is a false number, so it gets its own basis.
     """
     return {"value": value, "unit": unit, "basis": "policy",
-            "measured_at": at or _today(), "expires_at": None,
+            "measured_at": at or _manifest_date(), "expires_at": None,
             "measured_version": VERSION, "sample": None, "sample_ref": None,
             "source": None, "derived_from": [rule]}
 
@@ -585,11 +645,11 @@ def upgrade_envelope(env: dict, expires_days: int = ENVELOPE_DAYS) -> dict:
         return env
     out = dict(env)
     if not out.get("expires_at"):
-        start = out.get("measured_at") or _today()
+        start = out.get("measured_at") or _manifest_date()
         try:
             base = _dt.date.fromisoformat(start)
         except ValueError:
-            base = _dt.date.today()
+            base = _dt.date.fromisoformat(_manifest_date())
         out["expires_at"] = (base + _dt.timedelta(days=expires_days)).isoformat()
     if "measured_version" not in out:
         out["measured_version"] = None
