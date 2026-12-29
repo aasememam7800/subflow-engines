@@ -21,20 +21,16 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
         terminalreporter.write_line(line)
 
 
+
 def pytest_runtest_logreport(report):
     """Name every failure where CI annotations can be read back.
 
-    The connector and the public run page show only "Process completed
-    with exit code 1" for this job, so a red suite arrived unnamed and
-    the failing test had to be guessed from the tree. An ::error::
-    annotation per failed report, plus a step-summary line, makes the
-    next red run name its tests in the annotations themselves. Local
-    runs are untouched: no GITHUB_STEP_SUMMARY, no annotation noise
-    beyond one line per failure, which pytest already prints anyway.
+    Written to sys.__stdout__ so pytest capture cannot swallow the
+    ::error:: workflow command before GitHub sees it.
     """
     if not report.failed:
         return
-    print(f"::error title=tts-engine test failed::{report.nodeid}")
+    print(f"::error title=tts-engine test failed::{report.nodeid}", file=sys.__stdout__, flush=True)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         try:
