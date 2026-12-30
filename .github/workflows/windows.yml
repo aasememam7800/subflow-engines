@@ -94,7 +94,16 @@ jobs:
     # cancelled with no result at all. A ceiling that kills the job tells nobody
     # anything about the engine, and raising the ceiling only hides how fragile
     # the pair is. The suite is the gate; the measurement is the measurement.
-    timeout-minutes: 30
+    #
+    # 30 was wrong, and this is the measurement that says so: on 49d429f the suite
+    # was cancelled at 30:05 twice in a row (run 52638033519, jobs 162908118814 and
+    # 162910562568), both times inside TableRecoveryTests, while the same job had
+    # finished inside the cap earlier the same night. A ceiling that kills a suite
+    # mid-run tells nobody anything about the engine, so the cap is 60 - and the wall
+    # time the suite actually takes is read from its own log, not assumed. The suite
+    # growing past a 30-minute cap is still its own defect and is tracked separately;
+    # this number is not a licence to hide it.
+    timeout-minutes: 60
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
