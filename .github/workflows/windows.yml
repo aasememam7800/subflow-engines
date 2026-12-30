@@ -1307,17 +1307,43 @@ jobs:
         working-directory: .
         run: |
           $ErrorActionPreference = 'Stop'
-          # The labeller decides whether a red self-test is a flake or a finding, and the
-          # only way to reach those branches through a real run is for the runner to
-          # misbehave on the night. So it is driven directly: a green run, a run with only
-          # the clock case off, a run with a second case off, and a red run that names no
-          # case at all - which must read as unreadable rather than as a pass.
+          # The labeller decides what a red self-test means, and the only way to reach its
+          # branches through a real run is for the runner to misbehave on the night. So it
+          # is driven directly: a green run, a run with only the c19d case off, a run with a
+          # second case off, and a red run that names no case at all - which must read as
+          # unreadable rather than as a pass.
           # No ".." here: this step runs at the repository root. The steps that say
           # "../.github/scripts" are the ones with working-directory: conformance. That
           # distinction cost a run, which is why the rule about paths and working
           # directories is written down in README.md.
           python .github/scripts/test_selftest_label.py -v
           if ($LASTEXITCODE -ne 0) { Write-Error 'the selftest labeller does not say what it is supposed to say'; exit 1 }
+          # Then the program itself, on two of the same outcomes, so this run's log shows
+          # the verdicts rather than only the tests' assertions about them: a green
+          # self-test, and one whose only failing case is c19d - which is a finding, with no
+          # verdict left that would call it a flake.
+          $green = Join-Path $env:RUNNER_TEMP 'selftest-green.txt'
+          $c19dOnly = Join-Path $env:RUNNER_TEMP 'selftest-c19d-only.txt'
+          @('reference  no failures  none  yes',
+            'result: every check was seen to fail on its own variant') | Set-Content -Path $green
+          @('c19d-timestamp-drifts-between-calls -> the finding that firedNO   1 findings, the named one absent',
+            'result: SOME CASES DID NOT BEHAVE AS EXPECTED') | Set-Content -Path $c19dOnly
+          Write-Output '--- the labeller, on a green self-test:'
+          python .github/scripts/selftest_label.py $green 0
+          Write-Output '--- the labeller, with only c19d off:'
+          # Out-String, not a bare assignment: an array assigned from a program would make
+          # -notmatch return the lines that do not match, which is truthy whenever the
+          # verdict line is right - the check would pass by accident and fail by accident.
+          $only = python .github/scripts/selftest_label.py $c19dOnly 1 | Out-String
+          Write-Output $only
+          if ($only -notmatch 'selftest verdict: FAILED') {
+            Write-Error "a c19d-only failure was not called a finding: $only"
+            exit 1
+          }
+          if ($only -match 'FLAKED|flake') {
+            Write-Error "the labeller still calls a case a flake: $only"
+            exit 1
+          }
 
       - name: Prove every check can fail, the gate's own selftest
         shell: pwsh
@@ -1342,10 +1368,11 @@ jobs:
             "GATE_SELFTEST_EXIT=$code" | Add-Content -Path $env:GITHUB_ENV
             "GATE_SELFTEST_FILE=$(Join-Path (Get-Location) 'selftest.txt')" | Add-Content -Path $env:GITHUB_ENV
           } finally { Pop-Location }
-        # A red self-test is the expected outcome on this frozen cut, so this step does not
-        # fail the job: the labeller below decides what the red means and fails the job
-        # when it means a finding. A crash here still surfaces, because the labeller treats
-        # a missing file or an empty verdict as a failure.
+        # This step records the outcome and does not judge it: the labeller below decides
+        # what a red means and fails the job when it means a finding, and it treats a
+        # missing file or an output it cannot read as a failure, so a crash still surfaces.
+        # On this cut the self-test is expected green - its c19d variant steps a counter -
+        # so a red here is a finding unless the labeller cannot read it.
         continue-on-error: true
 
       - name: Say what the self-test result means
@@ -1367,10 +1394,9 @@ jobs:
           }
           Write-Output $label
           if ($code -ne 0) {
-            if ($verdict -eq 'FLAKED') {
-              Write-Output "::warning::$($label | Select-Object -Skip 1)"
-              exit 1
-            }
+            # No verdict here is a flake: on this cut the c19d case steps a counter, so a
+            # red self-test is a finding and the job goes red with the labeller's sentence
+            # beside it.
             Write-Error "the gate selftest did not pass on this platform ($verdict)"
             exit 1
           }
@@ -1501,9 +1527,7 @@ jobs:
         # This step measures and does not judge, so it runs whatever the steps above
         # did: always() is the point of it. The gate's own run step is where a package
         # is judged. This step stays because a measured identity is worth having even when
-        # that step is green, and because the selftest's c19d case reads a wall clock:
-        # CPython 3.11 on Windows ticks about every 15.6 ms, so that case has been seen
-        # both red and green on this platform with nothing in the gate changed.
+        # that step is green, and because a red above should not cost the measurement.
         # The one question this platform exists to answer is whether a package's build
         # identity recomputes to the value its manifest declares on a filesystem that is
         # not POSIX, so it is answered here, with the gate's own arithmetic imported
