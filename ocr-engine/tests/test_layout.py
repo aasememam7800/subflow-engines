@@ -79,3 +79,69 @@ def test_frames_to_cues_handles_gaps_without_merging_across_them():
     cues = frames_to_cues(frames, min_conf=50)
     assert len(cues) == 2, [c.to_dict() for c in cues]
     assert cues[0].end <= 1.6 and cues[1].start >= 3.4
+
+
+def test_recorded_first_second_lines_stay_two_cues():
+    # DESIGN.md section 10, the recorded case: in the 10-second test video
+    # "The first subtitle line." (0.5-3.5 s) and "The second subtitle
+    # line." (4.0-7.0 s) were reported as one cue from 0.5 s to 7.0 s.
+    # Readings at 2 fps, one empty frame between the lines.
+    frames = ([(0.5 + 0.5 * i, "The first subtitle line.", 90)
+               for i in range(6)]
+              + [(3.5, "", 0)]
+              + [(4.0 + 0.5 * i, "The second subtitle line.", 90)
+                 for i in range(6)])
+    cues = frames_to_cues(frames, min_conf=50)
+    assert [c.text for c in cues] == ["The first subtitle line.",
+                                      "The second subtitle line."], \
+        [c.to_dict() for c in cues]
+    assert cues[0].start == 0.5 and cues[0].end == 3.5
+    assert cues[1].start == 4.0 and cues[1].end == 7.0
+
+
+def test_one_word_change_in_a_long_line_starts_a_new_cue():
+    # The discriminating form of the recorded case. Whole-line similarity
+    # of these two lines is above the 0.90 default - only "first"/"second"
+    # differs in an eleven-word line - so similarity, the digit guard and
+    # the negation guard all pass and the old rule merged them into one
+    # cue. The word rule must split them.
+    first = "The first subtitle line is shown on the screen tonight."
+    second = "The second subtitle line is shown on the screen tonight."
+    frames = ([(0.5 + 0.5 * i, first, 90) for i in range(6)]
+              + [(3.5, "", 0)]
+              + [(4.0 + 0.5 * i, second, 90) for i in range(6)])
+    cues = frames_to_cues(frames, min_conf=50)
+    assert [c.text for c in cues] == [first, second], \
+        [c.to_dict() for c in cues]
+    assert cues[0].end == 3.5 and cues[1].start == 4.0
+
+
+def test_arabic_one_word_change_splits_but_folding_noise_merges():
+    first = "هذا هو السطر الأول من الترجمة الظاهرة على الشاشة الآن"
+    second = "هذا هو السطر الثاني من الترجمة الظاهرة على الشاشة الآن"
+    frames = [(0.5 + 0.5 * i, first, 90) for i in range(4)] + \
+             [(2.5 + 0.5 * i, second, 90) for i in range(4)]
+    cues = frames_to_cues(frames, min_conf=50)
+    assert [c.text for c in cues] == [first, second], \
+        [c.to_dict() for c in cues]
+    # the same line re-read with a diacritic and a teh-marbuta variant is
+    # one cue: folding absorbs both before the word comparison
+    noisy = [(0.0, "مرحبا بكم في الترجمة", 90),
+             (0.5, "مرحباً بكم في الترجمه", 91),
+             (1.0, "مرحبا بكم في الترجمة", 92)]
+    cues = frames_to_cues(noisy, min_conf=50)
+    assert len(cues) == 1, [c.to_dict() for c in cues]
+
+
+def test_added_word_splits_and_spacing_only_merges():
+    frames = [(0.0, "we leave at dawn", 90), (0.5, "we leave at dawn", 90),
+              (1.0, "we leave at dawn now", 90),
+              (1.5, "we leave at dawn now", 90)]
+    cues = frames_to_cues(frames, min_conf=50)
+    assert [c.text for c in cues] == ["we leave at dawn",
+                                      "we leave at dawn now"]
+    frames = [(0.0, "the sub title line", 90),
+              (0.5, "the subtitle line", 91),
+              (1.0, "the subtitle line", 92)]
+    cues = frames_to_cues(frames, min_conf=50)
+    assert len(cues) == 1, [c.to_dict() for c in cues]

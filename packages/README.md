@@ -16,7 +16,7 @@ so in the same vocabulary as a check that failed.
 | --- | --- | --- |
 | formats-engine.tar.gz | r66, 1.3.2+2777c9020b87 (unsigned candidate) | 478a2b95741fe2961b130e5134e8100b7d35baf6bd56607a37f1652d9022191d |
 | tts-engine.zip | r81, 0.4.0+ac34216be1aa (unsigned candidate) | 26395bf60479929f1680684a24e6e69e8388d6f889818ca5e53c84dfb2db121f |
-| ocr-engine.tar.gz | r72, 1.0.0+b06e92f58e6e (unsigned candidate) | b418ceaa3df339de8f599c07dea14fed5e307953842f4c70dd4412fc87edf69c |
+| ocr-engine.tar.gz | r73, 1.0.0+7154923d8803 (unsigned candidate) | 8f2560c8ae845a7a8e0a4467a0d011a56ab65e8d741c8d79e219ae1466cc48cb |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
