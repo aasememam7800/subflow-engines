@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from .text import fold, is_rtl_text, similarity
+from .text import edit_distance, fold, is_rtl_text, similarity
 from .types import BBox, Cue, Line, Word
 
 
@@ -82,16 +82,65 @@ def _negations(text: str) -> int:
     return sum(1 for word in folded.split() if word in NEGATIONS)
 
 
+def _word_is_ocr_noise(previous: str, current: str) -> bool:
+    """One word re-read with a recognition slip, not a different word.
+
+    A single-character edit in a word of four or more characters is the
+    shape of OCR noise ("helo" for "hello"). A changed short word is
+    never noise on this evidence alone: "can"/"cant", "go"/"no" and
+    their Arabic equivalents are real subtitle changes, and the
+    negation and digit guards in _same_cue run before this check."""
+    if previous == current:
+        return True
+    if min(len(previous), len(current)) < 4:
+        return False
+    if abs(len(previous) - len(current)) > 1:
+        return False
+    return edit_distance(previous, current) <= 1
+
+
+def _same_words(previous: str, current: str) -> bool:
+    """The same line re-read, word by word, after folding.
+
+    Folding already absorbs diacritics, tatweel, Arabic letter variants
+    and punctuation, so what is left is compared as words: the same
+    number of words, at most one word in four differing, and every
+    differing word a one-character slip. A spacing-only difference
+    ("sub title" re-read as "subtitle") is the same line. Anything
+    else - a word replaced, added or dropped - is a text change and
+    starts a new cue: splitting a cue is visible and recoverable,
+    swallowing one deletes it."""
+    before = fold(previous).split()
+    after = fold(current).split()
+    if before == after:
+        return True
+    if "".join(before) == "".join(after):
+        return True
+    if len(before) != len(after):
+        return False
+    differing = [(old, new) for old, new in zip(before, after) if old != new]
+    if len(differing) > max(1, len(before) // 4):
+        return False
+    return all(_word_is_ocr_noise(old, new) for old, new in differing)
+
+
 def _same_cue(previous: str, current: str, min_similarity: float) -> bool:
     """Two readings are the same cue only if they are close *and* agree on every
     number and on every word. Similarity alone merged "It costs 1500 dollars."
     with 1600 and "I can do it tomorrow." with "I can't", and the merge kept the
-    higher-confidence reading, so the wrong price survived."""
+    higher-confidence reading, so the wrong price survived. It also merged a
+    long line whose only change was one word - "The first subtitle line is
+    shown on the screen tonight." into the same line with "second" - because
+    whole-line similarity stays above the threshold when the line is long.
+    The word check is what the docstring always claimed and the code did
+    not do."""
     if similarity(previous, current) < min_similarity:
         return False
     if _DIGITS.findall(previous) != _DIGITS.findall(current):
         return False
-    return _negations(previous) == _negations(current)
+    if _negations(previous) != _negations(current):
+        return False
+    return _same_words(previous, current)
 
 
 def frames_to_cues(

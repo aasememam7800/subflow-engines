@@ -18,10 +18,10 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r72",
-      "build": "1.0.0+b06e92f58e6e",
-      "sha256": "b418ceaa3df339de8f599c07dea14fed5e307953842f4c70dd4412fc87edf69c",
-      "status": "unsigned candidate: ocr repacked from the runner's own re-measure with all nine language models pinned and installed before measuring (run 52625405881). 30 rows, every one stamped with the runner's installation identity 427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9. r72 adds: every cost row withheld on an installation that did not take the number is named in costs_not_measured (what c06 reads to exempt it); the gate 1.4.5 job installs the tesseract the shipped table names, checked by binary hash and version, so the identity matches and c06 judges real cost arithmetic (verdict on 0024558: PASS 59 pass 0 fail 1 skip 3 not applicable); and manifest.json is now generated without the reading host in it, because a file that changes with the machine that regenerated it cannot be the identity of a build. The corpus pages are the pinned ones, byte-identical to the commit. Not a sign-off."
+      "cut": "r73",
+      "build": "1.0.0+7154923d8803",
+      "sha256": "8f2560c8ae845a7a8e0a4467a0d011a56ab65e8d741c8d79e219ae1466cc48cb",
+      "status": "unsigned candidate: ocr repacked from the tree that re-cuts #10 (fix/ocr-merge-readiness) onto main 23d12e4. Main's package set is kept and the branch's engine changes are carried: the cue merge-word check in layout.py with its tests, the test_run additions, and the clip fixture drawn with Pillow instead of ffmpeg drawtext, which needs a fontconfig the Windows runner does not carry. The branch's network-probe change is not carried: main's live=True refusal implements live-rule 3 and the gate's blocked-network check, and the two designs contradict each other. 16 declared paths, 323 files in the archive, and the packer's provenance, memory, coverage and smoke checks all passed on the merged tree. Not a sign-off."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
