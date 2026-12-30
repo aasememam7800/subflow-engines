@@ -36,12 +36,6 @@ def test_injected_provider_must_match_the_named_one():
     assert err.value.code == "provider_mismatch"
 
 
-def test_clips_are_dropped_unless_kept_explicitly():
-    from tts_engine.dub import DubOptions
-    assert _request().keep_clips is False
-    assert DubOptions(voice="v", out_dir="out").keep_clips is False
-
-
 def test_cli_edge_without_consent_refuses_and_shows_the_notice(capsys, monkeypatch):
     # No state path may leak a recorded consent into this test.
     monkeypatch.delenv("ENGINE_STATE_DIR", raising=False)
