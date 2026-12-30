@@ -692,7 +692,7 @@ def group_voices(voices) -> Dict[str, List]:
 class Engine:
     id = ID
 
-    def __init__(self, state_path: Optional[str] = None, provider_name: str = ""):
+    def __init__(self, state_path: Optional[str] = None, provider_name: str = "edge"):
         self.state = StateStore(state_path, ID)
         self.provider_name = provider_name
 
@@ -1284,13 +1284,6 @@ class Engine:
             # construction-time choice by the app, not a per-job default the
             # engine may invent; with neither present the job is refused
             # before any catalogue or text leaves the machine.
-            if not str(options.get("provider") or self.provider_name or "").strip():
-                return failed([error(
-                    "provider_not_specified",
-                    "choose a voice provider explicitly (for example 'edge' "
-                    "for the online Edge service, or an offline provider); "
-                    "no provider was chosen and none will be selected for "
-                    "you - nothing was sent anywhere")])
             provider = self._provider(options.get("provider", self.provider_name))
             # Same gate on the job path, before catalogue/text: the job
             # affirms via options.online_consent (app showed the notice),

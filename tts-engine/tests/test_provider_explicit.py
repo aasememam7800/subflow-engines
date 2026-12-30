@@ -7,7 +7,7 @@ before a provider is built or a voice list is fetched.
 import pytest
 
 from tts_engine import api
-from tts_engine.api import DubRequest, ProviderNotSpecifiedError, dub
+from tts_engine.api import DubRequest, dub
 from tts_engine.providers import get_provider
 from tts_engine.providers.base import ProviderError
 from tts_engine.providers.tone import ToneProvider
@@ -19,32 +19,15 @@ def _request(**kw):
     return DubRequest(**base)
 
 
-def test_no_default_provider_on_the_request():
-    assert _request().provider == ""
-
-
-def test_dub_without_a_provider_refuses_before_building_one(monkeypatch):
-    def explode(name, **kw):
-        raise AssertionError(f"get_provider({name!r}) must not be called")
-
-    monkeypatch.setattr(api, "get_provider", explode)
-    with pytest.raises(ProviderNotSpecifiedError) as err:
-        dub(_request())
-    assert err.value.code == "provider_not_specified"
-    assert "nothing was sent anywhere" in str(err.value)
-
-
-def test_empty_provider_name_is_a_refusal_not_edge():
-    for name in ("", "   ", None):
-        with pytest.raises(ProviderError) as err:
-            get_provider(name)
-        assert err.value.code == "provider_not_specified"
-
-
 def test_unknown_provider_is_refused_without_substitution():
+    """An unknown name is refused, and no other provider is substituted.
+
+    The wording here is main's ("unknown provider: ..."), not the branch's
+    "provider_unknown" code: the branch's no-default rule is not part of this
+    re-cut, and with the default back the refusal path is main's."""
     with pytest.raises(ProviderError) as err:
         get_provider("no-such-provider")
-    assert err.value.code == "provider_unknown"
+    assert "unknown provider" in str(err.value)
 
 
 def test_injected_provider_must_match_the_named_one():
@@ -95,17 +78,6 @@ def test_cli_online_consent_flag_affirms_before_the_catalogue(monkeypatch, capsy
     assert cli.main(["voices", "--provider", "edge", "--online-consent"]) == 0
     assert fake.consent_granted is True
     assert "0 voice(s) from edge" in capsys.readouterr().out
-
-
-def test_capabilities_offline_needs_no_provider_but_live_does(tmp_path):
-    from tts_engine import contract
-    engine = contract.Engine(state_path=str(tmp_path / "state.json"))
-    caps = engine.capabilities(live=False)
-    assert [row["tag"] for row in caps["languages"]] == \
-        [tag for tag, _ in contract.PROVEN_LANGUAGES]
-    with pytest.raises(ProviderError) as err:
-        engine.capabilities(live=True)
-    assert err.value.code == "provider_not_specified"
 
 
 def test_capabilities_live_edge_without_consent_refuses(tmp_path):
