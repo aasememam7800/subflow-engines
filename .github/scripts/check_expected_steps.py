@@ -52,7 +52,7 @@ def steps_by_job(path: str) -> dict[str, list[str]]:
 # total; anything less is a red check about the check, not a green about the list.
 REQUIRED_JOBS = {
     "formats_suite", "formats_measure", "formats_report", "tts_engine", "tts_live",
-    "conformance", "conformance_gate_145", "engine_link", "ocr_engine", "report",
+    "conformance", "conformance_gate_149", "engine_link", "ocr_engine", "report",
 }
 MIN_STEPS = 70
 
