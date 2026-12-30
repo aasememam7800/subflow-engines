@@ -27,10 +27,29 @@ binary:
 | 81fc2e6 | fix/ocr-merge-readiness | 163373245559 | formats-measure (5) | 2026-12-30T15:34:5xZ |
 | 81fc2e6 | fix/ocr-merge-readiness | 163373245110 | formats-measure (6) | 2026-12-30T15:34:5xZ |
 | 81fc2e6 | fix/ocr-merge-readiness | 163373244939 | ocr-engine | 2026-12-30T15:34:57Z |
+| 8ecc996 | fix/tts-explicit-provider | 163440468168 | conformance-gate-1.4.9 | 2026-12-30T17:23:43Z |
+| 8ecc996 | fix/tts-explicit-provider | 163440468448 | formats-suite | 2026-12-30T17:23:21Z |
+| 8ecc996 | fix/tts-explicit-provider | 163443464362 | report (cascade) | 2026-12-30T17:28:16Z |
 
 The same shard that failed this way on one head passed on the next one
 (formats-measure (2) on ea81813), which is what an upstream outage looks like
 rather than a branch defect.
+
+## It is not confined to a shard either
+
+On head 8ecc996 the same two hosts took the gate job and the whole formats
+suite, not a measurement shard. The gate (job 163440468168) failed its own
+"Put a pinned FFmpeg on PATH" step at 17:23:43Z with the same pair of answers,
+then reported "FAILED: Run gate 1.4.9 against the engines in this repository
+ran and failed, which is a result rather than a gap". The suite (job
+163440468448) died in its first minute at 17:23:21Z, and `report` (job
+163443464362) followed at 17:28:16Z with "required jobs did not succeed:
+formats-suite=failure conformance-gate-1.4.9=failure".
+
+So the blast radius is not one shard of one job: it is every job that wants a
+verified binary, which on this workflow is the gate, the suite, the measure
+shards and the ocr engine. All three contexts came back green on the re-run of
+the same head, which is the same comes-and-goes behaviour as above.
 
 ## The dependency is not confined to formats-measure
 
