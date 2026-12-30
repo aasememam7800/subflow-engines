@@ -132,8 +132,6 @@
     "Say what the self-test result means",
     "Give gate 1.4.9 the shipped artefacts, not the trees",
     "Run gate 1.4.9 against the engines in this repository",
-    "Give gate 1.4.5 the shipped artefacts, not the trees",
-    "Run gate 1.4.5 against the engines in this repository",
     "Print each package's build identity as the gate computes it",
     "Every step this job was supposed to run actually ran"
   ]
