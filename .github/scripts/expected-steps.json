@@ -128,7 +128,10 @@
     "Check out the code",
     "Set up Python 3.11 (64-bit)",
     "Install what the ocr engine declares",
+    "Put a pinned FFmpeg on PATH",
     "Install tesseract the way a Windows machine gets it",
+    "Install the models the runner does not ship",
+    "Put the dev inputs where the benches read them",
     "Re-measure the ocr tables on this runner",
     "Upload the regenerated tables"
   ]
