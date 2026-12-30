@@ -41,10 +41,20 @@ sentence next to it said the opposite of what the red meant.
 
 ## What else consumed the verdict
 
-Nothing. Checked by grepping `FLAKED`, `FLAKY_CASE` and `c19d` across every `.py`, `.yml`
-and `.json` outside `conformance/`: the labeller, its test, and three comments in
-`windows.yml`. No workflow condition other than the one above, no summary line, no other
-test.
+Grepped `FLAKED`, `FLAKY_CASE` and `c19d` across every `.py`, `.yml`, `.json` and `.md`
+outside `conformance/`. The code consumers were the labeller, its test, one workflow
+condition, and three comments in `windows.yml` - all above. The only other place was
+`README.md`'s evidence table, in two rows:
+
+- "gate 1.4.5 self-test" said, in the present tense, that the step prints `selftest
+  verdict: FLAKED` and a `##[warning]`. It now says the label was there for a while and is
+  gone, and points here. The row's evidence - the run ids, the red/green tally - is
+  untouched.
+- "the labeller's four labels, on the runner" recorded PASSED and FLAKED seen, FAILED and
+  UNREADABLE never, against labeller `911842b`. That observation stays true of that build,
+  and the row now says `FLAKED` no longer exists, so there are three labels.
+
+No workflow condition other than the one above, no summary line, no other test.
 
 ## If it flakes on 1.4.9
 
