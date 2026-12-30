@@ -145,16 +145,21 @@ def test_the_shipped_manifest_equals_the_generated_one():
         "manifest.json is stale: run python3 tools/build_manifest.py"
 
 
-def test_a_policy_envelope_expires_from_its_review_date_not_from_today():
+def test_a_policy_envelope_expires_from_the_package_anchor_not_from_today():
     """A policy expiry counted from today moves forward daily, so it never
     arrives and the shipped manifest matches the generated one only on the
-    day it was built: the suite went red the next morning, unchanged."""
+    day it was built: the suite went red the next morning, unchanged.
+
+    The anchor is the newest recorded_at in measurements.json, which moves when
+    a measurement moves and not when the clock does. The branch this came from
+    counted from const.POLICY_ANCHOR_DATE; the code anchors on the package, so
+    the test reads the anchor the code reads."""
     import datetime
 
-    from ocr_engine import const, envelope
+    from ocr_engine import const, envelope, measurements
 
     number = envelope.policy(1, "cores", rule="one worker per process")
-    anchor = datetime.date.fromisoformat(const.POLICY_ANCHOR_DATE)
+    anchor = datetime.date.fromisoformat(measurements.newest_recorded_at())
     expected = (anchor + datetime.timedelta(days=const.ENVELOPE_DAYS)).isoformat()
     assert number["expires_at"] == expected
 

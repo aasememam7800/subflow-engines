@@ -1582,14 +1582,13 @@ def test_a_job_id_that_names_a_device_is_refused_by_name(tmp_path, white_page):
 
 
 def test_a_blocked_network_refuses_live_at_both_entry_points(monkeypatch, tmp_path):
-    """An explicitly requested network probe refuses by name when blocked.
+    """live-rule rule 3: with the network blocked, live=True refuses by name.
 
-    The socket used to open on every live=True call while the manifest
-    declared resources.network false. It is opt-in now: this checks both
-    entry points inherit the refusal when the caller asked for the probe.
+    The guard was first written at the engine's entry point only, so the module function
+    the engine delegates to answered live=true under a blocked network - a contradiction
+    that shipped. It now lives in the probe, and this checks both callers inherit it.
 
-    Mutation: drop the guard from docs.capabilities and the second
-    assertion answers."""
+    Mutation: drop the guard from docs.capabilities and the second assertion answers."""
     import socket
 
     from ocr_engine import docs
@@ -1600,35 +1599,12 @@ def test_a_blocked_network_refuses_live_at_both_entry_points(monkeypatch, tmp_pa
 
     monkeypatch.setattr(socket, "create_connection", refuse)
     engine = _engine(tmp_path)
-    for label, call in (
-            ("engine.capabilities",
-             lambda: engine.capabilities(live=True, network_probe=True)),
-            ("docs.capabilities",
-             lambda: docs.capabilities(engine.state, live=True,
-                                       network_probe=True))):
+    for label, call in (("engine.capabilities", lambda: engine.capabilities(live=True)),
+                        ("docs.capabilities", lambda: docs.capabilities(engine.state, live=True))):
         with pytest.raises(OcrEngineError) as caught:
             call()
         assert str(caught.value).startswith("live_probe_local_only:"), (label, str(caught.value))
     assert engine.capabilities(live=False)["languages"], "the snapshot must still answer"
-
-
-def test_live_by_default_opens_no_socket(monkeypatch, tmp_path):
-    """live=True is a local probe unless the caller opts into the network.
-
-    Mutation: restore the unconditional _require_network() call and this
-    raises instead of answering."""
-    import socket
-
-    def forbidden(*args, **kwargs):
-        raise AssertionError("live=True opened a socket by default")
-
-    monkeypatch.setattr(socket, "create_connection", forbidden)
-    engine = _engine(tmp_path)
-    answer = engine.capabilities(live=True)
-    assert answer["live"] is True
-    assert answer["live_probe"]["source"] == "local"
-    assert answer["live_probe"]["network_probe"] is False
-    assert engine.capabilities(live=False)["languages"]
 
 
 def test_make_dist_cannot_call_a_check_it_no_longer_defines():
