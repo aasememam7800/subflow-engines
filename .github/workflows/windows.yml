@@ -1375,12 +1375,13 @@ jobs:
             exit 1
           }
 
-      - name: Give gate 1.4.5 the shipped artefacts, not the trees
-        # always(): the selftest above is a flaky check on the frozen 1.4.5 cut - its
-        # c19d case reads a wall clock - and while it gates this step, a coin flip
-        # decides whether the gate ever sees an engine. The measurement runs either
-        # way; the job still goes red on the selftest, which is the required/optional
-        # split doing its job.
+      - name: Give gate 1.4.9 the shipped artefacts, not the trees
+        # always(): the measurement is worth having even when a step above went red,
+        # so the gate still sees an engine either way, and the job still goes red on
+        # the selftest, which is the required/optional split doing its job. The coin
+        # flip this used to guard against was the frozen 1.4.5 cut's c19d case reading
+        # a wall clock; this job runs 1.4.9, whose c19d variant steps a counter
+        # instead of reading a clock, so a red selftest here is a real one.
         if: always()
         shell: pwsh
         run: |
@@ -1462,7 +1463,7 @@ jobs:
             Write-Output "  $engine -> g145-subjects/$engine ($((Get-ChildItem -Recurse -File (Join-Path $root $engine) | Measure-Object).Count) files, from the shipped artefact)"
           }
 
-      - name: Run gate 1.4.5 against the engines in this repository
+      - name: Run gate 1.4.9 against the engines in this repository
         if: always()
         shell: pwsh
         working-directory: .
