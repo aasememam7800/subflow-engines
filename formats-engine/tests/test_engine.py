@@ -301,6 +301,33 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(info["extensions"], "ogg,oga,ogv,opus")
 
 
+LIVE_CATALOGS: dict[str, Catalog] = {}
+
+
+def live_catalog(binaries: Binaries | None = None) -> Catalog:
+    """The live ffmpeg's catalog, built once per test process.
+
+    A build is one ffmpeg process per muxer and one per demuxer: 556 of them for
+    the build this table ships with, which is about two minutes on windows-latest
+    and three seconds on Linux, because what costs is process creation. Every
+    class that needs a catalog needs the same one, so the build is shared rather
+    than repeated - thirteen builds used to be four fifths of the suite's wall
+    time, and each of them re-proved the same fact.
+
+    The cache holds the LIVE build, never data/capability.json. A class whose
+    behaviour depends on a capability this ffmpeg has and the shipped table lacks
+    must still see the live answer; the shipped table is compared with the live
+    build in ShippedTableTests, where that comparison can fail, and it is not
+    substituted for the build anywhere.
+    """
+
+    binaries = binaries or locate()
+    key = str(binaries.ffmpeg)
+    if key not in LIVE_CATALOGS:
+        LIVE_CATALOGS[key] = build_catalog(binaries)
+    return LIVE_CATALOGS[key]
+
+
 class CatalogTests(unittest.TestCase):
     def test_extension_maps(self):
         catalog = fake_catalog()
@@ -352,13 +379,13 @@ class CatalogTests(unittest.TestCase):
         # The wav and mpegts demuxers declare no common extensions of their
         # own; their extensions come from the matching muxer's help. Dropping
         # that union silently shrinks the readable set.
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         self.assertTrue(catalog.demuxers_for("wav"))
         self.assertTrue(catalog.demuxers_for("ts"))
         self.assertIn("wav", catalog.demuxers_for("wav"))
 
     def test_saved_catalog_round_trip(self):
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         payload = json.loads(json.dumps(catalog.to_dict()))
         restored = catalog_from_dict(payload, locate())
         self.assertEqual(restored.counts(), catalog.counts())
@@ -405,7 +432,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(catalog.resolve_encoder_name("audio", "unknown"), "unknown")
 
     def test_the_saved_table_resolves_encoders_the_way_the_live_build_does(self):
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         restored = catalog_from_dict(json.loads(json.dumps(catalog.to_dict())), locate())
         for kind, codec in (("video", "h264"), ("video", "webp"), ("video", "vp8"),
                             ("video", "flv1"), ("audio", "mp3"), ("audio", "dts")):
@@ -414,6 +441,70 @@ class CatalogTests(unittest.TestCase):
                 catalog.resolve_encoder_name(kind, codec),
                 f"{kind}/{codec}",
             )
+
+
+CAPABILITY_TABLE = os.path.join(os.path.dirname(PACKAGE_DIR), "data", "capability.json")
+
+
+def pack_check_module():
+    """tools/pack_check.py, imported without running it or reading this argv.
+
+    The pack gate already compares the committed capability table with a freshly
+    generated one, and the same function decides what counts as a difference
+    here. Two comparisons that disagreed about that would let a table through one
+    gate and stop it at the other.
+    """
+
+    import importlib.util
+
+    path = os.path.join(os.path.dirname(PACKAGE_DIR), "tools", "pack_check.py")
+    spec = importlib.util.spec_from_file_location("pack_check_for_tests", path)
+    module = importlib.util.module_from_spec(spec)
+    saved, sys.argv = sys.argv, [sys.argv[0]]
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.argv = saved
+    return module
+
+
+class ShippedTableTests(unittest.TestCase):
+    """The live ffmpeg against the table the engine ships, once and by name.
+
+    Thirteen classes used to build their own catalog, and none of them compared
+    that answer with data/capability.json. The build is shared now, so this is the
+    one place the comparison happens - and it can fail. A runner whose ffmpeg
+    disagrees with the shipped table is the failure this suite exists to find, and
+    here it is said once, with the first difference printed, instead of being
+    spread thinly across thirteen builds that each re-proved the live answer
+    without ever looking at the shipped one.
+    """
+
+    def test_the_live_ffmpeg_agrees_with_the_shipped_capability_table(self):
+        with open(CAPABILITY_TABLE, encoding="utf-8") as handle:
+            shipped = json.load(handle)
+        live = live_catalog().to_dict()
+        for key in ("version", "configuration"):
+            self.assertEqual(
+                live["build"][key], shipped["build"][key],
+                f"the installed ffmpeg's {key} is not the one data/capability.json "
+                "was recorded with, so the shipped table describes a build this "
+                "machine is not",
+            )
+        # The build block is compared above by version and configuration only: the
+        # binary's own file name and directory are properties of this machine, not
+        # of the build, and a table is not wrong because a runner found ffmpeg.exe
+        # where the builder found ffmpeg.EXE.
+        check = pack_check_module()
+        left = {key: value for key, value in check.strip(shipped).items()
+                if key != "build"}
+        right = {key: value for key, value in check.strip(live).items()
+                 if key != "build"}
+        difference = check.first_difference(left, right, "capability")
+        self.assertIsNone(
+            difference,
+            f"data/capability.json disagrees with this ffmpeg: {difference}",
+        )
 
 
 def audit_row(muxer, intent, status=VERIFIED, codecs=None, params=None, detail=""):
@@ -529,7 +620,7 @@ class AuditGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-gate-")
 
     def _good_wav(self) -> str:
@@ -573,7 +664,7 @@ class ArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-artifacts-")
 
     def test_a_merged_audit_keeps_every_field_plan_needs(self):
@@ -694,7 +785,7 @@ class RealMediaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-test-")
 
     def _make(self, name, *args):
@@ -880,7 +971,7 @@ class AuditTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.workdir = tempfile.mkdtemp(prefix="formats-engine-audit-")
 
     def test_known_good_containers_verify(self):
@@ -1020,7 +1111,7 @@ class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-api-")
         cls.capability = os.path.join(cls.tmp, "capability.json")
         with open(cls.capability, "w", encoding="utf-8") as handle:
@@ -1151,7 +1242,7 @@ class VideoRowAudioTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-video-audio-")
         cls.workdir = os.path.join(cls.tmp, "audit")
         cls.source = os.path.join(cls.tmp, "av.mp4")
@@ -1386,7 +1477,7 @@ class ContractTests(unittest.TestCase):
 
     def test_the_audit_wires_the_container_check_into_the_read_back(self):
         binaries = locate()
-        catalog = build_catalog(binaries)
+        catalog = live_catalog(binaries)
         seen = {}
         real = _verify
 
@@ -1899,10 +1990,8 @@ class TailCheckTests(unittest.TestCase):
     """A container that cannot be checked is not a container that is damaged."""
 
     def test_a_container_without_tail_timestamps_is_not_called_damaged(self):
-        from formats_engine.catalog import build_catalog
-        from formats_engine.ffmpeg import locate
         from formats_engine.probe import probe_file
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         directory = tempfile.mkdtemp(prefix="formats-engine-tail-")
         path = os.path.join(directory, "x.apm")
         subprocess.run([catalog.binaries.ffmpeg, "-hide_banner", "-loglevel",
@@ -4446,7 +4535,7 @@ class MeasuredOnStampTests(unittest.TestCase):
         from formats_engine.ffmpeg import build_identity
 
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.identity = build_identity(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-stamp-")
 
