@@ -1,0 +1,80 @@
+{
+ "language": "de",
+ "script": "german",
+ "cost": {
+  "values": [
+   563.0,
+   578.0,
+   578.0
+  ],
+  "n": 3,
+  "median": 578.0,
+  "range": {
+   "low": 563.0,
+   "high": 578.0
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "german_1_clean.png",
+    "reference": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "german_1_small.png",
+    "reference": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "german_1_dark.png",
+    "reference": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "german_1_outlined.png",
+    "reference": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+    "status": "ok",
+    "cer": 0.0
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "worst": 0.0,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 578.0,
+   "status": "ok",
+   "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+   "errors": []
+  },
+  {
+   "ms": 563.0,
+   "status": "ok",
+   "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+   "errors": []
+  },
+  {
+   "ms": 578.0,
+   "status": "ok",
+   "text": "Die Besprechung ist am Donnerstag um halb zehn.",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-29T22:17:33+0000",
+ "engine_version": "1.0.0",
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

@@ -4,25 +4,53 @@
   "engines": {
     "formats-engine": {
       "file": "formats-engine.tar.gz",
-      "cut": "r63",
-      "build": "1.3.2+a847bdff34a6",
-      "sha256": "1ffed3633cce34520ec938968d044604056522ca8f7d81fcda691d94f75fae45",
-      "status": "signed: formats r63 is signed by the independent reviewer. It carries contract_text 0c095055a1ce, and its Windows leg is measured by the formats job, not by this gate"
+      "cut": "r66",
+      "build": "1.3.2+2777c9020b87",
+      "sha256": "478a2b95741fe2961b130e5134e8100b7d35baf6bd56607a37f1652d9022191d",
+      "status": "unsigned candidate: formats r66 is r65 with one stale test repaired. formats-suite ran 226 tests in 1871s on 6296a45 and failed exactly one: test_the_probe_row_explains_its_null_intent_everywhere still expected the not_applicable path costs_not_measured[].intent, which r65 replaced with costs_not_measured[0].intent because the gate refused a wildcard path naming a null on rows that publish an intent (c24). The engine was right and the test had not been updated with it. No engine code, table or measurement changed; the tables are the runner's own measurement. Not a sign-off."
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r76",
-      "build": "0.4.0+7a382298cb59",
-      "sha256": "81075726e48f0ad738940b77fa8b121eda510bcfae6d6faed6bbdfa5f845af2c",
-      "status": "signed: tts r76 is signed by the independent reviewer, as a re-cut of the same number; the first r76 (f7964ea6) was signed, superseded, and its bytes are deleted. Carries contract_text 0c095055a1ce"
+      "cut": "r77",
+      "build": "0.4.0+e782bc9220c0",
+      "sha256": "51de7679d9a2324a143c480d4ba7427e800f938737962388b4448f8cde2be7e2",
+      "status": "unsigned candidate: tts repacked from the tree on 2026-12-29. Two document defects of its own are fixed in this cut: refresh_after declared 24 hours while every measured envelope carried 90 days (c23), and capabilities(live=True) raised a bare OSError when the network was blocked instead of answering live=false (c19). r76 remains the last signed cut. This is not a sign-off."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r70",
-      "build": "1.0.0+aa763d1ad570",
-      "sha256": "c896cdf8efc8a35683f7236147bfa44a89b5400c40020880250337630ad0d904",
-      "status": "candidate unsigned: ocr r70 re-cut from fix/ocr-merge-readiness@f5f5a99 on Aasem Windows device, shipped-only 62 files, memory measured on device 71.9 MB, awaiting independent reviewer signature"
+      "cut": "r72",
+      "build": "1.0.0+b06e92f58e6e",
+      "sha256": "b418ceaa3df339de8f599c07dea14fed5e307953842f4c70dd4412fc87edf69c",
+      "status": "unsigned candidate: ocr repacked from the runner's own re-measure with all nine language models pinned and installed before measuring (run 52625405881). 30 rows, every one stamped with the runner's installation identity 427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9. r72 adds: every cost row withheld on an installation that did not take the number is named in costs_not_measured (what c06 reads to exempt it); the gate 1.4.5 job installs the tesseract the shipped table names, checked by binary hash and version, so the identity matches and c06 judges real cost arithmetic (verdict on 0024558: PASS 59 pass 0 fail 1 skip 3 not applicable); and manifest.json is now generated without the reading host in it, because a file that changes with the machine that regenerated it cannot be the identity of a build. The corpus pages are the pinned ones, byte-identical to the commit. Not a sign-off."
     }
   },
-  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more."
+  "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
+  "inputs": {
+    "ocr-dev-inputs": {
+      "file": "ocr-dev-inputs.tar.gz",
+      "branch": "ci/ocr-dev-corpus",
+      "sha256": "39c833ee29aca53767c268b7175e87b79393c2644576dc54986067b2ddb50f49",
+      "bytes": 16277552,
+      "contents": "the dev corpora the ocr benches read - corpus9/ (160 rendered images over the nine scripts bench_languages names, plus sources.json), pages/, corpus/, digits/ (the four cases check_digits reads) and video_en.mp4 - unpacked into ocr-engine/.cache/",
+      "why": "rendered off-runner because Pillow's Windows wheels ship without libraqm, so make_corpus.py and bench_pages.py both raise KeyError 'setting text direction, language or font features is not supported without libraqm' on the runner (runs 52586194268 and 52589072668). These are inputs, not measurements: the ocr re-measure job checks this sha256 before it copies anything into place, and the table it produces is the runner's own tesseract over these bytes. The repository already made the same call for the Arabic video, a committed asset rendered once on a machine with raqm and described by tests/assets/video_ar.json.",
+      "reproduce": "python3 tools/make_corpus.py .cache/corpus9; python3 tools/make_corpus.py .cache/corpus; python3 tools/bench_pages.py --rebuild; tools/make_video.build(.cache/video_en.mp4, EN_CUES, script='latin'); then tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner and gzip -n -9"
+    },
+    "ocr-tessdata-extra": {
+      "file": "ocr-tessdata-extra.tar.gz",
+      "branch": "ci/ocr-dev-corpus",
+      "sha256": "e1646b5344386b725acd8e58cb29c7f8bdfd23689edd59df95b7f9565f1d669b",
+      "bytes": 8970348,
+      "contents": "fra, deu, tur, spa, jpn, kor and chi_sim traineddata from tesseract-ocr/tessdata_fast",
+      "why": "choco's tesseract installs ara and eng only, so on a Windows runner seven of the nine languages bench_languages asks for cannot be read at all - their reports came back with cost.values of length zero and no number existed to publish (run 52618066051). These are inputs, not measurements: they are installed into the package's tessdata before any measurement runs, so the installation identity digests them and every row is measured with the same nine models in place.",
+      "per_file_sha256": {
+        "chi_sim": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+        "deu": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+        "fra": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+        "jpn": "1f5de9236d2e85f5fdf4b3c500f2d4926f8d9449f28f5394472d9e8d83b91b4d",
+        "kor": "6b85e11d9bbf07863b97b3523b1b112844c43e713df8b66418a081fd1060b3b2",
+        "spa": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464",
+        "tur": "7393381111e1152420fc4092cb44eef4237580d21b92bf30d7d221aad192c6b7"
+      }
+    }
+  }
 }

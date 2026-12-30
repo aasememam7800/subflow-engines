@@ -1,23 +1,23 @@
 {
  "schema": "formats-engine/capability/1",
- "recorded_at": "2026-12-26T14:06:48+00:00",
+ "recorded_at": "2026-12-29T16:18:11+00:00",
  "build": {
-  "ffmpeg": "ffmpeg",
-  "ffprobe": "ffprobe",
-  "version": "8.1.3-instinct",
-  "configuration": "--prefix=/opt/instinct/media --extra-version=instinct --pkg-config-flags=--static --extra-libs='-lpthread -lm' --disable-debug --disable-doc --disable-ffplay --disable-autodetect --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libdav1d --enable-libaom --disable-decoder=libaom_av1 --enable-libass --enable-libmp3lame --enable-libopus --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libfreetype --enable-libfontconfig --enable-libfribidi --enable-libharfbuzz --enable-libxml2 --enable-openssl --enable-iconv --enable-zlib --enable-bzlib --enable-lzma"
+  "ffmpeg": "ffmpeg.EXE",
+  "ffprobe": "ffprobe.EXE",
+  "version": "9.1-essentials_build-www.gyan.dev",
+  "configuration": "--enable-gpl --enable-version3 --enable-static --disable-w32threads --disable-autodetect --enable-cairo --enable-fontconfig --enable-iconv --enable-gnutls --enable-libxml2 --enable-gmp --enable-bzlib --enable-lzma --enable-zlib --enable-libcurl --enable-libsrt --enable-libssh --enable-libzmq --enable-avisynth --enable-sdl2 --enable-vapoursynth --enable-libwebp --enable-libx264 --enable-libx265 --enable-libxvid --enable-libaom --enable-libopenjpeg --enable-libvpx --enable-mediafoundation --enable-libass --enable-libfreetype --enable-libfribidi --enable-libharfbuzz --enable-libvidstab --enable-libvmaf --enable-libzimg --enable-amf --enable-cuda-llvm --enable-cuvid --enable-dxva2 --enable-d3d11va --enable-d3d12va --enable-ffnvcodec --enable-libvpl --enable-nvdec --enable-nvenc --enable-vaapi --enable-openal --enable-libgme --enable-libopenmpt --enable-libopencore-amrwb --enable-libmp3lame --enable-libtheora --enable-libvo-amrwbenc --enable-libgsm --enable-libopencore-amrnb --enable-libopus --enable-libspeex --enable-libvorbis --enable-librubberband"
  },
  "counts": {
-  "demuxers": 360,
-  "muxers": 182,
-  "formats_both": 134,
-  "read_extensions": 320,
-  "write_extensions": 205,
-  "read_and_write_extensions": 188,
-  "audio_decoders": 222,
-  "audio_encoders": 77,
-  "video_decoders": 272,
-  "video_encoders": 99,
+  "demuxers": 369,
+  "muxers": 187,
+  "formats_both": 135,
+  "read_extensions": 364,
+  "write_extensions": 208,
+  "read_and_write_extensions": 191,
+  "audio_decoders": 229,
+  "audio_encoders": 86,
+  "video_decoders": 295,
+  "video_encoders": 125,
   "subtitle_decoders": 22,
   "subtitle_encoders": 11
  },
@@ -477,15 +477,6 @@
    }
   },
   {
-   "name": "asf_o",
-   "aliases": [],
-   "demux": true,
-   "mux": false,
-   "device": false,
-   "description": "ASF (Advanced / Active Streaming Format)",
-   "defaults": {}
-  },
-  {
    "name": "asf_stream",
    "aliases": [],
    "demux": false,
@@ -520,6 +511,18 @@
    "defaults": {
     "extensions": "ast",
     "audio": "pcm_s16be_planar"
+   }
+  },
+  {
+   "name": "astc",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "ASTC (Adaptive Scalable Texture Compression)",
+   "defaults": {
+    "extensions": "astc",
+    "video": "astc"
    }
   },
   {
@@ -567,6 +570,15 @@
     "extensions": "avif",
     "video": "av1"
    }
+  },
+  {
+   "name": "avisynth",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "AviSynth script",
+   "defaults": {}
   },
   {
    "name": "avm2",
@@ -998,6 +1010,15 @@
    "defaults": {}
   },
   {
+   "name": "dshow",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": true,
+   "description": "DirectShow capture",
+   "defaults": {}
+  },
+  {
    "name": "dsicin",
    "aliases": [],
    "demux": true,
@@ -1205,15 +1226,6 @@
    "defaults": {
     "audio": "pcm_f64le"
    }
-  },
-  {
-   "name": "fbdev",
-   "aliases": [],
-   "demux": true,
-   "mux": true,
-   "device": true,
-   "description": "Linux framebuffer",
-   "defaults": {}
   },
   {
    "name": "ffmetadata",
@@ -1432,6 +1444,15 @@
    "mux": false,
    "device": false,
    "description": "G.729 raw format demuxer",
+   "defaults": {}
+  },
+  {
+   "name": "gdigrab",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": true,
+   "description": "GDI API Windows frame grabber",
    "defaults": {}
   },
   {
@@ -1817,6 +1838,17 @@
    "defaults": {}
   },
   {
+   "name": "iterm2",
+   "aliases": [],
+   "demux": false,
+   "mux": true,
+   "device": false,
+   "description": "iTerm2 inline image protocol",
+   "defaults": {
+    "video": "mjpeg"
+   }
+  },
+  {
    "name": "iv8",
    "aliases": [],
    "demux": true,
@@ -1865,6 +1897,18 @@
    "defaults": {
     "extensions": "jss,js",
     "subtitle": "jacosub"
+   }
+  },
+  {
+   "name": "jpeg_mpf",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "JPEG Multi-Picture Format",
+   "defaults": {
+    "extensions": "jpg,jpeg",
+    "video": "mjpeg"
    }
   },
   {
@@ -1920,6 +1964,18 @@
    "device": false,
    "description": "Bitmap Brothers JV",
    "defaults": {}
+  },
+  {
+   "name": "ktx",
+   "aliases": [],
+   "demux": true,
+   "mux": true,
+   "device": false,
+   "description": "KTX 1.0 (Khronos Texture) for ASTC",
+   "defaults": {
+    "extensions": "ktx",
+    "video": "astc"
+   }
   },
   {
    "name": "kux",
@@ -1983,6 +2039,24 @@
     "extensions": "lc3",
     "audio": "lc3"
    }
+  },
+  {
+   "name": "libgme",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Game Music Emu demuxer",
+   "defaults": {}
+  },
+  {
+   "name": "libopenmpt",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Tracker formats (libopenmpt)",
+   "defaults": {}
   },
   {
    "name": "live_flv",
@@ -2500,6 +2574,15 @@
    "defaults": {}
   },
   {
+   "name": "mvr",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "MVR CCTV",
+   "defaults": {}
+  },
+  {
    "name": "mxf",
    "aliases": [],
    "demux": true,
@@ -2664,7 +2747,7 @@
    "description": "Ogg Video",
    "defaults": {
     "extensions": "ogv",
-    "video": "vp8",
+    "video": "theora",
     "audio": "vorbis"
    }
   },
@@ -2679,6 +2762,15 @@
     "extensions": "oma",
     "audio": "atrac3"
    }
+  },
+  {
+   "name": "openal",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": true,
+   "description": "OpenAL audio capture device",
+   "defaults": {}
   },
   {
    "name": "opus",
@@ -2699,15 +2791,6 @@
    "mux": false,
    "device": false,
    "description": "raw OSQ",
-   "defaults": {}
-  },
-  {
-   "name": "oss",
-   "aliases": [],
-   "demux": true,
-   "mux": true,
-   "device": true,
-   "description": "OSS (Open Sound System) playback",
    "defaults": {}
   },
   {
@@ -2750,10 +2833,13 @@
    "name": "pdv",
    "aliases": [],
    "demux": true,
-   "mux": false,
+   "mux": true,
    "device": false,
    "description": "PlayDate Video",
-   "defaults": {}
+   "defaults": {
+    "extensions": "pdv",
+    "video": "pdv"
+   }
   },
   {
    "name": "pfm_pipe",
@@ -3107,6 +3193,15 @@
     "video": "mpeg4",
     "audio": "aac"
    }
+  },
+  {
+   "name": "rw2_pipe",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "piped rw2 sequence",
+   "defaults": {}
   },
   {
    "name": "s16be",
@@ -3853,6 +3948,15 @@
    "defaults": {}
   },
   {
+   "name": "vapoursynth",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "VapourSynth demuxer",
+   "defaults": {}
+  },
+  {
    "name": "vbn_pipe",
    "aliases": [],
    "demux": true,
@@ -3898,6 +4002,15 @@
    }
   },
   {
+   "name": "vfwcap",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": true,
+   "description": "VfW video capture",
+   "defaults": {}
+  },
+  {
    "name": "vidc",
    "aliases": [],
    "demux": true,
@@ -3907,17 +4020,6 @@
    "defaults": {
     "audio": "pcm_vidc"
    }
-  },
-  {
-   "name": "video4linux2",
-   "aliases": [
-    "v4l2"
-   ],
-   "demux": true,
-   "mux": true,
-   "device": true,
-   "description": "Video4Linux2 output device",
-   "defaults": {}
   },
   {
    "name": "vividas",
@@ -4117,6 +4219,15 @@
     "extensions": "webp",
     "video": "webp"
    }
+  },
+  {
+   "name": "webp_anim",
+   "aliases": [],
+   "demux": true,
+   "mux": false,
+   "device": false,
+   "description": "Animated WebP",
+   "defaults": {}
   },
   {
    "name": "webp_pipe",
@@ -4340,6 +4451,9 @@
    "3gp": [
     "mov"
    ],
+   "669": [
+    "libopenmpt"
+   ],
    "722": [
     "g722"
    ],
@@ -4399,8 +4513,14 @@
    "al": [
     "alaw"
    ],
+   "amf": [
+    "libopenmpt"
+   ],
    "amr": [
     "amr"
+   ],
+   "ams": [
+    "libopenmpt"
    ],
    "ans": [
     "tty"
@@ -4446,6 +4566,9 @@
    ],
    "ast": [
     "ast"
+   ],
+   "astc": [
+    "astc"
    ],
    "au": [
     "au"
@@ -4542,14 +4665,23 @@
    "dav": [
     "dhav"
    ],
+   "dbm": [
+    "libopenmpt"
+   ],
    "dfpwm": [
     "dfpwm"
    ],
    "dif": [
     "dv"
    ],
+   "digi": [
+    "libopenmpt"
+   ],
    "diz": [
     "tty"
+   ],
+   "dmf": [
+    "libopenmpt"
    ],
    "dnxhd": [
     "dnxhd"
@@ -4563,11 +4695,17 @@
    "drc": [
     "dirac"
    ],
+   "dsm": [
+    "libopenmpt"
+   ],
    "dss": [
     "dss"
    ],
    "dtk": [
     "adp"
+   ],
+   "dtm": [
+    "libopenmpt"
    ],
    "dts": [
     "dts"
@@ -4595,6 +4733,9 @@
    ],
    "fap": [
     "epaf"
+   ],
+   "far": [
+    "libopenmpt"
    ],
    "ffmeta": [
     "ffmetadata"
@@ -4629,6 +4770,9 @@
    ],
    "g729": [
     "g729"
+   ],
+   "gdm": [
+    "libopenmpt"
    ],
    "genh": [
     "genh"
@@ -4679,6 +4823,7 @@
     "iamf"
    ],
    "ice": [
+    "libopenmpt",
     "tty"
    ],
    "ico": [
@@ -4702,6 +4847,9 @@
    "im8": [
     "image2"
    ],
+   "imf": [
+    "libopenmpt"
+   ],
    "imx": [
     "simbiosis_imx"
    ],
@@ -4720,11 +4868,17 @@
    "ismv": [
     "mov"
    ],
+   "it": [
+    "libopenmpt"
+   ],
    "ivf": [
     "ivf"
    ],
    "ivr": [
     "ivr"
+   ],
+   "j2b": [
+    "libopenmpt"
    ],
    "j2c": [
     "image2"
@@ -4740,10 +4894,12 @@
     "image2"
    ],
    "jpeg": [
-    "image2"
+    "image2",
+    "jpeg_mpf"
    ],
    "jpg": [
-    "image2"
+    "image2",
+    "jpeg_mpf"
    ],
    "js": [
     "jacosub"
@@ -4757,6 +4913,9 @@
    ],
    "jxs": [
     "image2"
+   ],
+   "ktx": [
+    "ktx"
    ],
    "kux": [
     "kux"
@@ -4779,6 +4938,9 @@
    "lvf": [
     "lvf"
    ],
+   "m15": [
+    "libopenmpt"
+   ],
    "m2a": [
     "mp3"
    ],
@@ -4798,7 +4960,8 @@
     "mov"
    ],
    "m4v": [
-    "m4v"
+    "m4v",
+    "mov"
    ],
    "mac": [
     "ape"
@@ -4808,6 +4971,12 @@
    ],
    "mcc": [
     "mcc"
+   ],
+   "mdl": [
+    "libopenmpt"
+   ],
+   "med": [
+    "libopenmpt"
    ],
    "mj2": [
     "mov"
@@ -4835,8 +5004,20 @@
    "mlp": [
     "mlp"
    ],
+   "mmcmp": [
+    "libopenmpt"
+   ],
    "mmf": [
     "mmf"
+   ],
+   "mms": [
+    "libopenmpt"
+   ],
+   "mo3": [
+    "libopenmpt"
+   ],
+   "mod": [
+    "libopenmpt"
    ],
    "mods": [
     "mods"
@@ -4875,7 +5056,11 @@
     "mpl2"
    ],
    "mpo": [
+    "jpeg_mpf",
     "mjpeg"
+   ],
+   "mptm": [
+    "libopenmpt"
    ],
    "msbc": [
     "sbc"
@@ -4883,8 +5068,14 @@
    "msf": [
     "msf"
    ],
+   "mt2": [
+    "libopenmpt"
+   ],
    "mtaf": [
     "mtaf"
+   ],
+   "mtm": [
+    "libopenmpt"
    ],
    "mts": [
     "mpegts"
@@ -4894,6 +5085,9 @@
    ],
    "mvi": [
     "mvi"
+   ],
+   "mvr": [
+    "mvr"
    ],
    "mxf": [
     "mxf"
@@ -4910,6 +5104,9 @@
    "nsp": [
     "nsp"
    ],
+   "nst": [
+    "libopenmpt"
+   ],
    "nut": [
     "nut"
    ],
@@ -4919,6 +5116,9 @@
    ],
    "ogg": [
     "ogg"
+   ],
+   "okt": [
+    "libopenmpt"
    ],
    "oma": [
     "oma"
@@ -4965,14 +5165,27 @@
    "pjs": [
     "pjs"
    ],
+   "plm": [
+    "libopenmpt"
+   ],
    "png": [
     "image2"
    ],
    "ppm": [
-    "image2"
+    "image2",
+    "libopenmpt"
+   ],
+   "psm": [
+    "libopenmpt"
    ],
    "psp": [
     "mov"
+   ],
+   "pt36": [
+    "libopenmpt"
+   ],
+   "ptm": [
+    "libopenmpt"
    ],
    "pvf": [
     "pvf"
@@ -5023,6 +5236,9 @@
    "rt": [
     "realtext"
    ],
+   "s3m": [
+    "libopenmpt"
+   ],
    "sami": [
     "sami"
    ],
@@ -5055,6 +5271,12 @@
    ],
    "sf": [
     "ircam"
+   ],
+   "sfx": [
+    "libopenmpt"
+   ],
+   "sfx2": [
+    "libopenmpt"
    ],
    "sga": [
     "sga"
@@ -5092,8 +5314,20 @@
    "ssa": [
     "ass"
    ],
+   "st26": [
+    "libopenmpt"
+   ],
+   "stk": [
+    "libopenmpt"
+   ],
    "stl": [
     "stl"
+   ],
+   "stm": [
+    "libopenmpt"
+   ],
+   "stp": [
+    "libopenmpt"
    ],
    "str": [
     "3dostr",
@@ -5169,6 +5403,12 @@
    ],
    "ul": [
     "mulaw"
+   ],
+   "ult": [
+    "libopenmpt"
+   ],
+   "umx": [
+    "libopenmpt"
    ],
    "usm": [
     "usm"
@@ -5252,6 +5492,9 @@
    "wmv": [
     "asf"
    ],
+   "wow": [
+    "libopenmpt"
+   ],
    "wsd": [
     "wsd"
    ],
@@ -5270,6 +5513,9 @@
    "xl": [
     "cdxl"
    ],
+   "xm": [
+    "libopenmpt"
+   ],
    "xmd": [
     "xmd"
    ],
@@ -5278,6 +5524,9 @@
    ],
    "xmv": [
     "xmv"
+   ],
+   "xpk": [
+    "libopenmpt"
    ],
    "xvag": [
     "xvag"
@@ -5386,6 +5635,9 @@
    ],
    "ast": [
     "ast"
+   ],
+   "astc": [
+    "astc"
    ],
    "au": [
     "au"
@@ -5560,10 +5812,12 @@
     "image2"
    ],
    "jpeg": [
-    "image2"
+    "image2",
+    "jpeg_mpf"
    ],
    "jpg": [
-    "image2"
+    "image2",
+    "jpeg_mpf"
    ],
    "js": [
     "jacosub"
@@ -5576,6 +5830,9 @@
    ],
    "jxs": [
     "image2"
+   ],
+   "ktx": [
+    "ktx"
    ],
    "latm": [
     "latm"
@@ -5711,6 +5968,9 @@
    ],
    "pcx": [
     "image2"
+   ],
+   "pdv": [
+    "pdv"
    ],
    "pfm": [
     "image2"
@@ -5938,6 +6198,7 @@
    "302",
    "3g2",
    "3gp",
+   "669",
    "722",
    "aa",
    "aa3",
@@ -5954,6 +6215,8 @@
    "afc",
    "aix",
    "al",
+   "amf",
+   "ams",
    "ans",
    "apc",
    "ape",
@@ -5965,6 +6228,7 @@
    "art",
    "asc",
    "ast",
+   "astc",
    "avc",
    "avi",
    "avif",
@@ -5989,11 +6253,16 @@
    "dat",
    "daud",
    "dav",
+   "dbm",
    "dfpwm",
    "dif",
+   "digi",
    "diz",
+   "dmf",
+   "dsm",
    "dss",
    "dtk",
+   "dtm",
    "dts",
    "dtshd",
    "dv",
@@ -6002,6 +6271,7 @@
    "evc",
    "f4v",
    "fap",
+   "far",
    "flac",
    "flm",
    "flv",
@@ -6011,6 +6281,7 @@
    "g723_1",
    "g728",
    "g729",
+   "gdm",
    "genh",
    "gif",
    "gsm",
@@ -6028,19 +6299,24 @@
    "idf",
    "idx",
    "ifv",
+   "imf",
    "imx",
    "ipu",
    "ircam",
    "ism",
    "isma",
    "ismv",
+   "it",
    "ivr",
+   "j2b",
    "j2k",
    "jxl",
+   "ktx",
    "kux",
    "laf",
    "lc3",
    "lvf",
+   "m15",
    "m2a",
    "m4a",
    "m4b",
@@ -6048,6 +6324,8 @@
    "mac",
    "mca",
    "mcc",
+   "mdl",
+   "med",
    "mj2",
    "mjpeg",
    "mjpg",
@@ -6056,6 +6334,10 @@
    "mks",
    "mkv",
    "mlp",
+   "mmcmp",
+   "mms",
+   "mo3",
+   "mod",
    "mods",
    "moflex",
    "mov",
@@ -6066,25 +6348,36 @@
    "mpc",
    "mpl2",
    "mpo",
+   "mptm",
    "msbc",
    "msf",
+   "mt2",
    "mtaf",
+   "mtm",
    "musx",
    "mvi",
+   "mvr",
    "mxg",
    "nfo",
    "nist",
    "nsp",
+   "nst",
    "nut",
    "obu",
    "ogg",
+   "okt",
    "oma",
    "omg",
    "osq",
    "paf",
    "pdv",
    "pjs",
+   "plm",
+   "ppm",
+   "psm",
    "psp",
+   "pt36",
+   "ptm",
    "pvf",
    "qcif",
    "qoa",
@@ -6095,6 +6388,7 @@
    "rsd",
    "rso",
    "rt",
+   "s3m",
    "sami",
    "sb",
    "sbc",
@@ -6106,6 +6400,8 @@
    "sdx",
    "ser",
    "sf",
+   "sfx",
+   "sfx2",
    "sga",
    "shn",
    "sln",
@@ -6113,7 +6409,11 @@
    "son",
    "sph",
    "ss2",
+   "st26",
+   "stk",
    "stl",
+   "stm",
+   "stp",
    "str",
    "sub",
    "sup",
@@ -6129,6 +6429,8 @@
    "ty+",
    "ub",
    "ul",
+   "ult",
+   "umx",
    "usm",
    "uw",
    "v",
@@ -6148,10 +6450,13 @@
    "way",
    "webm",
    "webvtt",
+   "wow",
    "wsd",
    "xl",
+   "xm",
    "xmd",
    "xmv",
+   "xpk",
    "xvag",
    "y4m",
    "yop",
@@ -6219,7 +6524,6 @@
    "phm",
    "pix",
    "png",
-   "ppm",
    "qoi",
    "ra",
    "ras",
@@ -6279,6 +6583,7 @@
   "apv": "apv",
   "aqtitle": "aqt",
   "ast": "ast",
+  "astc": "astc",
   "av1": "obu",
   "avi": "avi",
   "avr": "avr",
@@ -6332,10 +6637,13 @@
   "ipu": "ipu",
   "ircam": "sf,ircam",
   "ivr": "ivr",
+  "jpeg_mpf": "mpo",
   "jpegxl_anim": "jxl",
+  "ktx": "ktx",
   "kux": "kux",
   "laf": "laf",
   "lc3": "lc3",
+  "libopenmpt": "669,amf,ams,dbm,digi,dmf,dsm,dtm,far,gdm,ice,imf,it,j2b,m15,mdl,med,mmcmp,mms,mo3,mod,mptm,mt2,mtm,nst,okt,plm,ppm,psm,pt36,ptm,s3m,sfx,sfx2,st26,stk,stm,stp,ult,umx,wow,xm,xpk",
   "live_flv": "flv",
   "luodat": "dat",
   "lvf": "lvf",
@@ -6348,7 +6656,7 @@
   "mlp": "mlp",
   "mods": "mods",
   "moflex": "moflex",
-  "mov": "mov,mp4,m4a,3gp,3g2,mj2,psp,m4b,ism,ismv,isma,f4v,avif,heic,heif",
+  "mov": "mov,mp4,m4a,3gp,3g2,mj2,psp,m4v,m4b,ism,ismv,isma,f4v,avif,heic,heif",
   "mp3": "mp2,mp3,m2a,mpa",
   "mpc": "mpc",
   "mpjpeg": "mjpg",
@@ -6359,6 +6667,7 @@
   "mulaw": "ul",
   "musx": "musx",
   "mvi": "mvi",
+  "mvr": "mvr",
   "mxg": "mxg",
   "nc": "v",
   "nistsphere": "nist,sph",
@@ -6461,6 +6770,7 @@
    "adpcm_ima_amv",
    "adpcm_ima_apc",
    "adpcm_ima_apm",
+   "adpcm_ima_citrix",
    "adpcm_ima_cunning",
    "adpcm_ima_dat4",
    "adpcm_ima_dk3",
@@ -6488,6 +6798,7 @@
    "adpcm_n64",
    "adpcm_psx",
    "adpcm_psxc",
+   "adpcm_rhetorex",
    "adpcm_sanyo",
    "adpcm_sbpro_2",
    "adpcm_sbpro_3",
@@ -6556,7 +6867,12 @@
    "imc",
    "interplay_dpcm",
    "interplayacm",
+   "libgsm",
+   "libgsm_ms",
+   "libopencore_amrnb",
+   "libopencore_amrwb",
    "libopus",
+   "libspeex",
    "libvorbis",
    "mace3",
    "mace6",
@@ -6584,6 +6900,7 @@
    "pcm_alaw",
    "pcm_bluray",
    "pcm_dvd",
+   "pcm_dvda",
    "pcm_f16le",
    "pcm_f24le",
    "pcm_f32be",
@@ -6633,7 +6950,6 @@
    "siren",
    "smackaud",
    "sol_dpcm",
-   "sonic",
    "speex",
    "tak",
    "truehd",
@@ -6701,6 +7017,9 @@
    "aura",
    "aura2",
    "av1",
+   "av1_amf",
+   "av1_cuvid",
+   "av1_qsv",
    "avrn",
    "avrp",
    "avs",
@@ -6766,9 +7085,15 @@
    "h263i",
    "h263p",
    "h264",
+   "h264_amf",
+   "h264_cuvid",
+   "h264_qsv",
    "hap",
    "hdr",
    "hevc",
+   "hevc_amf",
+   "hevc_cuvid",
+   "hevc_qsv",
    "hnm4video",
    "hq_hqa",
    "hqx",
@@ -6779,6 +7104,7 @@
    "iff",
    "imm4",
    "imm5",
+   "imm6",
    "indeo2",
    "indeo3",
    "indeo4",
@@ -6792,7 +7118,7 @@
    "kmvc",
    "lagarith",
    "lead",
-   "libdav1d",
+   "libaom-av1",
    "libvpx",
    "libvpx-vp9",
    "loco",
@@ -6803,13 +7129,19 @@
    "media100",
    "mimic",
    "mjpeg",
+   "mjpeg_cuvid",
+   "mjpeg_qsv",
    "mjpegb",
    "mmvideo",
    "mobiclip",
    "motionpixels",
+   "mpeg1_cuvid",
    "mpeg1video",
+   "mpeg2_cuvid",
+   "mpeg2_qsv",
    "mpeg2video",
    "mpeg4",
+   "mpeg4_cuvid",
    "mpegvideo",
    "msa1",
    "mscc",
@@ -6870,6 +7202,7 @@
    "rv30",
    "rv40",
    "rv60",
+   "rw2",
    "sanm",
    "scpr",
    "screenpresso",
@@ -6905,13 +7238,12 @@
    "utvideo",
    "v210",
    "v210x",
-   "v308",
-   "v408",
-   "v410",
    "vb",
    "vble",
    "vbn",
    "vc1",
+   "vc1_cuvid",
+   "vc1_qsv",
    "vc1image",
    "vcr1",
    "vmdvideo",
@@ -6926,13 +7258,20 @@
    "vp6f",
    "vp7",
    "vp8",
+   "vp8_cuvid",
+   "vp8_qsv",
    "vp9",
+   "vp9_amf",
+   "vp9_cuvid",
+   "vp9_qsv",
    "vqavideo",
    "vqc",
    "vvc",
+   "vvc_qsv",
    "wbmp",
    "wcmv",
    "webp",
+   "webp_anim",
    "wmv1",
    "wmv2",
    "wmv3",
@@ -6958,8 +7297,10 @@
   "encoder_attachment": [],
   "encoder_audio": [
    "aac",
+   "aac_mf",
    "ac3",
    "ac3_fixed",
+   "ac3_mf",
    "adpcm_adx",
    "adpcm_argo",
    "g722",
@@ -6976,19 +7317,25 @@
    "adpcm_swf",
    "adpcm_yamaha",
    "alac",
+   "libopencore_amrnb",
+   "libvo_amrwbenc",
    "anull",
    "aptx",
    "aptx_hd",
    "comfortnoise",
    "dfpwm",
+   "dsd_msbf",
    "dca",
    "eac3",
    "flac",
    "g723_1",
+   "libgsm",
+   "libgsm_ms",
    "mlp",
    "mp2",
    "mp2fixed",
    "libmp3lame",
+   "mp3_mf",
    "nellymoser",
    "opus",
    "libopus",
@@ -7027,6 +7374,7 @@
    "roq_dpcm",
    "s302m",
    "sbc",
+   "libspeex",
    "truehd",
    "tta",
    "vorbis",
@@ -7058,6 +7406,12 @@
    "asv1",
    "asv2",
    "libaom-av1",
+   "av1_d3d12va",
+   "av1_nvenc",
+   "av1_qsv",
+   "av1_amf",
+   "av1_mf",
+   "av1_vaapi",
    "avrp",
    "avui",
    "bitpacked",
@@ -7083,17 +7437,35 @@
    "h263p",
    "libx264",
    "libx264rgb",
+   "h264_amf",
+   "h264_d3d12va",
+   "h264_mf",
+   "h264_nvenc",
+   "h264_qsv",
+   "h264_vaapi",
    "hdr",
    "libx265",
+   "hevc_amf",
+   "hevc_d3d12va",
+   "hevc_mf",
+   "hevc_nvenc",
+   "hevc_qsv",
+   "hevc_vaapi",
    "huffyuv",
    "jpeg2000",
+   "libopenjpeg",
    "jpegls",
    "ljpeg",
    "magicyuv",
    "mjpeg",
+   "mjpeg_qsv",
+   "mjpeg_vaapi",
    "mpeg1video",
    "mpeg2video",
+   "mpeg2_qsv",
+   "mpeg2_vaapi",
    "mpeg4",
+   "libxvid",
    "msmpeg4v2",
    "msmpeg4",
    "msrle",
@@ -7101,6 +7473,7 @@
    "pam",
    "pbm",
    "pcx",
+   "pdv",
    "pfm",
    "pgm",
    "pgmyuv",
@@ -7126,16 +7499,17 @@
    "sunrast",
    "svq1",
    "targa",
+   "libtheora",
    "tiff",
    "utvideo",
    "v210",
-   "v308",
-   "v408",
-   "v410",
    "vbn",
    "vnull",
    "libvpx",
+   "vp8_vaapi",
    "libvpx-vp9",
+   "vp9_vaapi",
+   "vp9_qsv",
    "wbmp",
    "libwebp_anim",
    "libwebp",
@@ -7155,6 +7529,7 @@
    "dca",
    "mlp",
    "opus",
+   "pdv",
    "s302m",
    "truehd",
    "vorbis"
@@ -7168,6 +7543,12 @@
    "asv1": "asv1",
    "asv2": "asv2",
    "libaom-av1": "av1",
+   "av1_d3d12va": "av1",
+   "av1_nvenc": "av1",
+   "av1_qsv": "av1",
+   "av1_amf": "av1",
+   "av1_mf": "av1",
+   "av1_vaapi": "av1",
    "avrp": "avrp",
    "avui": "avui",
    "bitpacked": "bitpacked",
@@ -7193,17 +7574,35 @@
    "h263p": "h263p",
    "libx264": "h264",
    "libx264rgb": "h264",
+   "h264_amf": "h264",
+   "h264_d3d12va": "h264",
+   "h264_mf": "h264",
+   "h264_nvenc": "h264",
+   "h264_qsv": "h264",
+   "h264_vaapi": "h264",
    "hdr": "hdr",
    "libx265": "hevc",
+   "hevc_amf": "hevc",
+   "hevc_d3d12va": "hevc",
+   "hevc_mf": "hevc",
+   "hevc_nvenc": "hevc",
+   "hevc_qsv": "hevc",
+   "hevc_vaapi": "hevc",
    "huffyuv": "huffyuv",
    "jpeg2000": "jpeg2000",
+   "libopenjpeg": "jpeg2000",
    "jpegls": "jpegls",
    "ljpeg": "ljpeg",
    "magicyuv": "magicyuv",
    "mjpeg": "mjpeg",
+   "mjpeg_qsv": "mjpeg",
+   "mjpeg_vaapi": "mjpeg",
    "mpeg1video": "mpeg1video",
    "mpeg2video": "mpeg2video",
+   "mpeg2_qsv": "mpeg2video",
+   "mpeg2_vaapi": "mpeg2video",
    "mpeg4": "mpeg4",
+   "libxvid": "mpeg4",
    "msmpeg4v2": "msmpeg4v2",
    "msmpeg4": "msmpeg4v3",
    "msrle": "msrle",
@@ -7211,6 +7610,7 @@
    "pam": "pam",
    "pbm": "pbm",
    "pcx": "pcx",
+   "pdv": "pdv",
    "pfm": "pfm",
    "pgm": "pgm",
    "pgmyuv": "pgmyuv",
@@ -7236,16 +7636,17 @@
    "sunrast": "sunrast",
    "svq1": "svq1",
    "targa": "targa",
+   "libtheora": "theora",
    "tiff": "tiff",
    "utvideo": "utvideo",
    "v210": "v210",
-   "v308": "v308",
-   "v408": "v408",
-   "v410": "v410",
    "vbn": "vbn",
    "vnull": "vnull",
    "libvpx": "vp8",
+   "vp8_vaapi": "vp8",
    "libvpx-vp9": "vp9",
+   "vp9_vaapi": "vp9",
+   "vp9_qsv": "vp9",
    "wbmp": "wbmp",
    "libwebp_anim": "webp",
    "libwebp": "webp",
@@ -7260,8 +7661,10 @@
    "zlib": "zlib",
    "zmbv": "zmbv",
    "aac": "aac",
+   "aac_mf": "aac",
    "ac3": "ac3",
    "ac3_fixed": "ac3",
+   "ac3_mf": "ac3",
    "adpcm_adx": "adpcm_adx",
    "adpcm_argo": "adpcm_argo",
    "g722": "adpcm_g722",
@@ -7278,19 +7681,25 @@
    "adpcm_swf": "adpcm_swf",
    "adpcm_yamaha": "adpcm_yamaha",
    "alac": "alac",
+   "libopencore_amrnb": "amr_nb",
+   "libvo_amrwbenc": "amr_wb",
    "anull": "anull",
    "aptx": "aptx",
    "aptx_hd": "aptx_hd",
    "comfortnoise": "comfortnoise",
    "dfpwm": "dfpwm",
+   "dsd_msbf": "dsd_msbf",
    "dca": "dts",
    "eac3": "eac3",
    "flac": "flac",
    "g723_1": "g723_1",
+   "libgsm": "gsm",
+   "libgsm_ms": "gsm_ms",
    "mlp": "mlp",
    "mp2": "mp2",
    "mp2fixed": "mp2",
    "libmp3lame": "mp3",
+   "mp3_mf": "mp3",
    "nellymoser": "nellymoser",
    "opus": "opus",
    "libopus": "opus",
@@ -7329,6 +7738,7 @@
    "roq_dpcm": "roq_dpcm",
    "s302m": "s302m",
    "sbc": "sbc",
+   "libspeex": "speex",
    "truehd": "truehd",
    "tta": "tta",
    "vorbis": "vorbis",

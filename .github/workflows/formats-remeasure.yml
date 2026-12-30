@@ -1,0 +1,91 @@
+name: Formats re-measure (manual)
+
+# Manual only. Re-measures formats-engine on windows-latest because the
+# builder machine (ffmpeg 8.1.3-instinct) is not reachable from here.
+# The tables this produces are true for the pinned CI FFmpeg below
+# (gyan 9.1 essentials, same pins as windows.yml) and are stamped with
+# that identity; they do not claim the builder build or Sardoon's
+# bundled FFmpeg. Before any Sardoon integration the engine is
+# re-measured again on the bundled build (work map step 2).
+#
+# This workflow never commits. It uploads the regenerated tables as an
+# artifact; a human then packs and lands archive + EXPECTED.json +
+# packages/README.md in ONE commit, candidate unsigned until Mohamed
+# signs. No merge over red, no engine into Sardoon without Aasem's order.
+
+on:
+  workflow_dispatch:
+    inputs:
+      spacing_seconds:
+        description: 'Spacing between the three audit passes (run_all.sh default 600)'
+        type: number
+        default: 600
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formats-remeasure-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: '1'
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: 'utf-8'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+  # Same pinned FFmpeg as windows.yml, so the measurement identity is
+  # the one CI already tests against. Keep these pins in sync.
+  FFMPEG_URL: 'https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip'
+  FFMPEG_SHA256: 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+  FFMPEG_FALLBACK_URL: 'https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-16-13-58/ffmpeg-n9.1-53-gc00b149001-win64-gpl-9.1.zip'
+  FFMPEG_FALLBACK_SHA256: 'c678a19b29bf283f296604f8c0c2a03e948385fa0e1ebfcf7fb1b9d0b458f16f'
+  AUDIT_SPACING_SECONDS: ${{ inputs.spacing_seconds }}
+
+jobs:
+  remeasure:
+    name: formats re-measure (manual, windows-latest)
+    runs-on: windows-latest
+    # One pass measured 186.0 s on this runner (STATUS.md); three passes
+    # plus 2x600 s spacing plus catalog/report/tests overhead lands near
+    # 50 minutes. 90 so a slow runner still finishes with a result
+    # instead of a ceiling kill that says nothing.
+    timeout-minutes: 90
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Re-measure (catalog, 3 audit passes, merge, report, manifest)
+        shell: pwsh
+        run: ./.github/scripts/formats-remeasure.ps1
+
+      - name: Name what changed against the shipped tables
+        shell: pwsh
+        run: |
+          git --no-pager diff --stat
+          git --no-pager status --porcelain
+
+      - name: Upload regenerated tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: formats-remeasure-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            formats-engine/data/capability.json
+            formats-engine/data/audit.json
+            formats-engine/reports/capability-report.md
+            formats-engine/measurements.json
+            formats-engine/manifest.json

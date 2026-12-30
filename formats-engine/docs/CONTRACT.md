@@ -125,7 +125,7 @@ restate it.
 | `live` | whether the volatile facts in this answer were refreshed from a live source at call time; this engine declares none (`live_volatile` is empty) and answers `false` on every call. Whether the rows were measured on this build is `Engine.rows_are_local`, which routing uses |
 | `operations` | `[{id, available, reason}]` - `available` says whether this build can do the operation at all, not whether a number has been measured for it; `reason` is always present and is null only when `available` is true |
 | `languages` | text languages, or `null` with a reason |
-| `costs` | one entry per measured capability: `{operation, format, intent, codecs, cost, expired, usable, cost_state, note}`; `cost` = `{wall_clock_seconds, output_bytes, seconds_per_megabyte}`, each a cost envelope |
+| `costs` | one entry per measured capability, plus one `not_measured_here` entry per declared pair this build has not measured (see "A cost entry's state"): `{operation, format, intent, codecs, cost, expired, usable, cost_state, note}`; `cost` = `{wall_clock_seconds, output_bytes, seconds_per_megabyte}`, each a cost envelope, or `null` on a `not_measured_here` entry |
 | `costs_not_measured` | `[{operation, format, intent, reason}]` - every supported operation with no measured cost, named rather than left as a gap |
 | `cost_rule` | the cost rule above |
 | `min_samples` | policy envelope: 3 ok runs |
@@ -206,13 +206,35 @@ number to decide whether it may:
 | --- | --- |
 | `expired` | the measurement is past its `expires_at` |
 | `usable` | true only when the cost may be routed on |
-| `cost_state` | `"current"` or `"unknown"` |
+| `cost_state` | `"current"`, `"unknown"` or `"not_measured_here"` |
 | `note` | one sentence for a person saying why it is unknown, or what the number is |
 
 An expired cost has its envelopes withheld rather than handed out. An
 under-sampled or zero-tolerance cost keeps its numbers but is reported with
 `usable: false` and `cost_state: "unknown"`, so a reader can see what was
-measured and that it is not a cost to route on. `Engine.measure_cost(muxer, intent)` re-measures one row: it takes
+measured and that it is not a cost to route on.
+
+`not_measured_here` is the state of a pair the table declares but this build
+has not measured. Locality is per row: a row whose `measured_on` names
+another FFmpeg build describes that build, so it is not published as a cost
+for this one, whatever the table header says. The pair itself - format,
+intent, codecs - is what this build can produce and survives, so the entry
+is published with `cost`, `tolerance` and `samples` null,
+`secondary_costs` empty, `expired: false`, `usable: false`, and a `note`
+beginning `not_measured_here:` that says the first conversion of the format
+measures the row here. This is every consumer's first state, because the
+shipped table was measured on the build that produced it, and it is not an
+error: the operation stays `available`, `convert` still runs, and the job
+that first asks for the format measures that one row, reports what the
+measurement cost, and publishes a `current` entry from then on. A table is
+therefore routinely mixed - `current` entries beside `not_measured_here`
+ones - and neither state says anything about the other rows. The same
+prefix opens the `reason` of `Engine.verified_here(format, intent)` when
+this build has no verified row for the format yet. A dispatcher must not
+route on a `not_measured_here` entry's numbers, because it has none; it may
+still send the job, which is how the row gets measured.
+
+`Engine.measure_cost(muxer, intent)` re-measures one row: it takes
 `min_samples` ok runs and returns the median, range, sample count and how long
 the measurement took, which is the price of asking.
 

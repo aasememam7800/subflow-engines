@@ -22,6 +22,15 @@ Two rules would fix it, with different failure modes under a crash:
 The first buys an exclusive id at the price of a recovery rule; the second buys
 simplicity at the price of a lost result. Neither is right for every caller.
 
+Whoever answers this should know it also answers a second cost. A cancelled read
+returns `outputs: []` today, so a person who cancels a two-hour video loses every cue
+the engine had already recovered: outputs are written after the last frame, not as the
+read goes. Delivering the partial reading means writing a part file per job and
+promoting it at the end - which is the same mechanism the second option here needs, and
+the same place the promotion rule has to be decided. So the two questions are one:
+choose how a job's outputs are named and promoted, and both the overlap and the cancel
+cost are settled by that one rule.
+
 ## What `auto` does when a declared language's model is absent
 
 - **Fail with `model_missing`**: the caller learns at once that the page it gave cannot

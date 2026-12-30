@@ -1,0 +1,111 @@
+{
+ "font": {
+  "family": "Noto Sans Arabic",
+  "style": "Regular",
+  "version": "2.005",
+  "sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+  "source": "Noto fonts, upstream notofonts.github.io; packaged by Debian as fonts-noto-core"
+ },
+ "lang": "ara",
+ "cases": [
+  {
+   "case": "digits_only",
+   "expected": "١٢٣٤",
+   "psm": 7,
+   "observed": "4",
+   "confidence": 47.4,
+   "exact": false
+  },
+  {
+   "case": "digits_only",
+   "expected": "١٢٣٤",
+   "psm": 6,
+   "observed": "4",
+   "confidence": 47.4,
+   "exact": false
+  },
+  {
+   "case": "digits_only",
+   "expected": "١٢٣٤",
+   "psm": 3,
+   "observed": "4",
+   "confidence": 47.4,
+   "exact": false
+  },
+  {
+   "case": "digits_with_unit",
+   "expected": "١٢٣٤ جنيهًا",
+   "psm": 7,
+   "observed": "جنيهًا",
+   "confidence": 55.4,
+   "exact": false
+  },
+  {
+   "case": "digits_with_unit",
+   "expected": "١٢٣٤ جنيهًا",
+   "psm": 6,
+   "observed": "جنيهًا",
+   "confidence": 55.4,
+   "exact": false
+  },
+  {
+   "case": "digits_with_unit",
+   "expected": "١٢٣٤ جنيهًا",
+   "psm": 3,
+   "observed": "جنيهًا",
+   "confidence": 55.4,
+   "exact": false
+  },
+  {
+   "case": "digits_in_sentence",
+   "expected": "المبلغ ١٢٣٤ جنيهًا مصريًا",
+   "psm": 7,
+   "observed": "",
+   "confidence": 0.0,
+   "exact": false
+  },
+  {
+   "case": "digits_in_sentence",
+   "expected": "المبلغ ١٢٣٤ جنيهًا مصريًا",
+   "psm": 6,
+   "observed": "",
+   "confidence": 0.0,
+   "exact": false
+  },
+  {
+   "case": "digits_in_sentence",
+   "expected": "المبلغ ١٢٣٤ جنيهًا مصريًا",
+   "psm": 3,
+   "observed": "",
+   "confidence": 0.0,
+   "exact": false
+  },
+  {
+   "case": "latin_date",
+   "expected": "2026/12/26",
+   "psm": 7,
+   "observed": "20-6",
+   "confidence": 77.1,
+   "exact": false
+  },
+  {
+   "case": "latin_date",
+   "expected": "2026/12/26",
+   "psm": 6,
+   "observed": "20-6",
+   "confidence": 77.1,
+   "exact": false
+  },
+  {
+   "case": "latin_date",
+   "expected": "2026/12/26",
+   "psm": 3,
+   "observed": "20-6",
+   "confidence": 77.1,
+   "exact": false
+  }
+ ],
+ "measured_at": "2026-12-29T22:21:57+0000",
+ "engine_version": "1.0.0",
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

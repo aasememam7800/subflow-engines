@@ -301,6 +301,33 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(info["extensions"], "ogg,oga,ogv,opus")
 
 
+LIVE_CATALOGS: dict[str, Catalog] = {}
+
+
+def live_catalog(binaries: Binaries | None = None) -> Catalog:
+    """The live ffmpeg's catalog, built once per test process.
+
+    A build is one ffmpeg process per muxer and one per demuxer: 556 of them for
+    the build this table ships with, which is about two minutes on windows-latest
+    and three seconds on Linux, because what costs is process creation. Every
+    class that needs a catalog needs the same one, so the build is shared rather
+    than repeated - thirteen builds used to be four fifths of the suite's wall
+    time, and each of them re-proved the same fact.
+
+    The cache holds the LIVE build, never data/capability.json. A class whose
+    behaviour depends on a capability this ffmpeg has and the shipped table lacks
+    must still see the live answer; the shipped table is compared with the live
+    build in ShippedTableTests, where that comparison can fail, and it is not
+    substituted for the build anywhere.
+    """
+
+    binaries = binaries or locate()
+    key = str(binaries.ffmpeg)
+    if key not in LIVE_CATALOGS:
+        LIVE_CATALOGS[key] = build_catalog(binaries)
+    return LIVE_CATALOGS[key]
+
+
 class CatalogTests(unittest.TestCase):
     def test_extension_maps(self):
         catalog = fake_catalog()
@@ -352,13 +379,13 @@ class CatalogTests(unittest.TestCase):
         # The wav and mpegts demuxers declare no common extensions of their
         # own; their extensions come from the matching muxer's help. Dropping
         # that union silently shrinks the readable set.
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         self.assertTrue(catalog.demuxers_for("wav"))
         self.assertTrue(catalog.demuxers_for("ts"))
         self.assertIn("wav", catalog.demuxers_for("wav"))
 
     def test_saved_catalog_round_trip(self):
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         payload = json.loads(json.dumps(catalog.to_dict()))
         restored = catalog_from_dict(payload, locate())
         self.assertEqual(restored.counts(), catalog.counts())
@@ -405,7 +432,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(catalog.resolve_encoder_name("audio", "unknown"), "unknown")
 
     def test_the_saved_table_resolves_encoders_the_way_the_live_build_does(self):
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         restored = catalog_from_dict(json.loads(json.dumps(catalog.to_dict())), locate())
         for kind, codec in (("video", "h264"), ("video", "webp"), ("video", "vp8"),
                             ("video", "flv1"), ("audio", "mp3"), ("audio", "dts")):
@@ -414,6 +441,81 @@ class CatalogTests(unittest.TestCase):
                 catalog.resolve_encoder_name(kind, codec),
                 f"{kind}/{codec}",
             )
+
+
+CAPABILITY_TABLE = os.path.join(os.path.dirname(PACKAGE_DIR), "data", "capability.json")
+
+
+def pack_check_module():
+    """tools/pack_check.py, imported without running it or reading this argv.
+
+    The pack gate already compares the committed capability table with a freshly
+    generated one, and the same function decides what counts as a difference
+    here. Two comparisons that disagreed about that would let a table through one
+    gate and stop it at the other.
+    """
+
+    import importlib.util
+
+    path = os.path.join(os.path.dirname(PACKAGE_DIR), "tools", "pack_check.py")
+    spec = importlib.util.spec_from_file_location("pack_check_for_tests", path)
+    module = importlib.util.module_from_spec(spec)
+    saved, sys.argv = sys.argv, [sys.argv[0]]
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.argv = saved
+    return module
+
+
+class ShippedTableTests(unittest.TestCase):
+    """The live ffmpeg against the table the engine ships, once and by name.
+
+    Thirteen classes used to build their own catalog, and none of them compared
+    that answer with data/capability.json. The build is shared now, so this is the
+    one place the comparison happens - and it can fail. A runner whose ffmpeg
+    disagrees with the shipped table is the failure this suite exists to find, and
+    here it is said once, with the first difference printed, instead of being
+    spread thinly across thirteen builds that each re-proved the live answer
+    without ever looking at the shipped one.
+    """
+
+    def test_the_live_ffmpeg_agrees_with_the_shipped_capability_table(self):
+        with open(CAPABILITY_TABLE, encoding="utf-8") as handle:
+            shipped = json.load(handle)
+        live = live_catalog().to_dict()
+        described = shipped["build"]
+        # Two different facts can fail this test, and they must not read alike. On
+        # a machine whose ffmpeg is not the build the table describes, the table
+        # was not checked at all - that is a fact about the machine. On the runner,
+        # where the workflow installs the build the table describes, a difference
+        # can only be the table being wrong about a build it claims to describe,
+        # which is the defect this test exists to find. A skip would say neither.
+        if (live["build"]["version"], live["build"]["configuration"]) != (
+                described["version"], described["configuration"]):
+            self.fail(
+                "this machine's ffmpeg is not the build data/capability.json "
+                "describes, so the shipped table was NOT checked here. This ffmpeg "
+                f"is {live['build']['version']}; the table describes "
+                f"{described['version']}. Nothing in this failure says the table is "
+                "wrong: run it where that build is installed - the formats-suite job "
+                "installs it - to check the table itself.")
+        # The build block is compared above by version and configuration only: the
+        # binary's own file name and directory are properties of this machine, not
+        # of the build, and a table is not wrong because a runner found ffmpeg.exe
+        # where the builder found ffmpeg.EXE.
+        check = pack_check_module()
+        left = {key: value for key, value in check.strip(shipped).items()
+                if key != "build"}
+        right = {key: value for key, value in check.strip(live).items()
+                 if key != "build"}
+        difference = check.first_difference(left, right, "capability")
+        self.assertIsNone(
+            difference,
+            "data/capability.json is wrong about a build it claims to describe: "
+            f"this ffmpeg IS {described['version']}, and the document disagrees at "
+            f"{difference}. This is the defect this test exists to find.",
+        )
 
 
 def audit_row(muxer, intent, status=VERIFIED, codecs=None, params=None, detail=""):
@@ -529,7 +631,7 @@ class AuditGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-gate-")
 
     def _good_wav(self) -> str:
@@ -573,7 +675,7 @@ class ArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-artifacts-")
 
     def test_a_merged_audit_keeps_every_field_plan_needs(self):
@@ -694,7 +796,7 @@ class RealMediaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-test-")
 
     def _make(self, name, *args):
@@ -880,7 +982,7 @@ class AuditTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.workdir = tempfile.mkdtemp(prefix="formats-engine-audit-")
 
     def test_known_good_containers_verify(self):
@@ -1020,7 +1122,7 @@ class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-api-")
         cls.capability = os.path.join(cls.tmp, "capability.json")
         with open(cls.capability, "w", encoding="utf-8") as handle:
@@ -1151,7 +1253,7 @@ class VideoRowAudioTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.binaries = locate()
-        cls.catalog = build_catalog(cls.binaries)
+        cls.catalog = live_catalog(cls.binaries)
         cls.tmp = tempfile.mkdtemp(prefix="formats-engine-video-audio-")
         cls.workdir = os.path.join(cls.tmp, "audit")
         cls.source = os.path.join(cls.tmp, "av.mp4")
@@ -1386,7 +1488,7 @@ class ContractTests(unittest.TestCase):
 
     def test_the_audit_wires_the_container_check_into_the_read_back(self):
         binaries = locate()
-        catalog = build_catalog(binaries)
+        catalog = live_catalog(binaries)
         seen = {}
         real = _verify
 
@@ -1697,21 +1799,23 @@ class ShippedManifestTests(unittest.TestCase):
 
 
 def _table_is_this_builds(engine) -> bool:
-    """Whether the shipped table was measured on the machine running this test.
+    """Whether every row in the table was measured on this build.
 
-    Four tests in this file assert properties of a table that matches the build
-    that measured it. That is true on the machine that produced the shipped
-    table - FFmpeg 8.1.3-instinct, identity 424aaf08a1a1fbff - and false on every
-    other machine, including the Windows runner (9.1-essentials, identity
-    2810eef12fb3ae51). On those the engine correctly publishes one unmeasured row
-    instead, which is the behaviour the gate's c06 already requires.
+    Locality is a property of a row, not of the table: `_rows_for_this_build`
+    believes a row's own `measured_on` over the table header, and
+    `rows_are_local` says only that some verified row is local. A table can
+    therefore be mixed - the shipped table on another machine starts foreign
+    and gains one local row per format the first conversion measures - and a
+    header comparison calls that table foreign while it is already publishing
+    current costs beside `not_measured_here` ones.
 
-    So the COUNT assertions are gated on this, and the SHAPE assertions are not:
-    a foreign table still has to answer with the right shape, and the tests that
-    are about the foreign case itself are unchanged.
+    So this helper means FULLY local (a verified local row and no foreign
+    row at all), and only the COUNT assertions are gated on it. The SHAPE
+    assertions are not: a foreign or mixed table still has to answer with
+    the right shape, row by row, and the tests that are about the foreign
+    case itself are unchanged.
     """
-    audit = dict(engine.audit_payload)
-    return (audit.get("build") or {}).get("identity") == engine.build_identity
+    return bool(engine.rows_are_local and not engine.foreign_rows)
 
 
 class AdvertisedTargetTests(unittest.TestCase):
@@ -1747,29 +1851,38 @@ class AdvertisedTargetTests(unittest.TestCase):
             entry["format"] for entry in costs
             if entry["intent"] == "subtitle" and entry["cost_state"] == "current"
         })
-        if not _table_is_this_builds(self.engine):
-            # A foreign table publishes one row with no cost, by design: this
-            # machine has not measured anything, so it advertises nothing it has
-            # not measured. The old count assertion held only on the machine that
-            # produced the shipped table.
-            # r45 shape: one row per declared pair, none of them measured.
+        if not advertised:
+            # No subtitle row has been measured on this build. Other intents
+            # may still carry current costs - locality is per row, so a mixed
+            # table publishes those beside the unmeasured pairs - but every
+            # row must say which it is: no cost only with not_measured_here,
+            # and not_measured_here only with no cost.
             self.assertGreater(len(costs), 1,
                                "a foreign table published no declared pairs")
-            self.assertTrue(all(entry["cost"] is None for entry in costs),
-                            "a foreign table published a measured cost")
-            self.assertTrue(all(entry["cost_state"] == "not_measured_here"
-                                for entry in costs),
-                            "a foreign table published a row that does not say "
-                            "it was not measured here")
+            for entry in costs:
+                if entry["cost"] is None:
+                    self.assertEqual(
+                        entry["cost_state"], "not_measured_here",
+                        "a row with no cost does not say it was not "
+                        "measured here")
+                else:
+                    self.assertNotEqual(
+                        entry["cost_state"], "not_measured_here",
+                        "a row measured here is published as not measured "
+                        "here")
             self.assertTrue(self.engine.capabilities()["costs_not_measured"],
                             "a foreign table named no gap at all")
-            self.skipTest("the shipped table was measured on another build, so "
-                          "there are no current subtitle rows to convert to here; "
-                          "the foreign-table shape is asserted above and "
-                          "test_a_foreign_table_makes_the_engine_not_live covers "
+            self.skipTest("no subtitle row was measured on this build, so "
+                          "there are no current subtitle rows to convert to "
+                          "here; the foreign-table shape is asserted above and "
+                          "test_a_foreign_table_makes_the_engine_not_local covers "
                           "the rest")
-        self.assertGreaterEqual(len(advertised), 5,
-                                "the subtitle table shrank to nothing")
+        if _table_is_this_builds(self.engine):
+            # The count held only on the machine that produced the shipped
+            # table; a mixed table advertises exactly the subtitle rows it
+            # has measured, however few, and each one converts below.
+            self.assertGreaterEqual(len(advertised), 5,
+                                    "the subtitle table shrank to nothing")
         for target in advertised:
             with self.subTest(target=target):
                 result = self._run("sub-" + target, self.srt, target, "subtitle")
@@ -1888,10 +2001,8 @@ class TailCheckTests(unittest.TestCase):
     """A container that cannot be checked is not a container that is damaged."""
 
     def test_a_container_without_tail_timestamps_is_not_called_damaged(self):
-        from formats_engine.catalog import build_catalog
-        from formats_engine.ffmpeg import locate
         from formats_engine.probe import probe_file
-        catalog = build_catalog(locate())
+        catalog = live_catalog()
         directory = tempfile.mkdtemp(prefix="formats-engine-tail-")
         path = os.path.join(directory, "x.apm")
         subprocess.run([catalog.binaries.ffmpeg, "-hide_banner", "-loglevel",
@@ -2316,7 +2427,9 @@ class StaleClaimTests(unittest.TestCase):
     def test_a_dead_process_lock_is_taken_over(self):
         out = tempfile.mkdtemp(prefix="formats-engine-claim-out-")
         lock = os.path.join(out, "in.flac.lock")
-        dead = subprocess.Popen(["true"])
+        # No `true` on Windows: the interpreter itself is the portable
+        # process that exits at once and leaves a dead pid behind.
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
         dead.wait()
         with open(lock, "w", encoding="ascii") as handle:
             handle.write("%d 0\n" % dead.pid)
@@ -4150,7 +4263,10 @@ class SharedContractTests(unittest.TestCase):
 
         caps = load_engine().capabilities()
         fields = {item["field"] for item in caps["not_applicable"]}
-        self.assertIn("costs_not_measured[].intent", fields)
+        # the path is the probe row itself, not the wildcard: three of the four
+        # costs_not_measured rows publish an intent, so a wildcard path would name
+        # a null on rows that do not carry one, and the gate refuses that (c24).
+        self.assertIn("costs_not_measured[0].intent", fields)
         self.assertTrue(
             [row for row in caps["costs_not_measured"]
              if row.get("intent") is None],
@@ -4195,13 +4311,20 @@ class SharedContractTests(unittest.TestCase):
         if _table_is_this_builds(self.engine):
             self.assertGreater(len(rows), 100)
         else:
-            # A foreign table publishes one row per declared pair and measures
-            # none of them; the shape assertions below still apply to every row,
-            # which is the part that is machine independent.
+            # A foreign or mixed table publishes one row per declared pair it
+            # has not measured, beside a current cost for each pair it has:
+            # locality is per row, so "not fully local" does not mean "no
+            # measured cost at all". The shape assertions below still apply
+            # to every row, which is the part that is machine independent -
+            # a row with no cost must say not_measured_here, and a row that
+            # says it must carry no cost, tolerance or samples.
             self.assertGreater(len(rows), 1,
                                "a foreign table published no declared pairs")
-            self.assertTrue(all(item["cost"] is None for item in rows),
-                            "a foreign table published a measured cost")
+            self.assertTrue(all(item["cost"] is not None or
+                                item["cost_state"] == "not_measured_here"
+                                for item in rows),
+                            "a row with no cost does not say it was not "
+                            "measured here")
         for item in rows:
             self.assertEqual(tuple(item), contract.COST_ROW_KEYS)
             if item["cost"] is None:
@@ -4405,6 +4528,138 @@ class SharedContractTests(unittest.TestCase):
         state = self.capabilities["state"]
         self.assertEqual(state["key"], contract.ENGINE_ID)
         self.assertIn(contract.ENGINE_ID, state["files"]["capability"])
+
+class MeasuredOnStampTests(unittest.TestCase):
+    """Every publishable row a writer writes names the build that measured it.
+
+    `_rows_for_this_build` attributes a row with no `measured_on` stamp to
+    the build the table header names. That fallback is only safe while every
+    writer stamps the rows it measures: a writer that stopped would let a
+    header relabel another machine's rows as this build's, and the engine
+    would publish their costs. The existing merge test compares the stamp
+    before and after, which an empty stamp passes; these tests require the
+    stamp to be this build's identity, at each writer.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from formats_engine.ffmpeg import build_identity
+
+        cls.binaries = locate()
+        cls.catalog = live_catalog(cls.binaries)
+        cls.identity = build_identity(cls.binaries)
+        cls.tmp = tempfile.mkdtemp(prefix="formats-engine-stamp-")
+
+    def test_run_audit_stamps_the_rows_it_measures(self):
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "audit"),
+                         intents=("audio",), only="flac")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].status, VERIFIED, rows[0].detail)
+        self.assertTrue(rows[0].measured_on,
+                        "run_audit wrote a verified row with no measured_on; "
+                        "the header fallback would attribute it to whatever "
+                        "build the table it lands in names")
+        self.assertEqual(rows[0].measured_on, self.identity)
+
+    def test_write_results_and_both_merges_keep_the_stamp(self):
+        from formats_engine.report import merge_runs
+
+        rows = run_audit(self.catalog, os.path.join(self.tmp, "merge"),
+                         intents=("audio",), only="flac")
+        shard = os.path.join(self.tmp, "shard.json")
+        payload = write_results(shard, self.catalog, rows)
+        self.assertEqual(payload["build"]["identity"], self.identity)
+        self.assertEqual(payload["results"][0]["measured_on"], self.identity,
+                         "write_results dropped the row's measured_on")
+        for name, merged in (("merge_audits", merge_audits([shard])),
+                             ("merge_runs", merge_runs([shard, shard]))):
+            with self.subTest(writer=name):
+                kept = [row for row in merged["results"]
+                        if row["status"] == VERIFIED]
+                self.assertTrue(kept, f"{name} kept no verified row")
+                for row in kept:
+                    self.assertEqual(
+                        row["measured_on"], self.identity,
+                        f"{name} wrote a verified row whose measured_on is "
+                        f"{row['measured_on']!r}, not this build's identity")
+
+    def test_an_on_demand_row_is_stamped_before_it_is_written(self):
+        state = tempfile.mkdtemp(prefix="formats-engine-stamp-state-")
+        engine = Engine.load(state_dir=state)
+        audit = dict(engine.audit_payload)
+        build = dict(audit.get("build") or {})
+        build["identity"] = "0000000000000000"
+        audit["build"] = build
+        audit["results"] = [dict(row, measured_on="0000000000000000")
+                            for row in (audit.get("results") or [])
+                            if (row.get("muxer"), row.get("intent"))
+                            != ("flac", "audio")]
+        with open(engine.paths["audit"], "w", encoding="utf-8") as handle:
+            json.dump(audit, handle)
+        foreign = Engine.load(state_dir=state)
+        self.assertFalse(foreign.rows_are_local)
+        tmp = tempfile.mkdtemp(prefix="formats-engine-stamp-out-")
+        source = os.path.join(tmp, "in.wav")
+        subprocess.run([locate().ffmpeg, "-hide_banner", "-loglevel", "error",
+                        "-y", "-f", "lavfi", "-i", "sine=duration=1",
+                        source], check=True)
+        result = foreign.run({
+            "job_id": "stamp-1", "operation": "convert",
+            "inputs": [{"kind": "media", "path": source}],
+            "options": {"intent": "audio", "target_format": "flac"},
+            "outputs_dir": tmp})
+        self.assertEqual(result["status"], "ok",
+                         (result.get("errors") or [{}])[0].get("detail"))
+        with open(foreign.paths["audit"], encoding="utf-8") as handle:
+            on_disk = json.load(handle)["results"]
+        measured = [row for row in on_disk
+                    if (row.get("muxer"), row.get("intent")) == ("flac", "audio")]
+        self.assertEqual(len(measured), 1)
+        self.assertEqual(
+            measured[0].get("measured_on"), foreign.build_identity,
+            "the on-demand writer wrote its row without this build's "
+            "measured_on stamp, so the next launch attributes it to the "
+            "foreign header instead of to this build")
+        again = Engine.load(state_dir=state)
+        self.assertTrue(again.rows_are_local,
+                        "the stamped on-demand row was not read back as local")
+
+    def test_no_writer_constructs_a_publishable_row_without_the_stamp(self):
+        # The behavioural tests above cover the writers that exist; this
+        # covers the next one. A construction that can publish (any status
+        # but the excluded and no-encoder rows, which publish nothing and
+        # are the unstamped rows the header fallback already carries) must
+        # pass measured_on explicitly, in the measuring writer and in both
+        # merges alike.
+        checked = 0
+        for name in ("audit.py", "report.py"):
+            path = os.path.join(PACKAGE_DIR, name)
+            with open(path, encoding="utf-8") as handle:
+                tree = ast.parse(handle.read(), filename=path)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                if not (isinstance(node.func, ast.Name)
+                        and node.func.id == "AuditResult"):
+                    continue
+                keywords = {keyword.arg for keyword in node.keywords}
+                status = next((keyword.value for keyword in node.keywords
+                               if keyword.arg == "status"), None)
+                if status is None and len(node.args) > 2:
+                    status = node.args[2]
+                if isinstance(status, ast.Name) and status.id in (
+                        "EXCLUDED", "FAILED"):
+                    continue
+                checked += 1
+                self.assertIn(
+                    "measured_on", keywords,
+                    f"{name}:{node.lineno} constructs an AuditResult with "
+                    "no measured_on; a publishable row without the stamp is "
+                    "attributed to the table header's build")
+        self.assertGreaterEqual(checked, 3,
+                                "the scan found no writer constructions to "
+                                "check, so it proves nothing")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
