@@ -14,14 +14,19 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | 1.3.2+d3a566062c8c (r64, unsigned candidate; reproducible pack, tables still the builder's) | 83370622d1aaf60e404a8f0800a787bd82217f9319f392713c6ee3e978dce842 |
-| tts-engine.zip | 0.4.0+7a382298cb59 (r76, signed) | 81075726e48f0ad738940b77fa8b121eda510bcfae6d6faed6bbdfa5f845af2c |
-| ocr-engine.tar.gz | 1.0.0+fe5e13c16934 (r69, signed) | 38c9e83b3e4dcc99ca03d8075e6c37d2d2aee62050364c6e34acc7a9814f2244 |
+| formats-engine.tar.gz | r66, 1.3.2+2777c9020b87 (unsigned candidate) | 478a2b95741fe2961b130e5134e8100b7d35baf6bd56607a37f1652d9022191d |
+| tts-engine.zip | r77, 0.4.0+e782bc9220c0 (unsigned candidate) | 51de7679d9a2324a143c480d4ba7427e800f938737962388b4448f8cde2be7e2 |
+| ocr-engine.tar.gz | r72, 1.0.0+b06e92f58e6e (unsigned candidate) | b418ceaa3df339de8f599c07dea14fed5e307953842f4c70dd4412fc87edf69c |
 
-The subject is the last SIGNED cut, and all three are signed now: formats r63,
-ocr r69 and tts r76. A candidate is judged by extracting the delivered archive
-and running the gate on that; it becomes the subject when it is signed, not when
-it is judged. Earlier subjects are kept in the history of this repository's runs,
+These three rows are the files in this directory - the bytes the jobs extract - and they
+are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
+EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
+repository is supposed to catch rather than carry.
+
+The subject is the last SIGNED cut: formats r63, ocr r69 and tts r76. Every archive in
+the table above is a candidate that supersedes one of those and has not been signed
+yet. A candidate is judged by extracting the delivered archive and running the gate on
+that; it becomes the subject when it is signed, not when it is judged. Earlier subjects are kept in the history of this repository's runs,
 not here.
 
 All three carry one contract text, 0c095055a1ce, adopted in a single change, and
@@ -48,3 +53,18 @@ own `build` string against it, and print both beside the status of the cut. A
 mismatch is a red row: a stale package would otherwise let the gate pass a
 previous cut while a reader takes the green as a verdict on the current one.
 Superseding a cut means replacing the archive AND its record here in one commit.
+
+## For the next person who packs the formats engine
+
+r67 carries one change the tree has and the shipped cut does not: the formats suite
+builds its ffmpeg catalog once per process instead of thirteen times
+(`../docs/formats-suite-builds-one-catalog.md`). Until r67 is packed and landed here with
+its sha256 and build string in EXPECTED.json, the formats-suite job still runs r66 and
+still builds the catalog thirteen times, and still takes 33 to 40 minutes.
+
+The first run of `ShippedTableTests.test_the_live_ffmpeg_agrees_with_the_shipped_capability_table`
+on windows-latest is the one that says whether the shipped `data/capability.json` matches
+the runner's ffmpeg (9.1-essentials from gyan.dev, which is what the table records). If it
+reds there, it is the second of that test's two messages - the table is wrong about a
+build it claims to describe - and that is a real finding, not a flake. If it reds on a
+developer's machine, it is the first message, which says the table was not checked there.

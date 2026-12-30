@@ -60,6 +60,20 @@ A skip would have covered neither: it says "not checked" with nothing to read. T
 first case is a failure with a fact in it, and the two messages cannot be mistaken for
 each other.
 
+## When this takes effect
+
+This change is in the repository tree and the formats-suite job does not run the tree: it
+extracts `packages/formats-engine.tar.gz` and runs the tests inside that cut. So the gate
+keeps building the catalog thirteen times, and keeps taking 33 to 40 minutes, until the
+engine is repacked as r67 and landed with its sha256 and build string in
+`packages/EXPECTED.json`. The note for whoever packs it is in `packages/README.md`.
+
+The first run of `test_the_live_ffmpeg_agrees_with_the_shipped_capability_table` on
+windows-latest is the one that says whether the shipped `data/capability.json` matches the
+runner's ffmpeg. A red there is the test's second message - the table is wrong about a
+build it claims to describe - and that is a real finding rather than a flake. A red on a
+developer's machine is the first message, which says the table was not checked there.
+
 ## What it does not cover
 
 - **The cache is the live build, not the shipped table.** That is deliberate: a class
