@@ -1284,7 +1284,7 @@ jobs:
           $archive = Get-Item 'conformance/gate-archive/conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz'
           if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-ARCHIVE.txt names is not in conformance/gate-archive'; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256\s*:?\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
@@ -1493,8 +1493,8 @@ jobs:
           } else {
             Write-Output 'the gate wrote no report.md'
           }
-          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.5 itself errored'; exit 2 }
-          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.5 failed (exit $gate)"; exit 1 }
+          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.9 itself errored'; exit 2 }
+          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.9 failed (exit $gate)"; exit 1 }
 
       - name: Print each package's build identity as the gate computes it
         # This step measures and does not judge, so it runs whatever the steps above
