@@ -205,9 +205,7 @@ cp -a "$ROOT/." "$STAGE/$ARCHIVE_ROOT/"
 cd "$STAGE"
 TMPZIP="$TMP/engine.zip"
 rm -f "$TMPZIP"
-# Reproducible container: pin mtimes, feed sorted names, strip extra fields.
-find "$ARCHIVE_ROOT" -exec touch -h -d '@946684800' {} +
-find "$ARCHIVE_ROOT" -print | LC_ALL=C sort | TZ=UTC zip -qX "$TMPZIP" -@
+zip -qrX "$TMPZIP" "$ARCHIVE_ROOT"
 unzip -Z1 "$TMPZIP" > "$TMP/members.txt"
 if ! PYTHONDONTWRITEBYTECODE=1 python3 -B - "$ROOT" "$TMP/members.txt" <<'PY'
 import os
