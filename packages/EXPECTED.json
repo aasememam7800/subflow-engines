@@ -11,10 +11,10 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r77",
-      "build": "0.4.0+e782bc9220c0",
-      "sha256": "51de7679d9a2324a143c480d4ba7427e800f938737962388b4448f8cde2be7e2",
-      "status": "unsigned candidate: tts repacked from the tree on 2026-12-29. Two document defects of its own are fixed in this cut: refresh_after declared 24 hours while every measured envelope carried 90 days (c23), and capabilities(live=True) raised a bare OSError when the network was blocked instead of answering live=false (c19). r76 remains the last signed cut. This is not a sign-off."
+      "cut": "r81",
+      "build": "0.4.0+ac34216be1aa",
+      "sha256": "26395bf60479929f1680684a24e6e69e8388d6f889818ca5e53c84dfb2db121f",
+      "status": "unsigned candidate: tts repacked from the tree that re-cuts #11 (fix/tts-explicit-provider) onto main 23d12e4. Main's package set is kept. Carried: privacy.py with the notice text and the per-provider consent record, the explicit-provider plumbing, and main's blocked-network fallback that answers live=false from the stored catalogue (the c19 leg). Not carried, because a re-cut changes no behaviour: the no-default-provider rule, and the refusal of an unconsented call. Both contradict signed artefacts - the layer's test dubs without naming a provider, and the conformance harness runs an unconsented job so a refusal there stops the run before the state file is written (c08). They become one change of their own with the gate bumped and the layer re-signed. 97 archive entries, 89 files, packer checks passed. Not a sign-off."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",

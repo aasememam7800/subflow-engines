@@ -21,6 +21,7 @@ from tts_engine import contract
 from tts_engine.dub import DubOptions, dub_file
 from tts_engine.providers import edge as edge_module
 from tts_engine.providers.edge import EdgeProvider, cache_dir_beside_state
+from tts_engine.privacy import require_consent
 from tts_engine.providers.tone import ToneProvider
 from tts_engine.verify import verify_dir
 
@@ -46,6 +47,13 @@ def fake_service(monkeypatch):
 
     monkeypatch.setattr(edge_module.edge_tts, "list_voices", list_voices)
     return calls
+
+
+def consented(provider):
+    """Edge refuses without recorded consent; these tests are about the
+    cache, so they affirm the notice explicitly (the service is faked)."""
+    require_consent(provider, affirmed_this_run=True)
+    return provider
 
 
 def package_files():
@@ -94,7 +102,7 @@ def test_the_cache_location_is_inside_the_state_directory(tmp_path):
 
 def test_listing_voices_writes_nothing_beside_the_code(fake_service):
     before = package_files()
-    voices = asyncio.run(EdgeProvider().list_voices())
+    voices = asyncio.run(consented(EdgeProvider()).list_voices())
     assert [v.short_name for v in voices] == ["ar-EG-SalmaNeural", "en-US-AriaNeural"]
     assert package_files() == before, "listing voices added a file to the package"
 
@@ -108,8 +116,11 @@ async def fake():
     return [{"ShortName": "ar-EG-SalmaNeural", "Locale": "ar-EG", "Gender": "Female",
              "FriendlyName": "Salma"}]
 edge_tts.list_voices = fake
+from tts_engine.privacy import require_consent
 from tts_engine.providers.edge import EdgeProvider
-voices = asyncio.run(EdgeProvider().list_voices())
+provider = EdgeProvider()
+require_consent(provider, affirmed_this_run=True)
+voices = asyncio.run(provider.list_voices())
 print("VOICES", len(voices), voices[0].short_name)
 """
     done = run_in(root, code, tmp_path)
@@ -165,21 +176,21 @@ def test_a_whole_dub_writes_nothing_beside_the_code(tmp_path):
 
 def test_the_engine_caches_the_catalogue_in_the_state_directory(tmp_path, fake_service):
     state = str(tmp_path / "state" / "engine-state.json")
-    engine = contract.Engine(state_path=state)
-    caps = engine.capabilities(live=True)
+    engine = contract.Engine(state_path=state, provider_name="edge")
+    caps = engine.capabilities(live=True, online_consent=True)
     assert caps["languages"], caps
     cache = os.path.join(str(tmp_path / "state"), "voice-cache", "edge_voices.json")
     assert os.path.exists(cache), "the catalogue was not cached in the state directory"
     assert fake_service["n"] == 1
     # live still means probed now: the cache is a fallback, not a substitute
-    engine.capabilities(live=True)
+    engine.capabilities(live=True, online_consent=True)
     assert fake_service["n"] == 2
 
 
 def test_a_cache_that_cannot_be_written_costs_a_refetch_not_a_run(tmp_path, fake_service):
     blocker = tmp_path / "not-a-directory"
     blocker.write_text("this is a file, so a cache directory cannot be made here")
-    provider = EdgeProvider(cache_dir=str(blocker / "cache"))
+    provider = consented(EdgeProvider(cache_dir=str(blocker / "cache")))
     voices = asyncio.run(provider.list_voices())
     assert len(voices) == 2, "a failed cache write took the voice list with it"
 
@@ -187,7 +198,7 @@ def test_a_cache_that_cannot_be_written_costs_a_refetch_not_a_run(tmp_path, fake
 def test_the_fallback_cache_is_read_when_the_service_is_down(tmp_path, monkeypatch,
                                                             fake_service):
     cache = tmp_path / "cache"
-    provider = EdgeProvider(cache_dir=str(cache))
+    provider = consented(EdgeProvider(cache_dir=str(cache)))
     asyncio.run(provider.list_voices())              # writes the cache
     assert os.path.exists(cache / "edge_voices.json")
 
@@ -195,7 +206,7 @@ def test_the_fallback_cache_is_read_when_the_service_is_down(tmp_path, monkeypat
         raise OSError("no network")
 
     monkeypatch.setattr(edge_module.edge_tts, "list_voices", offline)
-    fresh = EdgeProvider(cache_dir=str(cache))
+    fresh = consented(EdgeProvider(cache_dir=str(cache)))
     voices = asyncio.run(fresh.list_voices())
     assert [v.short_name for v in voices] == ["ar-EG-SalmaNeural", "en-US-AriaNeural"]
 
@@ -208,5 +219,5 @@ def test_no_cache_means_no_file_anywhere(tmp_path, monkeypatch):
     monkeypatch.setattr(edge_module.edge_tts, "list_voices", offline)
     before = package_files()
     with pytest.raises(Exception):
-        asyncio.run(EdgeProvider().list_voices())
+        asyncio.run(consented(EdgeProvider()).list_voices())
     assert package_files() == before

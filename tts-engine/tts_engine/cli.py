@@ -25,8 +25,49 @@ def _safe_console() -> None:
             pass
 
 
+def _state_path(args) -> str:
+    """Where a consent record may live: the app-owned state file, or nowhere.
+
+    The CLI invents no directory of its own. With no --state-dir and no
+    environment path, consent is affirmed for this run only and asked
+    again next run.
+    """
+    state_dir = getattr(args, "state_dir", None)
+    if state_dir:
+        return os.path.join(state_dir, "engine-state.json")
+    return os.environ.get(STATE_VAR) or os.environ.get(BUILD_ENV_VAR) or ""
+
+
+def _consent(provider, args) -> None:
+    """The privacy gate, before any catalogue request or subtitle text.
+
+    An online provider (edge) refuses with privacy_consent_required
+    unless this run affirms the notice (--online-consent) or a consent
+    record for this provider already sits in the state file. Offline
+    providers pass untouched. There is no silent switch to another
+    provider when consent is missing.
+    """
+    from .privacy import require_consent
+    require_consent(provider, state_path=_state_path(args),
+                    affirmed_this_run=bool(getattr(args, "online_consent", False)))
+
+
+def _add_provider_args(p) -> None:
+    p.add_argument("--provider", required=True,
+                   help="voice provider, chosen explicitly (edge = online Edge service)")
+    p.add_argument("--online-consent", action="store_true",
+                   help="affirm the privacy notice for an online provider: the text "
+                        "of every subtitle line is sent to the service over the "
+                        "internet (required for edge unless consent is already "
+                        "recorded in the state file; see --state-dir)")
+    p.add_argument("--state-dir", default=None,
+                   help=f"directory holding engine-state.json, where a consent "
+                        f"record persists (or set {STATE_VAR})")
+
+
 async def _voices(args) -> int:
     provider = get_provider(args.provider)
+    _consent(provider, args)
     voices = await provider.list_voices()
     lang = (args.lang or "").lower()
     rows = [v for v in voices if (not lang or v.locale.lower().startswith(lang))]
@@ -44,6 +85,7 @@ async def _voices(args) -> int:
 
 async def _dub(args) -> int:
     provider = get_provider(args.provider)
+    _consent(provider, args)
     opts = DubOptions(
         voice=args.voice or "",
         out_dir=args.out,
@@ -52,7 +94,7 @@ async def _dub(args) -> int:
         max_parallel=args.max_parallel,
         strip_markup=not args.keep_markup,
         total_ms=args.total_ms,
-        keep_clips=not args.drop_clips,
+        keep_clips=args.keep_clips,
         allow_script_mismatch=args.allow_script_mismatch,
         encoding=args.encoding or "",
         sync=SyncOptions(max_speed=args.max_speed, min_gap_ms=args.min_gap,
@@ -139,7 +181,7 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("voices", help="list available voices")
-    p.add_argument("--provider", default="edge")
+    _add_provider_args(p)
     p.add_argument("--lang", default="")
     p.add_argument("--gender", default="")
     p.add_argument("--limit", type=int, default=50)
@@ -151,7 +193,7 @@ def main(argv=None) -> int:
     p.add_argument("--lang", action="append", default=None,
                    help="language or language=voice, repeatable: --lang ar=ar-EG-SalmaNeural --lang en")
     p.add_argument("--out", required=True)
-    p.add_argument("--provider", default="edge")
+    _add_provider_args(p)
     p.add_argument("--fmt", default="mp3", choices=["mp3", "wav"])
     p.add_argument("--max-speed", type=float, default=1.6)
     p.add_argument("--min-gap", type=int, default=40)
@@ -161,7 +203,13 @@ def main(argv=None) -> int:
     p.add_argument("--total-ms", type=int, default=None)
     p.add_argument("--max-parallel", type=int, default=4)
     p.add_argument("--keep-markup", action="store_true")
-    p.add_argument("--drop-clips", action="store_true", help="delete the per-cue clips when done")
+    p.add_argument("--keep-clips", dest="keep_clips", action="store_true",
+                   help="keep the per-cue clips (about 4.5 MiB per minute of film, "
+                        "per language); dropped by default, verify does not need them")
+    # Deprecated alias, accepted so old scripts keep working with the new
+    # meaning already in force: clips are dropped unless --keep-clips.
+    p.add_argument("--drop-clips", dest="keep_clips", action="store_false",
+                   help="deprecated: clips are dropped by default")
     p.add_argument("--allow-script-mismatch", action="store_true",
                    help="speak text whose script differs from the voice (the engine does not translate)")
     p.add_argument("--encoding", default=None,
@@ -175,10 +223,10 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("capabilities",
                        help="print the capability answer (needs a state path)")
-    p.add_argument("--state-dir", default=None,
-                   help=f"directory holding engine-state.json (or set {STATE_VAR})")
-    p.add_argument("--provider", default="edge")
-    p.add_argument("--live", action="store_true", help="query the provider instead of the snapshot")
+    _add_provider_args(p)
+    p.add_argument("--live", action="store_true",
+                   help="query the provider instead of the snapshot (an online "
+                        "provider needs --online-consent or a recorded consent)")
 
     p = sub.add_parser("manifest", help="print the manifest")
 
@@ -200,7 +248,9 @@ def main(argv=None) -> int:
             if not path:
                 raise RuntimeError(NO_PATH)
             engine = Engine(state_path=path, provider_name=args.provider)
-            print(json.dumps(engine.capabilities(live=args.live), ensure_ascii=False, indent=2))
+            print(json.dumps(engine.capabilities(live=args.live,
+                                                 online_consent=args.online_consent),
+                             ensure_ascii=False, indent=2))
             return 0
         if args.cmd == "manifest":
             from .contract import Engine
@@ -217,6 +267,14 @@ def main(argv=None) -> int:
         return 3
     except (ValueError, RuntimeError, FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        notice = getattr(exc, "notice", None)
+        if notice:
+            # The refusal carries the notice the user must see before any
+            # send; show it, and name the flag that affirms it. Nothing
+            # was sent, and no other provider was substituted.
+            print(notice, file=sys.stderr)
+            print("Re-run with --online-consent to affirm, or record consent "
+                  "once with --online-consent --state-dir DIR.", file=sys.stderr)
         return 2
     return 2
 

@@ -77,7 +77,9 @@ strings. The shape above is contract 1.4's; only the vocabulary is this engine's
   can branch on (`readback`, `verify`, `binary_missing`, `input_missing`,
   `inputs_malformed`, `options_malformed`, `job_malformed`, `state_path`,
   `text_language_uncovered`, `run_failed`, `no_language`,
-  `unsupported_operation`, `provider_unavailable`, `catalogue_unavailable`,
+  `unsupported_operation`, `provider_not_specified`, `provider_unknown`,
+  `provider_mismatch`, `privacy_consent_required`, `provider_unavailable`,
+  `catalogue_unavailable`,
   `voice_language_mismatch`, `provider_failed`, `cancelled`, `bad_timestamp`,
   `bad_encoding`, `output_busy`, `no_usable_audio`, `no_speakable_text`, `mux`,
   `video_audio_mismatch`, `track_shorter_than_source`, `video_unreadable`,
@@ -85,6 +87,15 @@ strings. The shape above is contract 1.4's; only the vocabulary is this engine's
   readable detail. A state store that cannot be written does not produce an
   error: the delivery is complete, and the code appears as a warning instead
   (`state_lock_timeout`, `state_unreadable`, `state_write`).
+
+Four of those codes are refusals before anything is sent anywhere, and a
+consumer branches on them differently from a run failure:
+`provider_not_specified` means no provider was chosen — there is no default
+provider, and none will be selected for the caller; `provider_unknown` means
+the named provider does not exist and no substitute was used;
+`provider_mismatch` means an injected provider does not match the named one;
+`privacy_consent_required` means the chosen provider is online and its
+privacy notice has not been affirmed or recorded.
 
 `test_every_emitted_error_code_is_documented` requires every code the code can emit
 to appear in this file, so this appendix cannot be dropped while the codes exist.

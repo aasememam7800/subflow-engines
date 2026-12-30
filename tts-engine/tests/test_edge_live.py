@@ -8,6 +8,7 @@ import os
 import pytest
 
 from tts_engine.dub import DubOptions, dub_file
+from tts_engine.privacy import require_consent
 from tts_engine.providers.edge import EdgeProvider
 from tts_engine.verify import verify_dir
 
@@ -24,15 +25,22 @@ SRT = """1
 """
 
 
+def _edge():
+    # RUN_LIVE_TTS=1 is the explicit opt-in; affirm the notice with it
+    provider = EdgeProvider()
+    require_consent(provider, affirmed_this_run=True)
+    return provider
+
+
 def test_lists_arabic_voices():
-    voices = asyncio.run(EdgeProvider().list_voices())
+    voices = asyncio.run(_edge().list_voices())
     arabic = [v for v in voices if v.language == "ar"]
     assert len(arabic) >= 10
     assert any(v.short_name == "ar-EG-SalmaNeural" for v in arabic)
 
 
 def test_synthesizes_arabic_with_word_boundaries(tmp_path):
-    provider = EdgeProvider()
+    provider = _edge()
     result = asyncio.run(provider.synthesize("مرحبا بكم في اختبار المزامنة الآن",
                                              "ar-EG-ShakirNeural", str(tmp_path / "a.mp3")))
     assert result.duration_ms > 800
@@ -46,7 +54,7 @@ def test_live_dub_is_synchronized(tmp_path):
     src = tmp_path / "in.srt"
     src.write_text(SRT, encoding="utf-8")
     opts = DubOptions(voice="ar-EG-SalmaNeural", out_dir=str(tmp_path / "out"), provider="edge")
-    report = asyncio.run(dub_file(str(src), opts, EdgeProvider()))
+    report = asyncio.run(dub_file(str(src), opts, _edge()))
     assert report["totals"]["spoken"] == 2
     result = verify_dir(str(tmp_path / "out"))
     assert result["ok"], result
@@ -55,7 +63,8 @@ def test_live_dub_is_synchronized(tmp_path):
 
 def test_all_nine_languages_dub_and_verify(tmp_path):
     from tts_engine.language_check import check_all
-    matrix = asyncio.run(check_all("edge", str(tmp_path / "languages")))
+    matrix = asyncio.run(check_all("edge", str(tmp_path / "languages"),
+                                   online_consent=True))
     assert matrix["ok"], [r for r in matrix["languages"] if not r["verify_ok"]]
     assert len(matrix["languages"]) == 9
     for row in matrix["languages"]:

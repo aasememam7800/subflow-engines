@@ -14,7 +14,8 @@ result = dub(DubRequest(
     subtitles="in.srt",
     out_dir="out",
     languages=[Target("ar", "ar-EG-SalmaNeural"), Target("en", "en-US-AriaNeural")],
-    provider="edge",
+    provider="edge",          # chosen explicitly; there is no default provider
+    online_consent=True,      # only after the app showed the privacy notice
 ))
 if result.ok:
     print(result.outputs["ar"].audio)      # out/ar/dub_ar.mp3
@@ -73,10 +74,14 @@ reading Arabic with an English voice. `allow_script_mismatch=True` (CLI:
 pip install -r requirements.txt          # edge-tts + numpy
 # ffmpeg and ffprobe on PATH (TTS_FFMPEG / TTS_FFPROBE override)
 
-python3 -m tts_engine voices --lang ar
-python3 -m tts_engine dub --srt in.srt --out out --lang ar=ar-EG-SalmaNeural --verify
-python3 -m tts_engine dub --srt in.srt --out out --lang ar=ar-EG-SalmaNeural --lang en --verify
-python3 -m tts_engine dub --srt in.srt --out out --voice en-US-AriaNeural --video in.mp4 --video-out dubbed.mp4
+# --provider is required: no provider is chosen for you. Edge is an online,
+# unofficial service, so it also needs --online-consent (the text of every
+# subtitle line is sent to it over the internet), unless consent is already
+# recorded in the state file named by --state-dir.
+python3 -m tts_engine voices --provider edge --online-consent --lang ar
+python3 -m tts_engine dub --srt in.srt --out out --lang ar=ar-EG-SalmaNeural --provider edge --online-consent --verify
+python3 -m tts_engine dub --srt in.srt --out out --lang ar=ar-EG-SalmaNeural --lang en --provider edge --online-consent --verify
+python3 -m tts_engine dub --srt in.srt --out out --voice en-US-AriaNeural --provider edge --online-consent --video in.mp4 --video-out dubbed.mp4
 python3 -m tts_engine verify --dir out/ar
 ```
 
@@ -92,7 +97,11 @@ python3 -m tts_engine verify --dir out/ar
 | `--overflow-policy` | `report` | or `shift` (push later cues, 1.5 s for the whole file) |
 | `--total-ms` | subtitle end + 250 ms | fixed track length; shorter than the subtitles is an error |
 | `--max-parallel` | 4 | the most requests in flight at once; a ceiling the caller sets, not a rate. Pacing is the provider adapter's job |
-| `--drop-clips` | off | delete the per-cue clips when done |
+| `--provider` | required | voice provider, chosen explicitly (`edge` = online Edge service) |
+| `--online-consent` | off | affirm the privacy notice for an online provider; without it (or a recorded consent) the run refuses with `privacy_consent_required` and nothing is sent |
+| `--state-dir` | none | directory holding `engine-state.json`, where a consent record persists |
+| `--keep-clips` | off | keep the per-cue clips (about 4.5 MiB per minute of film, per language); dropped by default |
+| `--drop-clips` | deprecated | clips are dropped by default |
 | `--allow-script-mismatch` | off | speak text whose script differs from the voice |
 | `--mux-mode` | `replace` | or `mix`; the picture is never cut to the dub |
 
@@ -223,10 +232,11 @@ minute of film with clips and 3.9 MiB per minute without. A two-hour film is
 therefore about 1.0 GiB with clips and 0.46 GiB without. The independent
 reviewer's figure of 0.8 GB for a two-hour film falls inside that bracket.
 
-`--drop-clips` deletes the run's clip directory, and the `clips/` parent when no
-other run is using it, after the report is written. Everything `verify` measures
-(`dub.wav`, the retimed SRT, the report) stays, so a run with dropped clips
-still verifies.
+Clips are dropped by default: the run's clip directory, and the `clips/` parent
+when no other run is using it, are deleted after the report is written.
+`--keep-clips` keeps them, at the size above. Everything `verify` measures
+(`dub.wav`, the retimed SRT, the report) stays either way, so a run with
+dropped clips still verifies.
 
 The namespace under `clips/` is the first 12 hex digits of a hash of the
 subtitle path, the voice, the file prefix, and the cues' start times and text.

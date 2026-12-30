@@ -5,7 +5,7 @@ and tight slots, where speech is fastest and the characters-per-second bound has
 the least room. The same script produced the "samples" block of
 `records/matrix-2026-12-26.json`.
 
-    python3 tools/matrix_samples.py --out /tmp/samples
+    python3 tools/matrix_samples.py --out /tmp/samples --online-consent
 
 Needs: `edge-tts` and `numpy` installed, `ffmpeg` and `ffprobe` on PATH, and a
 network. The voices are Microsoft Edge's live service; with no network the run
@@ -24,6 +24,7 @@ sys.path.insert(0, ROOT)
 from tts_engine import subtitles                                     # noqa: E402
 from tts_engine.dub import (DubOptions, MAX_CPS, MIN_CPS, MIN_SPEECH_MS,  # noqa: E402
                             cue_audio_problem, dub_file, spoken_coverage)
+from tts_engine.privacy import require_consent                       # noqa: E402
 from tts_engine.providers import get_provider                        # noqa: E402
 from tts_engine.verify import verify_dir                             # noqa: E402
 
@@ -35,8 +36,9 @@ def shipped():
         return json.load(fh)
 
 
-async def one(sample, out_root):
+async def one(sample, out_root, online_consent=False):
     provider = get_provider("edge")
+    require_consent(provider, affirmed_this_run=online_consent)
     opts = DubOptions(voice=sample["voice"],
                       out_dir=os.path.join(out_root, sample["sample"]), provider="edge")
     report = await dub_file(os.path.join(ROOT, "samples", sample["sample"] + ".srt"),
@@ -64,13 +66,16 @@ async def one(sample, out_root):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="re-measure the shipped samples")
     parser.add_argument("--out", required=True, help="directory for the fresh runs")
+    parser.add_argument("--online-consent", action="store_true",
+                        help="affirm the privacy notice: each sample line is sent "
+                             "to the online Edge service over the internet")
     args = parser.parse_args(argv)
 
     record = shipped()
     rows = []
     for sample in record["samples"]:
         print("%s: %s ..." % (sample["sample"], sample["voice"]), flush=True)
-        row = asyncio.run(one(sample, args.out))
+        row = asyncio.run(one(sample, args.out, online_consent=args.online_consent))
         print("  spoken %d failed %d verify %s max rate %s"
               % (row["spoken"], row["failed"], row["verify_ok"], row["max_rate"]), flush=True)
         rows.append(row)

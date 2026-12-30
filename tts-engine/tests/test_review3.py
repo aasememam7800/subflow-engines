@@ -198,8 +198,10 @@ def test_two_runs_in_one_directory_keep_their_clips_apart(tmp_path):
                             "A different opening line entirely.")
     src_a = write_srt(tmp_path / "a", SRT_FIT)
     src_b = write_srt(tmp_path / "b", other)
-    first = dub(src_a, out, ToneProvider())
-    second = dub(src_b, out, ToneProvider())
+    # clips are dropped by default now; keeping them is the explicit ask
+    # this test is about
+    first = dub(src_a, out, ToneProvider(), keep_clips=True)
+    second = dub(src_b, out, ToneProvider(), keep_clips=True)
     assert first["clips_dir"] != second["clips_dir"]
     assert first["clips_dir"].startswith("clips")
     dir_a = os.path.join(str(out), first["clips_dir"])
@@ -210,7 +212,7 @@ def test_two_runs_in_one_directory_keep_their_clips_apart(tmp_path):
     assert os.path.getsize(clip_a) != os.path.getsize(clip_b)
     # a third run of the first source reuses its own namespace, so it is
     # reproducible rather than merely unique
-    third = dub(src_a, out, ToneProvider())
+    third = dub(src_a, out, ToneProvider(), keep_clips=True)
     assert third["clips_dir"] == first["clips_dir"]
     # each run's report points at its own clips and verifies against them
     for report in (first, second, third):
@@ -327,7 +329,11 @@ def test_the_cli_reports_cancellation_with_its_own_exit_code(tmp_path, monkeypat
 def test_a_hung_subprocess_is_killed_at_its_bound():
     start = time.monotonic()
     with pytest.raises(RuntimeError) as err:
-        audio._run(["sleep", "5"], timeout=0.4)
+        # sys.executable, not the Unix `sleep` command: Windows has no
+        # sleep.exe, so the child died with FileNotFoundError before the
+        # timeout this test exists to prove was ever reached.
+        audio._run([sys.executable, "-c", "import time; time.sleep(5)"],
+                   timeout=0.4)
     assert "time limit" in str(err.value)
     assert time.monotonic() - start < 3.0
 
@@ -485,6 +491,18 @@ def test_the_retry_and_pacing_contract_has_a_single_attempt_default():
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import archive_policy  # noqa: E402  the rule the packer itself applies
 
+import shutil as _shutil  # noqa: E402
+
+# tools/pack.sh is a POSIX shell script. On a machine with no `sh` on PATH
+# (a stock Windows install) these four end-to-end packer tests cannot run
+# the packer at all: subprocess raised FileNotFoundError, which read as a
+# packer failure when nothing had been packed or refused. Skip by name
+# there; the policy tests above still run everywhere, and any machine
+# with a shell (Linux, macOS, Git Bash on PATH) runs the packer for real.
+requires_sh = pytest.mark.skipif(
+    _shutil.which("sh") is None,
+    reason="tools/pack.sh needs a POSIX sh on PATH (absent on stock Windows)")
+
 SKIP_DIRS = set(archive_policy.PACKER_CLEANS) | {".git"}
 
 
@@ -564,6 +582,7 @@ def _refresh_manifest(root):
     assert done.returncode == 0, done.stderr[-2000:]
 
 
+@requires_sh
 def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path):
     # The end-to-end form: the packer is the thing that decides what ships, so
     # the refusal has to come from it, on a tree that really holds the file.
@@ -612,6 +631,7 @@ def test_the_packer_refuses_a_script_from_a_directory_the_walker_skips(tmp_path)
     assert "never ships" in out, out[-2000:]        # the policy's own reason
 
 
+@requires_sh
 def test_the_packer_accepts_the_tree_as_it_stands():
     done = subprocess.run(["sh", os.path.join(ROOT, "tools", "pack.sh"), "--check"],
                           capture_output=True, text=True, cwd=ROOT)
@@ -661,6 +681,7 @@ def test_the_licence_texts_named_are_the_ones_shipped():
     assert "LICENSES/" in third_party
 
 
+@requires_sh
 def test_the_packer_names_the_archive_root_the_policy_names(tmp_path):
     """The seam a shell script cannot import: what pack.sh names the root versus the policy.
 
@@ -703,6 +724,7 @@ def test_the_packer_names_the_archive_root_the_policy_names(tmp_path):
     assert not archive_policy.check_paths(names), archive_policy.check_paths(names)
 
 
+@requires_sh
 def test_the_build_value_recomputes_from_the_archive(tmp_path):
     """`build` must be recomputable by whoever holds the archive, not only by the tree.
 
@@ -1065,7 +1087,8 @@ def test_the_live_answer_keeps_the_shape_and_the_meaning_of_the_offline_one(tmp_
 
     engine = contract.Engine(state_path=str(tmp_path / "state.json"))
     offline = engine.capabilities(live=False)
-    live = engine.capabilities(live=True, provider=Catalogue())
+    live = engine.capabilities(live=True, provider=Catalogue(),
+                               online_consent=True)
 
     assert set(offline) == set(live), sorted(set(offline) ^ set(live))
     assert [row["tag"] for row in live["languages"]] == \
