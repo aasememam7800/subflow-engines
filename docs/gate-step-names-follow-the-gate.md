@@ -47,10 +47,11 @@ what the job does rather than to what it is called.
   step's note on why the context moved, the ocr-remeasure comments on what 1.4.5's `c06`
   found, the layer-flag note, and the `FLAKED` message in `selftest_label.py`.
 
-## Left alone on purpose
+## Left alone here, and decided the same day
 
-`selftest_label.py` still classifies a `c19d`-only self-test failure as `FLAKED` and
-prints "that is a flake in the frozen 1.4.5 cut". On 1.4.9 that sentence would excuse a
-real defect. The job still goes red on that verdict, so nothing is silently passed, but
-the label is now the wrong label. It is a decision about what the labeller should say for
-this cut, not a rename, so it stays where it is until it is decided.
+`selftest_label.py` still classified a `c19d`-only self-test failure as `FLAKED` when
+this rename landed, and printed "that is a flake in the frozen 1.4.5 cut". That was a
+decision about what the labeller should say for this cut, not a rename, so it was left
+alone here. It was decided the same day and is recorded in
+`docs/the-labeller-has-no-flake-verdict.md`: the verdict is gone, and a `c19d`-only
+failure is a finding.

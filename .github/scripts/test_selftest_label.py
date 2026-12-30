@@ -47,17 +47,26 @@ class LabellerTests(unittest.TestCase):
         self.assertEqual(verdict, "PASSED")
         self.assertIn("every check was seen to fail", sentence)
 
-    def test_only_the_clock_case_off_is_a_flake(self):
+    def test_a_c19d_only_failure_is_a_finding_and_is_named(self):
+        # The same input used to read as a flake, because the frozen 1.4.5 cut's c19d
+        # case read a wall clock. 1.4.9 steps a counter, so this is a finding, and the
+        # labeller has no verdict that would excuse it.
         verdict, sentence = selftest_label.label(CLEAN, 1)
-        self.assertEqual(verdict, "FLAKED")
+        self.assertEqual(verdict, "FAILED")
         self.assertIn("c19d", sentence)
-        self.assertIn("fl ake".replace(" ", ""), sentence)
+        self.assertNotIn("flake", sentence.lower())
 
-    def test_a_second_case_off_is_a_failure_and_is_named(self):
+    def test_a_second_case_off_is_a_failure_and_both_are_named(self):
         verdict, sentence = selftest_label.label(TWO_OFF, 1)
         self.assertEqual(verdict, "FAILED")
         self.assertIn("c06-wrong-median", sentence)
-        self.assertNotIn("c19d", sentence.split(":", 1)[1])
+        self.assertIn("c19d", sentence)
+
+    def test_no_outcome_is_ever_labelled_a_flake(self):
+        for text, code in ((ALL_GOOD, 0), (CLEAN, 1), (TWO_OFF, 1), (OTHER_OFF_ONLY, 1)):
+            verdict, sentence = selftest_label.label(text, code)
+            self.assertNotEqual(verdict, "FLAKED")
+            self.assertNotIn("flake", sentence.lower())
 
     def test_a_case_that_is_not_the_clock_case_is_a_failure(self):
         verdict, sentence = selftest_label.label(OTHER_OFF_ONLY, 1)
