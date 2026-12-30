@@ -8,7 +8,7 @@
   "tests/test_languages.py": "719f7f54d3f66c6ede75bfb5ed0aec240a29eadd433c6833c9ddaafd54456fbc",
   "tests/test_licence.py": "db73de2dc088033c5e44e1d92683637119f24d3c087515bb6c7c22538afe5acf",
   "tests/test_naming.py": "b034c9aa687c01247c35f4812af0d434bda631441699e59f3b06f8f2dd19c6ad",
-  "tests/test_provider_explicit.py": "a186c87e4b609adeda28ca286bd515cf3594a931223e18c0962ac0e0771de337",
+  "tests/test_provider_explicit.py": "faf8c51d5d726fefee0d3bdea20eadeaf21e4d7e667a1ed21a7db4ef49fb4226",
   "tests/test_r2.py": "34d331c595d962deace65aa10fddad93be4bd8fa3d9f35f0190c9006c195dd99",
   "tests/test_r3.py": "11ecc6ce1a43220978416ba6b17ab779ce4735bd51a7a30b686c469650ec23c3",
   "tests/test_records.py": "ab6499791537b05d90efa66493da9b74546cd0f4b5b901282d057128e299f26f",

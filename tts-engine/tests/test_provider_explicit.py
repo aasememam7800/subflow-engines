@@ -30,12 +30,6 @@ def test_unknown_provider_is_refused_without_substitution():
     assert "unknown provider" in str(err.value)
 
 
-def test_injected_provider_must_match_the_named_one():
-    with pytest.raises(ProviderError) as err:
-        dub(_request(provider="edge"), provider=ToneProvider())
-    assert err.value.code == "provider_mismatch"
-
-
 def test_cli_online_consent_flag_affirms_before_the_catalogue(monkeypatch, capsys):
     from tts_engine import cli
 

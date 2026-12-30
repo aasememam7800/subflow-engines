@@ -11,9 +11,9 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r80",
-      "build": "0.4.0+9ea2800b0e4d",
-      "sha256": "62dd61a63588eb72d8e4185911514f6bf3f68650a0b0c756d24e305c299c2256",
+      "cut": "r81",
+      "build": "0.4.0+ac34216be1aa",
+      "sha256": "26395bf60479929f1680684a24e6e69e8388d6f889818ca5e53c84dfb2db121f",
       "status": "unsigned candidate: tts repacked from the tree that re-cuts #11 (fix/tts-explicit-provider) onto main 23d12e4. Main's package set is kept. Carried: privacy.py with the notice text and the per-provider consent record, the explicit-provider plumbing, and main's blocked-network fallback that answers live=false from the stored catalogue (the c19 leg). Not carried, because a re-cut changes no behaviour: the no-default-provider rule, and the refusal of an unconsented call. Both contradict signed artefacts - the layer's test dubs without naming a provider, and the conformance harness runs an unconsented job so a refusal there stops the run before the state file is written (c08). They become one change of their own with the gate bumped and the layer re-signed. 97 archive entries, 89 files, packer checks passed. Not a sign-off."
     },
     "ocr-engine": {
