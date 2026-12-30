@@ -22,10 +22,32 @@ binary:
 | 69b0187 | fix/ocr-merge-readiness | 163365879059 | formats-measure (2) | 2026-12-30T15:23:31Z |
 | 5b8e5a5 | fix/tts-explicit-provider | 163369284119 | formats-measure (1) | 2026-12-30T15:31:17Z |
 | 5b8e5a5 | fix/tts-explicit-provider | 163369284213 | formats-measure (6) | 2026-12-30T15:31:34Z |
+| 81fc2e6 | fix/ocr-merge-readiness | 163373245010 | formats-measure (0) | 2026-12-30T15:34:5xZ |
+| 81fc2e6 | fix/ocr-merge-readiness | 163373245181 | formats-measure (1) | 2026-12-30T15:34:5xZ |
+| 81fc2e6 | fix/ocr-merge-readiness | 163373245559 | formats-measure (5) | 2026-12-30T15:34:5xZ |
+| 81fc2e6 | fix/ocr-merge-readiness | 163373245110 | formats-measure (6) | 2026-12-30T15:34:5xZ |
+| 81fc2e6 | fix/ocr-merge-readiness | 163373244939 | ocr-engine | 2026-12-30T15:34:57Z |
 
 The same shard that failed this way on one head passed on the next one
 (formats-measure (2) on ea81813), which is what an upstream outage looks like
 rather than a branch defect.
+
+## The dependency is not confined to formats-measure
+
+The ocr-engine job downloads the same FFmpeg as its fourth step, so the same
+outage reaches it. On head 81fc2e6 (job 163373244939) that step failed, and the
+steps after it were skipped: installing tesseract, installing the test
+dependency, and the tesseract discovery probe. The job then failed with
+
+    import: FAILED to import the package: ModuleNotFoundError: No module named 'numpy'
+
+which reads like a packaging defect and is not one: numpy is in the engine's
+requirements, and the step that installs them never ran because it sits
+downstream of the FFmpeg step. The same job on main (163316104834) installs the
+same requirements from the same file and is green.
+
+So one third-party outage can turn several required contexts red at once, and
+the errors it leaves behind name the wrong thing.
 
 ## Why this is a finding and not a flake
 
