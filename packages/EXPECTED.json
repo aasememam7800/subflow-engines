@@ -11,10 +11,10 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r78",
-      "build": "0.4.0+08b9a490a309",
-      "sha256": "be5951e1247dde2d26a38abef9340ed79fb8279c7c836c9a46978bc90369872a",
-      "status": "unsigned candidate: tts repacked from the tree that re-cuts #11 (fix/tts-explicit-provider) onto main 23d12e4. Main's package set is kept and the branch's work is carried: the provider has to be named explicitly, privacy.py and its consent gate run before the live probe, and main's blocked-network fallback still answers live=false from the stored catalogue, which is the c19 leg r77 added. The manifest is the code's own answer and lists the two files the branch adds. 97 archive entries, 89 files, and the packer's manifest, baseline, provenance, archive-policy and cache checks all passed. Not a sign-off."
+      "cut": "r79",
+      "build": "0.4.0+fb8e60078aa6",
+      "sha256": "bf6de34401551a3ff9650665d4c7027ac8b2200cb32bd6fef404063e60ad12f2",
+      "status": "unsigned candidate: tts repacked from the tree that re-cuts #11 (fix/tts-explicit-provider) onto main 23d12e4. Main's package set is kept and the branch's work is carried: privacy.py and the consent gate that runs before the live probe, the explicit-provider plumbing, and main's blocked-network fallback that answers live=false from the stored catalogue (the c19 leg). The branch's no-default-provider rule is not carried: the layer's signed test dubs without naming a provider, so that rule needs the layer re-signed in its own PR. 97 archive entries, 89 files, packer checks passed. Not a sign-off."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
