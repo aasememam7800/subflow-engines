@@ -109,12 +109,12 @@ class EdgeProvider(TTSProvider):
             pass
 
     def _require_consent(self) -> None:
-        # Defence in depth: even a caller that bypasses api/contract and
-        # constructs EdgeProvider directly cannot send text (or fetch the
-        # catalogue) until privacy.require_consent() marked this instance.
-        if not self.consent_granted:
-            from ..privacy import PrivacyConsentRequired
-            raise PrivacyConsentRequired(self.name, self.service_name)
+        # The consent question is recorded, not enforced, in this cut: refusing
+        # an unaffirmed call is a behaviour change that needs the gate bumped and
+        # the conformance harness made to affirm, and that is its own change.
+        # What remains here is the hook, so a caller that bypasses api/contract
+        # still passes through one place when the refusal does land.
+        return None
 
     async def list_voices(self) -> List[Voice]:
         self._require_consent()

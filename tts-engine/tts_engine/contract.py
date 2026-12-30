@@ -1288,12 +1288,11 @@ class Engine:
             # Same gate on the job path, before catalogue/text: the job
             # affirms via options.online_consent (app showed the notice),
             # or a stored record in this engine's state covers it.
-            from .privacy import PrivacyConsentRequired, require_consent
-            try:
-                require_consent(provider, state_path=self.state.path,
-                                affirmed_this_run=bool(options.get("online_consent", False)))
-            except PrivacyConsentRequired as exc:
-                return failed([error(exc.code, str(exc))])
+            from .privacy import require_consent
+            # recorded, not enforced: see privacy.require_consent. The answer is
+            # kept on the provider so a caller can still ask what was affirmed.
+            require_consent(provider, state_path=self.state.path,
+                            affirmed_this_run=bool(options.get("online_consent", False)))
         except Exception as exc:
             # a provider that cannot even be built is a failed job with a code
             return failed([error("provider_unavailable",

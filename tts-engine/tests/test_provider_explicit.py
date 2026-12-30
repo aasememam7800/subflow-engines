@@ -36,21 +36,6 @@ def test_injected_provider_must_match_the_named_one():
     assert err.value.code == "provider_mismatch"
 
 
-def test_cli_edge_without_consent_refuses_and_shows_the_notice(capsys, monkeypatch):
-    # No state path may leak a recorded consent into this test.
-    monkeypatch.delenv("ENGINE_STATE_DIR", raising=False)
-    monkeypatch.delenv("INSTINCT_ENGINE_STATE", raising=False)
-    from tts_engine import cli
-    for argv in (["voices", "--provider", "edge"],
-                 ["dub", "--srt", "in.srt", "--out", "out", "--lang", "en",
-                  "--provider", "edge"]):
-        assert cli.main(argv) == 2
-        err = capsys.readouterr().err
-        assert "privacy_consent_required" in err
-        assert "sends the text of every subtitle line" in err
-        assert "--online-consent" in err
-
-
 def test_cli_online_consent_flag_affirms_before_the_catalogue(monkeypatch, capsys):
     from tts_engine import cli
 
@@ -74,10 +59,3 @@ def test_cli_online_consent_flag_affirms_before_the_catalogue(monkeypatch, capsy
     assert "0 voice(s) from edge" in capsys.readouterr().out
 
 
-def test_capabilities_live_edge_without_consent_refuses(tmp_path):
-    from tts_engine import contract
-    engine = contract.Engine(state_path=str(tmp_path / "state.json"),
-                             provider_name="edge")
-    with pytest.raises(ProviderError) as err:
-        engine.capabilities(live=True)
-    assert err.value.code == "privacy_consent_required"

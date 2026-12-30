@@ -15,7 +15,7 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | r66, 1.3.2+2777c9020b87 (unsigned candidate) | 478a2b95741fe2961b130e5134e8100b7d35baf6bd56607a37f1652d9022191d |
-| tts-engine.zip | r79, 0.4.0+fb8e60078aa6 (unsigned candidate) | bf6de34401551a3ff9650665d4c7027ac8b2200cb32bd6fef404063e60ad12f2 |
+| tts-engine.zip | r80, 0.4.0+9ea2800b0e4d (unsigned candidate) | 62dd61a63588eb72d8e4185911514f6bf3f68650a0b0c756d24e305c299c2256 |
 | ocr-engine.tar.gz | r72, 1.0.0+b06e92f58e6e (unsigned candidate) | b418ceaa3df339de8f599c07dea14fed5e307953842f4c70dd4412fc87edf69c |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
