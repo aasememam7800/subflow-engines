@@ -139,9 +139,14 @@ compares. So a repeat on another day is a different comparison for tts and ocr, 
 of the same one; and because `expires_at` is computed from the build day, rebuilding without
 a new measurement moves the 90-day expiry forward.
 
-**The two reds that gate 1.4.7 produced are both cleared by signed cuts, and the subject
-now holds those cuts: tts r45 and ocr r38.** What follows is the record of what they were
-and why, because the next cut can reintroduce either.
+**The two reds that gate 1.4.7 produced were both cleared by signed cuts, and as of 26
+December 2026 the subject held those cuts: tts r45 and ocr r38.** The directory now holds
+tts r77 and ocr r72, both unsigned candidates: judged by the gate, and not signed. Whether
+an unsigned candidate may be released is not recorded in this repository, because the
+release path lives outside it - `docs/judged-and-released.md` is the row for that gap.
+
+What follows is the record of what those two reds were and why, because the next cut can
+reintroduce either.
 
 - The tts subject (r34) fails `c22_measurement_dates` from 00:00 UTC on 2026-12-27, on one
   envelope: `capabilities.costs[0].samples` carries `measured_at` equal to the day the
@@ -222,6 +227,12 @@ person to add a step will not think of any of them.
   from red to green on the same code when it was handed the shipped OCR package instead
   of the dev tree, and every `c21_build_identity` line in this repository's history was
   the harness asking about the wrong tree.
+- **Judged and released are not separated in this repository.** `packages/README.md` says
+  the subject is the last signed cut and that a candidate becomes the subject when it is
+  signed, not when it is judged; the directory holds three unsigned candidates; and nothing
+  in the tree states whether an unsigned candidate may be released, because the release
+  path is outside this repository. `docs/judged-and-released.md` records what was found and
+  what is missing.
 - **The archive hash is the identity, and a stale subject is a red row.**
   `packages/EXPECTED.json` records each engine's archive, its sha256, its build string
   and the status of that cut. The extraction steps compare the digest, then the
