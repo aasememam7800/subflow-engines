@@ -1184,8 +1184,8 @@ jobs:
             conformance/out/report.md
           if-no-files-found: warn
 
-  conformance_gate_145:
-    name: conformance-gate-1.4.5 (required, offline)
+  conformance_gate_149:
+    name: conformance-gate-1.4.9 (required, offline)
     # The gate that will sign the engines, run on the platform that has found
     # every defect in this workstream. Its own job, so a red gate is never read
     # as a red engine: it judges the same packages the other jobs build, and a
@@ -1260,28 +1260,41 @@ jobs:
             exit 1
           }
 
-      - name: Unpack gate 1.4.5 and say which archive it is
+      - name: Unpack gate 1.4.9 and say which archive it is
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           # The hash is the identity. The version number is printed from the
           # unpacked package beside it, so a tree that hashes to the recorded
-          # archive and a package that calls itself 1.4.5 are two facts.
-          Get-Content conformance/GATE-1.4.5.txt
-          $archive = Get-ChildItem -Path conformance/gate-1.4.5 -Filter '*.tar.gz' | Select-Object -First 1
-          if (-not $archive) { Write-Error 'the archive GATE-1.4.5.txt names is not in conformance/gate-1.4.5'; exit 1 }
+          # archive and a package that calls itself 1.4.9 are two facts.
+          #
+          # The gate this job runs is 1.4.9, from the archive GATE-ARCHIVE.txt names.
+          # It was 1.4.5 until 2026-12-30, when its self-test's c19d case was found to
+          # be nondeterministic: the fixture read a wall clock twice and got the same
+          # 15.6 ms tick, so the case failed about two runs in three and took a
+          # required context down with it on a coin toss. The 1.4.9 tree already has
+          # that fixture incrementing a counter instead, and it adds three checks over
+          # 1.4.5 - c22 measurement dates, c23 refresh window, c24 not-applicable path
+          # - which the engines pass: 66 pass, 0 fail, 3 skip locally and green in the
+          # conformance job on Windows. The 1.4.5 archive and its GATE-1.4.5.txt stay
+          # in the tree: this changes which gate the job runs, not what the repository
+          # keeps, because the old cut is the evidence for every number recorded
+          # against it.
+          Get-Content conformance/GATE-ARCHIVE.txt
+          $archive = Get-Item 'conformance/gate-archive/conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz'
+          if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-ARCHIVE.txt names is not in conformance/gate-archive'; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-1.4.5.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.5.txt names'; exit 1 }
-          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.5'
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.9'
           if (Test-Path $gate) { Remove-Item -Recurse -Force $gate }
           New-Item -ItemType Directory -Force -Path $gate | Out-Null
           tar -xzf $archive.FullName -C $gate
-          $root = Join-Path $gate 'gate-1.4.5'
-          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.5/conformance'; exit 1 }
+          $root = Join-Path $gate 'gate-1.4.9'
+          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.9/conformance'; exit 1 }
           "CONFORMANCE_GATE_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
           Push-Location $root
           try {
@@ -1460,7 +1473,7 @@ jobs:
           # the first colon, so an absolute Windows path would be split at its
           # drive letter: "D:\a\..." would become engine "D".
           $env:PYTHONPATH = $env:CONFORMANCE_GATE_ROOT
-          New-Item -ItemType Directory -Force -Path 'gate-1.4.5-out' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'gate-1.4.9-out' | Out-Null
           # The layer is named as a dotted module with --layer-root, which 1.4.5
           # can do and 1.3.6 could not: engine_link.link uses relative imports, so
           # a top-level module named link does not exist here. The report's own
@@ -1471,12 +1484,12 @@ jobs:
             --engine g145-subjects/ocr-engine:ocr `
             --layer engine_link.link `
             --layer-root engine-link `
-            --json-out gate-1.4.5-out/report.json --md-out gate-1.4.5-out/report.md
+            --json-out gate-1.4.9-out/report.json --md-out gate-1.4.9-out/report.md
           $gate = $LASTEXITCODE
           Write-Output "gate exit: $gate"
-          if (Test-Path 'gate-1.4.5-out/report.md') {
-            Get-Content 'gate-1.4.5-out/report.md' | ForEach-Object { Write-Output $_ }
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.5-out/report.md' -Raw) -Encoding utf8
+          if (Test-Path 'gate-1.4.9-out/report.md') {
+            Get-Content 'gate-1.4.9-out/report.md' | ForEach-Object { Write-Output $_ }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.9-out/report.md' -Raw) -Encoding utf8
           } else {
             Write-Output 'the gate wrote no report.md'
           }
@@ -1524,7 +1537,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
-          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.5' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
+          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.9' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
 
   engine_link:
     name: engine-link (required, offline)
@@ -2169,7 +2182,7 @@ jobs:
 
   report:
     name: report (required, offline)
-    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
+    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -2213,7 +2226,7 @@ jobs:
           tts="${{ needs.tts_engine.result }}"
           live="${{ needs.tts_live.result }}"
           conformance="${{ needs.conformance.result }}"
-          gate="${{ needs.conformance_gate_145.result }}"
+          gate="${{ needs.conformance_gate_149.result }}"
           link="${{ needs.engine_link.result }}"
           ocr="${{ needs.ocr_engine.result }}"
           {
@@ -2227,7 +2240,7 @@ jobs:
             echo "| tts-engine | tts-engine | required, offline | ${tts} |"
             echo "| ocr-engine | ocr-engine | required, offline | ${ocr} |"
             echo "| conformance (gate over the shipped subjects) | conformance | required, offline | ${conformance} |"
-            echo "| conformance gate self-test | conformance-gate-1.4.5 | required, offline | ${gate} |"
+            echo "| conformance gate self-test | conformance-gate-1.4.9 | required, offline | ${gate} |"
             echo "| integration layer | engine-link | required, offline | ${link} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
@@ -2238,7 +2251,7 @@ jobs:
           broken=""
           for pair in "formats-suite=$formats" "formats-measure=$measure" \
                       "formats-report=$formats_report" "tts-engine=$tts" "ocr-engine=$ocr" \
-                      "conformance=$conformance" "conformance-gate-1.4.5=$gate" \
+                      "conformance=$conformance" "conformance-gate-1.4.9=$gate" \
                       "engine-link=$link"; do
             name="${pair%%=*}"
             result="${pair#*=}"
