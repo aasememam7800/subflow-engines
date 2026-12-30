@@ -58,14 +58,6 @@ MAX_VIDEO_SECONDS_RULE = (
     "half an hour, which is the frame budget at the stated rate; a longer file is "
     "refused with video_too_long rather than read in part")
 ENVELOPE_DAYS = 90
-# The day the policy numbers below were last reviewed, which is the day their
-# expiry counts from. It is a constant, not today: a policy envelope expiring
-# 90 days after whenever it is generated never expires, and the shipped
-# manifest then equals the generated one only on the day it was built, so the
-# suite went red the next morning with no code change. Bump this date, and
-# regenerate manifest.json, when the policy numbers are reviewed or the
-# version changes, whichever comes first (the manifest's expiry_rule).
-POLICY_ANCHOR_DATE = "2026-12-26"
 MIN_SAMPLES = 3
 
 LICENCE = {
