@@ -10,7 +10,7 @@ get the boundary written down and owned.
   when it is signed, not when it is judged." The same file: EXPECTED.json "proves the
   subject is the one this repository says it is, not that the cut is good. That stays with
   the builder's signature."
-- `packages/EXPECTED.json`: a status line per cut. Today all three are unsigned candidates -
+- `packages/EXPECTED.json`: a status line per cut. On 30 December 2026 all three were unsigned candidates -
   formats r66, tts r77, ocr r72 - each carrying its own "Not a sign-off".
 - The last signed cuts named in `packages/README.md` are formats r63, ocr r69 and tts r76.
   Every archive in the directory supersedes one of those without a signature.
