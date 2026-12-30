@@ -9,7 +9,6 @@ unpacked into a clean directory and asked its version before it is accepted.
 from __future__ import annotations
 
 import argparse
-import gzip
 import hashlib
 import os
 import re
@@ -61,23 +60,12 @@ def build(target: str) -> str:
             return None
         if info.name.endswith(SKIP_SUFFIXES):
             return None
-        info.mtime = 0; info.uid = info.gid = 0
-        info.uname = info.gname = ""
-        info.mode = 0o755 if info.isdir() or info.mode & 0o111 else 0o644
         return info
 
-    with open(target, "wb") as raw, gzip.GzipFile(
-            filename="", mode="wb", fileobj=raw, mtime=0) as gz, \
-            tarfile.open(fileobj=gz, mode="w",
-                         format=tarfile.GNU_FORMAT) as archive:
-        archive.add(SOURCE, arcname=name, recursive=False, filter=keep)
-        for base_dir, dirs, files in os.walk(SOURCE):
-            dirs.sort()
-            for entry in sorted(dirs + files):
-                full = os.path.join(base_dir, entry)
-                rel = os.path.relpath(full, SOURCE).replace(os.sep, "/")
-                archive.add(full, arcname=f"{name}/{rel}",
-                            recursive=False, filter=keep)
+    with tarfile.open(target, "w:gz") as archive:
+        for entry in sorted(os.listdir(SOURCE)):
+            archive.add(os.path.join(SOURCE, entry), arcname=f"{name}/{entry}",
+                        filter=keep)
     return target
 
 
