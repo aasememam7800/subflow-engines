@@ -1,0 +1,54 @@
+{
+ "artefact": "one-page PDF, Helvetica 12 pt, one line of text",
+ "pdf": "the gate's own fixture, reproduced by this script",
+ "dpi": 200,
+ "language": "auto",
+ "rows": [
+  {
+   "run": 0,
+   "ms": 2091.1,
+   "status": "ok",
+   "pages": 1,
+   "bytes": 616
+  },
+  {
+   "run": 1,
+   "ms": 2028.8,
+   "status": "ok",
+   "pages": 1,
+   "bytes": 616
+  },
+  {
+   "run": 2,
+   "ms": 2017.3,
+   "status": "ok",
+   "pages": 1,
+   "bytes": 616
+  },
+  {
+   "run": 3,
+   "ms": 2065.9,
+   "status": "ok",
+   "pages": 1,
+   "bytes": 616
+  },
+  {
+   "run": 4,
+   "ms": 2057.5,
+   "status": "ok",
+   "pages": 1,
+   "bytes": 616
+  }
+ ],
+ "values": [
+  2091.1,
+  2028.8,
+  2017.3,
+  2065.9,
+  2057.5
+ ],
+ "n": 5,
+ "measured_at": "2026-12-27T08:26:28+0200",
+ "engine_version": "1.0.0",
+ "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

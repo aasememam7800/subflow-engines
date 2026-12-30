@@ -117,6 +117,54 @@ ENTRIES = [
      '                raise Cancelled("the read was cancelled while tesseract was working "',
      '                raise TesseractError("the read was cancelled while tesseract was working "',
      "cancel_kills_a_running_recogniser", "red"),
+    ("a_path_outside_the_work_directory_is_not_brought_in", "ocr_engine/tesseract.py",
+     "                if given.resolve().parent != Path(tmpdir).resolve():",
+     "                if False:",
+     "path_outside_the_work_directory", "red"),
+    ("a_policy_expiry_follows_the_clock", "ocr_engine/envelope.py",
+     '            "expires_at": expiry(package_anchor(), days), "sample": None,',
+     '            "expires_at": expiry(None, days), "sample": None,',
+     "policy_expiry_does_not_move", "red"),
+    ("a_not_applicable_entry_names_a_field_with_a_value", "ocr_engine/docs.py",
+     "NOT_APPLICABLE_CAPABILITIES = [",
+     "NOT_APPLICABLE_CAPABILITIES = [\n"
+     "    {\"field\": \"costs[].codecs\",\n"
+     "     \"reason\": \"codecs describes the streams a row's conversion involves\"},",
+     "not_applicable_entry_names_a_field", "red"),
+    ("the_pixel_cap_is_not_read_on_the_image_path", "ocr_engine/imageops.py",
+     "        if opened.width * opened.height > cap:",
+     "        if False:",
+     "page_over_the_pixel_cap", "red"),
+    ("the_frame_budget_has_no_ceiling", "ocr_engine/engine.py",
+     "        if budget > const.MAX_FRAMES:",
+     "        if False:",
+     "frame_budget_past_the_limit", "red"),
+    ("a_rate_above_the_declared_one_is_attempted", "ocr_engine/engine.py",
+     "        if not 0 < fps <= const.FRAMES_PER_SECOND:",
+     "        if False:",
+     "rate_above_the_declared", "red"),
+    ("a_version_change_expires_nothing", "ocr_engine/measurements.py",
+     '    return str(rec.get("engine_version") or "") == VERSION',
+     "    return True",
+     "version_change_expires", "red"),
+    ("the_error_code_is_chosen_by_substring", "ocr_engine/engine.py",
+     '            result["errors"] = [{"code": getattr(exc, "code", "video_undecodable"),',
+     '            result["errors"] = [{"code": ("video_length_unknown" if "ffprobe" in str(exc) else "video_undecodable"),',
+     "error_code_does_not_depend", "red"),
+    ("a_state_write_escapes_run", "ocr_engine/engine.py",
+     "            except (StateUnwritableError, OSError) as exc:",
+     "            except ZeroDivisionError as exc:",
+     "state_store_that_cannot_be_written", "red"),
+    ("a_machine_fault_is_reported_as_an_engine_fault", "ocr_engine/engine.py",
+     "        except OSError as exc:\n"
+     "            # a machine fault reported as an engine fault",
+     "        except ZeroDivisionError as exc:\n"
+     "            # a machine fault reported as an engine fault",
+     "an_oserror_in_the_run", "red"),
+    ("an_emitted_code_is_undeclared", "ocr_engine/docs.py",
+     '                {"code": "image_too_large", "note": "an image is over the declared pixel cap"},\n',
+     "",
+     "every_code_the_engine_emits_is_declared", "red"),
     ("a_run_writes_beside_the_package", "ocr_engine/engine.py",
      '        self.state.record_job({"job_id": job_id, "operation": operation,',
      '        (__import__("pathlib").Path(__file__).parent / "MUT.log").write_text("x")\n'
@@ -129,9 +177,20 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _clear_caches() -> None:
-    for cache in list(ROOT.rglob("__pycache__")):
+def _clear_caches() -> int:
+    """Remove every __pycache__ and return how many there were.
+
+    A stale .pyc answers a size-and-mtime-preserving edit, so an entry can report a
+    green where the mutated module was never imported. The count is printed for
+    every entry, because a reader cannot otherwise tell a real green from one read
+    off a cache."""
+    caches = list(ROOT.rglob("__pycache__"))
+    for cache in caches:
         shutil.rmtree(cache, ignore_errors=True)
+    leftover = list(ROOT.rglob("__pycache__"))
+    if leftover:
+        raise SystemExit(f"a __pycache__ survived clearing: {leftover[:3]}")
+    return len(caches)
 
 
 def _env(tessdata: Path) -> dict:
@@ -206,7 +265,12 @@ def main(pristine: str) -> int:
                              f"{text.count(old)} times in {rel}")
         target.write_text(text.replace(old, new, 1), encoding="utf-8")
         size_after = target.stat().st_size
-        _clear_caches()
+        # the mutation is on disk, and it is what the run will import: the text is
+        # read back from the file rather than trusted from the write, and no
+        # bytecode survives to answer in its place
+        if new not in target.read_text(encoding="utf-8"):
+            raise SystemExit(f"{name}: the mutation is not in {rel} on disk")
+        caches = _clear_caches()
         passed = _run(selector, tessdata)
         shutil.copy2(reference / rel, target)
         # the entry above writes a file into the package to prove the "nothing beside
@@ -218,16 +282,19 @@ def main(pristine: str) -> int:
         _clear_caches()
         observed = "green" if passed else "red"
         rows.append((name, size_before, size_after, size_before == size_after,
-                     observed, expected, observed == expected))
+                     observed, expected, observed == expected, caches))
 
     print(f"{'mutation':44s} {'bytes before':>12s} {'after':>10s} {'same':>5s} "
-          f"{'observed':>8s} {'expected':>8s} {'ok':>4s}")
+          f"{'caches':>6s} {'observed':>8s} {'expected':>8s} {'ok':>4s}")
     for row in rows:
         print(f"{row[0]:44s} {row[1]:12d} {row[2]:10d} {str(row[3]):>5s} "
-              f"{row[4]:>8s} {row[5]:>8s} {str(row[6]):>4s}")
+              f"{row[7]:6d} {row[4]:>8s} {row[5]:>8s} {str(row[6]):>4s}")
     size_preserving = [row[0] for row in rows if row[3]]
     print("size-preserving entries (re-check these by hand):",
           ", ".join(size_preserving) if size_preserving else "none")
+    print("bytecode: PYTHONDONTWRITEBYTECODE=1 for every run, and the 'caches' "
+          "column is how many __pycache__ directories were removed before that "
+          "entry ran, so no entry could have answered from a stale .pyc")
     print("all as expected:", all(row[6] for row in rows))
     return 0 if all(row[6] for row in rows) else 1
 

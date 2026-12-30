@@ -14,10 +14,29 @@ import tempfile
 import time
 from pathlib import Path
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 CUES = [(0.5, 3.5, "Hello world"), (4.0, 7.0, "Second line")]
+
+
+def _cues(result: dict):
+    """How many cues the engine says it wrote, read from the file it names.
+
+    This used to open a guessed out-<n>/out.json and died with FileNotFoundError when
+    the engine named its output after the job - so a bench that never ran and a read
+    that failed produced the same nothing, and the message blamed a missing file."""
+    structured = next((entry for entry in result.get("outputs") or []
+                       if entry.get("kind") == "structured"), None)
+    if not structured:
+        raise SystemExit(f"a video read returned ok and declared no structured output: "
+                         f"{result.get('outputs')}")
+    return len(json.loads(Path(structured["path"]).read_text(encoding="utf-8"))["cues"])
 
 
 def main(argv=None) -> int:
@@ -46,9 +65,7 @@ def main(argv=None) -> int:
         elapsed = round((time.monotonic() - started) * 1000, 1)
         rows.append({"run": index, "ms": elapsed, "status": result["status"],
                      "frames": result["metrics"].get("frames", {}).get("value"),
-                     "cues": len(json.loads(Path(work / f"out-{index}" / "out.json")
-                                            .read_text(encoding="utf-8"))["cues"])
-                     if result["status"] == "ok" else None})
+                     "cues": _cues(result) if result["status"] == "ok" else None})
     values = [row["ms"] for row in rows if row["status"] == "ok"]
     document = {"artefact": f"a {args.duration:g} s 1280x720 clip at 2 fps, two "
                             f"burned-in cues, English model named",
@@ -56,6 +73,7 @@ def main(argv=None) -> int:
                 "frames": rows[0]["frames"] if rows else None,
                 "cues": rows[0]["cues"] if rows else None,
                 "rows": rows, "values": values, "n": len(values)}
+    document.update(stamp())
     target = ROOT / "reports" / f"bench_video_{args.region}_w{args.workers}.json"
     target.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"region": args.region, "workers": args.workers,

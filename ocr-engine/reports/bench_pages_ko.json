@@ -1,0 +1,350 @@
+{
+ "language": "ko",
+ "reads_per_condition": 2,
+ "measured_at": "2026-12-29T22:21:03+0000",
+ "engine_version": "1.0.0",
+ "conditions": {
+  "clean": {
+   "cer": 1.0,
+   "cer_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ],
+   "raw_cer": 0.9672,
+   "raw_values": [
+    0.9672,
+    0.9672,
+    0.9333,
+    0.9333
+   ],
+   "cer_by_value": 1.0,
+   "cer_by_value_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ]
+  },
+  "small": {
+   "cer": 1.0,
+   "cer_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ],
+   "raw_cer": 0.9556,
+   "raw_values": [
+    0.8852,
+    0.8852,
+    0.9556,
+    0.9556
+   ],
+   "cer_by_value": 1.0,
+   "cer_by_value_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ]
+  },
+  "dark": {
+   "cer": 1.0,
+   "cer_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ],
+   "raw_cer": 0.9672,
+   "raw_values": [
+    0.9672,
+    0.9672,
+    0.9333,
+    0.9333
+   ],
+   "cer_by_value": 1.0,
+   "cer_by_value_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ]
+  },
+  "outlined": {
+   "cer": 1.0,
+   "cer_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ],
+   "raw_cer": 0.9556,
+   "raw_values": [
+    0.9508,
+    0.9508,
+    0.9556,
+    0.9556
+   ],
+   "cer_by_value": 1.0,
+   "cer_by_value_values": [
+    1.0,
+    1.0,
+    0.9697,
+    0.9697
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 3890.0,
+   "status": "ok",
+   "raw_cer": 0.9672,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "07 00 OOO",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 3860.0,
+   "status": "ok",
+   "raw_cer": 0.9672,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "07 00 OOO",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 3781.0,
+   "status": "ok",
+   "raw_cer": 0.8852,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "O07t 00 00D\noo0 000 00 00 00000",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 3781.0,
+   "status": "ok",
+   "raw_cer": 0.8852,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "O07t 00 00D\noo0 000 00 00 00000",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 3860.0,
+   "status": "ok",
+   "raw_cer": 0.9672,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "07 00 OOO",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 3671.0,
+   "status": "ok",
+   "raw_cer": 0.9672,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "07 00 OOO",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 3657.0,
+   "status": "ok",
+   "raw_cer": 0.9508,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "O07 00 00D\n000000000000000\n000000000000000",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 3640.0,
+   "status": "ok",
+   "raw_cer": 0.9508,
+   "cer": 1.0,
+   "cer_by_value": 1.0,
+   "hypothesis": "O07 00 00D\n000000000000000\n000000000000000",
+   "reference": "주간 회의 보고서\n이것은 화면에 표시된 텍스트입니다\n회의는 목요일 오전 아홉 시 반입니다\n합계 1,234.56"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 3672.0,
+   "status": "ok",
+   "raw_cer": 0.9333,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "0000 000 0000",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 3485.0,
+   "status": "ok",
+   "raw_cer": 0.9333,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "0000 000 0000",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 4406.0,
+   "status": "ok",
+   "raw_cer": 0.9556,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "000004040044000\ngooooao",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 4812.0,
+   "status": "ok",
+   "raw_cer": 0.9556,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "000004040044000\ngooooao",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 4094.0,
+   "status": "ok",
+   "raw_cer": 0.9333,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "0000 000 0000",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 4468.0,
+   "status": "ok",
+   "raw_cer": 0.9333,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "0000 000 0000",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 3735.0,
+   "status": "ok",
+   "raw_cer": 0.9556,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "000000000000\n000000",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 3672.0,
+   "status": "ok",
+   "raw_cer": 0.9556,
+   "cer": 0.9697,
+   "cer_by_value": 0.9697,
+   "hypothesis": "000000000000\n000000",
+   "reference": "일일 작업 목록\n담당 팀은 플랫폼 팀입니다\n날짜 2026/12/26\n확인 바랍니다"
+  }
+ ],
+ "cer_values": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  0.9697,
+  0.9697,
+  0.9697,
+  0.9697,
+  0.9697,
+  0.9697,
+  0.9697,
+  0.9697
+ ],
+ "raw_cer_values": [
+  0.9672,
+  0.9672,
+  0.8852,
+  0.8852,
+  0.9672,
+  0.9672,
+  0.9508,
+  0.9508,
+  0.9333,
+  0.9333,
+  0.9556,
+  0.9556,
+  0.9333,
+  0.9333,
+  0.9556,
+  0.9556
+ ],
+ "ms_values": [
+  3890.0,
+  3860.0,
+  3781.0,
+  3781.0,
+  3860.0,
+  3671.0,
+  3657.0,
+  3640.0,
+  3672.0,
+  3485.0,
+  4406.0,
+  4812.0,
+  4094.0,
+  4468.0,
+  3735.0,
+  3672.0
+ ],
+ "n": 16,
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

@@ -1169,9 +1169,16 @@ def capabilities(catalog: Catalog, audit: dict | None, store: str | None = None)
             not_applicable("costs_not_measured[].format",
                            "a probe has no output format, so there is no format "
                            "to name"),
-            not_applicable("costs_not_measured[].intent",
-                           "a probe has no intent either: it reads a file and "
-                           "writes none, so there is no target intent to name"),
+            # The path names the row that is actually null. The list holds the
+            # probe first and then one row per unmeasured intent, and those carry
+            # a real intent, so `[].intent` spoke for rows that publish a value -
+            # which is the defect c24 reports ("the document publishes a value for
+            # it in 3 of 4 rows"). The probe is always the first row: it is the
+            # entry _costs_not_measured starts the list with.
+            not_applicable("costs_not_measured[0].intent",
+                           "the first row of costs_not_measured is the probe, and a "
+                           "probe has no intent: it reads a file and writes none, so "
+                           "there is no target intent to name"),
             *([not_applicable(
                 "costs[].cost",
                 f"{withheld} expired cost envelopes are reported as null, not as "

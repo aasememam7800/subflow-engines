@@ -1,0 +1,81 @@
+{
+  "calibration_ms": {
+    "value": 2731,
+    "low": 2703,
+    "high": 2762,
+    "samples": 3,
+    "values": [
+      2762,
+      2731,
+      2703
+    ],
+    "sample": "one clean image per language, 9 languages, single worker, 3 repetitions",
+    "languages": [
+      "ara",
+      "eng",
+      "fra",
+      "deu",
+      "tur",
+      "spa",
+      "kor",
+      "jpn",
+      "chi_sim"
+    ]
+  },
+  "video_10s_ms": {
+    "value": 4151,
+    "low": 4120,
+    "high": 4191,
+    "samples": 3,
+    "values": [
+      4191,
+      4151,
+      4120
+    ],
+    "sample": "10 s clip at 2 fps, bottom band, English, 3 repetitions",
+    "clip": ".cache/video_en.mp4",
+    "fps": 2,
+    "band": "bottom:0.3",
+    "conditions": {
+      "clip": ".cache/video_en.mp4",
+      "codec": "h264",
+      "width": 1280,
+      "height": 720,
+      "frame_rate": "10/1",
+      "frames": 20,
+      "frames_note": "frames is how many frames this read samples - a 10 s clip at 2 fps - and it is the denominator of frames_with_ink; the clip itself carries 100 coded frames at 10 fps, which is what this field said before this cut, and it moved from 100 to 20 here with no measurement changed",
+      "read_at_fps": 2,
+      "region": "bottom:0.3",
+      "workers": 2,
+      "workers_note": "the pipeline default (pipeline.py:66 workers=2), not a flag this job sets",
+      "cues": [
+        {
+          "from": 0.5,
+          "to": 3.5,
+          "text": "The first subtitle line."
+        },
+        {
+          "from": 4.0,
+          "to": 7.0,
+          "text": "The second subtitle line."
+        },
+        {
+          "from": 7.5,
+          "to": 9.5,
+          "text": "And the third one."
+        }
+      ],
+      "text_seconds": 8.0,
+      "lines": 3,
+      "characters_per_line": "24, 25, 18",
+      "characters_min": 18,
+      "characters_max": 25,
+      "frames_with_ink": 19,
+      "frames_with_ink_note": "a sampled frame carries ink when its sample time falls inside a cue, including a sample landing exactly on a cue's end time, because an SRT end timestamp is the last instant the line is shown; the count moved from 16 to 19 when this replaced the earlier half-open convention, and no measurement changed with it"
+    },
+    "what_this_number_is": "the runtime of the calibrate operation on its own clip at the pipeline's default worker count: 3 cues, 8 seconds of text, 3 lines of 18 to 25 characters, 19 of 20 frames carrying ink at 2 fps. It is not a per-frame cost for arbitrary video and it is not comparable with cost.read.video_10s_band, which times a different clip with one worker"
+  },
+  "measured_at": "2026-12-27T08:26:52+0200",
+  "engine_version": "1.0.0",
+  "measured_on": "c77cf168d9ad39ff9f96629fe1d43e33aebeb4c8c457cb7d9a914a6279d10d53"
+}

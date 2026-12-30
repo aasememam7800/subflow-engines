@@ -1,0 +1,80 @@
+{
+ "language": "ko",
+ "script": "korean",
+ "cost": {
+  "values": [
+   3234.0,
+   3234.0,
+   3250.0
+  ],
+  "n": 3,
+  "median": 3234.0,
+  "range": {
+   "low": 3234.0,
+   "high": 3250.0
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "korean_1_clean.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "000 00000 00000000",
+    "status": "ok",
+    "cer": 1.0667
+   },
+   "small": {
+    "file": "korean_1_small.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "000000000000000",
+    "status": "ok",
+    "cer": 1.0
+   },
+   "dark": {
+    "file": "korean_1_dark.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "000 00000 00000000",
+    "status": "ok",
+    "cer": 1.0667
+   },
+   "outlined": {
+    "file": "korean_1_outlined.png",
+    "reference": "회의는 목요일 오전 아홉 시 반입니다",
+    "text": "000000 O00 0000000",
+    "status": "ok",
+    "cer": 1.0667
+   }
+  },
+  "cer_values": [
+   1.0667,
+   1.0,
+   1.0667,
+   1.0667
+  ],
+  "worst": 1.0667,
+  "median": 1.0667
+ },
+ "timed": [
+  {
+   "ms": 3234.0,
+   "status": "ok",
+   "text": "000 00000 00000000",
+   "errors": []
+  },
+  {
+   "ms": 3234.0,
+   "status": "ok",
+   "text": "000 00000 00000000",
+   "errors": []
+  },
+  {
+   "ms": 3250.0,
+   "status": "ok",
+   "text": "000 00000 00000000",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-29T22:17:57+0000",
+ "engine_version": "1.0.0",
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

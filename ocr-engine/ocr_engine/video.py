@@ -25,14 +25,23 @@ class VideoError(RuntimeError):
 
 
 class FfmpegMissing(VideoError):
+    code = "ffmpeg_missing"
     """ffmpeg is not on this machine; it is never bundled in the installer."""
 
 
 class NoVideoStream(VideoError):
+    code = "no_video_stream"
     """The file opened but carries no picture."""
 
 
 class UndecodableVideo(VideoError):
+    code = "video_undecodable"
+
+
+class ProbeUnreadable(VideoError):
+    """ffprobe answered and the answer could not be read: the length is unknown."""
+
+    code = "video_length_unknown"
     """The stream is there and ffmpeg will not decode it."""
 
 
@@ -83,7 +92,15 @@ def probe(path: str | Path, ffmpeg: str | None = None) -> dict:
     try:
         document = _json.loads(proc.stdout or "{}")
     except ValueError:
-        document = {}
+        # ffprobe ran and answered something this engine cannot read: a wrong
+        # build, a half-copied exe, a stub on PATH. Falling through to
+        # "streams: []" reported it as the file carrying nothing at all, which is
+        # a fault of the machine blamed on the person's video.
+        raise ProbeUnreadable(
+            f"{name!r} could not be measured: ffprobe answered and the answer is "
+            f"not JSON ({proc.stdout.strip()[:120]!r}), so the container was not "
+            f"read and the length is unknown. This is a fault of the ffprobe on "
+            f"this machine, not of the file") from None
     streams = document.get("streams") or []
     video_stream = next((stream for stream in streams
                          if stream.get("codec_type") == "video"), {})

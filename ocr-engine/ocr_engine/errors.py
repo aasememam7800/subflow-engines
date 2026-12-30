@@ -32,6 +32,13 @@ class StateUnwritableError(OcrEngineError):
     code = "state_unwritable"
 
 
+class InputDamagedError(OcrEngineError):
+    """The bytes are not a readable image: truncated, corrupt, or not what the name
+    claims. A fact about the file, not a fault in this engine."""
+
+    code = "input_damaged"
+
+
 class ImageTooLargeError(OcrEngineError):
     """An input image is past the pixel cap this engine states and enforces."""
 
@@ -44,10 +51,9 @@ class UnsupportedInputError(OcrEngineError):
     code = "unsupported_input"
 
 
-class NotImplementedYet(OcrEngineError):
-    """An operation whose shape exists but whose behaviour does not yet."""
-
-    code = "not_implemented"
+# NotImplementedYet was here and was raised nowhere: a code in the vocabulary that
+# no line can produce is a promise the manifest makes on the engine's behalf. An
+# operation the engine does not implement is refused with bad_job, which is declared.
 
 
 class Cancelled(OcrEngineError):
