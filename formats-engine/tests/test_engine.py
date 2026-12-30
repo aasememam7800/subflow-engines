@@ -4163,7 +4163,10 @@ class SharedContractTests(unittest.TestCase):
 
         caps = load_engine().capabilities()
         fields = {item["field"] for item in caps["not_applicable"]}
-        self.assertIn("costs_not_measured[].intent", fields)
+        # the path is the probe row itself, not the wildcard: three of the four
+        # costs_not_measured rows publish an intent, so a wildcard path would name
+        # a null on rows that do not carry one, and the gate refuses that (c24).
+        self.assertIn("costs_not_measured[0].intent", fields)
         self.assertTrue(
             [row for row in caps["costs_not_measured"]
              if row.get("intent") is None],
