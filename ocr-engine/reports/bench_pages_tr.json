@@ -1,0 +1,350 @@
+{
+ "language": "tr",
+ "reads_per_condition": 2,
+ "measured_at": "2026-12-29T22:19:44+0000",
+ "engine_version": "1.0.0",
+ "conditions": {
+  "clean": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "small": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "dark": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "outlined": {
+   "cer": 0.0,
+   "cer_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "raw_cer": 0.0,
+   "raw_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cer_by_value": 0.0,
+   "cer_by_value_values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "rows": [
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 0,
+   "ms": 1016.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "clean",
+   "read": 1,
+   "ms": 1015.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 0,
+   "ms": 1094.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "small",
+   "read": 1,
+   "ms": 1078.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1000.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "dark",
+   "read": 1,
+   "ms": 1000.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 703.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 0,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 703.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56",
+   "reference": "Haftalık toplantı raporu\nAltyazı inceleme için hazır durumda.\nToplantı perşembe günü saat dokuz buçukta.\nToplam: 1.234,56"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 0,
+   "ms": 984.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "clean",
+   "read": 1,
+   "ms": 984.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 0,
+   "ms": 1125.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "small",
+   "read": 1,
+   "ms": 1125.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 0,
+   "ms": 1000.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "dark",
+   "read": 1,
+   "ms": 1000.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 0,
+   "ms": 984.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  },
+  {
+   "page": 1,
+   "condition": "outlined",
+   "read": 1,
+   "ms": 969.0,
+   "status": "ok",
+   "raw_cer": 0.0,
+   "cer": 0.0,
+   "cer_by_value": 0.0,
+   "hypothesis": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın",
+   "reference": "Günlük görev listesi\nSorumlu ekip platform ekibi.\nTarih 26.12.2026\nLütfen onaylayın"
+  }
+ ],
+ "cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "raw_cer_values": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "ms_values": [
+  1016.0,
+  1015.0,
+  1094.0,
+  1078.0,
+  1000.0,
+  1000.0,
+  703.0,
+  703.0,
+  984.0,
+  984.0,
+  1125.0,
+  1125.0,
+  1000.0,
+  1000.0,
+  984.0,
+  969.0
+ ],
+ "n": 16,
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

@@ -139,9 +139,14 @@ compares. So a repeat on another day is a different comparison for tts and ocr, 
 of the same one; and because `expires_at` is computed from the build day, rebuilding without
 a new measurement moves the 90-day expiry forward.
 
-**The two reds that gate 1.4.7 produced are both cleared by signed cuts, and the subject
-now holds those cuts: tts r45 and ocr r38.** What follows is the record of what they were
-and why, because the next cut can reintroduce either.
+**The two reds that gate 1.4.7 produced were both cleared by signed cuts, and as of 26
+December 2026 the subject held those cuts: tts r45 and ocr r38.** The directory now holds
+tts r77 and ocr r72, both unsigned candidates: judged by the gate, and not signed. Whether
+an unsigned candidate may be released is not recorded in this repository, because the
+release path lives outside it - `docs/judged-and-released.md` is the row for that gap.
+
+What follows is the record of what those two reds were and why, because the next cut can
+reintroduce either.
 
 - The tts subject (r34) fails `c22_measurement_dates` from 00:00 UTC on 2026-12-27, on one
   envelope: `capabilities.costs[0].samples` carries `measured_at` equal to the day the
@@ -172,9 +177,9 @@ and why, because the next cut can reintroduce either.
 | the layer against the three packages | 1 failed, 243 passed, 4 skipped - the corpus dev-tree red is gone | formats/tts/ocr shipped archives | [51991042641](https://github.com/aasememam7800/subflow-engines/actions/runs/51991042641), [51998776815](https://github.com/aasememam7800/subflow-engines/actions/runs/51998776815) |
 | the run summary | names every required job and every failure | - | [51993016239](https://github.com/aasememam7800/subflow-engines/actions/runs/51993016239) |
 | gate 1.4.6 self-test | green in every run that reached it | 1.4.6 | 51993016239, 51998776815 |
-| gate 1.4.5 self-test | **unreliable**: red, green, red, green, red across runs - its `c19d` case reads a wall clock. Now labelled: the step prints `selftest verdict: FLAKED` and a `##[warning]` naming the case, and the gate still runs | 1.4.5, frozen | 51984630469, 51993016239, 51998776815, 52002089274, 52004055706, [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782) |
+| gate 1.4.5 self-test | **unreliable**: red, green, red, green, red across runs - its `c19d` case reads a wall clock. It was labelled for a while: the step printed `selftest verdict: FLAKED` and a `##[warning]` naming the case, and the gate still ran. That label is gone as of 2026-12-30 (`docs/the-labeller-has-no-flake-verdict.md`), and the required context runs 1.4.9, whose `c19d` case steps a counter, so a red there is a finding | 1.4.5, frozen | 51984630469, 51993016239, 51998776815, 52002089274, 52004055706, [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782) |
 | the self-test labeller's own tests | **ran on the runner**: "Ran 7 tests in 0.000s / OK" on two runs | labeller at 90bc382 | [52007384782](https://github.com/aasememam7800/subflow-engines/actions/runs/52007384782), [52009274426](https://github.com/aasememam7800/subflow-engines/actions/runs/52009274426) |
-| the labeller's four labels, on the runner | **PASSED seen twice, FLAKED seen twice, FAILED never, UNREADABLE never.** The two that can only be reached by a red on a case other than the clock one, or by unreadable output, have not been seen; their evidence is the synthetic-outcome tests and the real red table of 52002089274 | labeller at 911842b | 52004055706 and 52012711047 (PASSED), 52007384782 and 52009274426 (FLAKED) |
+| the labeller's four labels, on the runner | **PASSED seen twice, FLAKED seen twice, FAILED never, UNREADABLE never.** The two that can only be reached by a red on a case other than the clock one, or by unreadable output, have not been seen; their evidence is the synthetic-outcome tests and the real red table of 52002089274. `FLAKED` no longer exists as of 2026-12-30, so the labels now are PASSED, FAILED and UNREADABLE | labeller at 911842b | 52004055706 and 52012711047 (PASSED), 52007384782 and 52009274426 (FLAKED) |
 | the tts engine's state store on Windows | **a flake, observed once**: `test_two_processes_cannot_lose_one_anothers_state_update` failed with "22 of 50 updates were lost" because `os.replace` raised `PermissionError [WinError 5]` inside a worker thread; the same suite was 298 passed / 0 failed on the run before and the run after | tts `0.4.0+c14acfd5e2e9` (r34) | failed in [52010954798](https://github.com/aasememam7800/subflow-engines/actions/runs/52010954798), passed in [52012711047](https://github.com/aasememam7800/subflow-engines/actions/runs/52012711047) |
 
 Not this repository's to fix, and named so nobody waits for them here: the TTS engine's
@@ -222,6 +227,12 @@ person to add a step will not think of any of them.
   from red to green on the same code when it was handed the shipped OCR package instead
   of the dev tree, and every `c21_build_identity` line in this repository's history was
   the harness asking about the wrong tree.
+- **Judged and released are not separated in this repository.** `packages/README.md` says
+  the subject is the last signed cut and that a candidate becomes the subject when it is
+  signed, not when it is judged; the directory holds three unsigned candidates; and nothing
+  in the tree states whether an unsigned candidate may be released, because the release
+  path is outside this repository. `docs/judged-and-released.md` records what was found and
+  what is missing.
 - **The archive hash is the identity, and a stale subject is a red row.**
   `packages/EXPECTED.json` records each engine's archive, its sha256, its build string
   and the status of that cut. The extraction steps compare the digest, then the

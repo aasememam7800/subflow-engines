@@ -28,7 +28,8 @@ the app's tree and nothing here is part of a build.
 ```python
 from formats_engine.api import Engine
 
-engine = Engine.load()                                  # once
+engine = Engine.load(state_dir="C:/app/state")           # once; the app owns
+                                                        # the state directory
 answer = engine.decide("C:/videos/talk.mkv", "C:/out/talk.flac")
 if answer["ok"]:
     run(answer["command"])                              # exact argv
@@ -38,6 +39,12 @@ else:
 
 `decide` is the only entry point a program needs; its shape and reason codes
 are frozen in `docs/API.md`. Everything else in this package is internal.
+`Engine.load` needs the app's `state_dir`: the measured tables live there,
+seeded from the shipped ones on first run, and the engine creates nothing
+beside its own code. A shipped table measured on another FFmpeg build is
+foreign row by row - each pair it declares is published with
+`cost_state: "not_measured_here"` and no cost, and the first conversion of a
+format measures that row on this build (see `docs/CONTRACT.md`).
 
 ## Use
 
@@ -95,6 +102,7 @@ asked.
 
 ```
 formats_engine/
+  api.py        the single entry point a program calls (Engine.load/decide/run)
   ffmpeg.py     locate and call ffmpeg/ffprobe
   inventory.py  parse -formats, -decoders, -encoders, -h muxer/demuxer
   catalog.py    extension maps, codec choices, serialisation
@@ -102,10 +110,17 @@ formats_engine/
   plan.py       build a conversion command or refuse
   audit.py      write and read back every container
   contract.py   the shared manifest, capabilities and run call
-  report.py     compose the report
+  report.py     compose the report, merge audit shards and passes
   cli.py        command line
-api.py         the single entry point a program calls
-tests/          69 tests; parsing, decisions, the API, real round trips
+tests/          226 tests; parsing, decisions, the API, real round trips
+docs/           API.md, CONTRACT.md, INTEGRATION.md, METHOD.md
+data/           the shipped capability and audit tables
+reports/        the human report and the audit as CSV
+tools/          pack-time and coverage checks
+CONTRACT.md     the shared contract text, shipped verbatim
+STATUS.md       what is measured, what is not published, and why
+CHANGELOG.md    what changed, release by release
+manifest.json   the generated manifest the app reads
 ```
 
 ## Licence and ownership

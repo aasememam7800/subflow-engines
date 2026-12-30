@@ -8,7 +8,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_dark.png",
@@ -19,7 +22,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_small.png",
@@ -30,7 +36,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_low_contrast.png",
@@ -41,7 +50,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_rotated.png",
@@ -52,7 +64,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_blurred.png",
@@ -63,7 +78,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_noisy.png",
@@ -74,7 +92,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_0_outlined.png",
@@ -85,7 +106,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_clean.png",
@@ -96,7 +120,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_dark.png",
@@ -107,7 +134,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_small.png",
@@ -118,7 +148,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_low_contrast.png",
@@ -129,7 +162,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_rotated.png",
@@ -140,7 +176,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_blurred.png",
@@ -151,7 +190,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_noisy.png",
@@ -162,7 +204,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_1_outlined.png",
@@ -173,7 +218,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_clean.png",
@@ -184,7 +232,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_dark.png",
@@ -195,7 +246,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_small.png",
@@ -206,7 +260,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_low_contrast.png",
@@ -217,7 +274,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_rotated.png",
@@ -228,7 +288,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_blurred.png",
@@ -239,7 +302,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_noisy.png",
@@ -250,7 +316,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/latin_2_outlined.png",
@@ -261,7 +330,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "DejaVuSans.ttf",
+    "font_sha256": "690243adfefe0ce154b547db6205794bd30ac4277275179517a90994f4980648",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_clean.png",
@@ -272,7 +344,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_dark.png",
@@ -283,7 +358,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_small.png",
@@ -294,7 +372,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_low_contrast.png",
@@ -305,7 +386,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_rotated.png",
@@ -316,7 +400,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_blurred.png",
@@ -327,7 +414,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_noisy.png",
@@ -338,7 +428,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_0_outlined.png",
@@ -349,7 +442,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_clean.png",
@@ -360,7 +456,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_dark.png",
@@ -371,7 +470,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_small.png",
@@ -382,7 +484,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_low_contrast.png",
@@ -393,7 +498,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_rotated.png",
@@ -404,7 +512,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_blurred.png",
@@ -415,7 +526,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_noisy.png",
@@ -426,7 +540,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_1_outlined.png",
@@ -437,7 +554,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_clean.png",
@@ -448,7 +568,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_dark.png",
@@ -459,7 +582,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_small.png",
@@ -470,7 +596,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_low_contrast.png",
@@ -481,7 +610,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_rotated.png",
@@ -492,7 +624,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_blurred.png",
@@ -503,7 +638,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_noisy.png",
@@ -514,7 +652,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/arabic_2_outlined.png",
@@ -525,7 +666,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansArabic-Regular.ttf",
+    "font_sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_clean.png",
@@ -536,7 +680,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_dark.png",
@@ -547,7 +694,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_small.png",
@@ -558,7 +708,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_low_contrast.png",
@@ -569,7 +722,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_rotated.png",
@@ -580,7 +736,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_blurred.png",
@@ -591,7 +750,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_noisy.png",
@@ -602,7 +764,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_0_outlined.png",
@@ -613,7 +778,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_clean.png",
@@ -624,7 +792,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_dark.png",
@@ -635,7 +806,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_small.png",
@@ -646,7 +820,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_low_contrast.png",
@@ -657,7 +834,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_rotated.png",
@@ -668,7 +848,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_blurred.png",
@@ -679,7 +862,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_noisy.png",
@@ -690,7 +876,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/japanese_1_outlined.png",
@@ -701,7 +890,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKjp-Regular.otf",
+    "font_sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_clean.png",
@@ -712,7 +904,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_dark.png",
@@ -723,7 +918,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_small.png",
@@ -734,7 +932,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_low_contrast.png",
@@ -745,7 +946,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_rotated.png",
@@ -756,7 +960,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_blurred.png",
@@ -767,7 +974,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_noisy.png",
@@ -778,7 +988,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_0_outlined.png",
@@ -789,7 +1002,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_clean.png",
@@ -800,7 +1016,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_dark.png",
@@ -811,7 +1030,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_small.png",
@@ -822,7 +1044,10 @@
     "size": [
       1280,
       70
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_low_contrast.png",
@@ -833,7 +1058,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_rotated.png",
@@ -844,7 +1072,10 @@
     "size": [
       1292,
       290
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_blurred.png",
@@ -855,7 +1086,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_noisy.png",
@@ -866,7 +1100,10 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   },
   {
     "file": "corpus/korean_1_outlined.png",
@@ -877,6 +1114,9 @@
     "size": [
       1280,
       200
-    ]
+    ],
+    "font": "NotoSansCJKkr-Regular.otf",
+    "font_sha256": "6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a",
+    "font_source": "candidate"
   }
 ]

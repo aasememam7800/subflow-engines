@@ -1,0 +1,67 @@
+{
+ "models": {
+  "ara": {
+   "bytes": 12603724,
+   "mib": 12.02,
+   "sha256": "ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896"
+  },
+  "chi_sim": {
+   "bytes": 2469156,
+   "mib": 2.35,
+   "sha256": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730"
+  },
+  "deu": {
+   "bytes": 1525436,
+   "mib": 1.45,
+   "sha256": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d"
+  },
+  "eng": {
+   "bytes": 15400601,
+   "mib": 14.69,
+   "sha256": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba"
+  },
+  "fra": {
+   "bytes": 1130365,
+   "mib": 1.08,
+   "sha256": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca"
+  },
+  "jpn": {
+   "bytes": 2471260,
+   "mib": 2.36,
+   "sha256": "1f5de9236d2e85f5fdf4b3c500f2d4926f8d9449f28f5394472d9e8d83b91b4d"
+  },
+  "kor": {
+   "bytes": 1677415,
+   "mib": 1.6,
+   "sha256": "6b85e11d9bbf07863b97b3523b1b112844c43e713df8b66418a081fd1060b3b2"
+  },
+  "spa": {
+   "bytes": 2294433,
+   "mib": 2.19,
+   "sha256": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464"
+  },
+  "tur": {
+   "bytes": 4550554,
+   "mib": 4.34,
+   "sha256": "7393381111e1152420fc4092cb44eef4237580d21b92bf30d7d221aad192c6b7"
+  }
+ },
+ "core_languages": [
+  "ara",
+  "chi_sim",
+  "deu",
+  "eng",
+  "fra",
+  "jpn",
+  "kor",
+  "spa",
+  "tur"
+ ],
+ "extras": [],
+ "core_total_mib": 42.08,
+ "all_total_mib": 42.08,
+ "sample": "one line per model file in tessdata/, sized on disk",
+ "measured_at": "2026-12-29T22:22:16+0000",
+ "engine_version": "1.0.0",
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

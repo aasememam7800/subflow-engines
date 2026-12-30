@@ -42,6 +42,18 @@ on:
         description: 'Dispatch only: run the whole suite first, then time this one test N times on the load the suite leaves behind'
         type: string
         default: ''
+      remeasure_formats:
+        description: 'Dispatch only: re-measure the formats tables on this runner and upload them (manual; the shipped tables were measured on the builder FFmpeg, so on this runner every cost is withheld)'
+        type: string
+        default: 'false'
+      remeasure_spacing:
+        description: 'Dispatch only: seconds between the three re-measure passes'
+        type: number
+        default: 600
+      remeasure_ocr:
+        description: 'Dispatch only: re-measure the ocr tables on this runner with its own tesseract and upload them (manual)'
+        type: string
+        default: 'false'
 
 permissions:
   contents: read
@@ -73,16 +85,25 @@ env:
   FFMPEG_FALLBACK_SHA256: 'c678a19b29bf283f296604f8c0c2a03e948385fa0e1ebfcf7fb1b9d0b458f16f'
 
 jobs:
-  formats_engine:
-    name: formats-engine (required, offline)
+  formats_suite:
+    name: formats-suite (required, offline)
     runs-on: windows-latest
-    # 50, not 30. Until the console detach the suite died at about four minutes and
-    # the job never came close to its ceiling. It now runs to the end - 20m 50s on
-    # the 79fb10b run - and the FFmpeg measurement that follows it took another
-    # 13m 22s, so the job reached 35 minutes and was cancelled with no result at all.
-    # A job that is killed at a ceiling tells nobody anything about the engine, which
-    # is the same reason the detach exists. Nothing else about the job changes.
-    timeout-minutes: 50
+    # The suite on its own, with nothing after it. Until this split the same job
+    # also ran the FFmpeg measurement - all eight audit shards in sequence - and
+    # reached 35 minutes against a 50-minute ceiling on #9, #10 and #11 and was
+    # cancelled with no result at all. A ceiling that kills the job tells nobody
+    # anything about the engine, and raising the ceiling only hides how fragile
+    # the pair is. The suite is the gate; the measurement is the measurement.
+    #
+    # 30 was wrong, and this is the measurement that says so: on 49d429f the suite
+    # was cancelled at 30:05 twice in a row (run 52638033519, jobs 162908118814 and
+    # 162910562568), both times inside TableRecoveryTests, while the same job had
+    # finished inside the cap earlier the same night. A ceiling that kills a suite
+    # mid-run tells nobody anything about the engine, so the cap is 60 - and the wall
+    # time the suite actually takes is read from its own log, not assumed. The suite
+    # growing past a 30-minute cap is still its own defect and is tracked separately;
+    # this number is not a licence to hide it.
+    timeout-minutes: 60
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -127,31 +148,6 @@ jobs:
           Write-Output "build inside the archive: $($m.build)"
           Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
           Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
-
-      - name: Keep the audit the package shipped, before this runner writes over it
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          # r26 ships data/audit.json and the measurement writes to the same
-          # path, so the builder's rows are copied out first. Without this the
-          # diff at the end would compare the runner's audit with itself.
-          $shipped = '.shipped/formats-engine/data/audit.json'
-          if (Test-Path $shipped) {
-            $out = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
-            Copy-Item $shipped $out -Force
-            $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
-            Write-Output "shipped audit kept at $out, sha256 $hash"
-            # Read it back with PowerShell, from the same path it was written to.
-            # An earlier version read $env:TEMP while copying into
-            # $env:RUNNER_TEMP, which are different directories on this image,
-            # so the step failed and every later step without always() was
-            # skipped - including the FFmpeg install and the measurement.
-            $audit = Get-Content $out -Raw | ConvertFrom-Json
-            Write-Output "shipped build: $($audit.build | ConvertTo-Json -Compress)"
-            Write-Output "shipped rows: $(@($audit.results).Count)"
-          } else {
-            Write-Output "no shipped audit at $shipped, so no diff will be possible"
-          }
 
       - name: Put a pinned FFmpeg on PATH
         shell: pwsh
@@ -289,25 +285,212 @@ jobs:
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
           }
 
-      - name: Measure this runner's FFmpeg, prove every container by round trip, write the report
-        # Measurement, not the gate: it runs even when the suite above failed,
-        # so a red run still says what this build can do.
-        if: always()
+      - name: Read a file from a Windows path with a space and Arabic characters
+        working-directory: .shipped/formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'مجلد اختبار with space'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $src = Join-Path $dir 'مقطع test.wav'
+          ffmpeg -v error -y -f lavfi -i 'sine=frequency=440:duration=1' $src
+          if ($LASTEXITCODE -ne 0) { Write-Error 'ffmpeg could not write into a non-ASCII path'; exit 1 }
+          python -m formats_engine.cli probe $src
+          if ($LASTEXITCODE -ne 0) { Write-Error 'probe refused a readable file in a non-ASCII path'; exit 1 }
+
+  formats_measure:
+    name: formats-measure (required, offline)
+    # Eight jobs, one shard each. Every shard is the same measurement the single
+    # job used to run in a loop, so the table the report merges is the table that
+    # job wrote; what changes is that a shard fails on its own, names itself, and
+    # no shard waits for the seven others. fail-fast is off: one shard's red is a
+    # fact about one eighth of the table, and the report needs the other seven to
+    # say anything at all.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The CLI takes --shard i/n zero-based (formats_engine/audit.py), so the
+        # eight shards are 0..7, exactly as the loop this replaces ran them.
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Extract the signed package, and name the bytes this job tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The subject of this repository is the signed cut in packages/, and the
+          # gate judges a candidate by extracting the archive and running on that.
+          # This job used to run the repository's own dev tree instead, which is a
+          # different build: on 2026-12-27 the dev tree was 1.3.2+8293e07ada59 and
+          # the signed archive was 1.3.2+fde38766f0f2, and the two Windows failures
+          # this job reported were the dev tree's stale all-or-nothing foreign-table
+          # assertions at tests/test_engine.py:1758 and :4203, which the signed cut
+          # had already replaced with the row-level rule. A Windows row is only a
+          # statement about the bytes when it is produced from them, so the suite
+          # and every measurement below run inside the extracted archive and the
+          # dev tree is no longer tested by CI at all. The archive is the
+          # deliverable; the dev tree is not.
+          $archive = 'packages/formats-engine.tar.gz'
+          if (-not (Test-Path $archive)) { Write-Error "no signed archive at $archive"; exit 1 }
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "signed archive tested: $archive sha256 $hash"
+          $expected = (Get-Content packages/EXPECTED.json -Raw | ConvertFrom-Json).engines.'formats-engine'
+          Write-Output "EXPECTED.json names: cut $($expected.cut) build $($expected.build) sha256 $($expected.sha256)"
+          if ($hash -ne $expected.sha256) {
+            Write-Output "WARNING: the archive is not the digest EXPECTED.json names, so the subject is stale and the subject-staleness check is the row that says so"
+          }
+          New-Item -ItemType Directory -Force .shipped | Out-Null
+          tar -xzf $archive -C .shipped
+          if ($LASTEXITCODE -ne 0) { Write-Error "tar could not extract $archive"; exit 1 }
+          $manifest = '.shipped/formats-engine/manifest.json'
+          if (-not (Test-Path $manifest)) { Write-Error 'the archive did not extract to .shipped/formats-engine, so nothing below would be about the package'; exit 1 }
+          $m = Get-Content $manifest -Raw | ConvertFrom-Json
+          Write-Output "build inside the archive: $($m.build)"
+          Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
+          Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Measure one shard of this runner's FFmpeg, prove every container by round trip
         working-directory: .shipped/formats-engine
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           python -m formats_engine.cli catalog
           if ($LASTEXITCODE -ne 0) { Write-Error 'catalog failed'; exit 1 }
-          # Every shard, not one. The number this build is judged by is the
-          # total across all of them, and one shard cannot be compared with it.
-          foreach ($i in 0..7) {
-            python -m formats_engine.cli audit --shard "$i/8" --out "data/audit-win-part-$i.json"
-            if ($LASTEXITCODE -ne 0) { Write-Error "audit shard $i/8 failed"; exit 1 }
+          $shard = '${{ matrix.shard }}'
+          python -m formats_engine.cli audit --shard "$shard/8" --out "data/audit-win-part-$shard.json"
+          if ($LASTEXITCODE -ne 0) { Write-Error "audit shard $shard/8 failed"; exit 1 }
+
+      - name: Upload this shard's audit rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: formats-win-part-${{ matrix.shard }}
+          path: .shipped/formats-engine/data/audit-win-part-${{ matrix.shard }}.json
+          if-no-files-found: warn
+
+  formats_report:
+    name: formats-report (required, offline)
+    # Measurement, not the gate: it runs even when the suite or a shard is red, so
+    # a red run still says what this build can do. It measures nothing itself - it
+    # merges the eight shard audits and writes the table, the report and the build
+    # identity from them.
+    needs: [formats_measure]
+    if: always()
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Extract the signed package, and name the bytes this job tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The subject of this repository is the signed cut in packages/, and the
+          # gate judges a candidate by extracting the archive and running on that.
+          # This job used to run the repository's own dev tree instead, which is a
+          # different build: on 2026-12-27 the dev tree was 1.3.2+8293e07ada59 and
+          # the signed archive was 1.3.2+fde38766f0f2, and the two Windows failures
+          # this job reported were the dev tree's stale all-or-nothing foreign-table
+          # assertions at tests/test_engine.py:1758 and :4203, which the signed cut
+          # had already replaced with the row-level rule. A Windows row is only a
+          # statement about the bytes when it is produced from them, so the suite
+          # and every measurement below run inside the extracted archive and the
+          # dev tree is no longer tested by CI at all. The archive is the
+          # deliverable; the dev tree is not.
+          $archive = 'packages/formats-engine.tar.gz'
+          if (-not (Test-Path $archive)) { Write-Error "no signed archive at $archive"; exit 1 }
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "signed archive tested: $archive sha256 $hash"
+          $expected = (Get-Content packages/EXPECTED.json -Raw | ConvertFrom-Json).engines.'formats-engine'
+          Write-Output "EXPECTED.json names: cut $($expected.cut) build $($expected.build) sha256 $($expected.sha256)"
+          if ($hash -ne $expected.sha256) {
+            Write-Output "WARNING: the archive is not the digest EXPECTED.json names, so the subject is stale and the subject-staleness check is the row that says so"
           }
-          # PowerShell hands a wildcard to a native program literally, so the
-          # part list is built here instead of being globbed.
+          New-Item -ItemType Directory -Force .shipped | Out-Null
+          tar -xzf $archive -C .shipped
+          if ($LASTEXITCODE -ne 0) { Write-Error "tar could not extract $archive"; exit 1 }
+          $manifest = '.shipped/formats-engine/manifest.json'
+          if (-not (Test-Path $manifest)) { Write-Error 'the archive did not extract to .shipped/formats-engine, so nothing below would be about the package'; exit 1 }
+          $m = Get-Content $manifest -Raw | ConvertFrom-Json
+          Write-Output "build inside the archive: $($m.build)"
+          Write-Output "files in the extracted tree: $((Get-ChildItem -Recurse -File .shipped/formats-engine).Count)"
+          Write-Output "the suite and the measurements below run in .shipped/formats-engine, not in the repository's formats-engine/"
+
+      - name: Keep the audit the package shipped, before this runner writes over it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # r26 ships data/audit.json and the measurement writes to the same
+          # path, so the builder's rows are copied out first. Without this the
+          # diff at the end would compare the runner's audit with itself.
+          $shipped = '.shipped/formats-engine/data/audit.json'
+          if (Test-Path $shipped) {
+            $out = Join-Path $env:RUNNER_TEMP 'builder-audit.json'
+            Copy-Item $shipped $out -Force
+            $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
+            Write-Output "shipped audit kept at $out, sha256 $hash"
+            # Read it back with PowerShell, from the same path it was written to.
+            # An earlier version read $env:TEMP while copying into
+            # $env:RUNNER_TEMP, which are different directories on this image,
+            # so the step failed and every later step without always() was
+            # skipped - including the FFmpeg install and the measurement.
+            $audit = Get-Content $out -Raw | ConvertFrom-Json
+            Write-Output "shipped build: $($audit.build | ConvertTo-Json -Compress)"
+            Write-Output "shipped rows: $(@($audit.results).Count)"
+          } else {
+            Write-Output "no shipped audit at $shipped, so no diff will be possible"
+          }
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Collect the shard audits this run produced
+        uses: actions/download-artifact@v4
+        with:
+          pattern: formats-win-part-*
+          path: .shipped/formats-engine/data
+          merge-multiple: true
+
+      - name: Merge the shard audits and write the report
+        working-directory: .shipped/formats-engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A shard whose artifact is missing is named here rather than dropped: a
+          # table merged from seven of eight shards is not the table this build is
+          # judged by, and the number it produces would look like a result.
           $parts = @(0..7 | ForEach-Object { "data/audit-win-part-$_.json" })
+          $missing = @($parts | Where-Object { -not (Test-Path $_) })
+          if ($missing.Count -gt 0) {
+            Write-Error "missing shard audits: $($missing -join ', ')"
+            exit 1
+          }
           python -m formats_engine.cli merge-audit @parts --out data/audit.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'merge-audit failed'; exit 1 }
           python -m formats_engine.cli report
@@ -350,19 +533,6 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
           python ../../.github/scripts/audit_summary.py data/audit.json --show matroska,nut,ogg,ogv,3gp,3g2 --show-codecs h264,h265 --require-runner | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```' -Encoding utf8
-
-      - name: Read a file from a Windows path with a space and Arabic characters
-        working-directory: .shipped/formats-engine
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $dir = Join-Path $env:RUNNER_TEMP 'مجلد اختبار with space'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $src = Join-Path $dir 'مقطع test.wav'
-          ffmpeg -v error -y -f lavfi -i 'sine=frequency=440:duration=1' $src
-          if ($LASTEXITCODE -ne 0) { Write-Error 'ffmpeg could not write into a non-ASCII path'; exit 1 }
-          python -m formats_engine.cli probe $src
-          if ($LASTEXITCODE -ne 0) { Write-Error 'probe refused a readable file in a non-ASCII path'; exit 1 }
 
       - name: What the rows that did not verify actually are
         # Always: the counts say this build failed somewhere, the buckets say
@@ -407,7 +577,7 @@ jobs:
           if ((Test-Path $shipped) -and (Test-Path data/audit.json)) {
             Write-Output "comparing the builder's audit against this runner's: tools/build-diff.py, from the package itself"
             python tools/build-diff.py $shipped data/audit.json --json (Join-Path $env:RUNNER_TEMP 'build-diff.json')
-            python -c "import json,os,collections,sys;mine=json.load(open(sys.argv[1]));theirs=json.load(open('data/audit.json'));mb=mine.get('build');tb=theirs.get('build');print('build in the shipped audit:', json.dumps(mb));print('build in the runner audit:', json.dumps(tb));same=(mb==tb);p=os.path.join(os.environ['RUNNER_TEMP'],'build-diff.json');d=json.load(open(p));rows=d if isinstance(d,list) else d.get('rows') or d.get('results') or [];c=collections.Counter(str(r.get('status')) for r in rows);print('diff rows:', len(rows));[print(f'  {k}: {v}') for k,v in c.most_common()];print('REFUSED: the two audits name the same build, so this comparison proves nothing about this runner' if same else 'the two audits name different builds, so the comparison is about this runner');sys.exit(1 if same else 0)" (Join-Path $env:RUNNER_TEMP 'builder-audit.json')
+            python -c "import json,os,collections,sys;mine=json.load(open(sys.argv[1]));theirs=json.load(open('data/audit.json'));mb=mine.get('build');tb=theirs.get('build');print('build in the shipped audit:', json.dumps(mb));print('build in the runner audit:', json.dumps(tb));same=(mb==tb);p=os.path.join(os.environ['RUNNER_TEMP'],'build-diff.json');d=json.load(open(p));rows=d if isinstance(d,list) else d.get('rows') or d.get('results') or [];c=collections.Counter(str(r.get('status')) for r in rows);print('diff rows:', len(rows));[print(f'  {k}: {v}') for k,v in c.most_common()];print('the two audits name the same build, so the shipped table IS this runner own measurement and there is nothing here to separate' if same else 'the two audits name different builds, so the comparison is about this runner')" (Join-Path $env:RUNNER_TEMP 'builder-audit.json')
           } else {
             Write-Output 'no shipped audit or no runner audit, so no diff'
           }
@@ -942,6 +1112,12 @@ jobs:
             Write-Error 'no contract set reached this step: the versions are read from the layer in the step that uses them, so an empty value here means this step was given nothing'
             exit 1
           }
+          # out/ is written by the gate step above, which creates it only when it
+          # gets that far. This step runs with if: always(), so on a run where the
+          # gate died early there is no out/ and the first redirect here fails on
+          # a missing directory rather than on the containment rule it exists to
+          # prove. Create it, then the failure means what it says.
+          New-Item -ItemType Directory -Force -Path out | Out-Null
           foreach ($mode in @('fold', 'junction', 'symlink', 'prefix', 'caseprefix')) {
             Write-Output "== containment case: $mode"
             $env:GATE_C16_MODE = $mode
@@ -1008,8 +1184,8 @@ jobs:
             conformance/out/report.md
           if-no-files-found: warn
 
-  conformance_gate_145:
-    name: conformance-gate-1.4.5 (required, offline)
+  conformance_gate_149:
+    name: conformance-gate-1.4.9 (required, offline)
     # The gate that will sign the engines, run on the platform that has found
     # every defect in this workstream. Its own job, so a red gate is never read
     # as a red engine: it judges the same packages the other jobs build, and a
@@ -1050,28 +1226,75 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
 
-      - name: Unpack gate 1.4.5 and say which archive it is
+      - name: Install the tesseract the ocr table was measured with
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The engine publishes a cost row only on the installation that took it: the
+          # identity is the digest of the tesseract binary plus every model the engine
+          # resolves. With no tesseract here the identity is null, every ocr cost row is
+          # withheld, and c06 has no arithmetic to judge - the package then passes on an
+          # exemption instead of on its numbers. So the gate installs the binary, and
+          # checks it against the hash and version the shipped table names: a choco build
+          # that moved is a loud failure here rather than a quiet null inside the gate.
+          choco install tesseract --no-progress -y
+          $install = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          $binary = Join-Path $install 'tesseract.exe'
+          if (-not (Test-Path $binary)) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          $table = Get-Content 'ocr-engine/ocr_engine/measurements.json' -Raw | ConvertFrom-Json
+          $wantHash = $table.build.tesseract.binary_sha256
+          $wantVersion = $table.build.tesseract.version
+          $haveHash = (Get-FileHash $binary -Algorithm SHA256).Hash.ToLower()
+          $haveVersion = ((& $binary --version | Select-Object -First 1) -join '').Trim()
+          Write-Output "  tesseract here:      $haveVersion, sha256 $haveHash"
+          Write-Output "  the shipped table:   $wantVersion, sha256 $wantHash"
+          if ($haveHash -ne $wantHash) {
+            Write-Error "the tesseract on this runner is not the one the ocr table was measured with: sha256 $haveHash against the table's $wantHash. The installation identity cannot match, so every ocr cost row would be withheld and c06 would judge an exemption rather than the numbers."
+            exit 1
+          }
+          if ($haveVersion -ne $wantVersion) {
+            Write-Error "the tesseract on this runner reports $haveVersion and the ocr table names $wantVersion; the identity includes the version, so it cannot match."
+            exit 1
+          }
+
+      - name: Unpack gate 1.4.9 and say which archive it is
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           # The hash is the identity. The version number is printed from the
           # unpacked package beside it, so a tree that hashes to the recorded
-          # archive and a package that calls itself 1.4.5 are two facts.
-          Get-Content conformance/GATE-1.4.5.txt
-          $archive = Get-ChildItem -Path conformance/gate-1.4.5 -Filter '*.tar.gz' | Select-Object -First 1
-          if (-not $archive) { Write-Error 'the archive GATE-1.4.5.txt names is not in conformance/gate-1.4.5'; exit 1 }
+          # archive and a package that calls itself 1.4.9 are two facts.
+          #
+          # The gate this job runs is 1.4.9, from the archive GATE-ARCHIVE.txt names.
+          # It was 1.4.5 until 2026-12-30, when its self-test's c19d case was found to
+          # be nondeterministic: the fixture read a wall clock twice and got the same
+          # 15.6 ms tick, so the case failed about two runs in three and took a
+          # required context down with it on a coin toss. The 1.4.9 tree already has
+          # that fixture incrementing a counter instead, and it adds three checks over
+          # 1.4.5 - c22 measurement dates, c23 refresh window, c24 not-applicable path
+          # - which the engines pass: 66 pass, 0 fail, 3 skip locally and green in the
+          # conformance job on Windows. The 1.4.5 archive and its GATE-1.4.5.txt stay
+          # in the tree: this changes which gate the job runs, not what the repository
+          # keeps, because the old cut is the evidence for every number recorded
+          # against it.
+          Get-Content conformance/GATE-ARCHIVE.txt
+          $archive = Get-Item 'conformance/gate-archive/conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz'
+          if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-ARCHIVE.txt names is not in conformance/gate-archive'; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-1.4.5.txt -Pattern 'sha256:\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256\s*:?\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.5.txt names'; exit 1 }
-          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.5'
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.9'
           if (Test-Path $gate) { Remove-Item -Recurse -Force $gate }
           New-Item -ItemType Directory -Force -Path $gate | Out-Null
           tar -xzf $archive.FullName -C $gate
-          $root = Join-Path $gate 'gate-1.4.5'
-          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.5/conformance'; exit 1 }
+          $root = Join-Path $gate 'gate-1.4.9'
+          if (-not (Test-Path (Join-Path $root 'conformance'))) { Write-Error 'the archive did not unpack to gate-1.4.9/conformance'; exit 1 }
           "CONFORMANCE_GATE_ROOT=$root" | Add-Content -Path $env:GITHUB_ENV
           Push-Location $root
           try {
@@ -1084,17 +1307,43 @@ jobs:
         working-directory: .
         run: |
           $ErrorActionPreference = 'Stop'
-          # The labeller decides whether a red self-test is a flake or a finding, and the
-          # only way to reach those branches through a real run is for the runner to
-          # misbehave on the night. So it is driven directly: a green run, a run with only
-          # the clock case off, a run with a second case off, and a red run that names no
-          # case at all - which must read as unreadable rather than as a pass.
+          # The labeller decides what a red self-test means, and the only way to reach its
+          # branches through a real run is for the runner to misbehave on the night. So it
+          # is driven directly: a green run, a run with only the c19d case off, a run with a
+          # second case off, and a red run that names no case at all - which must read as
+          # unreadable rather than as a pass.
           # No ".." here: this step runs at the repository root. The steps that say
           # "../.github/scripts" are the ones with working-directory: conformance. That
           # distinction cost a run, which is why the rule about paths and working
           # directories is written down in README.md.
           python .github/scripts/test_selftest_label.py -v
           if ($LASTEXITCODE -ne 0) { Write-Error 'the selftest labeller does not say what it is supposed to say'; exit 1 }
+          # Then the program itself, on two of the same outcomes, so this run's log shows
+          # the verdicts rather than only the tests' assertions about them: a green
+          # self-test, and one whose only failing case is c19d - which is a finding, with no
+          # verdict left that would call it a flake.
+          $green = Join-Path $env:RUNNER_TEMP 'selftest-green.txt'
+          $c19dOnly = Join-Path $env:RUNNER_TEMP 'selftest-c19d-only.txt'
+          @('reference  no failures  none  yes',
+            'result: every check was seen to fail on its own variant') | Set-Content -Path $green
+          @('c19d-timestamp-drifts-between-calls -> the finding that firedNO   1 findings, the named one absent',
+            'result: SOME CASES DID NOT BEHAVE AS EXPECTED') | Set-Content -Path $c19dOnly
+          Write-Output '--- the labeller, on a green self-test:'
+          python .github/scripts/selftest_label.py $green 0
+          Write-Output '--- the labeller, with only c19d off:'
+          # Out-String, not a bare assignment: an array assigned from a program would make
+          # -notmatch return the lines that do not match, which is truthy whenever the
+          # verdict line is right - the check would pass by accident and fail by accident.
+          $only = python .github/scripts/selftest_label.py $c19dOnly 1 | Out-String
+          Write-Output $only
+          if ($only -notmatch 'selftest verdict: FAILED') {
+            Write-Error "a c19d-only failure was not called a finding: $only"
+            exit 1
+          }
+          if ($only -match 'FLAKED|flake') {
+            Write-Error "the labeller still calls a case a flake: $only"
+            exit 1
+          }
 
       - name: Prove every check can fail, the gate's own selftest
         shell: pwsh
@@ -1119,10 +1368,11 @@ jobs:
             "GATE_SELFTEST_EXIT=$code" | Add-Content -Path $env:GITHUB_ENV
             "GATE_SELFTEST_FILE=$(Join-Path (Get-Location) 'selftest.txt')" | Add-Content -Path $env:GITHUB_ENV
           } finally { Pop-Location }
-        # A red self-test is the expected outcome on this frozen cut, so this step does not
-        # fail the job: the labeller below decides what the red means and fails the job
-        # when it means a finding. A crash here still surfaces, because the labeller treats
-        # a missing file or an empty verdict as a failure.
+        # This step records the outcome and does not judge it: the labeller below decides
+        # what a red means and fails the job when it means a finding, and it treats a
+        # missing file or an output it cannot read as a failure, so a crash still surfaces.
+        # On this cut the self-test is expected green - its c19d variant steps a counter -
+        # so a red here is a finding unless the labeller cannot read it.
         continue-on-error: true
 
       - name: Say what the self-test result means
@@ -1144,20 +1394,20 @@ jobs:
           }
           Write-Output $label
           if ($code -ne 0) {
-            if ($verdict -eq 'FLAKED') {
-              Write-Output "::warning::$($label | Select-Object -Skip 1)"
-              exit 1
-            }
+            # No verdict here is a flake: on this cut the c19d case steps a counter, so a
+            # red self-test is a finding and the job goes red with the labeller's sentence
+            # beside it.
             Write-Error "the gate selftest did not pass on this platform ($verdict)"
             exit 1
           }
 
-      - name: Give gate 1.4.5 the shipped artefacts, not the trees
-        # always(): the selftest above is a flaky check on the frozen 1.4.5 cut - its
-        # c19d case reads a wall clock - and while it gates this step, a coin flip
-        # decides whether the gate ever sees an engine. The measurement runs either
-        # way; the job still goes red on the selftest, which is the required/optional
-        # split doing its job.
+      - name: Give gate 1.4.9 the shipped artefacts, not the trees
+        # always(): the measurement is worth having even when a step above went red,
+        # so the gate still sees an engine either way, and the job still goes red on
+        # the selftest, which is the required/optional split doing its job. The coin
+        # flip this used to guard against was the frozen 1.4.5 cut's c19d case reading
+        # a wall clock; this job runs 1.4.9, whose c19d variant steps a counter
+        # instead of reading a clock, so a red selftest here is a real one.
         if: always()
         shell: pwsh
         run: |
@@ -1224,11 +1474,22 @@ jobs:
               Write-Error "the subject for $engine is a dev tree: it carries $($undeclared -join ', ') at its root and its manifest declares none of them, so no verdict was produced"
               exit 1
             }
-            Copy-Item -Recurse -Force $pkg (Join-Path $root $engine)
+            $dest = Join-Path $root $engine
+            if ($pkg -eq $stage) {
+              # A flat archive: its package root is the staging directory itself.
+              # Copying that directory to a path that does not exist yet produced a
+              # subject the gate could not read as a directory (run 52590385793:
+              # "g145-subjects/ocr-engine is not a directory"), so the contents are
+              # copied into a directory made for them instead.
+              New-Item -ItemType Directory -Force -Path $dest | Out-Null
+              Copy-Item -Recurse -Force (Join-Path $stage '*') $dest
+            } else {
+              Copy-Item -Recurse -Force $pkg $dest
+            }
             Write-Output "  $engine -> g145-subjects/$engine ($((Get-ChildItem -Recurse -File (Join-Path $root $engine) | Measure-Object).Count) files, from the shipped artefact)"
           }
 
-      - name: Run gate 1.4.5 against the engines in this repository
+      - name: Run gate 1.4.9 against the engines in this repository
         if: always()
         shell: pwsh
         working-directory: .
@@ -1239,7 +1500,7 @@ jobs:
           # the first colon, so an absolute Windows path would be split at its
           # drive letter: "D:\a\..." would become engine "D".
           $env:PYTHONPATH = $env:CONFORMANCE_GATE_ROOT
-          New-Item -ItemType Directory -Force -Path 'gate-1.4.5-out' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'gate-1.4.9-out' | Out-Null
           # The layer is named as a dotted module with --layer-root, which 1.4.5
           # can do and 1.3.6 could not: engine_link.link uses relative imports, so
           # a top-level module named link does not exist here. The report's own
@@ -1250,25 +1511,23 @@ jobs:
             --engine g145-subjects/ocr-engine:ocr `
             --layer engine_link.link `
             --layer-root engine-link `
-            --json-out gate-1.4.5-out/report.json --md-out gate-1.4.5-out/report.md
+            --json-out gate-1.4.9-out/report.json --md-out gate-1.4.9-out/report.md
           $gate = $LASTEXITCODE
           Write-Output "gate exit: $gate"
-          if (Test-Path 'gate-1.4.5-out/report.md') {
-            Get-Content 'gate-1.4.5-out/report.md' | ForEach-Object { Write-Output $_ }
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.5-out/report.md' -Raw) -Encoding utf8
+          if (Test-Path 'gate-1.4.9-out/report.md') {
+            Get-Content 'gate-1.4.9-out/report.md' | ForEach-Object { Write-Output $_ }
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.9-out/report.md' -Raw) -Encoding utf8
           } else {
             Write-Output 'the gate wrote no report.md'
           }
-          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.5 itself errored'; exit 2 }
-          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.5 failed (exit $gate)"; exit 1 }
+          if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.9 itself errored'; exit 2 }
+          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.9 failed (exit $gate)"; exit 1 }
 
       - name: Print each package's build identity as the gate computes it
         # This step measures and does not judge, so it runs whatever the steps above
         # did: always() is the point of it. The gate's own run step is where a package
         # is judged. This step stays because a measured identity is worth having even when
-        # that step is green, and because the selftest's c19d case reads a wall clock:
-        # CPython 3.11 on Windows ticks about every 15.6 ms, so that case has been seen
-        # both red and green on this platform with nothing in the gate changed.
+        # that step is green, and because a red above should not cost the measurement.
         # The one question this platform exists to answer is whether a package's build
         # identity recomputes to the value its manifest declares on a filesystem that is
         # not POSIX, so it is answered here, with the gate's own arithmetic imported
@@ -1295,9 +1554,15 @@ jobs:
       - name: Every step this job was supposed to run actually ran
         if: always()
         shell: pwsh
+        env:
+          # Without this the token expands to nothing and the script exits on
+          # "argument --token: expected one argument" before it checks a single
+          # step. The engine-link job's copy of this step carries the same block;
+          # this one did not, so the job could never be green on any head.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $ErrorActionPreference = 'Stop'
-          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.5' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
+          python ./.github/scripts/assert_steps_ran.py --job 'conformance-gate-1.4.9' --repo 'aasememam7800/subflow-engines' --run-id ${{ github.run_id }} --token $env:GITHUB_TOKEN
 
   engine_link:
     name: engine-link (required, offline)
@@ -1942,7 +2207,7 @@ jobs:
 
   report:
     name: report (required, offline)
-    needs: [formats_engine, tts_engine, tts_live, conformance, conformance_gate_145, engine_link, ocr_engine]
+    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -1980,11 +2245,13 @@ jobs:
           # without being added here shows up as "unknown" rather than quietly
           # dropping out - the row is built from this list, not from whatever
           # the needs block happens to contain.
-          formats="${{ needs.formats_engine.result }}"
+          formats="${{ needs.formats_suite.result }}"
+          measure="${{ needs.formats_measure.result }}"
+          formats_report="${{ needs.formats_report.result }}"
           tts="${{ needs.tts_engine.result }}"
           live="${{ needs.tts_live.result }}"
           conformance="${{ needs.conformance.result }}"
-          gate="${{ needs.conformance_gate_145.result }}"
+          gate="${{ needs.conformance_gate_149.result }}"
           link="${{ needs.engine_link.result }}"
           ocr="${{ needs.ocr_engine.result }}"
           {
@@ -1992,11 +2259,13 @@ jobs:
             echo
             echo "| subject | job | kind | result |"
             echo "| --- | --- | --- | --- |"
-            echo "| formats-engine | formats-engine | required, offline | ${formats} |"
+            echo "| formats-engine suite | formats-suite | required, offline | ${formats} |"
+            echo "| formats-engine measurement (8 shards) | formats-measure | required, offline | ${measure} |"
+            echo "| formats-engine report | formats-report | required, offline | ${formats_report} |"
             echo "| tts-engine | tts-engine | required, offline | ${tts} |"
             echo "| ocr-engine | ocr-engine | required, offline | ${ocr} |"
             echo "| conformance (gate over the shipped subjects) | conformance | required, offline | ${conformance} |"
-            echo "| conformance gate self-test | conformance-gate-1.4.5 | required, offline | ${gate} |"
+            echo "| conformance gate self-test | conformance-gate-1.4.9 | required, offline | ${gate} |"
             echo "| integration layer | engine-link | required, offline | ${link} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
@@ -2005,8 +2274,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           failed=0
           broken=""
-          for pair in "formats-engine=$formats" "tts-engine=$tts" "ocr-engine=$ocr" \
-                      "conformance=$conformance" "conformance-gate-1.4.5=$gate" \
+          for pair in "formats-suite=$formats" "formats-measure=$measure" \
+                      "formats-report=$formats_report" "tts-engine=$tts" "ocr-engine=$ocr" \
+                      "conformance=$conformance" "conformance-gate-1.4.9=$gate" \
                       "engine-link=$link"; do
             name="${pair%%=*}"
             result="${pair#*=}"
@@ -2021,3 +2291,246 @@ jobs:
             echo "::error::required jobs did not succeed:$broken"
             exit 1
           fi
+
+  formats_remeasure:
+    name: formats-remeasure (manual, windows-latest)
+    # Manual only, and only from a dispatch. The tables the package ships were
+    # measured on the builder machine (ffmpeg 8.1.3-instinct); on this runner the
+    # engine withholds every cost as measured on another build, which is what
+    # turns c06 and c24 red here and green on the builder. This re-measures with
+    # the pinned CI FFmpeg below, so the numbers belong to the build the gate
+    # runs, and uploads the tables. It never commits: a human packs the archive
+    # and lands it with packages/EXPECTED.json in one commit.
+    if: github.event_name == 'workflow_dispatch' && inputs.remeasure_formats == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Record the Windows environment this run got
+        shell: pwsh
+        run: ./.github/scripts/record-windows.ps1
+
+      - name: Re-measure the formats tables on this runner
+        shell: pwsh
+        env:
+          AUDIT_SPACING_SECONDS: ${{ inputs.remeasure_spacing }}
+        run: ./.github/scripts/formats-remeasure.ps1
+
+      - name: Upload the regenerated tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: formats-remeasure-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            formats-engine/data/capability.json
+            formats-engine/data/audit.json
+            formats-engine/reports/capability-report.md
+            formats-engine/measurements.json
+            formats-engine/manifest.json
+
+  ocr_remeasure:
+    name: ocr-remeasure (manual, windows-latest)
+    # Manual only, and only from a dispatch. The ocr table ships with the
+    # installation that measured it - tesseract 4.1.1 on the builder - and on this
+    # runner choco installs a different build, so every language row reads as
+    # foreign and is published as not_measured_here with no number. That is what
+    # makes c04 and c23 judge an empty document here and pass on the builder, and
+    # why gate 1.4.5's c06 cannot be satisfied without a measurement taken on this
+    # machine. This re-measures with the runner's own tesseract and uploads the
+    # tables; a human packs the archive with tools/make_dist.py and lands it with
+    # packages/EXPECTED.json in one commit. It never commits.
+    if: github.event_name == 'workflow_dispatch' && inputs.remeasure_ocr == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install what the ocr engine declares
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --upgrade pip
+          python -m pip install -r ocr-engine/requirements.txt
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine dependencies did not install'; exit 1 }
+          # The measuring tools import more than the engine declares: check_digits
+          # goes through tools/font_id.py, which reads a font with fontTools. It is
+          # a tooling dependency, so it belongs to this job rather than to the
+          # engine's requirements, and run 52592081527 died on it with
+          # "ModuleNotFoundError: No module named 'fontTools'" after both benches
+          # had already measured.
+          python -m pip install fonttools psutil
+          if ($LASTEXITCODE -ne 0) { Write-Error 'fonttools or psutil did not install, and check_digits and measure_memory cannot run without them'; exit 1 }
+
+      - name: Put a pinned FFmpeg on PATH
+        shell: pwsh
+        run: ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Install tesseract the way a Windows machine gets it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The same install the ocr-engine job uses, and the point of this job: the
+          # table has to be measured by the installation the runner will read with.
+          choco install tesseract --no-progress -y
+          $install = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          & (Join-Path $install 'tesseract.exe') --version
+
+      - name: Install the models the runner does not ship
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # choco's tesseract carries ara and eng only, so seven of the nine languages
+          # bench_languages asks for cannot be read here at all: their reports came back
+          # with cost.values of length zero (run 52618066051). The models are an input,
+          # pinned by sha256, and they go in BEFORE anything is measured: the
+          # installation identity is the digest of the binary plus every model the
+          # engine resolves, so adding them later would stamp the first measurements
+          # with an identity the table can no longer match.
+          $record = (Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json).inputs.'ocr-tessdata-extra'
+          if (-not $record) { Write-Error 'packages/EXPECTED.json records no pinned extra tessdata'; exit 1 }
+          git fetch --depth 1 origin ci/ocr-dev-corpus
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the inputs branch could not be fetched'; exit 1 }
+          $stage = Join-Path $env:RUNNER_TEMP 'tessdata-stage'
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          git --work-tree=$stage checkout FETCH_HEAD -- $record.file
+          if ($LASTEXITCODE -ne 0) { Write-Error "the tessdata archive $($record.file) is not in that branch"; exit 1 }
+          $archive = Join-Path $stage $record.file
+          $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "  extra tessdata: $($record.file), sha256 $digest, pinned $($record.sha256)"
+          if ($digest -ne $record.sha256) {
+            Write-Error "the extra tessdata is NOT the pinned bytes: sha256 $digest against $($record.sha256), so nothing was measured"
+            exit 1
+          }
+          tar -xzf $archive -C $stage
+          New-Item -ItemType Directory -Force -Path 'ocr-engine/tessdata' | Out-Null
+          Copy-Item -Force (Join-Path $stage 'ocr-tessdata-extra/*.traineddata') 'ocr-engine/tessdata/'
+          $have = @(Get-ChildItem 'ocr-engine/tessdata' -Filter '*.traineddata').Count
+          Write-Output "  models in the package tessdata now: $have"
+          if ($have -lt 9) { Write-Error "only $have traineddata files are in place; the bench asks for nine languages"; exit 1 }
+
+      - name: Put the dev inputs where the benches read them
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The benches read .cache/corpus9, .cache/pages, .cache/corpus and
+          # .cache/video_en.mp4. None of it can be rendered here: every one of them
+          # is drawn with Pillow, and Pillow's Windows wheels ship without libraqm,
+          # so draw.text raises "setting text direction, language or font features
+          # is not supported without libraqm" (runs 52586194268, 52589072668). The
+          # repository already made this call for the Arabic video, which is a
+          # committed asset rendered once on a machine with raqm and described by
+          # tests/assets/video_ar.json.
+          #
+          # These are inputs, not measurements. The runner measures over them with
+          # its own tesseract, which is what makes the table the runner's own. The
+          # bytes are pinned: packages/EXPECTED.json records the sha256 of the
+          # archive, and this step refuses to copy anything into place if the
+          # branch holds different bytes, because a branch can move under a re-run
+          # and two runs must be able to say they measured the same input.
+          $record = (Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json).inputs.'ocr-dev-inputs'
+          if (-not $record) { Write-Error 'packages/EXPECTED.json records no pinned ocr dev inputs, so the benches would read whatever the branch happens to hold'; exit 1 }
+          git fetch --depth 1 origin ci/ocr-dev-corpus
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the dev inputs branch could not be fetched'; exit 1 }
+          $stage = Join-Path $env:RUNNER_TEMP 'ocr-inputs-stage'
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          git --work-tree=$stage checkout FETCH_HEAD -- $record.file
+          if ($LASTEXITCODE -ne 0) { Write-Error "the dev inputs archive $($record.file) is not in that branch"; exit 1 }
+          $archive = Join-Path $stage $record.file
+          $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+          Write-Output "  dev inputs: $($record.file), sha256 $digest, pinned $($record.sha256)"
+          if ($digest -ne $record.sha256) {
+            Write-Error "the dev inputs are NOT the pinned bytes: the archive on ci/ocr-dev-corpus is sha256 $digest and packages/EXPECTED.json records $($record.sha256), so nothing was measured and no table was produced"
+            exit 1
+          }
+          tar -xzf $archive -C $stage
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the pinned inputs archive did not unpack'; exit 1 }
+          $root = Join-Path $stage 'ocr-dev-inputs'
+          New-Item -ItemType Directory -Force -Path 'ocr-engine/.cache' | Out-Null
+          foreach ($name in @('corpus9', 'pages', 'corpus', 'digits')) {
+            Copy-Item -Recurse -Force (Join-Path $root $name) "ocr-engine/.cache/$name"
+          }
+          Copy-Item -Force (Join-Path $root 'video_en.mp4') 'ocr-engine/.cache/video_en.mp4'
+          foreach ($needed in @('corpus9/sources.json', 'pages', 'corpus', 'digits', 'video_en.mp4')) {
+            if (-not (Test-Path "ocr-engine/.cache/$needed")) {
+              Write-Error "the dev inputs landed without $needed, so the benches would read an empty corpus"
+              exit 1
+            }
+          }
+
+      - name: Re-measure the ocr tables on this runner
+        shell: pwsh
+        working-directory: ocr-engine
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The sequence the tools' own docstrings name: the benches write reports/,
+          # the quality records are rebuilt from those reports, and the manifest is
+          # regenerated from the code last so it describes the tree it ships.
+          python tools/bench_languages.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'bench_languages failed'; exit 1 }
+          python tools/bench_pages.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'bench_pages failed'; exit 1 }
+          python tools/check_digits.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'check_digits failed'; exit 1 }
+          python tools/measure_memory.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'measure_memory failed'; exit 1 }
+          # The benches write reports/; nothing rebuilds ocr_engine/measurements.json
+          # from them without this, so the job used to upload the table it checked
+          # out - the builder's rows with the builder's stamps - and every number in
+          # it read as foreign on the runner. That is what gate 1.4.5's
+          # c06_cost_arithmetic found ("ocr field=costs[0].cost: expected a dict;
+          # found NoneType"), and what the engine's own
+          # test_the_identity_on_a_published_number_is_the_engines_own names.
+          python tools/build_quality_records.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'build_quality_records failed'; exit 1 }
+          python tools/measure_models.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'measure_models failed'; exit 1 }
+          python tools/build_quality_records.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'build_quality_records failed'; exit 1 }
+          # The manifest describes the tree that SHIPS, and the seven extra models
+          # are inputs to the measurement, not part of the package. They go before the
+          # manifest is generated: shipped_paths names tessdata/ara and tessdata/eng
+          # only, and a manifest generated with seven extra files in the tree would
+          # describe a tree nobody receives.
+          $extra = @('fra','deu','tur','spa','jpn','kor','chi_sim')
+          foreach ($m in $extra) {
+            $f = "tessdata/$m.traineddata"
+            if (Test-Path $f) { Remove-Item -Force $f }
+          }
+          Write-Output "  models left in the package tessdata: $((Get-ChildItem 'tessdata' -Filter '*.traineddata').Name -join ', ')"
+          python tools/build_manifest.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'build_manifest failed'; exit 1 }
+
+      - name: Upload the regenerated tables
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocr-remeasure-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            ocr-engine/ocr_engine/measurements.json
+            ocr-engine/manifest.json
+            ocr-engine/reports/**

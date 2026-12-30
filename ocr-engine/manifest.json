@@ -3,21 +3,28 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+094f712ce5b7",
+ "build": "1.0.0+b06e92f58e6e",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
   "DESIGN.md",
   "LICENSE",
   "THIRD_PARTY_NOTICES.md",
+  "corpus",
   "docs",
   "live-rule.md",
   "ocr_engine",
+  "reports",
   "requirements.txt",
   "tessdata/ara.traineddata",
   "tessdata/configs",
-  "tessdata/eng.traineddata"
+  "tessdata/eng.traineddata",
+  "tests",
+  "tools"
  ],
+ "tests_digest": {
+  "value": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c"
+ },
  "live_volatile": [
   "$.live_probe"
  ],
@@ -155,6 +162,34 @@
    {
     "code": "internal_error",
     "note": "a defect in this engine, not in the input"
+   },
+   {
+    "code": "image_too_large",
+    "note": "an image is over the declared pixel cap"
+   },
+   {
+    "code": "state_unwritable",
+    "note": "the state directory could not be written"
+   },
+   {
+    "code": "missing_state",
+    "note": "no state location was given to create_engine"
+   },
+   {
+    "code": "engine_error",
+    "note": "the base code for a named failure; never raised alone"
+   },
+   {
+    "code": "model_version_mismatch",
+    "note": "a model file is present and is not in the format this tesseract reads"
+   },
+   {
+    "code": "input_unreadable",
+    "note": "the process could not read the input file: permissions, a lock or a fault of the machine, not a fact about its format"
+   },
+   {
+    "code": "input_damaged",
+    "note": "the file is damaged or incomplete: the engine is fine, the file is not"
    }
   ],
   "warnings": [
@@ -276,7 +311,7 @@
    "limits": [
     {
      "code": "numerals_unreliable",
-     "sample_ref": "file:measurements.json#quality.numerals.ar",
+     "sample_ref": "file:ocr_engine/measurements.json#quality.numerals.ar",
      "note": "a repair may be enabled for this language only after a measured figure shows it improves accuracy; until then the language is flagged, never repaired. The per-read warning fires only when the read produced digits: a page with none carries no numerals warning"
     }
    ]
@@ -429,38 +464,40 @@
     "id": "full",
     "purpose": "any_text_in_frame",
     "cost": {
-     "value": 17594.3,
-     "unit": "ms/10s",
+     "value": 20150.3,
+     "unit": "ms per 10 s",
      "basis": "measured",
-     "measured_at": "2026-12-26T06:48:36+0200",
-     "expires_at": "2027-03-26",
-     "sample": "median of 3 ok runs: 3 timed video reads through run(): a 10 s 1280x720 clip at 2 fps (20 frames), two burned-in cues, English model named, whole frame, one worker, every row in reports/bench_video_full_w1.json",
+     "measured_at": "2026-12-27T08:32:14+0200",
+     "expires_at": "2027-03-27",
+     "sample": "median of 3 ok runs: 3 timed video reads of a 10 s 1280x720 clip at 2 fps, whole frame, one worker, every row in reports/bench_video_full_w1.json",
      "source": "measurements.json",
      "derived_from": null,
-     "sample_ref": "file:measurements.json#cost.read.video_10s",
+     "sample_ref": "file:ocr_engine/measurements.json#cost.read.video_10s",
      "range": {
-      "low": 17575.7,
-      "high": 17785.8
-     }
+      "low": 20129.5,
+      "high": 20418.6
+     },
+     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
     }
    },
    {
     "id": "subtitle_band",
     "purpose": "burned_in_subtitles_bottom_quarter",
     "cost": {
-     "value": 11168.7,
-     "unit": "ms/10s",
+     "value": 15158.6,
+     "unit": "ms per 10 s",
      "basis": "measured",
-     "measured_at": "2026-12-26T06:47:21+0200",
-     "expires_at": "2027-03-26",
-     "sample": "median of 3 ok runs: 3 timed video reads of the same 10 s clip with frame_region subtitle_band and one worker, every row in reports/bench_video_subtitle_band_w1.json",
+     "measured_at": "2026-12-27T08:33:02+0200",
+     "expires_at": "2027-03-27",
+     "sample": "median of 3 ok runs: 3 timed video reads of the same clip, subtitle_band, one worker, every row in reports/bench_video_subtitle_band_w1.json",
      "source": "measurements.json",
      "derived_from": null,
-     "sample_ref": "file:measurements.json#cost.read.video_10s_band",
+     "sample_ref": "file:ocr_engine/measurements.json#cost.read.video_10s_band",
      "range": {
-      "low": 11070.9,
-      "high": 11172.5
-     }
+      "low": 15006.6,
+      "high": 15184.4
+     },
+     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
     }
    }
   ],
@@ -472,7 +509,7 @@
    "unit": "cores",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -481,22 +518,24 @@
    "sample_ref": null
   },
   "ram_mb": {
-   "value": 110.3,
+   "value": 85.1,
    "unit": "mb",
    "basis": "measured",
-   "measured_at": "2026-12-26T18:31:44+0200",
-   "expires_at": "2027-03-26",
-   "sample": "median of 3 ok runs: the peak of the run above, which is the larger of the image and video passes",
+   "measured_at": "2026-12-29T22:22:15+0000",
+   "expires_at": "2027-03-29",
+   "sample": "no verified measurement: the row names no installation that took it, so it expires at its own date",
    "source": "measurements.json",
    "derived_from": null,
-   "sample_ref": "file:measurements.json#cost.memory.peak"
+   "sample_ref": "file:ocr_engine/measurements.json#cost.memory.peak",
+   "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+   "note": "this number was measured on the installation named here, not on the one reading it"
   },
   "disk_mb_per_minute": {
    "value": 0,
    "unit": "MB/min",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -504,7 +543,8 @@
    ],
    "sample_ref": null
   },
-  "network": false,
+  "network": true,
+  "note": "no read, no model and no output uses the network. One use exists: capabilities(live=True) opens one TCP connection to a literal address with no payload, to prove the network is there before it answers; live=False never touches it",
   "gpu": false,
   "external_binaries": [
    "tesseract_4_or_5"
@@ -516,10 +556,9 @@
      "5"
     ],
     "tested_versions": [
-     "4.1.1",
-     "5.3.4"
+     "4.1.1"
     ],
-    "note": "tesseract 4 and 5 both read the shipped models: 4.1.1 and 5.3.4 were measured on this package. A 3.x or a 6.x binary has not been measured and is refused by name rather than trusted. A version outside that range is refused with tesseract_version_unsupported, naming the version found and the range declared, and every run reports the binary, the tessdata and the version it used in routing.chosen",
+    "note": "tesseract 4.1.1 was measured on this package. 5.x is accepted but not measured here: the only 5.x run on record was an external review's, against an earlier build, and no artefact in this package comes from it. A 3.x or a 6.x binary is refused by name rather than trusted. A version outside that range is refused with tesseract_version_unsupported, naming the version found and the range declared, and every run reports the binary, the tessdata and the version it used in routing.chosen",
     "checked_at_runtime": true
    }
   }
@@ -592,13 +631,19 @@
   "that any numeral was read correctly"
  ],
  "verification_rule": "verified means the file on disk is the file this job wrote: it exists, is not empty, decodes or parses, carries exactly the text this job produced and the page or frame count this job read. It is a write check and an internal consistency check, and it is not evidence that the reading is correct.",
+ "measurement_table": {
+  "path": "ocr_engine/measurements.json",
+  "kind": "packaged",
+  "build_pointer": "/build/identity",
+  "note": "the table ships inside the package and is rebuilt from reports/ by tools/build_quality_records.py, which writes the same bytes for the same reports; every row names the installation that took its numbers (measured_on) and what those numbers are evidence of (status), and a row whose installation is not this one is published as not_measured_here rather than as a number; the top-level re_stamped block says which rows were re-stamped from an earlier naming rule rather than re-measured"
+ },
  "limits": {
   "max_file_mb": {
    "value": 8000,
    "unit": "mb",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -611,7 +656,7 @@
    "unit": "pixels",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -624,7 +669,7 @@
    "unit": "pages",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -637,7 +682,7 @@
    "unit": "seconds",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -650,11 +695,11 @@
    "unit": "fps",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
-    "two frames a second is the rate burned-in text changes at: more repeats work on frames that cannot differ, fewer misses a cue shorter than the interval"
+    "two frames a second is the rate burned-in text changes at: more repeats work on frames that cannot differ, fewer misses a cue shorter than the interval. A rate above it is refused with bad_option rather than attempted: a source asked for more frames than it holds answers with fewer, which arrived as a missing-frames diagnosis instead of a refusal"
    ],
    "sample_ref": null
   },
@@ -663,7 +708,7 @@
    "unit": "frames",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -676,7 +721,7 @@
    "unit": "workers",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -718,7 +763,7 @@
   "unit": "ok runs",
   "basis": "policy",
   "measured_at": null,
-  "expires_at": "2027-03-26",
+  "expires_at": "2027-03-29",
   "sample": null,
   "source": null,
   "derived_from": [
@@ -735,7 +780,7 @@
    "unit": "ms",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-26",
+   "expires_at": "2027-03-29",
    "sample": null,
    "source": null,
    "derived_from": [

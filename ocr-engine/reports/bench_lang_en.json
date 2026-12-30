@@ -1,0 +1,80 @@
+{
+ "language": "en",
+ "script": "latin",
+ "cost": {
+  "values": [
+   766.0,
+   781.0,
+   797.0
+  ],
+  "n": 3,
+  "median": 781.0,
+  "range": {
+   "low": 766.0,
+   "high": 797.0
+  }
+ },
+ "quality": {
+  "conditions": {
+   "clean": {
+    "file": "latin_2_clean.png",
+    "reference": "Meeting moved to Thursday at 9:30 in room 214.",
+    "text": "Meeting moved to Thursday at 9:30 in room 214.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "small": {
+    "file": "latin_2_small.png",
+    "reference": "Meeting moved to Thursday at 9:30 in room 214.",
+    "text": "Meeting moved to Thursday at 9:30 in room 214.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "dark": {
+    "file": "latin_2_dark.png",
+    "reference": "Meeting moved to Thursday at 9:30 in room 214.",
+    "text": "Meeting moved to Thursday at 9:30 in room 214.",
+    "status": "ok",
+    "cer": 0.0
+   },
+   "outlined": {
+    "file": "latin_2_outlined.png",
+    "reference": "Meeting moved to Thursday at 9:30 in room 214.",
+    "text": "Meeting moved to Thursday at 9:30 in room 214.",
+    "status": "ok",
+    "cer": 0.0
+   }
+  },
+  "cer_values": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "worst": 0.0,
+  "median": 0.0
+ },
+ "timed": [
+  {
+   "ms": 797.0,
+   "status": "ok",
+   "text": "Meeting moved to Thursday at 9:30 in room 214.",
+   "errors": []
+  },
+  {
+   "ms": 766.0,
+   "status": "ok",
+   "text": "Meeting moved to Thursday at 9:30 in room 214.",
+   "errors": []
+  },
+  {
+   "ms": 781.0,
+   "status": "ok",
+   "text": "Meeting moved to Thursday at 9:30 in room 214.",
+   "errors": []
+  }
+ ],
+ "measured_at": "2026-12-29T22:17:26+0000",
+ "engine_version": "1.0.0",
+ "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+}

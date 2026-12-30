@@ -11,6 +11,11 @@ import tempfile
 import time
 from pathlib import Path
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -66,6 +71,7 @@ def main(runs: int = 5) -> int:
                 "pdf": "the gate's own fixture, reproduced by this script",
                 "dpi": 200, "language": "auto", "rows": rows, "values": values,
                 "n": len(values)}
+    document.update(stamp())
     target = ROOT / "reports" / "bench_pdf.json"
     target.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"values": values, "n": len(values),

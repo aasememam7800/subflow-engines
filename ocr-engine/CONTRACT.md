@@ -1,6 +1,5 @@
 contract_version: 1.4
-
-# CONTRACT 1.4 — the four changes
+contract_text: 0c095055a1ce
 
 ## The version, in one line
 
@@ -9,6 +8,15 @@ result.** That is the only contract version this document puts into force, and i
 the value a consumer reads for compatibility. The working label for this edit is
 v1.1; it is not a contract version, it appears in no field, and it is retired the
 moment this document lands. There is no separate document version.
+
+**`contract_text` says which text this is.** The second line of this document is
+`contract_text: <12 hex>`: the first twelve hex digits of sha256 over this document's body -
+every byte below the front matter, with trailing whitespace trimmed. It covers the body and
+not the front matter, which is why it can sit in the front matter without chasing itself. A
+reader can then tell whether two packages ship the same contract without diffing them, and a
+package whose `contract_text` differs from another's is carrying a different contract: that
+is a finding rather than a variation. Where a run is given only one package the comparison
+does not run, and the gate says so rather than passing quietly.
 
 **And the package ships this document.** At the package root, named `CONTRACT.md`,
 this text verbatim, with `contract_version: 1.4` as its first line. The manifest's
@@ -46,6 +54,18 @@ check later.
 This document is the contract text. Where it references another file, that file is
 the definition and is not restated here; the hash next to the reference is the
 version this document was written against, so the two cannot drift silently.
+
+The title is the name this edit landed under, not a count of the document: sections 1
+to 5 are the four changes, and sections 6 to 8 are the rules the fleet's own records needed
+once three engines had to agree about where a machine is written down.
+
+**What reads what.** Section 6 states shapes the gate reads: 6.1, 6.2, 6.3, 6.4 and 6.6 by
+c25_published_build and c26_foreign_table, and 6.5 by c29_unit_grammar. Nothing else in the
+gate reads section 6: c24 judges not_applicable entries and c31 compares the answered
+manifest against the shipped one, and neither is a clause of it. Section 7 states a rule the reviewer applies, because the reviewer is
+the only party holding an archive and its record at the same time; no gate check reads it.
+Section 8 states what a green run does and does not establish. A green gate run does not
+discharge section 7, and a signature does not discharge section 8.
 
 ---
 
@@ -177,9 +197,9 @@ except strings whose every token is a unit, code or qualifier.
 **What changes.** The manifest carries a required field `build`, alongside `version`
 and not replacing it, derived at pack time from the tree it packs.
 
-**Why.** `version` is the author's release label and is not an identity. TTS is
-`0.4.0` in both r10 and r15; formats is `1.3.2` in both r26 and r28. A consumer
-cannot tell two different packages apart from the field it has.
+**Why.** `version` is the author's release label and is not an identity: one release
+label can name two different trees, so a consumer cannot tell two packages apart from
+the field it has.
 
 **The specification.**
 
@@ -297,6 +317,154 @@ produces identical record bytes.
 
 ---
 
+## 6. Where the machine is recorded, what a row carries, and what a pointer resolves to
+
+Three silences in 1.4 that every engine filled by guessing, and one engine's guess
+happens to be the one the gate reads. They are stated here so the next engine builds to
+a shape instead of discovering a gate.
+
+**6.1 One place, one value space.** An engine that writes measurement records declares
+`measurement_table` with three fields: `path` (the document, relative to the package
+root), `kind` (`packaged` or `host-read`), and `build_pointer` (a JSON pointer into the
+document at `path`). The pointer names one string: the identity of the machine that took
+the measurements, **in the same value space the rows use** - the same kind of value a row
+carries in `measured_on`, so a row and the document that holds it can be compared
+directly. A hostname is not that value, and neither is a date. An engine whose identity
+is a hostname or a date has not satisfied this clause, because a comparison between two
+different kinds of value is a comparison that cannot be made.
+
+**6.2 When the record names no machine.** An engine whose record cannot name the machine
+that took its measurements must do three things together: leave the pointer's target null,
+write a machine-readable token beside it saying why (`build_identity_reason`, a token from
+the engine's own vocabulary, never prose), and publish no cost row as `current`. Unknown
+withholds. A record that names no machine and publishes a current cost has claimed a
+measurement it cannot attribute, and that is a finding. A record that names no machine,
+says why, and publishes nothing current is a pass with a note: the engine has told the
+truth about what it does not know.
+
+**6.2 is about the record, not about the process.** The machine this clause asks about is the
+one that took the measurements, and the record is where it is named. A process that cannot
+identify its own binary has not thereby lost the record's identity: the table still says
+which installation measured it, the rows still carry that stamp, and a cost published from
+those rows is a statement about that installation and not about this host. What such a
+process must not do is write its own inability into the fields that describe the record -
+the pointer's target and the reason beside it - because those two say what the document
+knows, not what this run could verify. A process's own identity, and whether it could be
+established, belongs in the answer's own identity field, where a consumer comparing its
+machine against the record reads it. Withholding is for a record that names no machine; a
+run that cannot name itself says so there and publishes what the record says.
+
+**6.3 What a row carries.** A published cost must be traceable to the row that produced
+it. Every row a cost is attributed to carries the `format` and the `intent` the cost is
+keyed on, a `status` that says whether the measurement verified, and `measured_on` where
+the engine has an identity to stamp. A collection whose entries carry none of these is
+not a table of measurements - it lists files, not work - and no cost may be published
+from it. There is no second join path: a cost row that cannot be traced through
+`cost.sample_ref` to a verified row in the declared table is a number with no evidence,
+and the shape that makes it untraceable is the engine's to fix rather than the gate's to
+accept.
+
+**6.4 What a pointer resolves to.** A declared pointer resolves to a populated string in
+the document at the declared `path`. A pointer that lands on null, on an absent field, or
+on the wrong document is a finding that names the pointer and the document - not a
+statement that the document names no machine anywhere, which is a different fact. Once an
+engine declares a pointer, the gate reads the pointer and nothing else: it does not fall
+back to a list of field names it knows, because a gate that guesses rewards the engine
+that happens to use the guessed words and punishes the one that declared.
+
+For the same reason, a table is enumerated by what it holds rather than by a fixed list
+of key names: a list of rows and an object keyed by record id are both tables, and the
+gate reads either. Enumeration is not judgement. What a row must carry for a cost to be
+attributable is 6.3, and a collection that fails 6.3 is reported as failing it rather
+than being read as an empty table or as no table at all.
+
+**6.5 What a unit means.** A published cost's `unit` parses into a rate under the shared
+grammar: `s`, `ms`, `ms per <x>`, `ms_per_image`, `ms per page`, `ms per N s clip`. A row
+whose unit does not parse may be neither `usable` nor `current`, and that is one rule
+rather than two: a consumer reads `value_ms` to compare or estimate a row, so a row that is
+current with a number nobody can turn into a rate is a row that claims a measurement and
+offers nothing. The case that produced this clause published `ms/10s` on rows marked
+current: a person reading the plan sentence saw a question mark where the number was, and
+the router refused the row for want of `value_ms`, so it could never be chosen. Unreadable
+and current cannot both be true.
+
+That rule is read by the gate as c29_unit_grammar, and it is also a reviewer's rule: a
+reviewer must refuse a cost row whose unit it cannot parse into a rate, and the verdict
+says which rows it could not parse.
+
+**6.6 What `measured_on` carries.** `measured_on` is a field on the cost object itself, not
+a key inside `raw`, and it carries the identity of the machine that took the measurement -
+the same value the document declares at `build_pointer`, in the same value space, whatever
+shape that value has. The shape belongs to the engine and its document, and this contract
+does not fix it: twelve hex over a tree, sixteen over a host, and a digest of an
+installation are all acceptable, provided the document says what the value is and a reader
+can re-identify it. What is not acceptable is a stamp whose meaning the document does not
+state, or a stamp in a different value space from the pointer's: a reader who cannot tell
+whether a row is local cannot compare it with anything. A provenance that survives only
+inside `raw` is a provenance no consumer reads, and the per-row statement of where a number
+came from is the one a reader checks the document against.
+
+---
+
+## 7. An archive carries what its claims need, or the record does not make the claim
+
+An archive is read by someone who did not build it. Every claim its record makes about the
+bytes has to be checkable by that reader, or the record must not make it. A count of
+passing tests, a statement that the mutation table is still caught, a property "verified in
+development" - from the shipped bytes these are neither true nor false, only asserted, and
+a reader who cannot run them is left writing a paragraph about what it could not verify. A
+claim that reads as a verified claim is the same defect as a skip that reads as a pass, one
+level up.
+
+So an archive takes one of two shapes, and its record says which:
+
+- **The archive ships what the claim needs.** The tests, the fixtures and the mutation
+  table are inside it, and "the tests pass" stops being a claim and becomes a check the
+  reader runs. A fixed check whose verdict a record repeats belongs in the same place: a
+  record may repeat a verdict only if the reader can reach the check that produced it.
+- **The record states the claim's provenance and tells the reader not to count it.** Which
+  claims were verified against which cut, by whom, and at what digest; and, in the same
+  breath, that the reader of these bytes may not treat them as verified here.
+
+What does not survive is a number with nothing behind it: a count a reader cannot reach is
+a number the record should not carry. A record that carries a claim with nothing behind it
+has not made a weaker claim than the others; it has made a claim it cannot support, and the
+fix is in the record rather than in the reviewer's workaround.
+
+Nothing in this section is judged by the gate, and no package is non-conformant for what it
+does not ship: conformance is what the gate judges, and this is a rule about what a record
+may assert. The party who applies it is the reviewer, and the verdict says which claims it
+could count and which it could not.
+
+The rule has a checker even where the gate is not one: **a reviewer must refuse an archive
+whose record makes a claim its bytes cannot support, and the reviewer's verdict states
+which claims it counted and which it could not.** The reviewer is the only party holding
+the bytes and the record at the same time, so it is the only party who can make this
+judgement, and a verdict that lists what it could not run is doing the work this clause
+asks for.
+
+---
+
+## 8. What a green run establishes, and what it does not
+
+Green here is conformance, not usefulness. A green run means the layer accepted the
+documents: the fields the contract requires are present and of the required shape, the
+units parse, the rows a cost is attributed to are verified and traceable, and the identity
+a document declares resolves. It does not mean the numbers are right, that the engine is
+useful, or that a refused property of an engine is visible here.
+
+That gap is not hypothetical. Engines whose own reviewers refused them have produced
+documents the layer accepted without a finding, because the refused properties - a
+measurement table that lists artefacts rather than work, an identity rule of the engine's
+own - are invisible to a check that reads only the declaration and the files. A run of the
+same kind accepted rows whose unit the layer could not parse into a rate, which is why 6.5
+exists. A reader who takes green as "this engine works" is reading a statement nobody made.
+
+Nothing in this section is a requirement on an engine. It states the scope of a verdict, so
+that a green run is cited for what it establishes and for nothing else.
+
+---
+
 ## Breaking, and what an engine does in the meantime
 
 | item | breaking? | interim |
@@ -305,10 +473,14 @@ produces identical record bytes.
 | 2. `live_volatile` | yes: a new required field | absent means not declared; the app treats it as unknown, never as "changes nothing" |
 | 3. free-text list closed | breaking for an engine that carries prose; additive otherwise | findings are work items; the app must not render any engine string as copy |
 | 4. `build` | yes: a new required field | absent means unidentifiable; the app records `build: null` and does not key a cache on `version` |
+| 6. measurement table, row shape, unit, stamp | no: it states shapes the gate already reads, and tightens two of them (6.5, 6.6) | a row whose unit does not parse, or whose stamp the document does not define, is a finding in the engine's next cut; no signed package is unsigned by this |
+| 7. an archive carries what its claims need | yes, for an archive whose record claims what its bytes cannot support | the record ships what the claim needs, or states the provenance and tells the reader not to count it; the reviewer applies it and names what it could not run |
+| 8. what a green run establishes | no: it states the scope of a green run | a green run is cited as conformance and never as usefulness |
 
-None of the four is a reason to unsign a package that is already signed. Each lands
-in the engine's next cut, and all four land in the three engines together, because a
+None of these is a reason to unsign a package that is already signed. Each lands in
+the engine's next cut, and they land in the three engines together, because a
 contract edit that lands in one engine and not the other two is three meanings again.
+---
 
 ## What this document does not change
 
@@ -337,3 +509,16 @@ contract edit that lands in one engine and not the other two is three meanings a
 5. A record your instrument writes into a package names no absolute path, no home
    directory, no hostname, no pid, no run time and no temporary directory; write the
    package root as a constant and print the real one to the console.
+6. Your measurement table declares `path`, `kind` and `build_pointer`; the pointer names
+   the machine that took the measurements, in the same value space your rows use, not a
+   hostname and not a date, and every row a cost is attributed to carries `format`,
+   `intent`, `status` and `measured_on`. A record that names no machine leaves the pointer
+   null, says why in `build_identity_reason`, and publishes no cost row as `current`. A run
+   that cannot identify its own binary is not that case: it reports that in the answer's
+   own identity field and publishes what the record says. Section 6 is the whole of it.
+7. Your archive ships what its record claims, or the record says which claims were verified
+   elsewhere and tells the reader not to count them. A record that repeats a verdict must
+   let the reader reach the check that produced it. Section 7 is the whole of it.
+8. A green run is conformance, not usefulness: your record says which of its numbers a
+   reader can recompute from the archive, and the reviewer's verdict says which it could
+   not run. Section 8 is the whole of it.

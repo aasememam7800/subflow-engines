@@ -21,7 +21,20 @@ from .workdir import work_directory
 
 
 class TesseractError(RuntimeError):
-    pass
+    """A failure about the binary or its models.
+
+    `code` is set where the machine fact is actually known - the binary ran and
+    failed, or no binary was found - so the contract's code is decided at the raise
+    site instead of guessed afterwards from the message text. Exceptions that carry
+    no code keep the old text mapping, which is what the remaining raise sites use.
+    """
+
+    code: str | None = None
+
+    def __init__(self, message: str, code: str | None = None):
+        super().__init__(message)
+        if code:
+            self.code = code
 
 
 def find_binary(explicit: str | None = None) -> str:
@@ -58,7 +71,8 @@ def find_binary(explicit: str | None = None) -> str:
             return str(candidate)
     raise TesseractError(
         "tesseract not found: it is not beside the package, not on PATH, and "
-        "OCR_TESSERACT names nothing. Install it or set OCR_TESSERACT.")
+        "OCR_TESSERACT names nothing. Install it or set OCR_TESSERACT.",
+        code="tesseract_missing")
 
 
 def find_tessdata(explicit: str | None = None) -> Path:
@@ -256,8 +270,8 @@ class Tesseract:
             raise TesseractError(
                 f"tesseract {self.version!r} at {self.binary} is outside the "
                 f"supported range {TESSERACT_SUPPORTED_MAJORS}.x: this package was "
-                f"measured on tesseract 4.1.1 and 5.3.4 and will not claim a "
-                f"version it has not been measured on")
+                f"measured on tesseract 4.1.1, accepts 5.x unmeasured, and will not "
+                f"claim a version it has not been measured on")
 
     def require_lang(self, model: str) -> None:
         """Every model the read asked for is present, or this is a named failure.
@@ -296,9 +310,13 @@ class Tesseract:
                              text=True, encoding="utf-8", errors="replace",
                              env=self._env(), timeout=60)
         if out.returncode != 0:
+            # the binary is present and it ran: it failed, which is not the same
+            # machine fact as "no tesseract was found". Reported as missing, this
+            # told a user with a half-copied install to install what they had.
             raise TesseractError(
                 f"tesseract could not list its languages at {self.tessdata} "
-                f"({out.returncode}): {(out.stderr or out.stdout).strip()[:400]}")
+                f"({out.returncode}): {(out.stderr or out.stdout).strip()[:400]}",
+                code="tesseract_failed")
         langs = set()
         for line in (out.stdout or "").splitlines():
             line = line.strip()
@@ -350,9 +368,19 @@ class Tesseract:
                 image_path = tmpdir / "input.png"
                 image.save(image_path)
             else:
-                image_path = Path(image)
-                if not image_path.exists():
-                    raise TesseractError(f"image not found: {image_path}")
+                given = Path(image)
+                if not given.exists():
+                    raise TesseractError(f"image not found: {given}")
+                # the binary is given a bare name with cwd set to the work
+                # directory, so a path from outside it was not found at all:
+                # "cannot read input file". Bringing the file in keeps the argv
+                # relative, which is why the name is relative in the first place
+                # (a temp path under an Arabic Windows user name must not reach it)
+                if given.resolve().parent != Path(tmpdir).resolve():
+                    image_path = Path(tmpdir) / ("input" + given.suffix)
+                    shutil.copyfile(given, image_path)
+                else:
+                    image_path = given
             outbase = tmpdir / "out"
             # relative names with cwd set to the work directory: a temp path under
             # an Arabic Windows user name must never reach tesseract's argv

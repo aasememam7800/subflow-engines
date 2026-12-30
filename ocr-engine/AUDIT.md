@@ -27,7 +27,11 @@ dropped). `tools/bench_numerals.py` now checks every case for missing glyphs
 against the U+FFFF signature before measuring it and prints the result; all six
 current cases are tofu-free.
 
-**What is not affected.** The nine-language page corpus never contained a slash:
+**What is not affected.** The nine-language page corpus never contained a slash in the
+strings the Arabic conclusion rests on - but the sentence that stood here said no reference
+string in the page corpus contains a slash, and that is false as shipped: page 1 of the
+English set carries "Date 2026/12/26". The Arabic conclusion still holds, because it rests on
+the Arabic pages; the stated evidence did not.
 its Arabic pages carry `:` and Arabic-Indic digits, both of which the font has as
 real glyphs. So the page matrix in `reports/bench_pages_*.json` stands. It was
 checked rather than assumed, by reading every reference string in
@@ -364,7 +368,11 @@ that reason, and the value has to move. Two candidates, and neither is free:
   process can still open a socket when a flag is set.
 
 The proposal sent with r37 is the first, and it is the app side's call because the
-field is what the app keys on.
+field is what the app keys on. **Decided in r38: the value is `true`.** It changed
+because it was false, not because the behaviour changed - the same single connection,
+opened under the same condition - and `resources.note` names the use for a reader who
+wants it. A deployment that gates egress on this field now over-grants instead of
+under-granting, which is the safe direction to be wrong in.
 
 
 ## 13. A warning that fired on a page with no digits
@@ -421,3 +429,45 @@ polled, so a cancel that arrives during it is honoured at the next check - 2.9 s
 `derived` from the median of `cost.read.auto` and called a worst case, which is not what
 a median of one frame is; it is now a policy envelope naming the rule the code enforces,
 one page's preparation plus one poll plus the kill of one process.
+
+
+## 15. A form pdfium will not initialise: declared, not tested
+
+`pdf.py` wraps `document.init_forms()` in a bare `except Exception` with the comment
+that a document with no form is not a failure. The catch is right for the common case
+and wrong for one: a page that carries form widgets, where pdfium fails to initialise
+the form layer, reads as a page with no form values rather than as an error. The
+person gets a document whose fields look empty, and nothing says why.
+
+It is declared rather than fixed, and the reason is the test rather than the code. A
+distinct outcome needs a fixture that reproduces the failure, and no fixture here can:
+pypdfium2 cannot author a form, and a hand-written minimal AcroForm would be a form
+whose provenance I cannot explain and which may well initialise cleanly - a test that
+passes while real forms fail is worse than a declared gap, because it looks like
+coverage. The honest state is this paragraph plus the note in ENGINE-NOTES; the day a
+real filled form fails, it becomes a test with the file that failed.
+
+What a caller can rely on: a PDF whose form layer does not initialise yields a page
+read with no form values and no error. It does not yield a wrong text reading - the
+text path does not go through the form layer - so the exposure is the form values
+alone, which this engine does not otherwise claim to extract.
+
+
+## 16. Where the evidence for this build lives, and what holding this package proves
+
+This package ships its own test suite, the built page corpus those tests read and the
+tools they import, so a holder of this archive can run them inside it. The measurement
+reports ship with the numbers they back, and the dev cut produced from the same tree records
+this archive's sha256 in its own PROOF.md. What the package does not carry is the dev-only
+corpora - the nine-model set, the page cache and the English video - so the tests that need
+those skip with a reason.
+
+What that means for a reader: holding this archive and reading its files proves nothing
+about whether the engine works. The two artefacts are tied by content rather than by
+assertion - every file this package ships is byte-identical inside the dev cut, and the
+build hash is computed from those same shipped files - so a reader who has both can check
+the tie themselves, and a reader who has only this one knows what they are missing.
+
+No digest appears in this section on purpose. A digest written here would describe the
+dev cut, which contains this file, so it would change the artefact it describes; the
+number belongs in the dev cut, where it can be a fact rather than a promise.

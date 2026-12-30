@@ -20,7 +20,7 @@ would be a row nobody had read.
 | 2 | PDF "pages rendered to images at a chosen DPI (default 200)" | §4 | `pdf.render_pages(dpi=200)` | AGREE |
 | 3 | Video "frames sampled at `fps`; audio ignored" | §4 | `const.FRAMES_PER_SECOND = 2.0`, `video.sample_frames` | AGREE |
 | 4 | Outputs include "`cues`: timed segments for video, written out as `.srt` or `.vtt`" | §5 | `to_srt`/`to_vtt` exist only in `cli.py`; the contract's outputs are text/txt and structured/json | FIXED: DESIGN now says the CLI writes them and the contract does not |
-| 5 | Arabic "measured 0.4% character error (§8)" | §6 | page matrix 10.5% worst normalised; line corpus 3.2-4.8% | SUPERSEDED, and the sentence names no corpus |
+| 5 | Arabic "measured 0.4% character error (§8)" | §6 | page matrix 10.5% worst normalised; line corpus 3.45-4.88% (reports/bench_arabic.json, small condition: mean 0.0345, max 0.0488) | SUPERSEDED, and the sentence names no corpus |
 | 6 | §8 table: Arabic 0.008 / Korean 0.042 / Chinese 0.031 mean CER | §8 | reproducible from `reports/bench_lang_*.json`, which ship | number AGREE, rule DISAGREE: the table names no artefact |
 | 7 | "one language per call, chosen by the caller" | §6.2 | `OcrConfig.lang` is a single set; "auto" resolves to one set per page | AGREE |
 | 8 | Warnings cover "empty page, no text in any frame, confidence below the floor" | §5 | `no_text_found`, `no_text_in_frames`, `low_confidence_reading`, `lines_below_confidence` | AGREE |

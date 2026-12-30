@@ -4,6 +4,11 @@ Every envelope names the file it came from, so a reader can open it."""
 import json, statistics, sys, time
 from pathlib import Path
 
+try:  # run as a script (tools/ is sys.path[0]) or imported as tools.<name>
+    from _stamp import stamp  # noqa: E402
+except ImportError:  # pragma: no cover - the import path decides
+    from tools._stamp import stamp  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 EXPIRES = "2027-03-26T00:00:00+02:00"
 SCRIPT_LANG = {"latin": "en", "arabic": "ar", "french": "fr", "german": "de",
@@ -87,6 +92,7 @@ def main() -> int:
                         "measured_at": models["measured_at"], "sample": "tessdata directory listing of the nine core models",
                         "source": "reports/models.json", "derived_from": None, "expires_at": EXPIRES}
 
+    out.update(stamp())
     (ROOT / "reports" / "envelopes.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps({k: (v["value"], v["range"]) for k, v in out.items() if isinstance(v, dict) and "value" in v}, indent=2))
     return 0

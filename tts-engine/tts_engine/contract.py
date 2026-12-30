@@ -25,6 +25,7 @@ from .dub import (VERSION, MAX_CUES, MAX_INPUT_BYTES, PROGRESS_STAGES, DubOption
                   STAGE_DONE, STAGE_MUXING, STAGE_STARTING, STAGE_VERIFYING,
                   VideoTooShort, dub_targets)
 from .providers import get_provider
+from .providers.base import ProviderError
 from .mux import mux_dub
 from .state import StateStore
 from .sync import SyncOptions
@@ -1013,10 +1014,22 @@ class Engine:
             from .privacy import require_consent
             require_consent(provider, state_path=self.state.path or "",
                             affirmed_this_run=online_consent)
-            voices = asyncio.run(provider.list_voices())
-            self.state.update({"catalog": [
-                {"id": v.short_name, "locale": v.locale, "gender": v.gender,
-                 "provider": v.provider} for v in voices]})
+            # A live probe that cannot reach the network is not an exception the
+            # caller has to interpret: the answer says live=false and comes from
+            # the stored catalogue, which is what it is. An OSError escaping here
+            # is the failure c19's blocked leg reports.
+            try:
+                voices = asyncio.run(provider.list_voices())
+            except (ProviderError, OSError, asyncio.TimeoutError):
+                live = False
+                from .models import Voice
+                voices = [Voice(row["id"], row["locale"], row.get("gender", ""),
+                                row["id"], row.get("provider", provider.name))
+                          for row in stored.get("catalog", [])]
+            else:
+                self.state.update({"catalog": [
+                    {"id": v.short_name, "locale": v.locale, "gender": v.gender,
+                     "provider": v.provider} for v in voices]})
         else:
             from .models import Voice
             voices = [Voice(row["id"], row["locale"], row.get("gender", ""),
@@ -1088,8 +1101,13 @@ class Engine:
             "settings_state": {"configured": bool(stored),
                                "defaults": stored.get("defaults", {})},
             "cancellation": cancellation_answer(),
-            "refresh_after": policy(24, "hours",
-                                    "the app refreshes a capability answer daily"),
+            # the window this engine's own envelopes carry, not a separate claim:
+            # a document that dates its numbers to one window and declares another
+            # is the defect c23 reports (the reference fixture declares ENVELOPE_DAYS
+            # for the same reason)
+            "refresh_after": policy(ENVELOPE_DAYS, "days",
+                                    "a measured number stays usable for the "
+                                    "envelope window"),
             "not_applicable": not_applicable(
                 any(row.get("voices") is None for row in languages),
                 cost_codecs=True,

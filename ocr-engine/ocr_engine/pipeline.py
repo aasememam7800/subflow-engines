@@ -23,7 +23,10 @@ from .types import OcrResult, Page
 from .video import probe, sample_frames
 from .workdir import work_directory
 
-__version__ = "0.1.0"
+# the same string the manifest and the identity report: a CLI answer carrying 0.1.0 while
+# the package's identity says 1.0.0 records a version that exists nowhere in the package,
+# and bench9_explicit.json - a CITED report - recorded it
+__version__ = "1.0.0"
 
 SCRIPT_LANGS = {
     "arabic": ("ara", "eng"),
