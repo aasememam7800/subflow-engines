@@ -44,6 +44,22 @@ parsing.
   `first_difference`, so the suite and the pack gate cannot disagree about what a
   difference is.
 
+## The two ways it can fail, and why they read differently
+
+A red here can mean two different things, and they are kept apart on purpose:
+
+- **The machine's ffmpeg is not the build the table describes.** The message says
+  so, names both versions, and says the shipped table was not checked here. That is a
+  fact about the machine - a developer's laptop is not the runner - and it says nothing
+  about whether the table is right.
+- **The live build IS the build the table describes, and the document disagrees with
+  it.** That is the table being wrong about a build it claims to describe, and the
+  message says that, with the first difference.
+
+A skip would have covered neither: it says "not checked" with nothing to read. The
+first case is a failure with a fact in it, and the two messages cannot be mistaken for
+each other.
+
 ## What it does not cover
 
 - **The cache is the live build, not the shipped table.** That is deliberate: a class

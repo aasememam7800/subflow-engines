@@ -484,13 +484,22 @@ class ShippedTableTests(unittest.TestCase):
         with open(CAPABILITY_TABLE, encoding="utf-8") as handle:
             shipped = json.load(handle)
         live = live_catalog().to_dict()
-        for key in ("version", "configuration"):
-            self.assertEqual(
-                live["build"][key], shipped["build"][key],
-                f"the installed ffmpeg's {key} is not the one data/capability.json "
-                "was recorded with, so the shipped table describes a build this "
-                "machine is not",
-            )
+        described = shipped["build"]
+        # Two different facts can fail this test, and they must not read alike. On
+        # a machine whose ffmpeg is not the build the table describes, the table
+        # was not checked at all - that is a fact about the machine. On the runner,
+        # where the workflow installs the build the table describes, a difference
+        # can only be the table being wrong about a build it claims to describe,
+        # which is the defect this test exists to find. A skip would say neither.
+        if (live["build"]["version"], live["build"]["configuration"]) != (
+                described["version"], described["configuration"]):
+            self.fail(
+                "this machine's ffmpeg is not the build data/capability.json "
+                "describes, so the shipped table was NOT checked here. This ffmpeg "
+                f"is {live['build']['version']}; the table describes "
+                f"{described['version']}. Nothing in this failure says the table is "
+                "wrong: run it where that build is installed - the formats-suite job "
+                "installs it - to check the table itself.")
         # The build block is compared above by version and configuration only: the
         # binary's own file name and directory are properties of this machine, not
         # of the build, and a table is not wrong because a runner found ffmpeg.exe
@@ -503,7 +512,9 @@ class ShippedTableTests(unittest.TestCase):
         difference = check.first_difference(left, right, "capability")
         self.assertIsNone(
             difference,
-            f"data/capability.json disagrees with this ffmpeg: {difference}",
+            "data/capability.json is wrong about a build it claims to describe: "
+            f"this ffmpeg IS {described['version']}, and the document disagrees at "
+            f"{difference}. This is the defect this test exists to find.",
         )
 
 
