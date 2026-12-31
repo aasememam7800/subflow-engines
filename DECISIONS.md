@@ -48,15 +48,21 @@ someone to fix a cut for something the gate cannot judge is worse than no row.
   it, so a manifest regenerated on any other machine differs in
   `build_identity.binaries[*].sha256` and `build_identity.identity`. No cut can pass this
   check anywhere but on the machine that made it; the gate is what needs the note.
-**c21 is two statements, and the second one outlives the gate.** The gate cannot check
-this, which is the line above; and separately, R23 settles the build id's input - `<version>`
-plus twelve hex over exactly the declared `shipped_paths` - and the result is still not
-reproducible across platforms: `1.0.0+fe5e13c16934` on Linux against
-`1.0.0+29be41d3d848` on Windows, from the same bytes. The input is settled and the answer
-is not, which is a defect stated without reference to any gate, and it will still be true
-after the gate is fixed. Every record carrying a build id is platform-specific without
-saying so, and two machines can disagree about what they are holding while both tell the
-truth about their own arithmetic.
+**c21, and a claim of mine that did not survive.** Gate 1.4.9 recomputed
+`1.0.0+29be41d3d848` for the r69 archive on Windows where that archive's own manifest says
+`1.0.0+fe5e13c16934`, and the same archive recomputed to `fe5e13c16934` on Linux. I read
+that as a build id that depends on the machine and said so, including in a report to main
+that produced a queue row. It does not reproduce: the ocr manifest committed at
+`1.0.0+0b21f3ec3998` described a tree that produced `1.0.0+7eee4eeef419` here AND on the
+Windows runner, from the same bytes - the cause was my ordering, regenerating the manifest
+before editing a shipped test rather than after. A consistent tree gives one build id on
+both platforms.
+
+So the r69 pair is unexplained rather than evidence of an unstable id function. The likely
+explanation is that the gate's extraction changes what it hashes on Windows - an extra
+file, a line ending, a path - but that is a hypothesis, and the thing that would settle it
+is a diff of the extracted tree against the archive's declared set on both platforms. Until
+someone does that, c21 stays a limit of the gate and the second statement is withdrawn.
 
 - `ocr c21_build_identity` - **limit of the gate, on this platform.** Gate 1.4.9 recomputes
   `1.0.0+29be41d3d848` on Windows where the archive's own manifest says
