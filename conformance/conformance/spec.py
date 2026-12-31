@@ -25,9 +25,9 @@ is a cost nobody can act on.
 # engine: the set is resolved from the layer or from --contract-versions, and this
 # tuple is only what the gate itself implements, so a runtime ahead of it is a gate
 # error (conformance/contract.py).
-SUPPORTED_CONTRACT_VERSIONS = ("1.3", "1.4")
+SUPPORTED_CONTRACT_VERSIONS = ("1.3", "1.4", "1.5")
 CONTRACT_VERSION = SUPPORTED_CONTRACT_VERSIONS[-1]
-GATE_VERSION = "1.4.9"
+GATE_VERSION = "1.5.0"
 
 # --- manifest --------------------------------------------------------------
 MANIFEST_REQUIRED = (

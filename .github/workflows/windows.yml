@@ -841,6 +841,18 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
 
+      - name: Refuse a cut whose record names no job and quotes no line
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The record is what verifies a cut. All three are written from one
+          # account, so a signature establishes who wrote the record and not
+          # that it is true; the job id and the line are what a reader can go
+          # and check. This runs before the extraction, so a cut nobody can
+          # account for is refused before any verdict is produced about it.
+          python .github/scripts/check_cut_records.py packages/EXPECTED.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'a cut record names no job and line: no verdict was produced'; exit 1 }
+
       - name: Extract the engines cold, into a fresh directory
         shell: pwsh
         run: |

@@ -42,12 +42,13 @@ from .model import (Accept, Capability, Cost, EngineInfo, LanguageInfo, Language
 # construction — which is exactly what happened when this was a single constant
 # compared with `!=`.
 #
-# Two entries now, and each one is measured. 1.4 is the contract this build
-# implements: `name` is an identifier, `live_volatile` and `build` exist, and the
-# free-text list is closed. 1.3 stays because the three engines are signed against
-# it and are in circulation while they move, and a layer that could not read them
-# could not report on them. A 1.3 package is loaded and reported as below the
-# implemented contract, never as satisfying it.
+# Three entries now, and each one is measured. 1.5 is the contract this build
+# implements: an online provider is named on the job and consent is affirmed for
+# the run, which is the app's side of the rule the engines now enforce. 1.4 is
+# `name` as an identifier, `live_volatile` and `build`, and a closed free-text
+# list. 1.3 stays because packages signed against it are in circulation, and a
+# layer that could not read them could not report on them. A 1.3 or 1.4 package is
+# loaded and reported as below the implemented contract, never as satisfying it.
 #
 # Anything else is neither: a well-formed version this build does not read is
 # loaded with every contract rule left unassessed (see `version_unknown`), and a
@@ -56,8 +57,8 @@ from .model import (Accept, Capability, Cost, EngineInfo, LanguageInfo, Language
 # this build knows would apply rules nobody declared. Claiming to read 1.0, 1.1 or
 # 1.2 would be claiming contracts this build has never been run against, which is
 # the same shape as a test that passes because it allowed two answers.
-IMPLEMENTED_CONTRACT_VERSION = "1.4"
-SUPPORTED_CONTRACT_VERSIONS = ("1.4", "1.3")
+IMPLEMENTED_CONTRACT_VERSION = "1.5"
+SUPPORTED_CONTRACT_VERSIONS = ("1.5", "1.4", "1.3")
 DEFAULT_MIN_SAMPLES = 3
 
 

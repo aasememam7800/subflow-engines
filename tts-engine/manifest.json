@@ -1,9 +1,9 @@
 {
-  "contract_version": "1.4",
+  "contract_version": "1.5",
   "id": "tts",
   "name": "tts",
   "version": "0.4.0",
-  "build": "0.4.0+ac34216be1aa",
+  "build": "0.4.0+057142e7a9e9",
   "shipped_paths": [
     "AUDIT.md",
     "CONTRACT.md",
@@ -1554,6 +1554,7 @@
     {
       "id": "edge",
       "needs_key": false,
+      "network": true,
       "note": "network service"
     }
   ],

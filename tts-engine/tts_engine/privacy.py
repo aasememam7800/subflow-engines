@@ -82,39 +82,25 @@ def revoke_consent(state_path: str) -> None:
 
 
 def require_consent(provider, state_path: str = "",
-                    affirmed_this_run: bool = False) -> bool:
-    """Note whether this run may use the network, and record it when it may.
+                    affirmed_this_run: bool = False) -> None:
+    """Raise PrivacyConsentRequired unless this run may use the network.
 
     Call BEFORE list_voices(): the catalogue request already contacts the
     service. Offline providers pass untouched. A paid provider needs its
     own consent record even if a free network provider has one - the
     record is keyed by provider name, so that falls out naturally; the
     app must additionally show a cost estimate before affirming paid use.
-
-    It does not refuse. Refusing an unconsented call is a behaviour change
-    against the contract the layer and the conformance harness were built
-    for: the harness runs a job that names no provider and affirms no
-    consent, so a refusal here stops the run before anything is written and
-    c08 reads an empty state directory. The refusal, with the gate version
-    bumped and the harness made to affirm, is its own change. What is here
-    is the record: the notice text, the per-provider consent record, and the
-    answer this run gave.
-
-    Returns True when the call may proceed under a recorded or affirmed
-    consent, False when nothing was affirmed or recorded - and the caller
-    proceeds either way, as it did before this file existed.
     """
     network, _paid, service = provider_traits(provider)
     if not network:
         provider.consent_granted = True
-        return True
+        return
     name = str(getattr(provider, "name", "")).lower()
     if affirmed_this_run:
         record_consent(state_path, name)
         provider.consent_granted = True
-        return True
+        return
     if consent_record(state_path, name) is not None:
         provider.consent_granted = True
-        return True
-    provider.consent_granted = False
-    return False
+        return
+    raise PrivacyConsentRequired(name, service)

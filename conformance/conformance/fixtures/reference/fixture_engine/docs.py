@@ -70,7 +70,7 @@ def _tree_build(version: str) -> str:
 
 def manifest() -> dict:
     doc = {
-        "contract_version": "1.4",
+        "contract_version": "1.5",
         "live_volatile": [],
         "build": _tree_build(spec.version()),
         "shipped_paths": _shipped_paths(),
@@ -130,7 +130,7 @@ def manifest() -> dict:
 def capabilities(state: dict | None = None, store: str | None = None) -> dict:
     state = state or {}
     return {
-        "contract_version": "1.4",
+        "contract_version": "1.5",
         "engine": const.ID,
         "version": spec.version(),
         "live": False,

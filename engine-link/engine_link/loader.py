@@ -172,7 +172,12 @@ class EngineHandle:
                 f"the engine at {errors.shown_path(self.directory)} has no capability call",
                 errors.CAPABILITY_FAILED)
         try:
-            raw = binding.call_with(fn, live=bool(live), store=self.state_dir)
+            # contract 1.5: the layer is the app's side of the consent rule, so
+            # it affirms for the run. Without this an engine that refuses an
+            # unconsented catalogue request answers "refused" and the app reads a
+            # snapshot it could have refreshed.
+            raw = binding.call_with(fn, live=bool(live), store=self.state_dir,
+                                    online_consent=True)
         except Exception as exc:  # an engine that raises is a failed answer
             raise EngineLinkError(
                 f"{type(exc).__name__}: {exc}", errors.CAPABILITY_FAILED,
@@ -377,6 +382,25 @@ def _generated_manifest(engine: Any, directory: str, notes: list[str]) -> dict |
     return raw if isinstance(raw, dict) else None
 
 
+def _online_provider(directory: str) -> str:
+    """The provider the package's own manifest declares as online, if any.
+
+    Contract 1.5: the app names the provider, so the layer names the one the
+    package says sends content off the machine rather than letting the engine
+    choose for it. Read from the manifest file, because this runs before the
+    engine exists.
+    """
+    try:
+        with open(os.path.join(directory, "manifest.json"), encoding="utf-8") as opened:
+            document = json.load(opened)
+    except (OSError, ValueError):
+        return ""
+    for row in document.get("providers") or []:
+        if isinstance(row, dict) and row.get("id") and row.get("network") is True:
+            return str(row["id"])
+    return ""
+
+
 def _construct(info: EngineInfo, entry: dict, directory: str, engine_state: str,
                notes: list[str]) -> tuple[Any, str | None]:
     """Import the entry the manifest names and create the engine on the app's state."""
@@ -401,7 +425,7 @@ def _construct(info: EngineInfo, entry: dict, directory: str, engine_state: str,
     if not callable(factory):
         raise EngineLinkError(f"{module_name}.{factory_path} is not callable",
                               errors.ENTRY_MISSING, entry=dict(entry))
-    return _call_factory(factory, engine_state, notes)
+    return _call_factory(factory, engine_state, notes, _online_provider(directory))
 
 
 def _import_engine(directory: str, module_name: str):
@@ -511,9 +535,9 @@ def _file_digest(path: str) -> str:
     return file_digest.hexdigest()
 
 
-def _call_factory(factory: Any, engine_state: str,
-                  notes: list[str]) -> tuple[Any, str | None]:
-    engine, parameter = _create(factory, engine_state, notes)
+def _call_factory(factory: Any, engine_state: str, notes: list[str],
+                  provider: str = "") -> tuple[Any, str | None]:
+    engine, parameter = _create(factory, engine_state, notes, provider)
     missing = [name for name in CONTRACT_SURFACE if not callable(getattr(engine, name, None))]
     if missing:
         raise EngineLinkError(
@@ -522,8 +546,8 @@ def _call_factory(factory: Any, engine_state: str,
     return engine, parameter
 
 
-def _create(factory: Any, engine_state: str,
-            notes: list[str]) -> tuple[Any, str | None]:
+def _create(factory: Any, engine_state: str, notes: list[str],
+            provider: str = "") -> tuple[Any, str | None]:
     """Create the engine, giving it the state location in the name it uses.
 
     The contract allows the parameter to be called `state_dir` or `state_path`
@@ -533,9 +557,14 @@ def _create(factory: Any, engine_state: str,
     """
 
     names = _state_names(factory)
+    extra = {}
+    if provider and "provider_name" in binding.accepted(factory, ("provider_name",)):
+        extra["provider_name"] = provider
+        notes.append(f"the provider is named by the layer, not chosen by the engine "
+                     f"({provider})")
     if not names:
         try:
-            engine = factory()
+            engine = factory(**extra)
         except Exception as exc:
             raise EngineLinkError(f"{type(exc).__name__}: {exc}",
                                   errors.FACTORY_FAILED, source="engine",
@@ -545,7 +574,7 @@ def _create(factory: Any, engine_state: str,
     last: Exception | None = None
     for name in names:
         try:
-            return factory(**{name: engine_state}), name
+            return factory(**{name: engine_state}, **extra), name
         except TypeError as exc:
             if "unexpected keyword argument" in str(exc):
                 last = exc

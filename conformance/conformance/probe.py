@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as _dt
+import inspect
 import json
 import os
 import re
@@ -219,11 +220,11 @@ def gather(path: str, engine_id: str, allow_network: bool,
     manifest = _safe(evidence["calls"], "manifest", engine.manifest)
     evidence["adaptations"].extend(engine.adaptations)
     capabilities = _safe(evidence["calls"], "capabilities_live_false",
-                         engine.capabilities, False)
+                         lambda: _consented(engine.capabilities, False))
     # a second call under the same conditions: contract 1.4 requires the answer to be
     # stable outside a timestamp, so a difference here is non-determinism, not live
     _safe(evidence["calls"], "capabilities_live_false_again",
-          engine.capabilities, False)
+          lambda: _consented(engine.capabilities, False))
     if capabilities is None:
         capabilities = _safe(evidence["calls"], "capabilities_no_network",
                              lambda: _call_without_network(engine))
@@ -234,12 +235,12 @@ def gather(path: str, engine_id: str, allow_network: bool,
     # named code or answer live=false, never return the snapshot claiming live.
     def _live_without_network():
         with loader.no_network():
-            return engine.capabilities(True)
+            return _consented(engine.capabilities, True)
 
     _safe(evidence["calls"], "capabilities_live_true_blocked", _live_without_network)
     if allow_network:
         _safe(evidence["calls"], "capabilities_live_true",
-              engine.capabilities, True)
+              lambda: _consented(engine.capabilities, True))
 
     declared = (manifest or {}).get("entry") or {}
     evidence["load"]["declared_entry"] = declared
@@ -333,7 +334,8 @@ def gather(path: str, engine_id: str, allow_network: bool,
     evidence["state"]["declared"] = (capabilities or {}).get("state")
 
     # the capability answer again, now that one real run has measured a cost
-    _safe(evidence["calls"], "capabilities_after_run", engine.capabilities, False)
+    _safe(evidence["calls"], "capabilities_after_run",
+          lambda: _consented(engine.capabilities, False))
 
     # --- what it does with no state location ----------------------------
     evidence["no_state"] = _no_state(engine.path, engine_id)
@@ -421,9 +423,24 @@ def _both_days(path, left, right) -> bool:
             and bool(DATE_SHAPED.match(left)) and bool(DATE_SHAPED.match(right)))
 
 
+def _consented(func, *args):
+    """Call a contract method, affirming consent when its signature takes it.
+
+    Contract 1.5: an online provider is not contacted until consent is affirmed
+    for the run. The harness affirms it for the same reason it names a provider
+    on the job - the run the gate judges has to be one the app could make, not
+    one that gets further only because the harness never asked the question.
+    """
+    try:
+        takes = "online_consent" in inspect.signature(func).parameters
+    except (TypeError, ValueError):
+        takes = False
+    return func(*args, online_consent=True) if takes else func(*args)
+
+
 def _call_without_network(engine):
     with loader.no_network():
-        return engine.capabilities(False)
+        return _consented(engine.capabilities, False)
 
 
 def _first_attr(module, names):
