@@ -2579,14 +2579,25 @@ jobs:
           python-version: '3.11'
           architecture: 'x64'
 
-      - name: Put the pinned FFmpeg on PATH, and say which build it is
+      - name: Put the pinned FFmpeg on PATH
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           # The same pinned installer the conformance job uses. The formats audit
           # table records the build it was measured against; a different build is a
           # foreign table and its packer refuses, correctly.
+          #
+          # The installer puts ffmpeg on the path for LATER steps, through
+          # GITHUB_PATH, so it is not callable from inside this one: the first
+          # version of this job asked it for -version here and died on "The term
+          # 'ffmpeg' is not recognized" after the install itself had succeeded and
+          # verified the gyan.dev 9.1 build.
           ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Say which FFmpeg build this runner got
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
           $first = (& ffmpeg -version 2>&1 | Select-Object -First 1)
           Write-Output "ffmpeg on PATH: $first"
           if (-not $first) { Write-Error 'ffmpeg is not on PATH after the pinned install'; exit 1 }
