@@ -422,6 +422,215 @@
       },
       "needs_key": false,
       "provider": "edge"
+    },
+    {
+      "tag": "ur",
+      "name": "Urdu",
+      "proven": false,
+      "voices": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "hi",
+      "name": "Hindi",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "id",
+      "name": "Indonesian",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "ms",
+      "name": "Malay",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "it",
+      "name": "Italian",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "fa",
+      "name": "Persian",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "bn",
+      "name": "Bengali",
+      "proven": false,
+      "voices": {
+        "value": 4,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "vi",
+      "name": "Vietnamese",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "ru",
+      "name": "Russian",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "uk",
+      "name": "Ukrainian",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-26",
+        "expires_at": "2027-03-26",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
+    },
+    {
+      "tag": "pt-BR",
+      "name": "Portuguese (Brazil)",
+      "proven": false,
+      "voices": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-31",
+        "expires_at": "2027-03-31",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue pt-BR/pt-PT split",
+        "sample_ref": null,
+        "source": "edge",
+        "derived_from": null
+      },
+      "needs_key": false,
+      "provider": "edge"
     }
   ],
   "voices": {

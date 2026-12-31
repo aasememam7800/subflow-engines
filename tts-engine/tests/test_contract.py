@@ -36,7 +36,12 @@ def test_manifest_shape_and_numbers():
     manifest = contract.Engine(state_path="/tmp/never-written.json").manifest()
     assert manifest["contract_version"] == "1.4"
     assert manifest["id"] == "tts" and manifest["kind"] == "tts"
-    assert [l["tag"] for l in manifest["languages"]] == [t for t, _ in contract.PROVEN_LANGUAGES]
+    assert [l["tag"] for l in manifest["languages"]] == \
+        [t for t, _, _ in contract.DECLARED_LANGUAGES]
+    assert [l["tag"] for l in manifest["languages"] if l["proven"]] == \
+        [t for t, _ in contract.PROVEN_LANGUAGES]
+    assert [l["tag"] for l in manifest["languages"] if not l["proven"]] == \
+        [t for t, _, _, _ in contract.DECLARED_UNPROVEN_LANGUAGES]
     for key in ("operations", "accepts", "produces", "voices", "resources", "licence",
                 "providers", "limits", "not_applicable", "entry"):
         assert key in manifest, key
@@ -77,6 +82,8 @@ def test_capabilities_offline_reads_the_stored_catalogue(tmp_path):
     # catalogue is its own field, which is what keeps the live and offline answers
     # the same shape and the same meaning.
     assert [row["tag"] for row in caps["languages"]] == \
+        [tag for tag, _, _ in contract.DECLARED_LANGUAGES]
+    assert caps["operations"][0]["languages"] == \
         [tag for tag, _ in contract.PROVEN_LANGUAGES]
     assert [row["tag"] for row in caps["voice_catalogue"]] == \
         ["ar", "en", "zh-Hans", "zh-Hant"]

@@ -146,6 +146,33 @@ PROVEN_LANGUAGES = [
     ("zh-Hans", "Chinese (Simplified)"),
 ]
 
+# Declared but quality-unproven: the Edge catalogue was measured for these
+# (voice counts and dates below; pt-BR split from pt-PT on 2026-12-31), but
+# pronunciation quality was not - no human listening, and ASR checks are
+# pending or failed for some. They are declared with proven=False so a reader
+# can tell them from the proven nine, they stay online opt-in only through the
+# explicit-provider consent gate, and operations still list proven only.
+# (tag, name, catalogue voices, catalogue measured_at)
+DECLARED_UNPROVEN_LANGUAGES = [
+    ("ur", "Urdu", 4, "2026-12-26"),
+    ("hi", "Hindi", 2, "2026-12-26"),
+    ("id", "Indonesian", 2, "2026-12-26"),
+    ("ms", "Malay", 2, "2026-12-26"),
+    ("it", "Italian", 2, "2026-12-26"),
+    ("fa", "Persian", 2, "2026-12-26"),
+    ("bn", "Bengali", 4, "2026-12-26"),
+    ("vi", "Vietnamese", 2, "2026-12-26"),
+    ("ru", "Russian", 2, "2026-12-26"),
+    ("uk", "Ukrainian", 2, "2026-12-26"),
+    ("pt-BR", "Portuguese (Brazil)", 2, "2026-12-31"),
+]
+
+# (tag, name, proven) for every language this engine declares.
+DECLARED_LANGUAGES = ([(tag, name, True) for tag, name in PROVEN_LANGUAGES]
+                      + [(tag, name, False)
+                         for tag, name, _voices, _at
+                         in DECLARED_UNPROVEN_LANGUAGES])
+
 # fields every engine carries but TTS does not use, each with a reason
 # what the engine does not handle at all, each with a reason; a list, not a map,
 # because these fields do not exist in any document of ours
@@ -677,6 +704,11 @@ def _language_tag(locale: str) -> str:
     if language == "zh":
         region = locale.split("-")[1].upper() if "-" in locale else ""
         return "zh-Hans" if region in ("CN", "SG") else "zh-Hant"
+    if language == "pt":
+        # pt-BR and pt-PT are different declared languages; grouping both as
+        # "pt" made a pt-BR voice count unprovable from the catalogue.
+        region = locale.split("-")[1].upper() if "-" in locale else ""
+        return f"pt-{region}" if region else "pt"
     return language
 
 
@@ -779,6 +811,20 @@ class Engine:
                 "voices": measured(counts.get(tag, 0), "voices",
                                    f"{provider_name} catalogue", source=provider_name,
                                    ref=catalogue_ref),
+                "needs_key": provider_name != "edge",
+                "provider": provider_name,
+            })
+        for tag, name, voices, measured_at in DECLARED_UNPROVEN_LANGUAGES:
+            languages.append({
+                "tag": tag, "name": name, "proven": False,
+                "voices": measured(
+                    voices, "voices",
+                    "edge catalogue pt-BR/pt-PT split" if tag == "pt-BR"
+                    else f"{provider_name} catalogue",
+                    at=measured_at, source=provider_name,
+                    # the shipped catalogue record groups pt as one row, so it
+                    # cannot prove the pt-BR split count; no ref is claimed
+                    ref=None if tag == "pt-BR" else catalogue_ref),
                 "needs_key": provider_name != "edge",
                 "provider": provider_name,
             })
@@ -1047,13 +1093,13 @@ class Engine:
         # null here needed a not_applicable entry, and an entry for a field the
         # gate considers present is its own failure.
         languages_note = "catalogue-probed" if grouped else "no-catalogue-yet"
-        for tag, name in PROVEN_LANGUAGES:
+        for tag, name, proven in DECLARED_LANGUAGES:
             rows = grouped.get(tag) or []
             languages.append({
                 "tag": tag,
                 "name": name,
                 "needs_key": provider_name != "edge",
-                "proven": True,
+                "proven": proven,
                 "voices": [{"id": v.short_name, "locale": v.locale, "gender": v.gender,
                             "provider": v.provider or provider_name,
                             "needs_key": provider_name != "edge",
@@ -1082,7 +1128,11 @@ class Engine:
             "live": bool(live),
             "translates": False,
             "streaming": False,
-            "operations": [{"id": "dub", "languages": [row["tag"] for row in languages]}],
+            # operations list the proven set only: a declared-unproven
+            # language is named in languages with proven=False, not offered
+            # as a dub target on catalogue evidence alone
+            "operations": [{"id": "dub",
+                            "languages": [tag for tag, _ in PROVEN_LANGUAGES]}],
             "languages": languages,
             "languages_note": languages_note,
             "voice_catalogue": voice_catalogue,
@@ -1823,7 +1873,8 @@ class Engine:
         add("manifest_present", bool(manifest.get("id")), manifest.get("id", ""))
         add("manifest_generated_from_code",
             manifest.get("version") == VERSION and
-            [l["tag"] for l in manifest.get("languages", [])] == [t for t, _ in PROVEN_LANGUAGES])
+            [l["tag"] for l in manifest.get("languages", [])]
+            == [t for t, _, _ in DECLARED_LANGUAGES])
         add("numbers_enveloped", not list(_bare_numbers(manifest)) and not list(_bare_numbers(caps)))
         add("scope_excluded_has_reasons",
             isinstance(manifest.get("scope_excluded"), list)

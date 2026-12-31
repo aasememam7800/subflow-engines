@@ -334,10 +334,12 @@ def manifest() -> dict:
             {"kind": "structured", "formats": ["json"]},
         ],
         "planned": [dict(row) for row in PLANNED],
-        "languages": [{"tag": row["tag"], "name": row["name"], "proven": True,
+        "languages": [{"tag": row["tag"], "name": row["name"],
+                       "proven": bool(row.get("proven", True)),
                        "shipped": bool(row.get("shipped")),
                        "model_variant": const.MODEL_VARIANT,
                        "obtain": None if row.get("shipped")
+                                 else dict(row["obtain"]) if row.get("obtain")
                                  else {"mechanism": "optional_download",
                                        "url": const.OPTIONAL_MODEL_URL,
                                        "note": const.OPTIONAL_MODEL_SOURCE},
@@ -506,7 +508,13 @@ def _quality_record(tag: str) -> dict:
     Raw and normalised sit side by side, because normalising folds away exactly
     the errors some scripts actually make."""
     record_id = f"quality.read.named.{tag}"
-    rec = measurements.record(record_id)
+    try:
+        rec = measurements.record(record_id)
+    except KeyError:
+        # A declared language with no quality record in this package (hi/id/ms
+        # synthetic CER and ur are measured outside it) says so, instead of
+        # crashing the whole capability answer or borrowing another language.
+        return {"measured": False}
     values = [float(v) for v in rec.get("values") or []]
     raws = [float(v) for v in rec.get("raw_values") or []]
     if not values:
@@ -557,7 +565,7 @@ def _language_rows() -> list:
             "quality_facts": _quality_record(tag),
             "tag": tag,
             "name": row["name"],
-            "proven": True,
+            "proven": bool(row.get("proven", True)),
             "model": row["model"],
             "shipped": bool(row.get("shipped")),
             "model_variant": const.MODEL_VARIANT,
@@ -568,20 +576,40 @@ def _language_rows() -> list:
             "limits": [{"code": limit["code"],
                         "sample_ref": measurements.sample_ref(limit["record"])}
                        for limit in row.get("limits") or []],
-            "quality": _quality(tag),
+            "quality": _quality_or_none(tag),
             # the number that could have caught the failure, beside the one that reads
             # best: normalised CER is blind to text the model never produced, so the
             # worst raw reading ships with it rather than only in a report
-            "quality_raw": measurements.raw_envelope(f"quality.read.named.{tag}"),
+            "quality_raw": _raw_or_none(tag),
             # format and intent come from the row: the table is the claim, and a
             # cost row that names a different (format, intent) than the row that
             # measured it cannot be joined to it by anything
-            "costs": [measurements.cost_row(
-                f"cost.read.named.{tag}", operation="read",
-                codecs=None,
-                note=f"median of the {tag} reads on this machine")],
+            "costs": _costs_or_empty(tag),
         })
     return rows
+
+
+def _quality_or_none(tag: str):
+    try:
+        return _quality(tag)
+    except KeyError:
+        return None
+
+
+def _raw_or_none(tag: str):
+    try:
+        return measurements.raw_envelope(f"quality.read.named.{tag}")
+    except KeyError:
+        return None
+
+
+def _costs_or_empty(tag: str) -> list:
+    try:
+        return [measurements.cost_row(
+            f"cost.read.named.{tag}", operation="read", codecs=None,
+            note=f"median of the {tag} reads on this machine")]
+    except KeyError:
+        return []
 
 
 def _quality(tag: str) -> dict:
@@ -798,6 +826,8 @@ def capabilities(state, live: bool = False) -> dict:
     withheld_language_costs = all(
         (row["costs"][0].get("cost_state") == "not_measured_here")
         for row in languages if row.get("costs"))
+    unmeasured_languages = [row["tag"] for row in languages
+                            if row.get("quality") is None]
     withheld_costs = bool(costs) and all(
         row.get("cost_state") == "not_measured_here"
         for row in costs if isinstance(row, dict))
@@ -826,6 +856,14 @@ def capabilities(state, live: bool = False) -> dict:
     # have measured on (an archive unpacked without a tesseract binary beside it).
     # The rows themselves still carry no cost, tolerance or samples, so nothing here
     # publishes a number this machine did not take.
+    if unmeasured_languages:
+        costs_not_measured.append({
+            "code": "language_cost_not_measured",
+            "reason": "no quality or cost record for these declared languages "
+                      "ships in this package yet, so their rows publish no "
+                      "quality number and no cost row",
+            "languages": unmeasured_languages,
+        })
     if withheld_costs:
         costs_not_measured.append({
             "code": "cost_table_not_measured_here",
@@ -940,6 +978,13 @@ def capabilities(state, live: bool = False) -> dict:
         "refresh_after": envelope.derived(
             90, "days", derived_from=["the envelope expiry rule"]),
         "not_applicable": [dict(row) for row in NOT_APPLICABLE_CAPABILITIES]
+                          + [{"field": f"languages[{index}].{field}",
+                              "reason": "this declared language has no quality "
+                                        "record in this package yet, so no "
+                                        "quality number is published for it"}
+                             for index, row in enumerate(languages)
+                             if row.get("quality") is None
+                             for field in ("quality", "quality_raw")]
                           + ([{"field": "languages[].costs[].cost",
                                "reason": "no language cost row is published here: the "
                                          "table was measured on another installation, "

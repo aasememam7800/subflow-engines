@@ -338,8 +338,13 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "url": "https://github.com/tesseract-ocr/tessdata_best",
-    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/fra.traineddata",
+    "file": "fra.traineddata",
+    "size_bytes": 3972885,
+    "sha256": "907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913",
+    "license": "Apache-2.0",
+    "consent_required": true,
+    "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
    },
    "offered_for": [
     "image",
@@ -374,8 +379,13 @@
    "model_variant": "tessdata_best",
    "obtain": {
     "mechanism": "optional_download",
-    "url": "https://github.com/tesseract-ocr/tessdata_best",
-    "note": "the tessdata_best release of the same tesseract version, downloaded by the app into the tessdata directory it already resolves"
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/tur.traineddata",
+    "file": "tur.traineddata",
+    "size_bytes": 7456265,
+    "sha256": "e0c3338dc17503dc7d335a507c9ae01b2b46cfd07561171e1e1ac55d85e8e438",
+    "license": "Apache-2.0",
+    "consent_required": true,
+    "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
    },
    "offered_for": [
     "image",
@@ -454,6 +464,94 @@
     "pdf",
     "video"
    ],
+   "limits": []
+  },
+  {
+   "tag": "hi",
+   "name": "Hindi",
+   "proven": true,
+   "shipped": false,
+   "model_variant": "tessdata_best",
+   "obtain": {
+    "mechanism": "optional_download",
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/hin.traineddata",
+    "file": "hin.traineddata",
+    "size_bytes": 11895564,
+    "sha256": "bd2e65a2184af08a167b0be2439e91fa5edbc4394399ca2f692b843ae26e78d6",
+    "license": "Apache-2.0",
+    "consent_required": true,
+    "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
+   },
+   "offered_for": [
+    "image",
+    "pdf",
+    "video"
+   ],
+   "limits": []
+  },
+  {
+   "tag": "id",
+   "name": "Indonesian",
+   "proven": true,
+   "shipped": false,
+   "model_variant": "tessdata_best",
+   "obtain": {
+    "mechanism": "optional_download",
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/ind.traineddata",
+    "file": "ind.traineddata",
+    "size_bytes": 8253606,
+    "sha256": "1f6596041ffb4cd5094e5f98764db43cfde04edb8f02b988f90ebc1353ac73b8",
+    "license": "Apache-2.0",
+    "consent_required": true,
+    "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
+   },
+   "offered_for": [
+    "image",
+    "pdf",
+    "video"
+   ],
+   "limits": []
+  },
+  {
+   "tag": "ms",
+   "name": "Malay",
+   "proven": true,
+   "shipped": false,
+   "model_variant": "tessdata_best",
+   "obtain": {
+    "mechanism": "optional_download",
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/msa.traineddata",
+    "file": "msa.traineddata",
+    "size_bytes": 8230552,
+    "sha256": "2fa693701d2fb3685cf3e0a64bc1bfb97d66a50f93c07b2ebc0ff360ea62621f",
+    "license": "Apache-2.0",
+    "consent_required": true,
+    "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
+   },
+   "offered_for": [
+    "image",
+    "pdf",
+    "video"
+   ],
+   "limits": []
+  },
+  {
+   "tag": "ur",
+   "name": "Urdu",
+   "proven": false,
+   "shipped": false,
+   "model_variant": "tessdata_best",
+   "obtain": {
+    "mechanism": "optional_download",
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/urd.traineddata",
+    "file": "urd.traineddata",
+    "size_bytes": 7994323,
+    "sha256": "65af3f6e50a3c3df15d7b405aab5d467e53433207745c8f5be5b8ff1a58a67c8",
+    "license": "Apache-2.0",
+    "consent_required": true,
+    "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
+   },
+   "offered_for": [],
    "limits": []
   }
  ],
