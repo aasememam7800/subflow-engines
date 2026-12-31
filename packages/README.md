@@ -14,9 +14,9 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | r67, 1.3.2+5f8dcd7ad3d1 (unsigned candidate) | 9ff77b5674e4631029442d6c17faf15d9f6761b2dee06fb6e5c6fbe5194397de |
-| tts-engine.zip | r82, 0.4.0+6112800f1279 (unsigned candidate) | 0cfe1efd188333bf4bd29efac5997978d39c9cff88c34f09f37ea635a7b8ef11 |
-| ocr-engine.tar.gz | r74, 1.0.0+9f790c9e9bd6 (unsigned candidate) | dddc76674416659cf2f11b16fd8b17bfe565079bc845dd08928cf721150c2f21 |
+| formats-engine.tar.gz | r68, 1.3.2+b17306029703 (unsigned candidate) | 60243f64b0d64c3ede243d3e70a207d3a09e3074cae53248fe3b36ed847fe338 |
+| tts-engine.zip | r83, 0.4.0+5abde9f2971c (unsigned candidate) | 301b6fc42fba15e646d4d660bd337484c1b25279e42429ec34dcfb6b3132b6ec |
+| ocr-engine.tar.gz | r75, 1.0.0+0b21f3ec3998 (unsigned candidate) | 9fd7d3075bac0d076d80cff244b50135f28340eb0508e2ff24c9bf3f1ef9b557 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
@@ -30,9 +30,10 @@ that; it becomes the subject when it is signed, not when it is judged. Earlier s
 not here.
 
 These three were re-cut onto contract 1.5 in one change, the change that makes the
-consent refusal and the explicit-provider rule contract. All three cuts come from
-one pack job, 164003598017 in run 52969628806, and EXPECTED.json quotes the line that
-job printed for each of them.
+consent refusal and the explicit-provider rule contract, and then re-cut once more when
+the engines' own CONTRACT.md files were moved to 1.5 - they ship inside the archives, so
+the document is part of the cut. All three come from one pack job, 164019416197 in run
+52974775222, and EXPECTED.json quotes the line that job printed for each of them.
 
 The record used to carry `contract_text: 0c095055a1ce`, the digest of the 1.4 text,
 beside a three-package run on conformance 1.4.18 that reports c28_contract_text PASS
@@ -42,13 +43,13 @@ nothing reads it, so it could only ever be carried forward by hand, and a reader
 found the old value beside a contract at 1.5 had no way to know it described 1.4. A
 removal with a reason is a fact; a stale digest beside a moved version is a trap.
 
-One thing this change did not fix, and should not have: tts-engine/CONTRACT.md,
-formats-engine/CONTRACT.md and ocr-engine/CONTRACT.md still open with
-`contract_version: 1.4`, and ocr's also carries the old `contract_text` line, while the
-code each of them documents implements 1.5. Those files ship inside the archives, so
-correcting them is a new cut of each engine rather than an edit beside the record.
-Until that cut exists, the shipped documentation names a version the code does not
-implement.
+The engines' CONTRACT.md files now open with `contract_version: 1.5` and say what 1.5
+adds, because the version they stated is the thing a consumer opening the archive reads
+first. ocr's `contract_text` line is gone with the paragraph that defined it: the
+paragraph does give a derivation, but nothing in this repository computes it and nothing
+reads it - the only implementation was gate 1.4.18's c28_contract_text, and the gate this
+repository ships carries no such check. A field whose only producer is a sentence in the
+same document is not evidence.
 
 OCR r69 is a re-cut of a number that was signed and refused: the first r69
 (96156497) shipped reports/suite_on_archive.json, a report inside the archive
