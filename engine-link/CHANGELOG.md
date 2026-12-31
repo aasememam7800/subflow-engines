@@ -4,6 +4,21 @@ One entry per version: what moved and why. A version whose numbers moved without
 an engine change says so in those words, because a jump in the test count reads
 as a fix otherwise.
 
+## 1.3.31 — the layer implements contract 1.5, and names the provider itself
+
+- **Contract 1.5.** An engine that sends the job's own content to a service names that
+  provider on every job and affirms consent for the run. The layer is the app's side of
+  that rule, so it does the same: it reads the provider a package's manifest marks
+  `"network": true`, names it at construction, and affirms consent on every capability
+  call whose signature takes it.
+- **Why the layer had to move.** With the refusals in place an engine refuses an
+  unconsented catalogue request by name, and the layer read that refusal as "the engine
+  cannot tell live from a snapshot" and answered from the stored catalogue. The dub test
+  then skipped instead of exercising the engine, which is a green that says nothing. It
+  now names the provider and affirms, so the run is the run the app makes.
+- **The dub job names its provider.** `runner.jobs_for` and `run_jobs` carry the
+  provider and the consent, so a dub in the layer's own five-job run is an affirmed one.
+
 ## 1.3.30
 
 The real-engine fixture now fails, rather than skipping, when engines are configured and the
