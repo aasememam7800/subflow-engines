@@ -15,7 +15,7 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | r68, 1.3.2+b17306029703 (unsigned candidate) | 60243f64b0d64c3ede243d3e70a207d3a09e3074cae53248fe3b36ed847fe338 |
-| tts-engine.zip | r83, 0.4.0+5abde9f2971c (unsigned candidate) | 301b6fc42fba15e646d4d660bd337484c1b25279e42429ec34dcfb6b3132b6ec |
+| tts-engine.zip | r84, 0.4.0+b1ad55ddd02f (unsigned candidate) | 1fb033c5999eb9219fb14f85bf4a2123b5e61e35f088bea9feb677e63913780b |
 | ocr-engine.tar.gz | r75, 1.0.0+0b21f3ec3998 (unsigned candidate) | 9fd7d3075bac0d076d80cff244b50135f28340eb0508e2ff24c9bf3f1ef9b557 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
@@ -32,8 +32,8 @@ not here.
 These three were re-cut onto contract 1.5 in one change, the change that makes the
 consent refusal and the explicit-provider rule contract, and then re-cut once more when
 the engines' own CONTRACT.md files were moved to 1.5 - they ship inside the archives, so
-the document is part of the cut. All three come from one pack job, 164019416197 in run
-52974775222, and EXPECTED.json quotes the line that job printed for each of them.
+the document is part of the cut. All three come from one pack job, 164064791139 in run
+52988421754, and EXPECTED.json quotes the line that job printed for each of them.
 
 The record used to carry `contract_text: 0c095055a1ce`, the digest of the 1.4 text,
 beside a three-package run on conformance 1.4.18 that reports c28_contract_text PASS
