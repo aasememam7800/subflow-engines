@@ -2566,7 +2566,7 @@ jobs:
   pack:
     # Dispatch only, and only when asked: this job writes archives and prints the
     # line a cut record quotes. It is not part of a normal run.
-    if: github.event_name == 'workflow_dispatch' && inputs.pack == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.pack
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
