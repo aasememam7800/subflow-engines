@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+355c2ff367b9",
+ "build": "1.0.0+73bb0926a0fd",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",

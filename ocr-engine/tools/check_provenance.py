@@ -38,7 +38,14 @@ def _declared_members() -> set:
         elif path.is_dir():
             for child in path.rglob("*"):
                 if child.is_file():
-                    covered.add(str(child.relative_to(ROOT)))
+                    # POSIX separators: a sample_ref is written as
+                    # `ocr_engine/measurements.json`, and on Windows
+                    # str(relative_to) hands back `ocr_engine\\measurements.json`, so
+                    # every declared directory member read as missing and the pack
+                    # refused an archive whose refs were all correct (pack job
+                    # 163984232995). The gate resolves refs by package-relative
+                    # POSIX path, so this set has to be in the same form.
+                    covered.add(child.relative_to(ROOT).as_posix())
     return covered
 
 
