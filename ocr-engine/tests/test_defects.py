@@ -232,7 +232,7 @@ def test_every_output_is_primary_and_one_per_slot(tmp_path, white_page):
     primary. This engine writes one file per kind, so each is its slot's primary."""
     engine = _engine(tmp_path)
     result = engine.run(_job(white_page))
-    assert result["contract_version"] == "1.4"
+    assert result["contract_version"] == "1.5"
     slots = {}
     for output in result["outputs"]:
         assert output["kind"] in {"text", "structured", "audio", "video",
