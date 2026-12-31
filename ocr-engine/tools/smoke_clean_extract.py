@@ -47,17 +47,6 @@ def _font_path() -> str:
                      "for " + ", ".join(FONT_CANDIDATES))
 
 
-def _ffmpeg_font(path: str) -> str:
-    """A font path ffmpeg's drawtext can read: forward slashes, colon escaped.
-
-    A Windows path is C:\Windows\Fonts\arial.ttf, and the filter parser reads the
-    colon in `fontfile=C:` as the end of the option."""
-    return path.replace("\\", "/").replace(":", r"\:")
-
-
-FONT = None
-
-
 def _render(path: Path) -> None:
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGB", (700, 160), "white")
@@ -66,13 +55,20 @@ def _render(path: Path) -> None:
     img.save(path)
 
 
-def _render_video(path: Path) -> None:
-    """Two seconds of white with a line of text, built here with ffmpeg."""
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
-                    "lavfi", "-i", "color=c=white:s=640x180:d=2:r=2",
-                    "-vf", f"drawtext=text='{SENTENCE}':fontfile={_ffmpeg_font(_font_path())}:"
-                           "fontsize=36:fontcolor=black:x=20:y=70",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)],
+def _render_video(image: Path, path: Path) -> None:
+    """Two seconds of the rendered line, encoded here with ffmpeg.
+
+    The picture is drawn by Pillow and ffmpeg only encodes it. The first version
+    asked drawtext to draw the text and name the font, and a Windows font path
+    needs two levels of escaping to survive the filter parser; the pack run died
+    on that (job 163996120895, "No option name near
+    '/Windows/Fonts/arial.ttf'"). ffmpeg does not have to know about a font to
+    encode a frame, and the read being checked here is the video path, not
+    drawtext."""
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-loop", "1", "-framerate", "2", "-i", str(image),
+                    "-t", "2", "-r", "2", "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", str(path)],
                    check=True, timeout=120)
 
 
@@ -132,7 +128,7 @@ def main(archive: str) -> int:
     _render(image)
     video = work / "smoke.mp4"
     try:
-        _render_video(video)
+        _render_video(image, video)
     except Exception as exc:                      # ffmpeg is a declared dependency
         print(f"FAIL: could not build the smoke video: {exc}")
         return 1
