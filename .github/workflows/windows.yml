@@ -2661,6 +2661,14 @@ jobs:
           # packing has always put the archive. The directory has to exist on a fresh
           # runner; that is the only thing this step provides.
           if (-not (Test-Path 'C:\downloads')) { New-Item -ItemType Directory -Path 'C:\downloads' | Out-Null }
+          # The manifest is generated, not measured: it is the code's own answer over
+          # the tables, and the tables are re-measured on a machine of this class. So
+          # the job that has that machine generates it before the packer compares it,
+          # rather than the committed copy being regenerated somewhere else and
+          # shipped. The packer still refuses if anything else disagrees.
+          python -m formats_engine.cli manifest --out manifest.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the formats manifest could not be generated from its code'; exit 1 }
+          Write-Output "formats manifest regenerated here: $((Get-Content manifest.json -Raw | ConvertFrom-Json).build)"
           sh pack.sh "${{ inputs.formats_cut || 'r67' }}.tar.gz"
           if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r67' }}); nothing was packed"; exit 1 }
         working-directory: formats-engine
@@ -2727,6 +2735,9 @@ jobs:
             $lines += $line
           }
           $lines | Set-Content -Path 'pack-lines.txt' -Encoding utf8
+          # the generated manifest travels with the archives: it is the tree's copy of
+          # what the archive says, and it was generated on the machine that measured
+          Copy-Item 'formats-engine/manifest.json' (Join-Path $staged 'formats-engine.manifest.json') -Force
           Write-Output 'the three lines a record quotes, and nothing else on them:'
           Get-Content 'pack-lines.txt' | ForEach-Object { Write-Output $_ }
 
