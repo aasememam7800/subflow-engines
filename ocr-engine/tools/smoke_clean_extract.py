@@ -26,13 +26,42 @@ from pathlib import Path
 SENTENCE = "INVOICE 4711 total"
 
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+# The smoke test draws one line of Latin text, and it used to name the Debian DejaVu
+# path outright: that exists on the builder and nowhere else, so on a Windows runner
+# the archive was deleted rather than shipped, after every other check had passed
+# (pack job 163988687454, "cannot open resource" from ImageFont.truetype). The font is
+# resolved from the same candidates the corpus builder uses.
+FONT_CANDIDATES = (
+    str(Path(__file__).resolve().parent.parent / "fonts" / "DejaVuSans.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    str(Path(r"C:\Windows\Fonts") / "arial.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+)
+
+
+def _font_path() -> str:
+    for candidate in FONT_CANDIDATES:
+        if Path(candidate).is_file():
+            return candidate
+    raise SystemExit("the smoke test draws a line of text and found no font: looked "
+                     "for " + ", ".join(FONT_CANDIDATES))
+
+
+def _ffmpeg_font(path: str) -> str:
+    """A font path ffmpeg's drawtext can read: forward slashes, colon escaped.
+
+    A Windows path is C:\Windows\Fonts\arial.ttf, and the filter parser reads the
+    colon in `fontfile=C:` as the end of the option."""
+    return path.replace("\\", "/").replace(":", r"\:")
+
+
+FONT = None
 
 
 def _render(path: Path) -> None:
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGB", (700, 160), "white")
-    font = ImageFont.truetype(FONT, 44)
+    font = ImageFont.truetype(_font_path(), 44)
     ImageDraw.Draw(img).text((20, 50), SENTENCE, font=font, fill="black")
     img.save(path)
 
@@ -41,7 +70,7 @@ def _render_video(path: Path) -> None:
     """Two seconds of white with a line of text, built here with ffmpeg."""
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
                     "lavfi", "-i", "color=c=white:s=640x180:d=2:r=2",
-                    "-vf", f"drawtext=text='{SENTENCE}':fontfile={FONT}:"
+                    "-vf", f"drawtext=text='{SENTENCE}':fontfile={_ffmpeg_font(_font_path())}:"
                            "fontsize=36:fontcolor=black:x=20:y=70",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)],
                    check=True, timeout=120)
