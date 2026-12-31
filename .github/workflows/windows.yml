@@ -2660,7 +2660,13 @@ jobs:
           # The packer writes to /downloads, which is where this repository's own
           # packing has always put the archive. The directory has to exist on a fresh
           # runner; that is the only thing this step provides.
-          if (-not (Test-Path 'C:\downloads')) { New-Item -ItemType Directory -Path 'C:\downloads' | Out-Null }
+          # The packer writes to /downloads, which on Windows is the root of the
+          # CURRENT DRIVE, and the checkout lives on D: on a runner. Creating
+          # C:\downloads left the packer opening D:\downloads and dying with
+          # FileNotFoundError after every check had passed.
+          $downloads = Join-Path ((Get-Location).Drive.Name + ':\') 'downloads'
+          if (-not (Test-Path $downloads)) { New-Item -ItemType Directory -Path $downloads | Out-Null }
+          Write-Output "the packer writes to $downloads"
           # The manifest is generated, not measured: it is the code's own answer over
           # the tables, and the tables are re-measured on a machine of this class. So
           # the job that has that machine generates it before the packer compares it,
@@ -2712,8 +2718,8 @@ jobs:
               if (-not $found) { Write-Error "the tts packer wrote no tts_engine_${cut}_*.zip"; exit 1 }
               Copy-Item $found.FullName (Join-Path $staged $pair.file) -Force
             } elseif ($pair.pkg -eq 'formats-engine') {
-              $found = Join-Path 'C:\downloads' "${cut}.tar.gz"
-              if (-not (Test-Path $found)) { Write-Error "the formats packer wrote no C:\downloads\${cut}.tar.gz"; exit 1 }
+              $found = Join-Path ((Get-Location).Drive.Name + ':\downloads') "${cut}.tar.gz"
+              if (-not (Test-Path $found)) { Write-Error "the formats packer wrote no $found"; exit 1 }
               Copy-Item $found (Join-Path $staged $pair.file) -Force
             } else {
               $found = Get-ChildItem -Path dist -Filter 'ocr-engine-*-shipped.tar.gz' | Select-Object -First 1
