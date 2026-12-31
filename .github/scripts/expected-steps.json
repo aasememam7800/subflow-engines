@@ -59,6 +59,7 @@
     "Set up Python 3.11 (64-bit)",
     "Install what the engines under test declare",
     "Put a pinned FFmpeg on PATH",
+    "Refuse a cut whose record names no job and quotes no line",
     "Extract the engines cold, into a fresh directory",
     "Say which gate this is, by archive hash and by its own version",
     "Run the conformance gate against the engines in this repository",
@@ -134,5 +135,19 @@
     "Run gate 1.4.9 against the engines in this repository",
     "Print each package's build identity as the gate computes it",
     "Every step this job was supposed to run actually ran"
+  ],
+  "pack": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Put the pinned FFmpeg on PATH",
+    "Say which FFmpeg build this runner got",
+    "Install what the engines declare",
+    "Put Info-ZIP where the tts packer can find it",
+    "Pack the tts engine",
+    "Pack the formats engine",
+    "Install the tesseract the ocr engine reads with",
+    "Pack the ocr engine",
+    "Put each archive where packages/ takes it, and print the line",
+    "Upload the archives and the lines"
   ]
 }

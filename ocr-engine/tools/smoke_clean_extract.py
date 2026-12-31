@@ -26,24 +26,49 @@ from pathlib import Path
 SENTENCE = "INVOICE 4711 total"
 
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+# The smoke test draws one line of Latin text, and it used to name the Debian DejaVu
+# path outright: that exists on the builder and nowhere else, so on a Windows runner
+# the archive was deleted rather than shipped, after every other check had passed
+# (pack job 163988687454, "cannot open resource" from ImageFont.truetype). The font is
+# resolved from the same candidates the corpus builder uses.
+FONT_CANDIDATES = (
+    str(Path(__file__).resolve().parent.parent / "fonts" / "DejaVuSans.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    str(Path(r"C:\Windows\Fonts") / "arial.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+)
+
+
+def _font_path() -> str:
+    for candidate in FONT_CANDIDATES:
+        if Path(candidate).is_file():
+            return candidate
+    raise SystemExit("the smoke test draws a line of text and found no font: looked "
+                     "for " + ", ".join(FONT_CANDIDATES))
 
 
 def _render(path: Path) -> None:
     from PIL import Image, ImageDraw, ImageFont
     img = Image.new("RGB", (700, 160), "white")
-    font = ImageFont.truetype(FONT, 44)
+    font = ImageFont.truetype(_font_path(), 44)
     ImageDraw.Draw(img).text((20, 50), SENTENCE, font=font, fill="black")
     img.save(path)
 
 
-def _render_video(path: Path) -> None:
-    """Two seconds of white with a line of text, built here with ffmpeg."""
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f",
-                    "lavfi", "-i", "color=c=white:s=640x180:d=2:r=2",
-                    "-vf", f"drawtext=text='{SENTENCE}':fontfile={FONT}:"
-                           "fontsize=36:fontcolor=black:x=20:y=70",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)],
+def _render_video(image: Path, path: Path) -> None:
+    """Two seconds of the rendered line, encoded here with ffmpeg.
+
+    The picture is drawn by Pillow and ffmpeg only encodes it. The first version
+    asked drawtext to draw the text and name the font, and a Windows font path
+    needs two levels of escaping to survive the filter parser; the pack run died
+    on that (job 163996120895, "No option name near
+    '/Windows/Fonts/arial.ttf'"). ffmpeg does not have to know about a font to
+    encode a frame, and the read being checked here is the video path, not
+    drawtext."""
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-loop", "1", "-framerate", "2", "-i", str(image),
+                    "-t", "2", "-r", "2", "-c:v", "libx264",
+                    "-pix_fmt", "yuv420p", str(path)],
                    check=True, timeout=120)
 
 
@@ -103,7 +128,7 @@ def main(archive: str) -> int:
     _render(image)
     video = work / "smoke.mp4"
     try:
-        _render_video(video)
+        _render_video(image, video)
     except Exception as exc:                      # ffmpeg is a declared dependency
         print(f"FAIL: could not build the smoke video: {exc}")
         return 1

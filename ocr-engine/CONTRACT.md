@@ -1,25 +1,31 @@
-contract_version: 1.4
-contract_text: 0c095055a1ce
+contract_version: 1.5
+
+## What 1.5 adds
+
+Two refusals, and they are the reason this version exists. An engine refuses a dub
+job that names no provider, and answers `provider_not_specified`. It refuses to send
+subtitle text to an online service without a recorded consent, and answers
+`privacy_consent_required`. A job that names its provider and affirms consent runs
+exactly as it did under 1.4.
+
+`tts-engine` is the only engine in the fleet with an online provider, and it marks
+that provider `"network": true`. `formats-engine` and `ocr-engine` declare no
+network surface - tesseract, ffmpeg and pdfium on one side, no provider at all on the
+other - so for them 1.5 is a version bump and a re-sign rather than a behaviour
+change.
+
+Conformance gate 1.5.0 judges 1.5: its harness names the provider a manifest marks
+`"network": true` and affirms consent on every capability call whose signature takes
+it, so the gate exercises the path the app takes rather than one the app cannot.
 
 ## The version, in one line
 
-**Every engine declares `contract_version` `"1.4"` in its manifest and in every run
+**Every engine declares `contract_version` `"1.5"` in its manifest and in every run
 result.** That is the only contract version this document puts into force, and it is
-the value a consumer reads for compatibility. The working label for this edit is
-v1.1; it is not a contract version, it appears in no field, and it is retired the
-moment this document lands. There is no separate document version.
-
-**`contract_text` says which text this is.** The second line of this document is
-`contract_text: <12 hex>`: the first twelve hex digits of sha256 over this document's body -
-every byte below the front matter, with trailing whitespace trimmed. It covers the body and
-not the front matter, which is why it can sit in the front matter without chasing itself. A
-reader can then tell whether two packages ship the same contract without diffing them, and a
-package whose `contract_text` differs from another's is carrying a different contract: that
-is a finding rather than a variation. Where a run is given only one package the comparison
-does not run, and the gate says so rather than passing quietly.
+the value a consumer reads for compatibility. There is no separate document version.
 
 **And the package ships this document.** At the package root, named `CONTRACT.md`,
-this text verbatim, with `contract_version: 1.4` as its first line. The manifest's
+this text verbatim, with `contract_version: 1.5` as its first line. The manifest's
 `contract_version` and that line are one fact stated twice, and a package whose two
 disagree is a finding, because a reader who opens the document must not be told a
 shape the manifest does not claim. A fixed name rather than a manifest field: the
@@ -492,8 +498,7 @@ contract edit that lands in one engine and not the other two is three meanings a
 
 ## One line per item, for each builder
 
-0. `contract_version` becomes `"1.4"` in the manifest and in every run result; the
-   v1.1 label in this edit's working name is not a version and appears in no field.
+0. `contract_version` becomes `"1.5"` in the manifest and in every run result.
 1. `name` is an identifier: `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`, 2 to 40 characters, not a
    reserved word, unique in the fleet; the app owns the words and never renders the id.
 2. `live_volatile` is required and may be empty; empty is the claim that live changes

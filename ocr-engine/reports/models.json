@@ -61,7 +61,7 @@
  "core_total_mib": 42.08,
  "all_total_mib": 42.08,
  "sample": "one line per model file in tessdata/, sized on disk",
- "measured_at": "2026-12-29T22:22:16+0000",
+ "measured_at": "2026-12-31T10:24:03+0000",
  "engine_version": "1.0.0",
  "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

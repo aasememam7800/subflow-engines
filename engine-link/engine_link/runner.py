@@ -241,11 +241,38 @@ def jobs_for(media: dict) -> list[dict]:
     return out
 
 
+def online_provider(link: EngineLink) -> str:
+    """The provider an engine in this fleet declares as online, if any.
+
+    Contract 1.5: a dub names its provider and affirms consent, because the app
+    has to ask before subtitle text leaves the machine. The layer names the
+    provider the package itself says is online; it does not pick one for an
+    engine that never declared one.
+    """
+    for handle in link.handles:
+        try:
+            with open(os.path.join(handle.directory, "manifest.json"),
+                      encoding="utf-8") as opened:
+                document = json.load(opened)
+        except (OSError, ValueError):
+            continue
+        for row in document.get("providers") or []:
+            if isinstance(row, dict) and row.get("id") and row.get("network") is True:
+                return str(row["id"])
+    return ""
+
+
 def run_jobs(link: EngineLink, jobs: list[dict], output_base: str,
              brand: Brand, echo=print) -> list[dict]:
     records = []
     for job in jobs:
         quantity = job.get("quantity")
+        options = dict(job.get("options") or {})
+        if job["operation"] == "dub" and not options.get("provider"):
+            provider = online_provider(link)
+            if provider:
+                options["provider"] = provider
+                options["online_consent"] = True
         if job.get("measure"):
             # The duration comes from the engine whose operation is to read
             # media, not from the layer guessing at a container.
@@ -254,7 +281,7 @@ def run_jobs(link: EngineLink, jobs: list[dict], output_base: str,
                  f"{quantity.media_seconds or 'an unknown number of'} seconds "
                  f"(from the probe engine)")
         request = Request(operation=job["operation"], inputs=job["inputs"],
-                          options=job.get("options") or {},
+                          options=options,
                           output_base=os.path.join(output_base, job["name"].replace(" ", "-")),
                           quantity=quantity)
         record = {"name": job["name"], "operation": job["operation"]}

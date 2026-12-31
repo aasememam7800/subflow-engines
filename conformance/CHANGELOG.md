@@ -1,5 +1,28 @@
 # Changes an engine has to make
 
+## 1.5.0 — two refusals become contract, and the harness does what the app does
+
+- **Contract 1.5: an online provider is named, and consent is affirmed.** A job that
+  would send its own content to a service names that provider (`options.provider`) and
+  affirms consent for the run (`options.online_consent: true`), and a live capability
+  call does the same. An engine that refuses either is right to: the app has to ask
+  before subtitle text leaves the machine, and a provider is the app's choice, not a
+  default an engine invents.
+- **The harness is the consumer, so the harness complies.** It reads the provider the
+  manifest marks `"network": true`, names it at construction (`provider_name`) and on
+  every job, and affirms consent on every capability call whose signature takes it. A
+  harness that named neither would get further than the app can, which is the opposite
+  of what a gate is for.
+- **The refusals are reported by the engines, not by the gate.** A dub with no provider
+  fails `provider_not_specified`; a dub whose provider is online and whose consent is
+  neither affirmed nor on record fails `privacy_consent_required`. Neither is a new
+  check: c09 already reads a failed run's errors and c08 reads what the run wrote.
+- **The cut record is checked before anything is judged.** `packages/EXPECTED.json`
+  now carries, per cut, the job that produced it and the line that job printed, and
+  the conformance job refuses a record without them before it extracts anything
+  (`.github/scripts/check_cut_records.py`). The signature establishes who wrote a
+  record; the job id and the line are what a reader can go and check.
+
 ## 1.4.9 — a row-level fact stated at shape level is now a finding
 
 - **c24_not_applicable_path, new and required.** A `not_applicable` entry names a field path and

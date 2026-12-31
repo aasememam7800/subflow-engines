@@ -168,11 +168,37 @@ class Engine:
         self.load_error = self.last_error or "\n".join(errors[-1:]) or \
             "no importable entry point"
 
+    def _network_provider(self) -> str:
+        """The online provider the package's own manifest declares, if any.
+
+        Read from the file rather than from the object, because the object is
+        what is being constructed and its manifest cannot be asked yet. Contract
+        1.5: the app names the provider, so the harness names the one the package
+        says is online instead of letting the engine pick one for it.
+        """
+        try:
+            with open(os.path.join(self.path, "manifest.json"), "r",
+                      encoding="utf-8") as handle:
+                doc = json.load(handle)
+        except (OSError, ValueError):
+            return ""
+        for row in doc.get("providers") or []:
+            if isinstance(row, dict) and row.get("id") and row.get("network") is True:
+                return str(row["id"])
+        return ""
+
     def _construct(self, factory, module_name: str, factory_name: str):
         attempts = []
         candidates = ([{}] if self.no_state_kwargs else
                       [{"state_path": self.state_path()}, {"state_dir": self.state_dir()},
                        {"store": self.state_dir()}, {}])
+        provider = "" if self.no_state_kwargs else self._network_provider()
+        if provider:
+            # the app chooses the provider and tells the engine at construction;
+            # a harness that left it out would be running the engine the way
+            # nobody runs it, and the live calls would have nothing to name
+            candidates.insert(0, {"state_path": self.state_path(),
+                                  "provider_name": provider})
         for kwargs in candidates:
             usable = {k: v for k, v in kwargs.items() if _accepts(factory, k)}
             if kwargs and not usable:

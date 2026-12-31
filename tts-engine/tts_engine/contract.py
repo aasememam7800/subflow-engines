@@ -33,7 +33,7 @@ from .targets import Target, VoiceLanguageError
 from . import subtitles as subtitles_mod
 from .verify import fingerprints_match, readback, track_fingerprint, verify_dir
 
-CONTRACT_VERSION = "1.4"
+CONTRACT_VERSION = "1.5"
 ENGINE_NAME = "tts"          # an identifier, not a label: the app owns the words
 
 
@@ -692,7 +692,7 @@ def group_voices(voices) -> Dict[str, List]:
 class Engine:
     id = ID
 
-    def __init__(self, state_path: Optional[str] = None, provider_name: str = "edge"):
+    def __init__(self, state_path: Optional[str] = None, provider_name: str = ""):
         self.state = StateStore(state_path, ID)
         self.provider_name = provider_name
 
@@ -860,6 +860,10 @@ class Engine:
             },
             "licence": dict(ENGINE_LICENCE, voices=[LICENCE]),
             "providers": [{"id": provider_name, "needs_key": provider_name != "edge",
+                           # contract 1.5: the entry that sends the job's own text to
+                           # a service says so, so a harness and an app can tell it
+                           # from a provider that is a local binary
+                           "network": provider_name == "edge",
                            "note": "network service"}],
             "limits": {"max_parallel": policy(4, "concurrent requests",
                                               "the engine sends at most max_parallel "
@@ -1284,15 +1288,23 @@ class Engine:
             # construction-time choice by the app, not a per-job default the
             # engine may invent; with neither present the job is refused
             # before any catalogue or text leaves the machine.
+            if not str(options.get("provider") or self.provider_name or "").strip():
+                return failed([error(
+                    "provider_not_specified",
+                    "choose a voice provider explicitly (for example 'edge' "
+                    "for the online Edge service, or an offline provider); "
+                    "no provider was chosen and none will be selected for "
+                    "you - nothing was sent anywhere")])
             provider = self._provider(options.get("provider", self.provider_name))
             # Same gate on the job path, before catalogue/text: the job
             # affirms via options.online_consent (app showed the notice),
             # or a stored record in this engine's state covers it.
-            from .privacy import require_consent
-            # recorded, not enforced: see privacy.require_consent. The answer is
-            # kept on the provider so a caller can still ask what was affirmed.
-            require_consent(provider, state_path=self.state.path,
-                            affirmed_this_run=bool(options.get("online_consent", False)))
+            from .privacy import PrivacyConsentRequired, require_consent
+            try:
+                require_consent(provider, state_path=self.state.path,
+                                affirmed_this_run=bool(options.get("online_consent", False)))
+            except PrivacyConsentRequired as exc:
+                return failed([error(exc.code, str(exc))])
         except Exception as exc:
             # a provider that cannot even be built is a failed job with a code
             return failed([error("provider_unavailable",

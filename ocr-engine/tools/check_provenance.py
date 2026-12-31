@@ -38,7 +38,14 @@ def _declared_members() -> set:
         elif path.is_dir():
             for child in path.rglob("*"):
                 if child.is_file():
-                    covered.add(str(child.relative_to(ROOT)))
+                    # POSIX separators: a sample_ref is written as
+                    # `ocr_engine/measurements.json`, and on Windows
+                    # str(relative_to) hands back `ocr_engine\\measurements.json`, so
+                    # every declared directory member read as missing and the pack
+                    # refused an archive whose refs were all correct (pack job
+                    # 163984232995). The gate resolves refs by package-relative
+                    # POSIX path, so this set has to be in the same form.
+                    covered.add(child.relative_to(ROOT).as_posix())
     return covered
 
 
@@ -134,9 +141,9 @@ def main() -> int:
     live = create_engine(state_path=str(Path(probe_root) / "state" / "state.json")
                          ).capabilities(live=False)
     checked += 1
-    if live.get("contract_version") != "1.4":
+    if live.get("contract_version") != "1.5":
         problems.append(f"the live answer reports contract_version {live.get('contract_version')!r}, "
-                        f"not \"1.4\"")
+                        f"not \"1.5\"")
     for node in walk(live):
         if not isinstance(node, dict) or "basis" not in node:
             continue
@@ -180,9 +187,9 @@ def main() -> int:
                 continue
             if "contract_version" in node:
                 checked += 1
-                if node["contract_version"] != "1.4":
+                if node["contract_version"] != "1.5":
                     problems.append(f"DESIGN.md carries a copied document at contract_version "
-                                    f"{node['contract_version']!r}, not the shipped \"1.4\"")
+                                    f"{node['contract_version']!r}, not the shipped \"1.5\"")
             if "licence" in node and isinstance(node["licence"], dict):
                 checked += 1
                 for field in ("id", "path"):

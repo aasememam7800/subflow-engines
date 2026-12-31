@@ -287,7 +287,7 @@ the price in front of it.
 
 ## The contract version: what the layer reads, and what it implements
 
-Effective contract version: `1.4`
+Effective contract version: `1.5`
 
 That line is the machine-readable statement of which version this document is,
 and `tools/pack.py` refuses to build an archive whose
@@ -297,12 +297,15 @@ prose that goes with it.
 Two statements, not one constant:
 
 - `contract.IMPLEMENTED_CONTRACT_VERSION` — the contract this build implements.
-  The rules in this file are that version's rules. It is `1.4`: `name` is an
-  identifier, `live_volatile` and `build` exist, and the free-text list is closed.
+  The rules in this file are that version's rules. It is `1.5`: an engine that
+  sends the job's own content to a service names that provider on every job and
+  affirms consent for the run, and the layer does the same as the app's side of
+  that rule. `name` is an identifier, `live_volatile` and `build` exist, and the
+  free-text list is closed.
 - `contract.SUPPORTED_CONTRACT_VERSIONS` — what this build can read. It is
-  `("1.4", "1.3")`, newest first. 1.3 stays because the three engines are signed
-  against it and are in circulation while they move; a layer that refused to read
-  them could not report on them. Adding a version is done by an engine that
+  `("1.5", "1.4", "1.3")`, newest first. 1.3 stays because the three engines were
+  signed against it and are in circulation while they move; a layer that refused
+  to read them could not report on them. Adding a version is done by an engine that
   declares it loading and the layer reporting the rules it satisfies, not by
   adding a string.
 
@@ -339,8 +342,8 @@ two names are module attributes:
 
 ```python
 import engine_link.link as layer
-layer.supported_contract_versions    # ('1.4', '1.3')
-layer.implemented_contract_version   # '1.4'
+layer.supported_contract_versions    # ('1.5', '1.4', '1.3')
+layer.implemented_contract_version   # '1.5'
 ```
 
 A checker handed the layer by module name reads them there, without constructing

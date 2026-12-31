@@ -260,7 +260,7 @@ class Tesseract:
 
         The manifest declares a supported range, so a machine outside it has to be
         a named refusal rather than a silent wrong answer: an app that reads
-        "tesseract 4.1.1" and gets a 5.x binary has been told something untrue."""
+        "tesseract 5.5.3" and gets a 3.x binary has been told something untrue."""
         from .const import TESSERACT_SUPPORTED_MAJORS
         major = self.major_version
         if major and major not in TESSERACT_SUPPORTED_MAJORS:
@@ -270,8 +270,8 @@ class Tesseract:
             raise TesseractError(
                 f"tesseract {self.version!r} at {self.binary} is outside the "
                 f"supported range {TESSERACT_SUPPORTED_MAJORS}.x: this package was "
-                f"measured on tesseract 4.1.1, accepts 5.x unmeasured, and will not "
-                f"claim a version it has not been measured on")
+                f"measured on tesseract 5.5.3, and will not claim a version it has "
+                f"not been measured on")
 
     def require_lang(self, model: str) -> None:
         """Every model the read asked for is present, or this is a named failure.

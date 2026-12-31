@@ -3,15 +3,15 @@
  "script": "turkish",
  "cost": {
   "values": [
-   562.0,
-   563.0,
-   578.0
+   531.0,
+   531.0,
+   609.0
   ],
   "n": 3,
-  "median": 563.0,
+  "median": 531.0,
   "range": {
-   "low": 562.0,
-   "high": 578.0
+   "low": 531.0,
+   "high": 609.0
   }
  },
  "quality": {
@@ -56,25 +56,25 @@
  },
  "timed": [
   {
-   "ms": 562.0,
+   "ms": 609.0,
    "status": "ok",
    "text": "Toplantı perşembe günü saat dokuz buçukta.",
    "errors": []
   },
   {
-   "ms": 578.0,
+   "ms": 531.0,
    "status": "ok",
    "text": "Toplantı perşembe günü saat dokuz buçukta.",
    "errors": []
   },
   {
-   "ms": 563.0,
+   "ms": 531.0,
    "status": "ok",
    "text": "Toplantı perşembe günü saat dokuz buçukta.",
    "errors": []
   }
  ],
- "measured_at": "2026-12-29T22:17:36+0000",
+ "measured_at": "2026-12-31T10:20:05+0000",
  "engine_version": "1.0.0",
  "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }

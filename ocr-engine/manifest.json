@@ -1,9 +1,9 @@
 {
- "contract_version": "1.4",
+ "contract_version": "1.5",
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+7154923d8803",
+ "build": "1.0.0+7eee4eeef419",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -509,7 +509,7 @@
    "unit": "cores",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -518,11 +518,11 @@
    "sample_ref": null
   },
   "ram_mb": {
-   "value": 85.1,
+   "value": 86.0,
    "unit": "mb",
    "basis": "measured",
-   "measured_at": "2026-12-29T22:22:15+0000",
-   "expires_at": "2027-03-29",
+   "measured_at": "2026-12-31T10:24:02+0000",
+   "expires_at": "2027-03-31",
    "sample": "no verified measurement: the row names no installation that took it, so it expires at its own date",
    "source": "measurements.json",
    "derived_from": null,
@@ -535,7 +535,7 @@
    "unit": "MB/min",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -556,9 +556,9 @@
      "5"
     ],
     "tested_versions": [
-     "4.1.1"
+     "5.5.3"
     ],
-    "note": "tesseract 4.1.1 was measured on this package. 5.x is accepted but not measured here: the only 5.x run on record was an external review's, against an earlier build, and no artefact in this package comes from it. A 3.x or a 6.x binary is refused by name rather than trusted. A version outside that range is refused with tesseract_version_unsupported, naming the version found and the range declared, and every run reports the binary, the tessdata and the version it used in routing.chosen",
+    "note": "tesseract 5.5.3 was measured on this package, on a Windows runner with the build chocolatey installs today. The measurement this replaces was taken against 4.1.1, and it is not reproducible: that binary is published neither by chocolatey, whose tesseract package carries no 4.x at all, nor by the Mannheim archive, whose newest 4.1 installer is 4.1.0.20190314. A 3.x or a 6.x binary is refused by name rather than trusted. A version outside that range is refused with tesseract_version_unsupported, naming the version found and the range declared, and every run reports the binary, the tessdata and the version it used in routing.chosen",
     "checked_at_runtime": true
    }
   }
@@ -582,7 +582,7 @@
   {
    "id": "tesseract",
    "type": "local_binary",
-   "version": "4.1.1",
+   "version": "5.5.3",
    "licence": "Apache-2.0",
    "models": "tessdata_best"
   },
@@ -643,7 +643,7 @@
    "unit": "mb",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -656,7 +656,7 @@
    "unit": "pixels",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -669,7 +669,7 @@
    "unit": "pages",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -682,7 +682,7 @@
    "unit": "seconds",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -695,7 +695,7 @@
    "unit": "fps",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -708,7 +708,7 @@
    "unit": "frames",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -721,7 +721,7 @@
    "unit": "workers",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [
@@ -763,7 +763,7 @@
   "unit": "ok runs",
   "basis": "policy",
   "measured_at": null,
-  "expires_at": "2027-03-29",
+  "expires_at": "2027-03-31",
   "sample": null,
   "source": null,
   "derived_from": [
@@ -780,7 +780,7 @@
    "unit": "ms",
    "basis": "policy",
    "measured_at": null,
-   "expires_at": "2027-03-29",
+   "expires_at": "2027-03-31",
    "sample": null,
    "source": null,
    "derived_from": [

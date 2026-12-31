@@ -1,0 +1,22 @@
+{
+  "note": "What gate 1.4.9 says about the signed 1.4 cuts. The job asserts this exact set in both directions: a finding that disappears means someone fixed the cut or loosened the gate, and a finding that appears means the 1.4 subject moved. Either way a person looks. The cuts do not pass; the record says FAIL with these four named, and this file is what makes that a checkable claim instead of a permanent no.",
+  "subject": "the signed 1.4 cuts at c38f71166bd548a032a83fa4f1b1252fa8bf0207 - formats r63, tts r76, ocr r69 - judged against that commit's own layer",
+  "verdict": "fail",
+  "summary": {
+    "pass": 61,
+    "fail": 4,
+    "skip": 3,
+    "absent": 0,
+    "not_applicable": 3,
+    "advisory_failures": 1
+  },
+  "fails": [
+    {"engine": "tts", "check": "c05_manifest_from_code"},
+    {"engine": "ocr", "check": "c04_not_applicable"},
+    {"engine": "ocr", "check": "c20_free_text"},
+    {"engine": "ocr", "check": "c21_build_identity"}
+  ],
+  "advisories": [
+    {"engine": "ocr", "check": "c23_refresh_window"}
+  ]
+}

@@ -14,9 +14,9 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | r66, 1.3.2+2777c9020b87 (unsigned candidate) | 478a2b95741fe2961b130e5134e8100b7d35baf6bd56607a37f1652d9022191d |
-| tts-engine.zip | r81, 0.4.0+ac34216be1aa (unsigned candidate) | 26395bf60479929f1680684a24e6e69e8388d6f889818ca5e53c84dfb2db121f |
-| ocr-engine.tar.gz | r73, 1.0.0+7154923d8803 (unsigned candidate) | 8f2560c8ae845a7a8e0a4467a0d011a56ab65e8d741c8d79e219ae1466cc48cb |
+| formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
+| tts-engine.zip | r84, 0.4.0+b1ad55ddd02f (unsigned candidate) | c5dd96a717dcd976c06e59dc18f81a6f030ebb9efbccd720e6aa28887720b6be |
+| ocr-engine.tar.gz | r76, 1.0.0+7eee4eeef419 (unsigned candidate) | b29d076f3b6e980dcdeb3b67eca427b6ff50854dba7e703dd6503034edcc5b24 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
@@ -29,13 +29,27 @@ yet. A candidate is judged by extracting the delivered archive and running the g
 that; it becomes the subject when it is signed, not when it is judged. Earlier subjects are kept in the history of this repository's runs,
 not here.
 
-All three carry one contract text, 0c095055a1ce, adopted in a single change, and
-a three-package run on conformance 1.4.18 reports c28_contract_text PASS with that
-digest on every engine: 86 pass, 0 fail, 4 skip, 0 absent, 3 not applicable over
-90 checks, zero FAIL rows. The four skips are c27_swallow_handlers on each engine
-and c17_output_file_kind on formats, so the green says nothing about swallowed
-handlers, and the run took its contract set from --contract-versions rather than
-from the layer.
+These three were re-cut onto contract 1.5 in one change, the change that makes the
+consent refusal and the explicit-provider rule contract, and then re-cut once more when
+the engines' own CONTRACT.md files were moved to 1.5 - they ship inside the archives, so
+the document is part of the cut. All three come from one pack job, 164100453612 in run
+52999078094, and EXPECTED.json quotes the line that job printed for each of them.
+
+The record used to carry `contract_text: 0c095055a1ce`, the digest of the 1.4 text,
+beside a three-package run on conformance 1.4.18 that reports c28_contract_text PASS
+on every engine: 86 pass, 0 fail, 4 skip, 0 absent, 3 not applicable over 90 checks,
+zero FAIL rows. That field is gone. Nothing in this repository derives the digest and
+nothing reads it, so it could only ever be carried forward by hand, and a reader who
+found the old value beside a contract at 1.5 had no way to know it described 1.4. A
+removal with a reason is a fact; a stale digest beside a moved version is a trap.
+
+The engines' CONTRACT.md files now open with `contract_version: 1.5` and say what 1.5
+adds, because the version they stated is the thing a consumer opening the archive reads
+first. ocr's `contract_text` line is gone with the paragraph that defined it: the
+paragraph does give a derivation, but nothing in this repository computes it and nothing
+reads it - the only implementation was gate 1.4.18's c28_contract_text, and the gate this
+repository ships carries no such check. A field whose only producer is a sentence in the
+same document is not evidence.
 
 OCR r69 is a re-cut of a number that was signed and refused: the first r69
 (96156497) shipped reports/suite_on_archive.json, a report inside the archive
@@ -68,3 +82,45 @@ the runner's ffmpeg (9.1-essentials from gyan.dev, which is what the table recor
 reds there, it is the second of that test's two messages - the table is wrong about a
 build it claims to describe - and that is a real finding, not a flake. If it reds on a
 developer's machine, it is the first message, which says the table was not checked there.
+
+## What the old-gate job judges, and what it found
+
+`conformance-gate-1.4.9` runs gate 1.4.9, which implements contract 1.4. Once these
+packages declare 1.5 that gate cannot judge them: given the current packages it
+answers, before judging a single check,
+
+    GATE ERROR: the runtime is ahead of the gate: it reads ['1.5', '1.4', '1.3'] and
+    implements 1.5, and this gate implements 1.4; nothing it passes is what the app will run
+
+(run 52980548049). That sentence is the gate working: the harness was handing a 1.4
+gate a 1.5 declaration, and the gate refused to produce a green from a tree it does not
+describe rather than quietly judging something else.
+
+So its subject is the last cuts that gate was signed for - formats r63, tts r76, ocr
+r69 - and the layer that declares their contract set. Both come from one pinned commit,
+`c38f71166bd548a032a83fa4f1b1252fa8bf0207` (2026-12-27), the commit that made them the
+subject: the archives from its `packages/`, the record from its `packages/EXPECTED.json`,
+and `--layer-root` pointed at its `engine-link`. A 1.4 gate judging 1.4 cuts against a
+1.5 declaration would be a test of a combination that never shipped, so the layer has to
+come from the same place as the bytes or the verdict is about a fiction. What that green
+covers is the cuts against the layer they were made for; the 1.5 layer has its own gate
+and its own green in the `conformance` job.
+
+A short sha is not a ref: `git fetch --depth=1 origin c38f711` fails with
+"fatal: couldn't find remote ref c38f711", which reads as "the commit is not there" when
+the commit is fine. The full object name is what the fetch needs.
+
+Given that subject, gate 1.4.9 does not pass it: formats r63 PASSES, and tts r76 and ocr
+r69 carry four findings between them - `c05_manifest_from_code` (tts's served manifest
+differs from the generated one in `build_identity.binaries[*].sha256` and
+`build_identity.identity`, because that identity was measured on the machine that cut
+it), `c20_free_text`, `c21_build_identity`, `c23_refresh_window` on tts, and
+`c04_not_applicable` on ocr (null `cost`, `tolerance` and `samples` with no
+`not_applicable` entry explaining them). Verdict: pass 61, fail 4, skip 3, not
+applicable 3, advisory 1 (run 52982335248, job 164044482561).
+
+Those are findings about the signed 1.4 cuts, not about this change, and they are
+recorded rather than fixed: bending the subject to make an old gate green would be the
+one thing this record exists to prevent. What to do about a required context that cannot
+be green on either subject - the current fleet it cannot judge, or the cuts it can judge
+and finds wanting - is a protection-rule question, and it is open.

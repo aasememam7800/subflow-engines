@@ -2975,14 +2975,14 @@ class Contract14Tests(unittest.TestCase):
 
     def test_every_document_declares_contract_14(self):
         engine = load_engine()
-        self.assertEqual(contract.CONTRACT_VERSION, "1.4")
-        self.assertEqual(engine.manifest()["contract_version"], "1.4")
-        self.assertEqual(engine.capabilities()["contract_version"], "1.4")
+        self.assertEqual(contract.CONTRACT_VERSION, "1.5")
+        self.assertEqual(engine.manifest()["contract_version"], "1.5")
+        self.assertEqual(engine.capabilities()["contract_version"], "1.5")
         tmp = tempfile.mkdtemp(prefix="formats-engine-14-")
         result = engine.run({"job_id": "c14-1", "operation": "probe",
                              "inputs": [{"kind": "media",
                                          "path": os.path.join(tmp, "no.wav")}]})
-        self.assertEqual(result["contract_version"], "1.4")
+        self.assertEqual(result["contract_version"], "1.5")
 
 
 class VerificationStatementTests(unittest.TestCase):

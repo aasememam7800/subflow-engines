@@ -99,14 +99,14 @@
   },
   {
    "id": "cost.read.named.en",
-   "recorded_at": "2026-12-29T22:17:26+0000",
+   "recorded_at": "2026-12-31T10:19:55+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    766.0,
-    781.0,
-    797.0
+    531.0,
+    594.0,
+    828.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean en line, rows in reports/bench_lang_en.json",
@@ -117,14 +117,14 @@
   },
   {
    "id": "cost.read.named.ar",
-   "recorded_at": "2026-12-29T22:17:21+0000",
+   "recorded_at": "2026-12-31T10:19:51+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    750.0,
-    781.0,
-    813.0
+    515.0,
+    844.0,
+    922.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean ar line, rows in reports/bench_lang_ar.json",
@@ -135,14 +135,14 @@
   },
   {
    "id": "cost.read.named.fr",
-   "recorded_at": "2026-12-29T22:17:29+0000",
+   "recorded_at": "2026-12-31T10:19:58+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    578.0,
-    578.0,
-    579.0
+    515.0,
+    531.0,
+    532.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean fr line, rows in reports/bench_lang_fr.json",
@@ -153,14 +153,14 @@
   },
   {
    "id": "cost.read.named.de",
-   "recorded_at": "2026-12-29T22:17:33+0000",
+   "recorded_at": "2026-12-31T10:20:02+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    563.0,
-    578.0,
-    578.0
+    531.0,
+    609.0,
+    829.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean de line, rows in reports/bench_lang_de.json",
@@ -171,14 +171,14 @@
   },
   {
    "id": "cost.read.named.tr",
-   "recorded_at": "2026-12-29T22:17:36+0000",
+   "recorded_at": "2026-12-31T10:20:05+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    562.0,
-    563.0,
-    578.0
+    531.0,
+    531.0,
+    609.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean tr line, rows in reports/bench_lang_tr.json",
@@ -189,14 +189,14 @@
   },
   {
    "id": "cost.read.named.es",
-   "recorded_at": "2026-12-29T22:18:09+0000",
+   "recorded_at": "2026-12-31T10:20:35+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    579.0,
-    593.0,
-    593.0
+    531.0,
+    531.0,
+    532.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean es line, rows in reports/bench_lang_es.json",
@@ -207,14 +207,14 @@
   },
   {
    "id": "cost.read.named.ja",
-   "recorded_at": "2026-12-29T22:18:05+0000",
+   "recorded_at": "2026-12-31T10:20:32+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    1375.0,
-    1375.0,
-    1375.0
+    1125.0,
+    1141.0,
+    1297.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean ja line, rows in reports/bench_lang_ja.json",
@@ -225,14 +225,14 @@
   },
   {
    "id": "cost.read.named.ko",
-   "recorded_at": "2026-12-29T22:17:57+0000",
+   "recorded_at": "2026-12-31T10:20:25+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    3234.0,
-    3234.0,
-    3250.0
+    3187.0,
+    3188.0,
+    3235.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean ko line, rows in reports/bench_lang_ko.json",
@@ -243,14 +243,14 @@
   },
   {
    "id": "cost.read.named.zh-Hans",
-   "recorded_at": "2026-12-29T22:18:16+0000",
+   "recorded_at": "2026-12-31T10:20:42+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "ms/image",
    "values": [
-    1172.0,
-    1172.0,
-    1188.0
+    1125.0,
+    1125.0,
+    1125.0
    ],
    "n": 3,
    "evidence": "3 timed reads through run() of the clean zh-Hans line, rows in reports/bench_lang_zh-Hans.json",
@@ -261,7 +261,7 @@
   },
   {
    "id": "quality.read.named.en",
-   "recorded_at": "2026-12-29T22:18:55+0000",
+   "recorded_at": "2026-12-31T10:21:16+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -329,7 +329,7 @@
   },
   {
    "id": "quality.read.named.ar",
-   "recorded_at": "2026-12-29T22:18:36+0000",
+   "recorded_at": "2026-12-31T10:21:01+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -397,7 +397,7 @@
   },
   {
    "id": "quality.read.named.fr",
-   "recorded_at": "2026-12-29T22:19:12+0000",
+   "recorded_at": "2026-12-31T10:21:31+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -465,7 +465,7 @@
   },
   {
    "id": "quality.read.named.de",
-   "recorded_at": "2026-12-29T22:19:28+0000",
+   "recorded_at": "2026-12-31T10:21:45+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -533,7 +533,7 @@
   },
   {
    "id": "quality.read.named.tr",
-   "recorded_at": "2026-12-29T22:19:44+0000",
+   "recorded_at": "2026-12-31T10:22:00+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -601,7 +601,7 @@
   },
   {
    "id": "quality.read.named.es",
-   "recorded_at": "2026-12-29T22:20:00+0000",
+   "recorded_at": "2026-12-31T10:22:15+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -669,7 +669,7 @@
   },
   {
    "id": "quality.read.named.ja",
-   "recorded_at": "2026-12-29T22:21:25+0000",
+   "recorded_at": "2026-12-31T10:23:27+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -737,7 +737,7 @@
   },
   {
    "id": "quality.read.named.ko",
-   "recorded_at": "2026-12-29T22:21:03+0000",
+   "recorded_at": "2026-12-31T10:23:10+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -805,7 +805,7 @@
   },
   {
    "id": "quality.read.named.zh-Hans",
-   "recorded_at": "2026-12-29T22:21:54+0000",
+   "recorded_at": "2026-12-31T10:23:46+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "cer",
@@ -944,15 +944,15 @@
   },
   {
    "id": "cost.memory",
-   "recorded_at": "2026-12-29T22:22:15+0000",
+   "recorded_at": "2026-12-31T10:24:02+0000",
    "unit": "mb",
    "values": [
-    85.1
+    86.0
    ],
    "n": 1,
    "evidence": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, in one process; the FIRST pass is published, because VmHWM is a process high-water mark and does not fall",
    "how_to_reproduce": "python3 tools/measure_memory.py",
-   "sample": "one pass (85.1 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, in one process; the FIRST pass is published, because VmHWM is a process high-water mark and does not fall",
+   "sample": "one pass (86 MB): one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, in one process; the FIRST pass is published, because VmHWM is a process high-water mark and does not fall",
    "note": "VmHWM is this process's high-water mark and never falls, so three passes in one process measure the sequence once and then re-read the mark it left: the values rise pass by pass and the third equals the peak. The published figure is therefore the FIRST pass, which is the one independent measurement of image read then video phase, and n is 1 rather than 3. A child process per figure would earn a median and is a separate measurement, not a rewrite.",
    "engine_version": "1.0.0",
    "format": "video",
@@ -963,7 +963,7 @@
   },
   {
    "id": "size.models.core",
-   "recorded_at": "2026-12-29T22:22:16+0000",
+   "recorded_at": "2026-12-31T10:24:03+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "mib",
@@ -987,15 +987,15 @@
   },
   {
    "id": "cost.memory.peak",
-   "recorded_at": "2026-12-29T22:22:15+0000",
+   "recorded_at": "2026-12-31T10:24:02+0000",
    "unit": "mb",
    "values": [
-    85.1
+    86.0
    ],
    "n": 1,
    "evidence": "the peak of the run above, which is the larger of the image and video passes, from the same first pass",
    "how_to_reproduce": "python3 tools/measure_memory.py",
-   "sample": "one pass (85.1 MB): the peak of the run above, which is the larger of the image and video passes, from the same first pass",
+   "sample": "one pass (86 MB): the peak of the run above, which is the larger of the image and video passes, from the same first pass",
    "note": "VmHWM is this process's high-water mark and never falls, so three passes in one process measure the sequence once and then re-read the mark it left: the values rise pass by pass and the third equals the peak. The published figure is therefore the FIRST pass, which is the one independent measurement of image read then video phase, and n is 1 rather than 3. A child process per figure would earn a median and is a separate measurement, not a rewrite.",
    "engine_version": "1.0.0",
    "format": "video",
@@ -1080,7 +1080,7 @@
   },
   {
    "id": "quality.numerals.ar",
-   "recorded_at": "2026-12-29T22:21:57+0000",
+   "recorded_at": "2026-12-31T10:23:48+0000",
    "engine_version": "1.0.0",
    "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
    "unit": "case",

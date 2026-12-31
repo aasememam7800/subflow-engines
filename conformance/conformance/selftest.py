@@ -132,8 +132,8 @@ def _set_cases(destination, ok_all):
     ahead = os.path.join(destination, "ahead-layer")
     os.makedirs(ahead, exist_ok=True)
     with open(os.path.join(ahead, "link.py"), "w", encoding="utf-8") as handle:
-        handle.write("supported_contract_versions = ['1.4', '1.5']\n"
-                     "implemented_contract_version = '1.5'\n"
+        handle.write("supported_contract_versions = ['1.5', '1.6']\n"
+                     "implemented_contract_version = '1.6'\n"
                      "def below_implemented_contract(*a, **k):\n    return []\n")
     sys.path.insert(0, ahead)
     try:
@@ -156,7 +156,7 @@ def _set_cases(destination, ok_all):
     with open(os.path.join(package, "__init__.py"), "w", encoding="utf-8") as handle:
         handle.write("from . import link  # noqa: F401\n")
     with open(os.path.join(package, "versions.py"), "w", encoding="utf-8") as handle:
-        handle.write("SUPPORTED = ('1.3', '1.4')\nIMPLEMENTED = '1.4'\n")
+        handle.write("SUPPORTED = ('1.5', '1.4', '1.3')\nIMPLEMENTED = '1.5'\n")
     with open(os.path.join(package, "link.py"), "w", encoding="utf-8") as handle:
         handle.write("from .versions import IMPLEMENTED, SUPPORTED\n\n"
                      "supported_contract_versions = list(SUPPORTED)\n"
@@ -215,8 +215,8 @@ def _set_cases(destination, ok_all):
     old = os.path.join(destination, "c02d-previous-contract-version-1-3")
     report = runner.run_gate([{"id": "old", "path": old}], absent=[],
                              allow_network=False, probe_timeout=300,
-                             contract_versions=["1.3", "1.4"],
-                             implemented_version="1.4")
+                             contract_versions=["1.3", "1.4", "1.5"],
+                             implemented_version="1.5")
     named = [f.field for check in report.engines[0].checks
              for f in check.findings if check.id == "c02_required_fields"]
     below = [f.expected for check in report.engines[0].checks
@@ -239,11 +239,11 @@ def _set_cases(destination, ok_all):
     # the last element is 1.2, so a gate that read the order would call the runtime
     # behind itself and refuse; the stated 1.3 is what must be used
     report = runner.run_gate(ref, absent=[], allow_network=False, probe_timeout=300,
-                             contract_versions="1.3,1.4", implemented_version="1.4")
+                             contract_versions="1.4,1.5", implemented_version="1.5")
     contract = report.to_dict().get("contract") or {}
     cases.append(("a-stated-implemented-version-is-used",
                   verdict_of(report) == "pass"
-                  and tuple(contract.get("implemented") or ()) == (1, 4),
+                  and tuple(contract.get("implemented") or ()) == (1, 5),
                   f"verdict {verdict_of(report)}, implemented "
                   f"{contract.get('implemented')!r}"))
 
@@ -300,8 +300,8 @@ def _set_cases(destination, ok_all):
                   f"verdict {verdict_of(report)}, c02 named {named}"))
 
     # the four review fixes of 1.3.6
-    os.environ["CONFORMANCE_CONTRACT_VERSIONS"] = "1.3,1.4"
-    os.environ["CONFORMANCE_IMPLEMENTED_VERSION"] = "1.4"
+    os.environ["CONFORMANCE_CONTRACT_VERSIONS"] = "1.3,1.4,1.5"
+    os.environ["CONFORMANCE_IMPLEMENTED_VERSION"] = "1.5"
     try:
         report = runner.run_gate(ref, absent=[], allow_network=False,
                                  probe_timeout=300)
@@ -340,7 +340,7 @@ def _set_cases(destination, ok_all):
                   f"source {source[:120]!r}"))
 
     print("")
-    print("contract 1.4: one variant per check, each must fail its own")
+    print("contract 1.5: one variant per check, each must fail its own")
     fourteen = [
         ("c18-name-is-a-label", "c18_name_identifier",
          {"doc": "manifest", "path": "/name", "value": "Reference fixture engine"}),
