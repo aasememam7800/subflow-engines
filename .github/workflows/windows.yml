@@ -1463,9 +1463,12 @@ jobs:
           # reports, and it still refuses. What it judges is the archive it was
           # signed for, which is the only thing this job can honestly prove once the
           # current fleet is on a contract it does not implement.
-          git fetch --depth=1 origin c38f711
+          # The short sha is not a ref the remote can resolve: fetching a commit
+          # needs its full object name, and `fatal: couldn't find remote ref
+          # c38f711` is what the short form gets (run 52980548049).
+          git fetch --depth=1 origin c38f71166bd548a032a83fa4f1b1252fa8bf0207
           if ($LASTEXITCODE -ne 0) {
-            Write-Error 'the signed 1.4 cuts are not reachable at c38f711, so this job has no subject to judge'
+            Write-Error 'the signed 1.4 cuts are not reachable at c38f71166bd548a032a83fa4f1b1252fa8bf0207, so this job has no subject to judge'
             exit 1
           }
           $pinned = Join-Path $env:RUNNER_TEMP 'signed-1.4'
