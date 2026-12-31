@@ -625,7 +625,7 @@
         "expires_at": "2027-03-31",
         "measured_version": "0.4.0",
         "sample": "edge catalogue pt-BR/pt-PT split",
-        "sample_ref": null,
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-pt-split-2026-12-31",
         "source": "edge",
         "derived_from": null
       },

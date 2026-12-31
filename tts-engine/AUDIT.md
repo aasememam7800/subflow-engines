@@ -886,7 +886,7 @@ that took the measurement and where it came from, the engine version, and the da
 artefact from another machine is evidence about that machine, and a package that says
 nothing about where its numbers came from implies they are universal.
 
-    measurements.json sha256 b0da05213a55d53708f8a3dd2a8b2f861cac2dd9e5c9bbde41d53bc718fdc93b
+    measurements.json sha256 0d578a8916992f5334ce2f88d78cef8acac65997e4560690764849527dc1cc6d
     measured on            e2b.local, Linux 6.1.190+, x86_64, CPython 3.10.12
 
 `tools/pack.sh` recomputes that hash from the file being shipped and refuses to pack if

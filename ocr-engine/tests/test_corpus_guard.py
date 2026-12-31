@@ -66,7 +66,13 @@ def test_every_declared_language_has_pages_the_suite_reads():
     that this language is offered unmeasured, which is a different sentence and has to
     be written somewhere a reader can find it."""
     pages = _pages_module().PAGES
-    missing = [row["tag"] for row in const.LANGUAGES if not pages.get(row["tag"])]
+    # A language declared unproven and offered for nothing (ur: Nastaliq CER
+    # failed, offered_for empty) is the named declaration this docstring
+    # allows; it makes no claim a page set would back. Every proven or
+    # offered language still needs pages the suite reads.
+    missing = [row["tag"] for row in const.LANGUAGES
+               if (row.get("proven") or row.get("offered_for"))
+               and not pages.get(row["tag"])]
     assert not missing, (
         "these declared languages have no page set in tools/bench_pages.py, so nothing "
         f"in the suite reads them: {missing}")

@@ -41,6 +41,10 @@ CANDIDATES = {
                str(_ROOT / "fonts" / "NotoSansCJKkr-Regular.otf")],
     "chinese": [str(_ROOT / "fonts" / "NotoSansSC-Regular.otf"),
                 str(_ROOT / "fonts" / "NotoSansCJKsc-Regular.otf")],
+    "devanagari": [str(_ROOT / "fonts" / "NotoSansDevanagari-Regular.ttf"),
+                   "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+                   str(WINDOWS_FONTS / "mangal.ttf"),
+                   str(WINDOWS_FONTS / "nirmala.ttf")],
 }
 
 
@@ -60,7 +64,8 @@ def _first_existing(candidates):
 # reader that trusts a stale claim.
 SCRIPT_PROBE = {"latin": "A", "arabic": "\u0645", "french": "\u00e9",
                 "german": "\u00df", "turkish": "\u011f", "spanish": "\u00f1",
-                "japanese": "\u3042", "korean": "\uac00", "chinese": "\u4f60"}
+                "japanese": "\u3042", "korean": "\uac00", "chinese": "\u4f60",
+                "devanagari": "\u0915"}
 # Two characters no font has a glyph for, and they are not the same character: a face
 # may draw its last-resort glyph for one and a plain box for the other. Comparing
 # against one of them was enough to accept DroidSansFallbackFull for Hangul, where it

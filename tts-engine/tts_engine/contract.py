@@ -822,9 +822,12 @@ class Engine:
                     "edge catalogue pt-BR/pt-PT split" if tag == "pt-BR"
                     else f"{provider_name} catalogue",
                     at=measured_at, source=provider_name,
-                    # the shipped catalogue record groups pt as one row, so it
-                    # cannot prove the pt-BR split count; no ref is claimed
-                    ref=None if tag == "pt-BR" else catalogue_ref),
+                    # pt-BR names its own split artefact: the shipped
+                    # catalogue record groups pt as one row, so it cannot
+                    # prove the pt-BR count on its own
+                    ref=("file:measurements.json#artefacts."
+                         "catalogue-edge-pt-split-2026-12-31"
+                         if tag == "pt-BR" else catalogue_ref)),
                 "needs_key": provider_name != "edge",
                 "provider": provider_name,
             })
