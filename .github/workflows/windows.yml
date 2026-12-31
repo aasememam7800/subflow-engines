@@ -1002,7 +1002,7 @@ jobs:
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.9.txt names'; exit 1 }
           $unpacked = Join-Path $env:RUNNER_TEMP 'gate-archive'
           if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
           New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
@@ -1296,7 +1296,11 @@ jobs:
           # unpacked package beside it, so a tree that hashes to the recorded
           # archive and a package that calls itself 1.4.9 are two facts.
           #
-          # The gate this job runs is 1.4.9, from the archive GATE-ARCHIVE.txt names.
+          # The gate this job runs is 1.4.9, from the archive its own versioned record
+          # GATE-1.4.9.txt names. GATE-ARCHIVE.txt names the archive the repository's
+          # conformance tree corresponds to, and that moved to 1.5.0 when the gate was
+          # bumped; this job runs the OLD gate on purpose, so it reads the record for
+          # the archive it unpacks, not the record for the current tree.
           # It was 1.4.5 until 2026-12-30, when its self-test's c19d case was found to
           # be nondeterministic: the fixture read a wall clock twice and got the same
           # 15.6 ms tick, so the case failed about two runs in three and took a
@@ -1308,15 +1312,15 @@ jobs:
           # in the tree: this changes which gate the job runs, not what the repository
           # keeps, because the old cut is the evidence for every number recorded
           # against it.
-          Get-Content conformance/GATE-ARCHIVE.txt
+          Get-Content conformance/GATE-1.4.9.txt
           $archive = Get-Item 'conformance/gate-archive/conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz'
-          if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-ARCHIVE.txt names is not in conformance/gate-archive'; exit 1 }
+          if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-1.4.9.txt names is not in conformance/gate-archive'; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256\s*:?\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          $recorded = (Select-String -Path conformance/GATE-1.4.9.txt -Pattern 'sha256\s*:?\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.9.txt names'; exit 1 }
           $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.9'
           if (Test-Path $gate) { Remove-Item -Recurse -Force $gate }
           New-Item -ItemType Directory -Force -Path $gate | Out-Null
