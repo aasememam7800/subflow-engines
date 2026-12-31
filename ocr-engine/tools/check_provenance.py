@@ -134,9 +134,9 @@ def main() -> int:
     live = create_engine(state_path=str(Path(probe_root) / "state" / "state.json")
                          ).capabilities(live=False)
     checked += 1
-    if live.get("contract_version") != "1.4":
+    if live.get("contract_version") != "1.5":
         problems.append(f"the live answer reports contract_version {live.get('contract_version')!r}, "
-                        f"not \"1.4\"")
+                        f"not \"1.5\"")
     for node in walk(live):
         if not isinstance(node, dict) or "basis" not in node:
             continue
@@ -180,9 +180,9 @@ def main() -> int:
                 continue
             if "contract_version" in node:
                 checked += 1
-                if node["contract_version"] != "1.4":
+                if node["contract_version"] != "1.5":
                     problems.append(f"DESIGN.md carries a copied document at contract_version "
-                                    f"{node['contract_version']!r}, not the shipped \"1.4\"")
+                                    f"{node['contract_version']!r}, not the shipped \"1.5\"")
             if "licence" in node and isinstance(node["licence"], dict):
                 checked += 1
                 for field in ("id", "path"):

@@ -84,7 +84,7 @@ PYTHON_DEPENDENCIES = [
 ]
 
 PROVIDERS = [
-    {"id": "tesseract", "type": "local_binary", "version": "4.1.1",
+    {"id": "tesseract", "type": "local_binary", "version": "5.5.3",
      "licence": "Apache-2.0", "models": "tessdata_best"},
     {"id": "ffmpeg", "type": "external_binary", "version": "build-dependent",
      "licence": "LGPL-2.1+", "planned": False,
@@ -116,14 +116,21 @@ MODEL_TESSERACT_MAJOR = 4
 # superseded build - and this package has no artefact from it. Saying "measured" of
 # a run somebody else made on other bytes is how a review became a measurement in
 # three shipped documents at once.
-TESSERACT_TESTED = ("4.1.1",)
+# Measured on the build chocolatey installs today. The previous measurement was
+# against 4.1.1 and is not reproducible: no 4.1.1 binary is published by chocolatey
+# (whose tesseract package carries no 4.x at all) or by the Mannheim archive (whose
+# newest 4.1 installer is 4.1.0.20190314). Shipping numbers for a binary nobody can
+# install measures the wrong thing and presents it as the measured one.
+TESSERACT_TESTED = ("5.5.3",)
 TESSERACT_ACCEPTED_UNMEASURED = ("5.3.4",)
 TESSERACT_SUPPORTED_MAJORS = (4, 5)
 TESSERACT_SUPPORTED_RULE = (
-    "tesseract 4.1.1 was measured on this package. 5.x is accepted but not measured "
-    "here: the only 5.x run on record was an external review's, against an earlier "
-    "build, and no artefact in this package comes from it. A 3.x or a 6.x binary is "
-    "refused by name rather than trusted")
+    "tesseract 5.5.3 was measured on this package, on a Windows runner with the build "
+    "chocolatey installs today. The measurement this replaces was taken against 4.1.1, "
+    "and it is not reproducible: that binary is published neither by chocolatey, whose "
+    "tesseract package carries no 4.x at all, nor by the Mannheim archive, whose newest "
+    "4.1 installer is 4.1.0.20190314. A 3.x or a 6.x binary is refused by name rather "
+    "than trusted")
 OPTIONAL_MODEL_SOURCE = ("the tessdata_best release of the same tesseract version, "
                          "downloaded by the app into the tessdata directory it "
                          "already resolves")

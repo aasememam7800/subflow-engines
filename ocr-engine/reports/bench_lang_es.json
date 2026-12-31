@@ -3,15 +3,15 @@
  "script": "spanish",
  "cost": {
   "values": [
-   579.0,
-   593.0,
-   593.0
+   531.0,
+   531.0,
+   532.0
   ],
   "n": 3,
-  "median": 593.0,
+  "median": 531.0,
   "range": {
-   "low": 579.0,
-   "high": 593.0
+   "low": 531.0,
+   "high": 532.0
   }
  },
  "quality": {
@@ -56,25 +56,25 @@
  },
  "timed": [
   {
-   "ms": 593.0,
+   "ms": 532.0,
    "status": "ok",
    "text": "La reunión es el jueves a las nueve y media.",
    "errors": []
   },
   {
-   "ms": 579.0,
+   "ms": 531.0,
    "status": "ok",
    "text": "La reunión es el jueves a las nueve y media.",
    "errors": []
   },
   {
-   "ms": 593.0,
+   "ms": 531.0,
    "status": "ok",
    "text": "La reunión es el jueves a las nueve y media.",
    "errors": []
   }
  ],
- "measured_at": "2026-12-29T22:18:09+0000",
+ "measured_at": "2026-12-31T10:20:35+0000",
  "engine_version": "1.0.0",
  "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
 }
