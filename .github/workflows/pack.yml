@@ -1,0 +1,206 @@
+name: Pack the three engines, and name the bytes
+
+# Why this job exists.
+#
+# A cut's record has to name the job that produced it and quote the line that job
+# printed: `.github/scripts/check_cut_records.py` refuses a record without them, and
+# the conformance job runs that check before it extracts or judges anything. A packer
+# run on a laptop prints a line but has no job id, so a record written from one would
+# have no legitimate source for the value, and filling it in by hand is exactly what
+# the condition exists to stop. This job is the legitimate source: the three packers,
+# on a runner, each printing one line a record can quote whole.
+#
+# What it does not do, on purpose.
+#
+# It does not relax the FFmpeg pin to make a packer agree. formats-engine's packer
+# binds its audit table to the machine's own ffmpeg build and refuses on any other
+# machine; that refusal is the packer being right, and the answer is to give it the
+# machine the audit was measured on. If the pinned build cannot be reproduced on a
+# runner at all, this job fails and says so, and that is a finding rather than a
+# problem to route around.
+#
+# It does not write the record. It prints the line and uploads the archive; the
+# record is a separate commit, and if the log and the record disagree by a character
+# the record is wrong.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tts_cut:
+        description: 'The cut label the tts packer writes into the archive name'
+        type: string
+        default: 'r82'
+      formats_cut:
+        description: 'The cut label for the formats archive'
+        type: string
+        default: 'r67'
+      ocr_cut:
+        description: 'The cut label for the ocr archive'
+        type: string
+        default: 'r74'
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put the pinned FFmpeg on PATH, and say which build it is
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The same pinned installer the conformance job uses. The formats audit
+          # table records the build it was measured against; a different build is a
+          # foreign table and its packer refuses, correctly.
+          ./.github/scripts/install-ffmpeg.ps1
+          $first = (& ffmpeg -version 2>&1 | Select-Object -First 1)
+          Write-Output "ffmpeg on PATH: $first"
+          if (-not $first) { Write-Error 'ffmpeg is not on PATH after the pinned install'; exit 1 }
+
+      - name: Install what the engines declare
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --upgrade pip
+          foreach ($req in @('tts-engine/requirements-dev.txt', 'ocr-engine/requirements.txt')) {
+            if (Test-Path $req) {
+              Write-Output "installing from $((Resolve-Path $req).Path)"
+              python -m pip install -r $req
+              if ($LASTEXITCODE -ne 0) { Write-Error "the dependencies in $req did not install"; exit 1 }
+            }
+          }
+
+      - name: Put Info-ZIP where the tts packer can find it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # tts-engine/tools/pack.sh shells out to `zip -qrX`, `unzip -Z1` and
+          # `unzip -l`. The Windows image carries neither on PATH, and without them
+          # the packer dies after every check has passed, which reads like a defect
+          # in the tree rather than a missing tool.
+          choco install zip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { Write-Error 'choco could not install zip, and the tts packer cannot run without it'; exit 1 }
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+            if ($LASTEXITCODE -ne 0) { Write-Error 'unzip is not on PATH and choco could not install it'; exit 1 }
+          }
+          $tmp = Join-Path $env:RUNNER_TEMP 'zipcheck'
+          New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'root') | Out-Null
+          Set-Content -Path (Join-Path $tmp 'root' 'x.txt') -Value 'hello' -NoNewline
+          Push-Location $tmp
+          try {
+            sh -c 'zip -qrX t.zip root || exit 1; unzip -Z1 t.zip || exit 2; unzip -l t.zip | tail -2'
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the Info-ZIP calls the packer makes did not work under sh'; exit 1 }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Pack the tts engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # pack.sh refuses on its own terms: the committed manifest must be what the
+          # code generates, the mutation baseline must describe these sources, the
+          # measurement record must carry its provenance and match the hash AUDIT.md
+          # names, and the member list must satisfy archive_policy. A refusal here is
+          # the packer's answer, not a step to work around.
+          sh tools/pack.sh pack ${{ inputs.tts_cut }}
+          if ($LASTEXITCODE -ne 0) { Write-Error "the tts packer refused (${{ inputs.tts_cut }}); nothing was packed"; exit 1 }
+        working-directory: tts-engine
+
+      - name: Pack the formats engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The packer writes to /downloads, which is where this repository's own
+          # packing has always put the archive. The directory has to exist on a fresh
+          # runner; that is the only thing this step provides.
+          if (-not (Test-Path 'C:\downloads')) { New-Item -ItemType Directory -Path 'C:\downloads' | Out-Null }
+          sh pack.sh "${{ inputs.formats_cut }}.tar.gz"
+          if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut }}); nothing was packed"; exit 1 }
+        working-directory: formats-engine
+
+      - name: Pack the ocr engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The shipped manifest is generated from code, then the archives are built
+          # from the declaration it publishes.
+          python tools/build_manifest.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr manifest could not be generated from its code'; exit 1 }
+          python tools/make_dist.py
+          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut }}); nothing was packed"; exit 1 }
+        working-directory: ocr-engine
+
+      - name: Put each archive where packages/ takes it, and print the line
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # packages/ names the bytes every check judges. The packers name their own
+          # archives after the cut; this copies each one to the fixed name and prints
+          # ONE line per archive, in the form a record quotes:
+          #
+          #   <cut> <file> sha256 <digest> build <build>
+          #
+          # Nothing else goes on that line. The build comes from the manifest inside
+          # the archive, not from the tree, so the line describes the bytes.
+          $lines = @()
+          $pairs = @(
+            @{ cut = '${{ inputs.tts_cut }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
+            @{ cut = '${{ inputs.formats_cut }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
+            @{ cut = '${{ inputs.ocr_cut }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
+          )
+          $staged = Join-Path $env:RUNNER_TEMP 'packed'
+          New-Item -ItemType Directory -Force -Path $staged | Out-Null
+          foreach ($pair in $pairs) {
+            $cut = $pair.cut
+            if ($pair.pkg -eq 'tts-engine') {
+              $found = Get-ChildItem -Path . -Filter "tts_engine_${cut}_*.zip" | Select-Object -First 1
+              if (-not $found) { Write-Error "the tts packer wrote no tts_engine_${cut}_*.zip"; exit 1 }
+              Copy-Item $found.FullName (Join-Path $staged $pair.file) -Force
+            } elseif ($pair.pkg -eq 'formats-engine') {
+              $found = Join-Path 'C:\downloads' "${cut}.tar.gz"
+              if (-not (Test-Path $found)) { Write-Error "the formats packer wrote no C:\downloads\${cut}.tar.gz"; exit 1 }
+              Copy-Item $found (Join-Path $staged $pair.file) -Force
+            } else {
+              $found = Get-ChildItem -Path dist -Filter 'ocr-engine-*-shipped.tar.gz' | Select-Object -First 1
+              if (-not $found) { Write-Error 'the ocr packer wrote no ocr-engine-*-shipped.tar.gz'; exit 1 }
+              Copy-Item $found.FullName (Join-Path $staged $pair.file) -Force
+            }
+            $archive = Join-Path $staged $pair.file
+            $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+            $extract = Join-Path $env:RUNNER_TEMP "line-$($pair.pkg)"
+            if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+            New-Item -ItemType Directory -Force -Path $extract | Out-Null
+            if ($pair.file.EndsWith('.zip')) { Expand-Archive -Path $archive -DestinationPath $extract -Force }
+            else { tar -xzf $archive -C $extract; if ($LASTEXITCODE -ne 0) { Write-Error "the $($pair.pkg) archive did not unpack, so its build cannot be read from its own bytes"; exit 1 } }
+            $manifest = Get-ChildItem -Path $extract -Recurse -Filter 'manifest.json' | Select-Object -First 1
+            if (-not $manifest) { Write-Error "the $($pair.pkg) archive carries no manifest.json, so its build cannot be read"; exit 1 }
+            $build = (Get-Content $manifest.FullName -Raw | ConvertFrom-Json).build
+            $line = "$cut $($pair.file) sha256 $digest build $build"
+            Write-Output "PACKED: $line"
+            $lines += $line
+          }
+          $lines | Set-Content -Path 'pack-lines.txt' -Encoding utf8
+          Write-Output 'the three lines a record quotes, and nothing else on them:'
+          Get-Content 'pack-lines.txt' | ForEach-Object { Write-Output $_ }
+
+      - name: Upload the archives and the lines
+        uses: actions/upload-artifact@v4
+        with:
+          name: packed-archives
+          path: |
+            ${{ runner.temp }}/packed/*
+            pack-lines.txt
+          if-no-files-found: error
