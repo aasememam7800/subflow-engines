@@ -45,6 +45,7 @@ on:
       remeasure_formats:
         description: 'Dispatch only: re-measure the formats tables on this runner and upload them (manual; the shipped tables were measured on the builder FFmpeg, so on this runner every cost is withheld)'
         type: string
+        default: 'false'
       pack:
         description: 'Dispatch only: run the three packers on this runner and print the line each cut record quotes'
         type: boolean
@@ -61,7 +62,6 @@ on:
         description: 'Dispatch only, with pack: the cut label for the ocr archive'
         type: string
         default: 'r74'
-        default: 'false'
       remeasure_spacing:
         description: 'Dispatch only: seconds between the three re-measure passes'
         type: number
