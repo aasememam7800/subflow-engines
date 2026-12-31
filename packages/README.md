@@ -14,9 +14,9 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | r66, 1.3.2+2777c9020b87 (unsigned candidate) | 478a2b95741fe2961b130e5134e8100b7d35baf6bd56607a37f1652d9022191d |
-| tts-engine.zip | r81, 0.4.0+ac34216be1aa (unsigned candidate) | 26395bf60479929f1680684a24e6e69e8388d6f889818ca5e53c84dfb2db121f |
-| ocr-engine.tar.gz | r73, 1.0.0+7154923d8803 (unsigned candidate) | 8f2560c8ae845a7a8e0a4467a0d011a56ab65e8d741c8d79e219ae1466cc48cb |
+| formats-engine.tar.gz | r67, 1.3.2+5f8dcd7ad3d1 (unsigned candidate) | 9ff77b5674e4631029442d6c17faf15d9f6761b2dee06fb6e5c6fbe5194397de |
+| tts-engine.zip | r82, 0.4.0+6112800f1279 (unsigned candidate) | 0cfe1efd188333bf4bd29efac5997978d39c9cff88c34f09f37ea635a7b8ef11 |
+| ocr-engine.tar.gz | r74, 1.0.0+9f790c9e9bd6 (unsigned candidate) | dddc76674416659cf2f11b16fd8b17bfe565079bc845dd08928cf721150c2f21 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
@@ -29,13 +29,26 @@ yet. A candidate is judged by extracting the delivered archive and running the g
 that; it becomes the subject when it is signed, not when it is judged. Earlier subjects are kept in the history of this repository's runs,
 not here.
 
-All three carry one contract text, 0c095055a1ce, adopted in a single change, and
-a three-package run on conformance 1.4.18 reports c28_contract_text PASS with that
-digest on every engine: 86 pass, 0 fail, 4 skip, 0 absent, 3 not applicable over
-90 checks, zero FAIL rows. The four skips are c27_swallow_handlers on each engine
-and c17_output_file_kind on formats, so the green says nothing about swallowed
-handlers, and the run took its contract set from --contract-versions rather than
-from the layer.
+These three were re-cut onto contract 1.5 in one change, the change that makes the
+consent refusal and the explicit-provider rule contract. All three cuts come from
+one pack job, 164003598017 in run 52969628806, and EXPECTED.json quotes the line that
+job printed for each of them.
+
+The record used to carry `contract_text: 0c095055a1ce`, the digest of the 1.4 text,
+beside a three-package run on conformance 1.4.18 that reports c28_contract_text PASS
+on every engine: 86 pass, 0 fail, 4 skip, 0 absent, 3 not applicable over 90 checks,
+zero FAIL rows. That field is gone. Nothing in this repository derives the digest and
+nothing reads it, so it could only ever be carried forward by hand, and a reader who
+found the old value beside a contract at 1.5 had no way to know it described 1.4. A
+removal with a reason is a fact; a stale digest beside a moved version is a trap.
+
+One thing this change did not fix, and should not have: tts-engine/CONTRACT.md,
+formats-engine/CONTRACT.md and ocr-engine/CONTRACT.md still open with
+`contract_version: 1.4`, and ocr's also carries the old `contract_text` line, while the
+code each of them documents implements 1.5. Those files ship inside the archives, so
+correcting them is a new cut of each engine rather than an edit beside the record.
+Until that cut exists, the shipped documentation names a version the code does not
+implement.
 
 OCR r69 is a re-cut of a number that was signed and refused: the first r69
 (96156497) shipped reports/suite_on_archive.json, a report inside the archive
