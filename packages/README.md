@@ -82,3 +82,45 @@ the runner's ffmpeg (9.1-essentials from gyan.dev, which is what the table recor
 reds there, it is the second of that test's two messages - the table is wrong about a
 build it claims to describe - and that is a real finding, not a flake. If it reds on a
 developer's machine, it is the first message, which says the table was not checked there.
+
+## What the old-gate job judges, and what it found
+
+`conformance-gate-1.4.9` runs gate 1.4.9, which implements contract 1.4. Once these
+packages declare 1.5 that gate cannot judge them: given the current packages it
+answers, before judging a single check,
+
+    GATE ERROR: the runtime is ahead of the gate: it reads ['1.5', '1.4', '1.3'] and
+    implements 1.5, and this gate implements 1.4; nothing it passes is what the app will run
+
+(run 52980548049). That sentence is the gate working: the harness was handing a 1.4
+gate a 1.5 declaration, and the gate refused to produce a green from a tree it does not
+describe rather than quietly judging something else.
+
+So its subject is the last cuts that gate was signed for - formats r63, tts r76, ocr
+r69 - and the layer that declares their contract set. Both come from one pinned commit,
+`c38f71166bd548a032a83fa4f1b1252fa8bf0207` (2026-12-27), the commit that made them the
+subject: the archives from its `packages/`, the record from its `packages/EXPECTED.json`,
+and `--layer-root` pointed at its `engine-link`. A 1.4 gate judging 1.4 cuts against a
+1.5 declaration would be a test of a combination that never shipped, so the layer has to
+come from the same place as the bytes or the verdict is about a fiction. What that green
+covers is the cuts against the layer they were made for; the 1.5 layer has its own gate
+and its own green in the `conformance` job.
+
+A short sha is not a ref: `git fetch --depth=1 origin c38f711` fails with
+"fatal: couldn't find remote ref c38f711", which reads as "the commit is not there" when
+the commit is fine. The full object name is what the fetch needs.
+
+Given that subject, gate 1.4.9 does not pass it: formats r63 PASSES, and tts r76 and ocr
+r69 carry four findings between them - `c05_manifest_from_code` (tts's served manifest
+differs from the generated one in `build_identity.binaries[*].sha256` and
+`build_identity.identity`, because that identity was measured on the machine that cut
+it), `c20_free_text`, `c21_build_identity`, `c23_refresh_window` on tts, and
+`c04_not_applicable` on ocr (null `cost`, `tolerance` and `samples` with no
+`not_applicable` entry explaining them). Verdict: pass 61, fail 4, skip 3, not
+applicable 3, advisory 1 (run 52982335248, job 164044482561).
+
+Those are findings about the signed 1.4 cuts, not about this change, and they are
+recorded rather than fixed: bending the subject to make an old gate green would be the
+one thing this record exists to prevent. What to do about a required context that cannot
+be green on either subject - the current fleet it cannot judge, or the cuts it can judge
+and finds wanting - is a protection-rule question, and it is open.
