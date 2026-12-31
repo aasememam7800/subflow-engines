@@ -2679,6 +2679,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r67' }}); nothing was packed"; exit 1 }
         working-directory: formats-engine
 
+      - name: Install the tesseract the ocr engine reads with
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The ocr packer runs the package's own smoke test on a clean extract,
+          # and that test reads a picture and a video "with nothing but the archive
+          # and a tesseract binary on the machine". This job installed the engine's
+          # Python dependencies but not the binary it shells out to, so the smoke
+          # test answered tesseract_missing for both reads and the packer deleted
+          # the archive (pack job 164000051615). It is installed the way a machine
+          # gets it, the same way the ocr job and the layer job install it.
+          choco install tesseract --no-progress -y
+          $install = 'C:\Program Files\Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          $install | Add-Content -Path $env:GITHUB_PATH
+          & (Join-Path $install 'tesseract.exe') --version | Select-Object -First 1
+
       - name: Pack the ocr engine
         shell: pwsh
         run: |
