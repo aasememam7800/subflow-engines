@@ -99,6 +99,20 @@ That is the sentence the other guards should be writing: it named what it reads,
 implements, and why nothing it passed would be what the app runs. It refused rather than
 producing a green from the wrong tree.
 
+**A change that moves a pinned literal costs a run in every engine that pins it.**
+`packages/EXPECTED.json` records each cut's build id, and so does every place that quotes a
+cut: `README.md`, the gate's expected finding set, the tests that compare a package against
+its own record. When a change moves a build id - and any shipped source does - the literal
+moves with it, and the engines that pin it go red one at a time. That happened on the 1.5
+contract change: tts, then ocr, then formats, three jobs and three runs, each found by the
+next red rather than by looking.
+
+The rule that comes out of it: before pushing a change that moves a build id, grep every
+engine and every record for the old literal, and treat each hit as a decision - a record
+that describes the cut is updated by the cut, and a test that pins a literal is a place the
+next person will be surprised. The grep is cheaper than the three runs, and it is the only
+part of this that a person can do once instead of three times.
+
 **Two required contexts judged ocr differently, and the newer one was the weaker.**
 `conformance-gate-1.4.9` installs the tesseract the ocr table was measured with and asserts
 it against the table's `binary_sha256` and version. Its comment says why, in advance: with
