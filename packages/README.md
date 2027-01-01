@@ -15,7 +15,7 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
-| tts-engine.zip | r84, 0.4.0+b1ad55ddd02f (unsigned candidate) | c5dd96a717dcd976c06e59dc18f81a6f030ebb9efbccd720e6aa28887720b6be |
+| tts-engine.zip | r85, 0.4.0+f33bd32224a4 (unsigned candidate) | 3e182aa069ca1020afefabc4b89f029277772eda956ea0a45f4ad6e5b28efd80 |
 | ocr-engine.tar.gz | r76, 1.0.0+7eee4eeef419 (unsigned candidate) | b29d076f3b6e980dcdeb3b67eca427b6ff50854dba7e703dd6503034edcc5b24 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
@@ -32,8 +32,16 @@ not here.
 These three were re-cut onto contract 1.5 in one change, the change that makes the
 consent refusal and the explicit-provider rule contract, and then re-cut once more when
 the engines' own CONTRACT.md files were moved to 1.5 - they ship inside the archives, so
-the document is part of the cut. All three come from one pack job, 164100453612 in run
-52999078094, and EXPECTED.json quotes the line that job printed for each of them.
+the document is part of the cut. formats and ocr still come from that pack job,
+164100453612 in run 52999078094, and EXPECTED.json quotes the line it printed for each.
+
+tts has been re-cut since, because `tts_engine/state.py` changed and a shipped source
+means a new cut. It is r85, from pack job 164520607113 in run 53128733127, packed from
+main `017f058`. The same job packed formats and ocr again from that commit and produced
+**byte-identical** archives - `94b5879b81f1...` and `b29d076f3b6e...`, the digests those
+rows already carried - so those two rows did not move, and the fact that they did not is
+the useful part: the packer's bytes do not depend on the commit they were packed from,
+only on the tree. Only the engine whose sources changed gets a new row.
 
 The record used to carry `contract_text: 0c095055a1ce`, the digest of the 1.4 text,
 beside a three-package run on conformance 1.4.18 that reports c28_contract_text PASS
