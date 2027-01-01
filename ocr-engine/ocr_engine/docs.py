@@ -309,6 +309,7 @@ def manifest() -> dict:
                 {"code": "pdf_unreadable", "note": "the PDF could not be opened"},
                 {"code": "pdf_too_long", "note": "the PDF has more pages than one job may read"},
                 {"code": "pdf_renderer_missing", "note": "pypdfium2 is not installed"},
+                {"code": "dependency_missing", "note": "a Python package this engine needs (numpy or Pillow) is not installed; the CLI names the package and how to install it instead of raising"},
                 {"code": "pdf_pages_failed", "note": "some pages could not be rendered"},
                 {"code": "output_exists", "note": "an output would overwrite an existing file"},
                 {"code": "output_write_failed", "note": "the destination refused the write"},

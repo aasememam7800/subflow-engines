@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+e9ba4eb91d24",
+ "build": "1.0.0+b1850577bb11",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -23,7 +23,7 @@
   "tools"
  ],
  "tests_digest": {
-  "value": "c3b4518940b694dc9065912d5381e59f98a18e7f99e48bbb574fd49159ada15a"
+  "value": "d91dd284cd53b662f2d0cc923db6a1ff5405dc623db0094ba153cb472c27ee4a"
  },
  "live_volatile": [
   "$.live_probe"
@@ -126,6 +126,10 @@
    {
     "code": "pdf_renderer_missing",
     "note": "pypdfium2 is not installed"
+   },
+   {
+    "code": "dependency_missing",
+    "note": "a Python package this engine needs (numpy or Pillow) is not installed; the CLI names the package and how to install it instead of raising"
    },
    {
     "code": "pdf_pages_failed",

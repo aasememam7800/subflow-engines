@@ -20,7 +20,7 @@ from .tesseract import Tesseract, TesseractError
 from . import numerals
 from .text import compact_cjk, compact_hangul, dominant_script, has_kana
 from .types import OcrResult, Page
-from .video import probe, sample_frames
+from .video import UndecodableVideo, probe, sample_frames
 from .workdir import work_directory
 
 # the same string the manifest and the identity report: a CLI answer carrying 0.1.0 while
@@ -418,7 +418,9 @@ class Reader:
                                    ffmpeg=self.config.ffmpeg, start=start,
                                    max_seconds=duration)
             if not frames:
-                raise RuntimeError(f"no frames extracted from {path}")
+                # named, not a bare RuntimeError: the CLI prints code: detail
+                # for every named failure, and this one escaped as a traceback
+                raise UndecodableVideo(f"no frames extracted from {path}")
 
             def read(item: tuple[float, Path]) -> tuple[float, str, float]:
                 timestamp, frame_path = item
