@@ -21,7 +21,7 @@ so in the same vocabulary as a check that failed.
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
 <!-- current-cut-note:start -->
-tts r85 and ocr r77 were re-cut under the same numbers after review refused the first signed bytes: ur was readable despite being declared unoffered, hi/id/ms were proven with no evidence in the package, pt-BR was missing from voices.by_language and accepts, and the OCR tests digest named 25 of 26 files. ur, hi, id and ms stay declared unproven, not offered, and refused by the read path. The eleven declared TTS languages stay unproven and unmeasured until human listening is done; formats r69 remains an unsigned candidate.
+Current cuts: formats r69 (unsigned candidate), tts r85 (signed), ocr r77 (signed). OCR languages declared unproven and not offered: hi, id, ms, ur. TTS languages declared unproven: ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
 <!-- current-cut-note:end -->
 
 They said r64, r76 and r69 while

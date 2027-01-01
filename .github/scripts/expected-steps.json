@@ -152,5 +152,10 @@
     "Put each archive where packages/ takes it, and print the line",
     "Upload the archives and the lines",
     "Sign and commit the measured cuts"
+  ],
+  "pack-scripts": [
+    "Check out the code",
+    "Set up Python 3.11 (64-bit)",
+    "Run the pack sign script tests"
   ]
 }

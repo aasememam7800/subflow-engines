@@ -58,26 +58,67 @@ STATUS = {
 
 CURRENT_CUT_NOTE_START = "<!-- current-cut-note:start -->"
 CURRENT_CUT_NOTE_END = "<!-- current-cut-note:end -->"
-CURRENT_CUT_NOTE = (
-    "tts r85 and ocr r77 were re-cut under the same numbers after "
-    "review refused the first signed bytes: ur was readable despite "
-    "being declared unoffered, hi/id/ms were proven with no evidence "
-    "in the package, pt-BR was missing from voices.by_language and "
-    "accepts, and the OCR tests digest named 25 of 26 files. ur, hi, "
-    "id and ms stay declared unproven, not offered, and refused by "
-    "the read path. The eleven declared TTS languages stay unproven "
-    "and unmeasured until human listening is done; formats r69 "
-    "remains an unsigned candidate."
-)
 # Paragraphs earlier pack runs inserted after the authority sentence without
 # removing the paragraph they superseded. They are history now, and the
-# marked block above is the one current statement: a later pack replaces
-# that block instead of adding another paragraph beside it.
+# marked block is the one current statement: a later pack replaces that
+# block instead of adding another paragraph beside it. The starts are
+# patterns, not one cut's numbers, so the cleanup does not go stale with
+# the next cut either.
 SUPERSEDED_NOTE_STARTS = (
-    "tts r85 and ocr r77 were re-cut under the same numbers after",
-    "ocr r77 was re-cut under the same number after CI refused",
-    "tts r85 and ocr r77 are signed cuts:",
+    r"tts r\d+ and ocr r\d+ were re-cut under the same numbers after",
+    r"ocr r\d+ was re-cut under the same number after CI refused",
+    r"tts r\d+ and ocr r\d+ are signed cuts:",
 )
+
+
+def _cut_state(status: str) -> str:
+    if status.startswith("signed:"):
+        return "signed"
+    if status.startswith("unsigned candidate:"):
+        return "unsigned candidate"
+    return "recorded in EXPECTED.json"
+
+
+def _unproven_tags(manifest: dict, *, unoffered_only: bool = False) -> list[str]:
+    tags = []
+    for language in manifest.get("languages", []):
+        if language.get("proven"):
+            continue
+        if unoffered_only and language.get("offered_for"):
+            continue
+        tags.append(str(language["tag"]))
+    return tags
+
+
+def current_cut_note(expected: dict, manifests: dict[str, dict]) -> str:
+    """Derive the README note from the records and manifests being signed.
+
+    The note used to be a constant naming one cut, so the next pack would
+    have written that cut's numbers and reasons again until somebody
+    remembered to edit the constant. Nothing here is remembered: the cut
+    labels and states come from EXPECTED.json after this pack's records
+    are written into it, and the unproven language lists come from the
+    manifests regenerated on the pack runner. The reasons and limits for
+    a cut stay in its EXPECTED.json status, which is written per cut.
+    """
+    engines = expected["engines"]
+    cuts = ", ".join(
+        f"{engine.removesuffix('-engine')} {engines[engine]['cut']} "
+        f"({_cut_state(str(engines[engine].get('status', '')))})"
+        for engine in ("formats-engine", "tts-engine", "ocr-engine")
+    )
+    ocr_unoffered = _unproven_tags(manifests["ocr-engine"], unoffered_only=True)
+    tts_unproven = _unproven_tags(manifests["tts-engine"])
+    return (
+        f"Current cuts: {cuts}. "
+        f"OCR languages declared unproven and not offered: "
+        f"{', '.join(ocr_unoffered) or 'none'}. "
+        f"TTS languages declared unproven: "
+        f"{', '.join(tts_unproven) or 'none'}. "
+        "This note is generated from EXPECTED.json and the engine "
+        "manifests when a cut is signed; the per-cut status in "
+        "EXPECTED.json carries the reasons and limits for each cut."
+    )
 
 
 def fail(message: str) -> int:
@@ -85,16 +126,14 @@ def fail(message: str) -> int:
     return 1
 
 
-def replace_current_cut_note(readme: str) -> str | None:
+def replace_current_cut_note(readme: str, note: str) -> str | None:
     """Put the current-cut note in packages/README.md, replacing the old one.
 
     Returns None when the README has neither the marked block nor the
     authority sentence to anchor it to, so the caller can refuse by name
     rather than guess where the current record belongs.
     """
-    block = (
-        f"{CURRENT_CUT_NOTE_START}\n{CURRENT_CUT_NOTE}\n{CURRENT_CUT_NOTE_END}"
-    )
+    block = f"{CURRENT_CUT_NOTE_START}\n{note}\n{CURRENT_CUT_NOTE_END}"
     marked = re.compile(
         re.escape(CURRENT_CUT_NOTE_START)
         + r".*?"
@@ -115,9 +154,7 @@ def replace_current_cut_note(readme: str) -> str | None:
         # the signed-cuts one, which an earlier insertion glued to the
         # historical "They said ..." sentence that follows it.
         paragraph = re.compile(
-            r"^"
-            + re.escape(start)
-            + r".*?(?:\n[ \t]*\n|(?=\n They said )|\Z)",
+            r"^" + start + r".*?(?:\n[ \t]*\n|(?=\n They said )|\Z)",
             flags=re.DOTALL | re.MULTILINE,
         )
         readme = paragraph.sub("", readme, count=1)
@@ -217,7 +254,17 @@ def main() -> int:
         )
         if count != 1:
             return fail(f"packages/README.md has no row for {record['file']}")
-    readme = replace_current_cut_note(readme)
+    try:
+        manifests = {
+            engine: json.loads(
+                (ROOT / engine / "manifest.json").read_text(encoding="utf-8")
+            )
+            for engine in ("tts-engine", "ocr-engine")
+        }
+        note = current_cut_note(expected, manifests)
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        return fail(f"the current-cut note cannot be derived: {error!r}")
+    readme = replace_current_cut_note(readme, note)
     if readme is None:
         return fail("packages/README.md lost its authority paragraph")
     readme_path.write_text(readme, encoding="utf-8")
