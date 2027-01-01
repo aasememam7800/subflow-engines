@@ -101,7 +101,11 @@ def test_capabilities_offline_needs_no_provider_but_live_does(tmp_path):
     from tts_engine import contract
     engine = contract.Engine(state_path=str(tmp_path / "state.json"))
     caps = engine.capabilities(live=False)
+    # Capabilities declare every language, proven marked per language;
+    # operations still offer only the proven nine as dub targets.
     assert [row["tag"] for row in caps["languages"]] == \
+        [tag for tag, _, _ in contract.DECLARED_LANGUAGES]
+    assert [row["tag"] for row in caps["languages"] if row["proven"]] == \
         [tag for tag, _ in contract.PROVEN_LANGUAGES]
     with pytest.raises(ProviderError) as err:
         engine.capabilities(live=True)
