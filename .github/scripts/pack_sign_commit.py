@@ -1,10 +1,10 @@
-"""Sign the measured OCR/TTS cuts and commit them with their archives.
+"""Sign the measured OCR cut and commit it with its archive.
 
 Run only by the pack job, after the packers have printed their PACKED lines
 from the bytes they produced on that runner. The signed status is written
-here, from those measured lines, in the same commit as the archives - never
-before the bytes exist. formats is untouched: this change declares OCR/TTS
-languages only, so its archive and record stay as they are.
+here, from those measured lines, in the same commit as the archive - never
+before the bytes exist. tts r85 and formats r69 are untouched: their
+archives and records stay as they are.
 """
 
 from __future__ import annotations
