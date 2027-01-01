@@ -53,6 +53,7 @@ def steps_by_job(path: str) -> dict[str, list[str]]:
 REQUIRED_JOBS = {
     "formats_suite", "formats_measure", "formats_report", "tts_engine", "tts_live",
     "conformance", "conformance_gate_149", "engine_link", "ocr_engine", "report",
+    "pack_scripts",
 }
 MIN_STEPS = 70
 
