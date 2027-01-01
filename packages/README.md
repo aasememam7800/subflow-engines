@@ -15,11 +15,13 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
-| tts-engine.zip | r85, 0.4.0+a7273b22103f (signed) | 631a0a6e57fad6453f2bf6f0712dc7b29dc610026df1e1f62ac47a9e0496ae40 |
-| ocr-engine.tar.gz | r77, 1.0.0+e72bc1f21ee7 (signed) | 4f588d7bdff13448896c8840be0a0a60267959badbac1e72be4d3c384c01f14c |
+| tts-engine.zip | r85, 0.4.0+43c1dd59a744 (signed) | 369afc92d1b8a6b3c0ef6b9ce8808e299d071005af24662037f3c6af08cad977 |
+| ocr-engine.tar.gz | r77, 1.0.0+728068cd8a84 (signed) | 032a060390db0b353de9b56361b658f00f3f018146f6993843d8ad469e61eb7d |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
+tts r85 and ocr r77 were re-cut under the same numbers after review refused the first signed bytes: ur was readable despite being declared unoffered, hi/id/ms were proven with no evidence in the package, pt-BR was missing from voices.by_language and accepts, and the OCR tests digest named 25 of 26 files. ur, hi, id and ms stay declared unproven, not offered, and refused by the read path.
+
 ocr r77 was re-cut under the same number after CI refused the first signed bytes (a bare size_bytes in the manifest and the language_cost_not_measured record undeclared in the suite's exemption list); tts r85 did not move. ur stays declared unproven and not offered.
 
 tts r85 and ocr r77 are signed cuts: the language-declaration change, packed and measured in one job, archives and records in one commit. ur is declared unproven and not offered; the eleven declared TTS languages are unproven and unmeasured until human listening is done. formats r69 remains an unsigned candidate.

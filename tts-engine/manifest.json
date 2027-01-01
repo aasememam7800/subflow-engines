@@ -3,7 +3,7 @@
   "id": "tts",
   "name": "tts",
   "version": "0.4.0",
-  "build": "0.4.0+a7273b22103f",
+  "build": "0.4.0+43c1dd59a744",
   "shipped_paths": [
     "AUDIT.md",
     "CONTRACT.md",
@@ -189,7 +189,8 @@
         "nl",
         "pl",
         "ps",
-        "pt",
+        "pt-BR",
+        "pt-PT",
         "ro",
         "ru",
         "si",
@@ -1283,15 +1284,27 @@
         "source": "edge",
         "derived_from": null
       },
-      "pt": {
-        "value": 4,
+      "pt-BR": {
+        "value": 2,
         "unit": "voices",
         "basis": "measured",
-        "measured_at": "2026-12-26",
-        "expires_at": "2027-03-26",
+        "measured_at": "2026-12-31",
+        "expires_at": "2027-03-31",
         "measured_version": "0.4.0",
-        "sample": "catalogue",
-        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-2026-12-26",
+        "sample": "edge catalogue pt-BR/pt-PT split",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-pt-split-2026-12-31",
+        "source": "edge",
+        "derived_from": null
+      },
+      "pt-PT": {
+        "value": 2,
+        "unit": "voices",
+        "basis": "measured",
+        "measured_at": "2026-12-31",
+        "expires_at": "2027-03-31",
+        "measured_version": "0.4.0",
+        "sample": "edge catalogue pt-BR/pt-PT split",
+        "sample_ref": "file:measurements.json#artefacts.catalogue-edge-pt-split-2026-12-31",
         "source": "edge",
         "derived_from": null
       },

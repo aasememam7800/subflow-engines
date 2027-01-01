@@ -1,7 +1,7 @@
 {
   "tests/conftest.py": "e08bf0cd754b32194462b9422d745e06be2857b4f721f2499db31d37255c6aac",
   "tests/test_audio.py": "63aa6738299ef6e0d4cc8c245831bc5937bff5b5c8d4869e4ad80c8969258f3c",
-  "tests/test_contract.py": "070361af74edb9a112772d09b5997a743685ed67e4501366cbd3941b95514935",
+  "tests/test_contract.py": "82e3de21497d7ed454df200e31ffdd130eb5f38c95d800bb5a1d98382c10a003",
   "tests/test_contract_v11.py": "02ccc038940b91cebc31dcdabacecfee1e956004788badb398f58849e482c31d",
   "tests/test_e2e_tone.py": "b09420d67443d7b5fd2043af827ef0bfc5e45e02ad8769702c757322fc8ac0e0",
   "tests/test_edge_live.py": "c14988cee85e18fdf0cbc8cb7c9fd3702eaf73193d32b49544248165cd9dd0f3",
@@ -34,7 +34,7 @@
   "tts_engine/api.py": "5087c1be82a825ba2c1876e3033b5310026edc00cac479c19eefaf666c67de02",
   "tts_engine/audio.py": "a8d28e4b131fba5c63cf51f763361873b24ffb21fdd3f1da51d68ca2db43fb05",
   "tts_engine/cli.py": "7f484090b1d578f16156186074aa39a760647296b42422749bb6082bfc6f2620",
-  "tts_engine/contract.py": "228851716b91346b8bd27ffc5c631e194cee6149bef163f8eb7df2ab34df07a0",
+  "tts_engine/contract.py": "2c4c20875ea94755414e9c85a250a4c80865cd43305d9a9dab061aa53414315b",
   "tts_engine/dispatch.py": "722dc3eedb74cb23c405611726ef442135eb86089478b0b47207d950bbd5f439",
   "tts_engine/dub.py": "c98b6c22480b6975f67ea9ecec2efcaf87ded98b3693a06e7d947dbd509650e8",
   "tts_engine/language_check.py": "07eacfc1a4c6ab4e0b66d049a220b500308b70800acf18a1585b6c899ea4d9cb",

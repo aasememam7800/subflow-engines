@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+e72bc1f21ee7",
+ "build": "1.0.0+728068cd8a84",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -23,7 +23,7 @@
   "tools"
  ],
  "tests_digest": {
-  "value": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c"
+  "value": "eec0d2702d394cad519754820cedb17e1bc2b8577bcb890088181237a7d65978"
  },
  "live_volatile": [
   "$.live_probe"
@@ -53,7 +53,7 @@
    },
    {
     "code": "unsupported_language",
-    "note": "the language tag is not one this engine declares"
+    "note": "the language tag is not one this engine declares, or it is declared but not offered (proven false, offered_for empty) and the read path refuses it"
    },
    {
     "code": "tesseract_missing",
@@ -578,7 +578,7 @@
   {
    "tag": "hi",
    "name": "Hindi",
-   "proven": true,
+   "proven": false,
    "shipped": false,
    "model_variant": "tessdata_best",
    "obtain": {
@@ -603,17 +603,13 @@
     "consent_required": true,
     "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
    },
-   "offered_for": [
-    "image",
-    "pdf",
-    "video"
-   ],
+   "offered_for": [],
    "limits": []
   },
   {
    "tag": "id",
    "name": "Indonesian",
-   "proven": true,
+   "proven": false,
    "shipped": false,
    "model_variant": "tessdata_best",
    "obtain": {
@@ -638,17 +634,13 @@
     "consent_required": true,
     "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
    },
-   "offered_for": [
-    "image",
-    "pdf",
-    "video"
-   ],
+   "offered_for": [],
    "limits": []
   },
   {
    "tag": "ms",
    "name": "Malay",
-   "proven": true,
+   "proven": false,
    "shipped": false,
    "model_variant": "tessdata_best",
    "obtain": {
@@ -673,11 +665,7 @@
     "consent_required": true,
     "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"
    },
-   "offered_for": [
-    "image",
-    "pdf",
-    "video"
-   ],
+   "offered_for": [],
    "limits": []
   },
   {
