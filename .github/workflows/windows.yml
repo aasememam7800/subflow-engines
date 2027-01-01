@@ -46,6 +46,22 @@ on:
         description: 'Dispatch only: re-measure the formats tables on this runner and upload them (manual; the shipped tables were measured on the builder FFmpeg, so on this runner every cost is withheld)'
         type: string
         default: 'false'
+      pack:
+        description: 'Dispatch only: run the three packers on this runner and print the line each cut record quotes'
+        type: boolean
+        default: false
+      tts_cut:
+        description: 'Dispatch only, with pack: the cut label for the tts archive'
+        type: string
+        default: 'r82'
+      formats_cut:
+        description: 'Dispatch only, with pack: the cut label for the formats archive'
+        type: string
+        default: 'r67'
+      ocr_cut:
+        description: 'Dispatch only, with pack: the cut label for the ocr archive'
+        type: string
+        default: 'r74'
       remeasure_spacing:
         description: 'Dispatch only: seconds between the three re-measure passes'
         type: number
@@ -841,6 +857,18 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
 
+      - name: Refuse a cut whose record names no job and quotes no line
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The record is what verifies a cut. All three are written from one
+          # account, so a signature establishes who wrote the record and not
+          # that it is true; the job id and the line are what a reader can go
+          # and check. This runs before the extraction, so a cut nobody can
+          # account for is refused before any verdict is produced about it.
+          python .github/scripts/check_cut_records.py packages/EXPECTED.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'a cut record names no job and line: no verdict was produced'; exit 1 }
+
       - name: Extract the engines cold, into a fresh directory
         shell: pwsh
         run: |
@@ -974,7 +1002,7 @@ jobs:
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.9.txt names'; exit 1 }
           $unpacked = Join-Path $env:RUNNER_TEMP 'gate-archive'
           if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
           New-Item -ItemType Directory -Force -Path $unpacked | Out-Null
@@ -1268,7 +1296,11 @@ jobs:
           # unpacked package beside it, so a tree that hashes to the recorded
           # archive and a package that calls itself 1.4.9 are two facts.
           #
-          # The gate this job runs is 1.4.9, from the archive GATE-ARCHIVE.txt names.
+          # The gate this job runs is 1.4.9, from the archive its own versioned record
+          # GATE-1.4.9.txt names. GATE-ARCHIVE.txt names the archive the repository's
+          # conformance tree corresponds to, and that moved to 1.5.0 when the gate was
+          # bumped; this job runs the OLD gate on purpose, so it reads the record for
+          # the archive it unpacks, not the record for the current tree.
           # It was 1.4.5 until 2026-12-30, when its self-test's c19d case was found to
           # be nondeterministic: the fixture read a wall clock twice and got the same
           # 15.6 ms tick, so the case failed about two runs in three and took a
@@ -1280,15 +1312,15 @@ jobs:
           # in the tree: this changes which gate the job runs, not what the repository
           # keeps, because the old cut is the evidence for every number recorded
           # against it.
-          Get-Content conformance/GATE-ARCHIVE.txt
+          Get-Content conformance/GATE-1.4.9.txt
           $archive = Get-Item 'conformance/gate-archive/conformance-gate-1.4.9.tar-11c1ebde-d9cd1487.gz'
-          if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-ARCHIVE.txt names is not in conformance/gate-archive'; exit 1 }
+          if (-not (Test-Path $archive.FullName)) { Write-Error 'the 1.4.9 archive GATE-1.4.9.txt names is not in conformance/gate-archive'; exit 1 }
           $hash = (Get-FileHash $archive.FullName -Algorithm SHA256).Hash.ToLower()
-          $recorded = (Select-String -Path conformance/GATE-ARCHIVE.txt -Pattern 'sha256\s*:?\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
+          $recorded = (Select-String -Path conformance/GATE-1.4.9.txt -Pattern 'sha256\s*:?\s+([0-9a-f]{64})').Matches[0].Groups[1].Value
           Write-Output "archive on disk: $($archive.Name)"
           Write-Output "archive sha256: $hash"
           Write-Output "recorded sha256: $recorded"
-          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-ARCHIVE.txt names'; exit 1 }
+          if ($hash -ne $recorded) { Write-Error 'the archive on disk is not the one GATE-1.4.9.txt names'; exit 1 }
           $gate = Join-Path $env:RUNNER_TEMP 'gate-1.4.9'
           if (Test-Path $gate) { Remove-Item -Recurse -Force $gate }
           New-Item -ItemType Directory -Force -Path $gate | Out-Null
@@ -1416,13 +1448,44 @@ jobs:
           # its c21 finding on OCR was about the development tree's corpus/
           # directory - the same defect the conformance job had, in the one place
           # nobody had looked. The gate is given the archive a user would get.
-          $expected = Get-Content 'packages/EXPECTED.json' -Raw | ConvertFrom-Json
+          #
+          # WHICH archive changed when the fleet moved to contract 1.5. Gate 1.4.9
+          # implements 1.4 and refuses to judge a contract it does not describe, so
+          # a package declaring 1.5 is not a subject it can have: on 479b682 it
+          # answered "the runtime is ahead of the gate: it reads ['1.5', '1.4',
+          # '1.3'] and implements 1.5, and this gate implements 1.4; nothing it
+          # passes is what the app will run". Its subject is therefore the last cuts
+          # that gate was signed for - formats r63, tts r76, ocr r69 - read from the
+          # commit that made them the subject, c38f711 (2026-12-27), together with
+          # that commit's own record. The bytes and the record that names them come
+          # from one pinned commit, so neither can drift with the working tree, and
+          # nothing is doctored: the gate is still told the contract set the layer
+          # reports, and it still refuses. What it judges is the archive it was
+          # signed for, which is the only thing this job can honestly prove once the
+          # current fleet is on a contract it does not implement.
+          # The short sha is not a ref the remote can resolve: fetching a commit
+          # needs its full object name, and `fatal: couldn't find remote ref
+          # c38f711` is what the short form gets (run 52980548049).
+          git fetch --depth=1 origin c38f71166bd548a032a83fa4f1b1252fa8bf0207
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'the signed 1.4 cuts are not reachable at c38f71166bd548a032a83fa4f1b1252fa8bf0207, so this job has no subject to judge'
+            exit 1
+          }
+          $pinned = Join-Path $env:RUNNER_TEMP 'signed-1.4'
+          if (Test-Path $pinned) { Remove-Item -Recurse -Force $pinned }
+          git worktree add --detach $pinned FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'c38f711 could not be checked out, so the cuts it holds cannot be judged'
+            exit 1
+          }
+          Write-Output "the subject for this job is the signed 1.4 cuts at c38f711:"
+          $expected = Get-Content (Join-Path $pinned 'packages/EXPECTED.json') -Raw | ConvertFrom-Json
           $root = Join-Path (Get-Location) 'g145-subjects'
           if (Test-Path $root) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
           foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
-            $tar = Join-Path 'packages' "$engine.tar.gz"
-            $zip = Join-Path 'packages' "$engine.zip"
+            $tar = Join-Path $pinned 'packages' "$engine.tar.gz"
+            $zip = Join-Path $pinned 'packages' "$engine.zip"
             $stage = Join-Path $env:RUNNER_TEMP "$engine-g145-stage"
             if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
             New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -1434,16 +1497,16 @@ jobs:
               Expand-Archive -Path $zip -DestinationPath $stage -Force
               $source = $zip
             } else {
-              Write-Error "no shipped artefact for $engine in packages/: a check cannot judge a subject that is not there"
+              Write-Error "no signed 1.4 artefact for $engine at c38f711: a check cannot judge a subject that is not there"
               exit 1
             }
             $record = $expected.engines.$engine
-            if (-not $record) { Write-Error "packages/EXPECTED.json records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
+            if (-not $record) { Write-Error "c38f711 records no cut for $engine, so no bytes can be identified as the subject"; exit 1 }
             $digest = (Get-FileHash $source -Algorithm SHA256).Hash.ToLower()
             Write-Output "  judging ${engine}: build $($record.build) ($($record.cut)), archive $($record.file), sha256 $digest"
             Write-Output "  status of this cut: $($record.status)"
             if ($digest -ne $record.sha256) {
-              Write-Error "the $engine subject is STALE: the archive in packages/ has sha256 $digest and packages/EXPECTED.json records $($record.sha256) for $($record.build) ($($record.cut)), so no verdict was produced"
+              Write-Error "the $engine subject is STALE: the archive at c38f711 has sha256 $digest and that commit records $($record.sha256) for $($record.build) ($($record.cut)), so no verdict was produced"
               exit 1
             }
             $top = @(Get-ChildItem -Path $stage -Directory)
@@ -1458,7 +1521,7 @@ jobs:
             }
             $build = (Get-Content $manifest -Raw | ConvertFrom-Json).build
             if ($build -ne $record.build) {
-              Write-Error "the $engine package says it is build $build and packages/EXPECTED.json records $($record.build) for $($record.cut), so no verdict was produced"
+              Write-Error "the $engine package says it is build $build and c38f711 records $($record.build) for $($record.cut), so no verdict was produced"
               exit 1
             }
             $declared = @((Get-Content $manifest -Raw | ConvertFrom-Json).shipped_paths)
@@ -1486,7 +1549,7 @@ jobs:
             } else {
               Copy-Item -Recurse -Force $pkg $dest
             }
-            Write-Output "  $engine -> g145-subjects/$engine ($((Get-ChildItem -Recurse -File (Join-Path $root $engine) | Measure-Object).Count) files, from the shipped artefact)"
+            Write-Output "  $engine -> g145-subjects/$engine ($((Get-ChildItem -Recurse -File (Join-Path $root $engine) | Measure-Object).Count) files, from the signed 1.4 artefact at c38f711)"
           }
 
       - name: Run gate 1.4.9 against the engines in this repository
@@ -1499,7 +1562,22 @@ jobs:
           # rather than from the working directory. The gate splits --engine on
           # the first colon, so an absolute Windows path would be split at its
           # drive letter: "D:\a\..." would become engine "D".
-          $env:PYTHONPATH = $env:CONFORMANCE_GATE_ROOT
+          # The layer is part of the subject, not part of the harness. The gate asks
+          # it which contract versions the fleet reads and which it implements, so a
+          # layer from the working tree answers 1.5 and gate 1.4.9 answers "the
+          # runtime is ahead of the gate" before it judges a single package (run
+          # 52980548049). Nothing about the packages caused that and nothing about
+          # them can fix it. So the layer comes from the same pinned commit as the
+          # cuts: c38f711's engine-link declares the contract set those cuts were
+          # signed under, which is the record that belongs to this subject. That is
+          # not a set chosen to make the gate comfortable - it is the commit's own
+          # answer, read from the same place as the bytes.
+          $pinned = Join-Path $env:RUNNER_TEMP 'signed-1.4'
+          if (-not (Test-Path (Join-Path $pinned 'engine-link'))) {
+            Write-Error 'the pinned commit carries no engine-link, so the contract set this gate should be told is not available'
+            exit 1
+          }
+          $env:PYTHONPATH = $env:CONFORMANCE_GATE_ROOT + [IO.Path]::PathSeparator + $pinned
           New-Item -ItemType Directory -Force -Path 'gate-1.4.9-out' | Out-Null
           # The layer is named as a dotted module with --layer-root, which 1.4.5
           # can do and 1.3.6 could not: engine_link.link uses relative imports, so
@@ -1510,7 +1588,7 @@ jobs:
             --engine g145-subjects/tts-engine:tts `
             --engine g145-subjects/ocr-engine:ocr `
             --layer engine_link.link `
-            --layer-root engine-link `
+            --layer-root (Join-Path $pinned 'engine-link') `
             --json-out gate-1.4.9-out/report.json --md-out gate-1.4.9-out/report.md
           $gate = $LASTEXITCODE
           Write-Output "gate exit: $gate"
@@ -1518,10 +1596,24 @@ jobs:
             Get-Content 'gate-1.4.9-out/report.md' | ForEach-Object { Write-Output $_ }
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content 'gate-1.4.9-out/report.md' -Raw) -Encoding utf8
           } else {
-            Write-Output 'the gate wrote no report.md'
+            Write-Error 'the gate wrote no report.md, so there is nothing to compare against the record'
+            exit 1
           }
           if ($gate -eq 2) { Write-Error 'the conformance gate 1.4.9 itself errored'; exit 2 }
-          if ($gate -ne 0) { Write-Error "the conformance gate 1.4.9 failed (exit $gate)"; exit 1 }
+          # A non-zero exit here is expected: the signed 1.4 cuts do not pass this gate.
+          # What this job asserts is that they fail in EXACTLY the ways
+          # .github/scripts/expected-gate-1-4-9.json records - so it goes red when a
+          # finding disappears (someone fixed the cut, or loosened the gate) and when a
+          # new one appears (the subject moved and nobody said so). A context that can
+          # only fail is a permanent no that people route around; this one can be true
+          # and can be checked. See DECISIONS.md, 2026-12-31.
+          python .github/scripts/assert_gate_findings.py `
+            --report gate-1.4.9-out/report.json `
+            --expected .github/scripts/expected-gate-1-4-9.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error 'the gate did not find the findings the record names for this subject, so the subject or the gate has moved and a person has to look'
+            exit 1
+          }
 
       - name: Print each package's build identity as the gate computes it
         # This step measures and does not judge, so it runs whatever the steps above
@@ -2534,3 +2626,216 @@ jobs:
             ocr-engine/ocr_engine/measurements.json
             ocr-engine/manifest.json
             ocr-engine/reports/**
+
+  pack:
+    # Dispatch only, and only when asked: this job writes archives and prints the
+    # line a cut record quotes. It is not part of a normal run.
+    if: github.event_name == 'workflow_dispatch' && inputs.pack
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Put the pinned FFmpeg on PATH
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The same pinned installer the conformance job uses. The formats audit
+          # table records the build it was measured against; a different build is a
+          # foreign table and its packer refuses, correctly.
+          #
+          # The installer puts ffmpeg on the path for LATER steps, through
+          # GITHUB_PATH, so it is not callable from inside this one: the first
+          # version of this job asked it for -version here and died on "The term
+          # 'ffmpeg' is not recognized" after the install itself had succeeded and
+          # verified the gyan.dev 9.1 build.
+          ./.github/scripts/install-ffmpeg.ps1
+
+      - name: Say which FFmpeg build this runner got
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $first = (& ffmpeg -version 2>&1 | Select-Object -First 1)
+          Write-Output "ffmpeg on PATH: $first"
+          if (-not $first) { Write-Error 'ffmpeg is not on PATH after the pinned install'; exit 1 }
+
+      - name: Install what the engines declare
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --upgrade pip
+          foreach ($req in @('tts-engine/requirements-dev.txt', 'ocr-engine/requirements.txt')) {
+            if (Test-Path $req) {
+              Write-Output "installing from $((Resolve-Path $req).Path)"
+              python -m pip install -r $req
+              if ($LASTEXITCODE -ne 0) { Write-Error "the dependencies in $req did not install"; exit 1 }
+            }
+          }
+
+      - name: Put Info-ZIP where the tts packer can find it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # tts-engine/tools/pack.sh shells out to `zip -qrX`, `unzip -Z1` and
+          # `unzip -l`. The Windows image carries neither on PATH, and without them
+          # the packer dies after every check has passed, which reads like a defect
+          # in the tree rather than a missing tool.
+          choco install zip -y --no-progress
+          if ($LASTEXITCODE -ne 0) { Write-Error 'choco could not install zip, and the tts packer cannot run without it'; exit 1 }
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+            if ($LASTEXITCODE -ne 0) { Write-Error 'unzip is not on PATH and choco could not install it'; exit 1 }
+          }
+          $tmp = Join-Path $env:RUNNER_TEMP 'zipcheck'
+          New-Item -ItemType Directory -Force -Path (Join-Path $tmp 'root') | Out-Null
+          Set-Content -Path (Join-Path $tmp 'root' 'x.txt') -Value 'hello' -NoNewline
+          Push-Location $tmp
+          try {
+            sh -c 'zip -qrX t.zip root || exit 1; unzip -Z1 t.zip || exit 2; unzip -l t.zip | tail -2'
+            if ($LASTEXITCODE -ne 0) { Write-Error 'the Info-ZIP calls the packer makes did not work under sh'; exit 1 }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Pack the tts engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # pack.sh refuses on its own terms: the committed manifest must be what the
+          # code generates, the mutation baseline must describe these sources, the
+          # measurement record must carry its provenance and match the hash AUDIT.md
+          # names, and the member list must satisfy archive_policy. A refusal here is
+          # the packer's answer, not a step to work around.
+          sh tools/pack.sh pack ${{ inputs.tts_cut || 'r82' }}
+          if ($LASTEXITCODE -ne 0) { Write-Error "the tts packer refused (${{ inputs.tts_cut || 'r82' }}); nothing was packed"; exit 1 }
+        working-directory: tts-engine
+
+      - name: Pack the formats engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The packer writes to /downloads, which is where this repository's own
+          # packing has always put the archive. The directory has to exist on a fresh
+          # runner; that is the only thing this step provides.
+          # The packer writes to /downloads, which on Windows is the root of the
+          # CURRENT DRIVE, and the checkout lives on D: on a runner. Creating
+          # C:\downloads left the packer opening D:\downloads and dying with
+          # FileNotFoundError after every check had passed.
+          $downloads = Join-Path ((Get-Location).Drive.Name + ':\') 'downloads'
+          if (-not (Test-Path $downloads)) { New-Item -ItemType Directory -Path $downloads | Out-Null }
+          Write-Output "the packer writes to $downloads"
+          # The manifest is generated, not measured: it is the code's own answer over
+          # the tables, and the tables are re-measured on a machine of this class. So
+          # the job that has that machine generates it before the packer compares it,
+          # rather than the committed copy being regenerated somewhere else and
+          # shipped. The packer still refuses if anything else disagrees.
+          python -m formats_engine.cli manifest --out manifest.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the formats manifest could not be generated from its code'; exit 1 }
+          Write-Output "formats manifest regenerated here: $((Get-Content manifest.json -Raw | ConvertFrom-Json).build)"
+          sh pack.sh "${{ inputs.formats_cut || 'r67' }}.tar.gz"
+          if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r67' }}); nothing was packed"; exit 1 }
+        working-directory: formats-engine
+
+      - name: Install the tesseract the ocr engine reads with
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The ocr packer runs the package's own smoke test on a clean extract,
+          # and that test reads a picture and a video "with nothing but the archive
+          # and a tesseract binary on the machine". This job installed the engine's
+          # Python dependencies but not the binary it shells out to, so the smoke
+          # test answered tesseract_missing for both reads and the packer deleted
+          # the archive (pack job 164000051615). It is installed the way a machine
+          # gets it, the same way the ocr job and the layer job install it.
+          choco install tesseract --no-progress -y
+          $install = 'C:\Program Files\Tesseract-OCR'
+          if (-not (Test-Path (Join-Path $install 'tesseract.exe'))) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          $install | Add-Content -Path $env:GITHUB_PATH
+          & (Join-Path $install 'tesseract.exe') --version | Select-Object -First 1
+
+      - name: Pack the ocr engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The shipped manifest is generated from code, then the archives are built
+          # from the declaration it publishes.
+          python tools/build_manifest.py
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr manifest could not be generated from its code'; exit 1 }
+          python tools/make_dist.py
+          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r74' }}); nothing was packed"; exit 1 }
+        working-directory: ocr-engine
+
+      - name: Put each archive where packages/ takes it, and print the line
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # packages/ names the bytes every check judges. The packers name their own
+          # archives after the cut; this copies each one to the fixed name and prints
+          # ONE line per archive, in the form a record quotes:
+          #
+          #   <cut> <file> sha256 <digest> build <build>
+          #
+          # Nothing else goes on that line. The build comes from the manifest inside
+          # the archive, not from the tree, so the line describes the bytes.
+          $lines = @()
+          $pairs = @(
+            @{ cut = '${{ inputs.tts_cut || 'r82' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
+            @{ cut = '${{ inputs.formats_cut || 'r67' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
+            @{ cut = '${{ inputs.ocr_cut || 'r74' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
+          )
+          $staged = Join-Path $env:RUNNER_TEMP 'packed'
+          New-Item -ItemType Directory -Force -Path $staged | Out-Null
+          foreach ($pair in $pairs) {
+            $cut = $pair.cut
+            if ($pair.pkg -eq 'tts-engine') {
+              $found = Get-ChildItem -Path . -Filter "tts_engine_${cut}_*.zip" | Select-Object -First 1
+              if (-not $found) { Write-Error "the tts packer wrote no tts_engine_${cut}_*.zip"; exit 1 }
+              Copy-Item $found.FullName (Join-Path $staged $pair.file) -Force
+            } elseif ($pair.pkg -eq 'formats-engine') {
+              $found = Join-Path ((Get-Location).Drive.Name + ':\downloads') "${cut}.tar.gz"
+              if (-not (Test-Path $found)) { Write-Error "the formats packer wrote no $found"; exit 1 }
+              Copy-Item $found (Join-Path $staged $pair.file) -Force
+            } else {
+              $found = Get-ChildItem -Path dist -Filter 'ocr-engine-*-shipped.tar.gz' | Select-Object -First 1
+              if (-not $found) { Write-Error 'the ocr packer wrote no ocr-engine-*-shipped.tar.gz'; exit 1 }
+              Copy-Item $found.FullName (Join-Path $staged $pair.file) -Force
+            }
+            $archive = Join-Path $staged $pair.file
+            $digest = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+            $extract = Join-Path $env:RUNNER_TEMP "line-$($pair.pkg)"
+            if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+            New-Item -ItemType Directory -Force -Path $extract | Out-Null
+            if ($pair.file.EndsWith('.zip')) { Expand-Archive -Path $archive -DestinationPath $extract -Force }
+            else { tar -xzf $archive -C $extract; if ($LASTEXITCODE -ne 0) { Write-Error "the $($pair.pkg) archive did not unpack, so its build cannot be read from its own bytes"; exit 1 } }
+            $manifest = Get-ChildItem -Path $extract -Recurse -Filter 'manifest.json' | Select-Object -First 1
+            if (-not $manifest) { Write-Error "the $($pair.pkg) archive carries no manifest.json, so its build cannot be read"; exit 1 }
+            $build = (Get-Content $manifest.FullName -Raw | ConvertFrom-Json).build
+            $line = "$cut $($pair.file) sha256 $digest build $build"
+            Write-Output "PACKED: $line"
+            $lines += $line
+          }
+          $lines | Set-Content -Path 'pack-lines.txt' -Encoding utf8
+          # the generated manifest travels with the archives: it is the tree's copy of
+          # what the archive says, and it was generated on the machine that measured
+          Copy-Item 'formats-engine/manifest.json' (Join-Path $staged 'formats-engine.manifest.json') -Force
+          Write-Output 'the three lines a record quotes, and nothing else on them:'
+          Get-Content 'pack-lines.txt' | ForEach-Object { Write-Output $_ }
+
+      - name: Upload the archives and the lines
+        uses: actions/upload-artifact@v4
+        with:
+          name: packed-archives
+          path: |
+            ${{ runner.temp }}/packed/*
+            pack-lines.txt
+          if-no-files-found: error

@@ -241,7 +241,7 @@ class _Engine:
         operation = job.get("operation")
         outputs_dir = job.get("outputs_dir") or "."
         result = {
-            "contract_version": "1.4",
+            "contract_version": "1.5",
             "job_id": job_id,
             "engine": const.ID,
             "operation": operation,
@@ -446,7 +446,7 @@ def _engine_class():
 
             def run(self, job, progress=None, cancel=None) -> dict:
                 if job.get("operation") == "inspect":
-                    return {"contract_version": "1.4", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.5", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": "inspect",
                             "status": "ok", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [], "report": None,
@@ -485,7 +485,7 @@ def _engine_class():
                 import os as _os
                 inputs = job.get("inputs")
                 if not isinstance(inputs, list) or not inputs:
-                    return {"contract_version": "1.4", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.5", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
@@ -495,7 +495,7 @@ def _engine_class():
                 kind = inputs[0].get("kind")
                 source = inputs[0].get("path")
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.4", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.5", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,
@@ -596,14 +596,14 @@ def _engine_class():
                 try:
                     source = _first_input(job)
                 except InvalidJob as exc:
-                    return {"contract_version": "1.4", "job_id": job.get("job_id"),
+                    return {"contract_version": "1.5", "job_id": job.get("job_id"),
                             "engine": const.ID, "operation": job.get("operation"),
                             "status": "failed", "outputs": [], "metrics": {},
                             "warnings": [], "errors": [{"code": "invalid_inputs",
                                                        "detail": str(exc)}],
                             "report": None, "not_applicable": [], "routing": None}
                 out_dir = job.get("outputs_dir") or "."
-                result = {"contract_version": "1.4", "job_id": job.get("job_id"),
+                result = {"contract_version": "1.5", "job_id": job.get("job_id"),
                           "engine": const.ID, "operation": job.get("operation"),
                           "status": "failed", "outputs": [], "metrics": {},
                           "warnings": [], "errors": [], "report": None,

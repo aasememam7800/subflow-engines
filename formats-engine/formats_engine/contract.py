@@ -28,7 +28,7 @@ import os
 from . import __version__
 from .catalog import Catalog
 
-CONTRACT_VERSION = "1.4"
+CONTRACT_VERSION = "1.5"
 ENGINE_ID = "formats-engine"
 # `name` is an identifier, not a label: the app owns the words a person reads
 # and never renders this one. It is checked against the shared pattern, the

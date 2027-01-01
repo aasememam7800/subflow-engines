@@ -1,25 +1,25 @@
 {
-  "peak_rss_mb": 85.1,
-  "process_peak_after_image_read_mb": 49.7,
+  "peak_rss_mb": 86.0,
+  "process_peak_after_image_read_mb": 49.6,
   "n": 1,
   "peak_rss_mb_values": [
-    85.1,
-    86.9,
-    86.9
+    86.0,
+    86.3,
+    86.3
   ],
   "process_peak_after_image_read_values": [
-    49.7,
-    85.1,
-    86.9
+    49.6,
+    86.0,
+    86.3
   ],
   "mark_before_the_image_read_values": [
-    33.5,
-    85.1,
-    86.9
+    33.3,
+    86.0,
+    86.3
   ],
   "why_one_pass_and_not_three": "VmHWM is this process's high-water mark and never falls, so three passes in one process measure the sequence once and then re-read the mark it left: the values rise pass by pass and the third equals the peak. The published figure is therefore the FIRST pass, which is the one independent measurement of image read then video phase, and n is 1 rather than 3. A child process per figure would earn a median and is a separate measurement, not a rewrite.",
   "runs": 3,
-  "measured_at": "2026-12-29T22:22:15+0000",
+  "measured_at": "2026-12-31T10:24:02+0000",
   "sample": "one 1280x200 image read, then a 10 s 1280x720 video at 2 fps with 2 workers, in one process, first pass published",
   "source": "tools/measure_memory.py, this machine",
   "method": "VmHWM from /proc/self/status: this process's own peak. ru_maxrss survives fork and exec, so it reports a large parent's peak (measured: 64.6 MB under a small parent, 229.3 MB under one holding 220 MB) and is only the fallback where /proc is absent",

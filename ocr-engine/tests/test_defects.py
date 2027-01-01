@@ -232,7 +232,7 @@ def test_every_output_is_primary_and_one_per_slot(tmp_path, white_page):
     primary. This engine writes one file per kind, so each is its slot's primary."""
     engine = _engine(tmp_path)
     result = engine.run(_job(white_page))
-    assert result["contract_version"] == "1.4"
+    assert result["contract_version"] == "1.5"
     slots = {}
     for output in result["outputs"]:
         assert output["kind"] in {"text", "structured", "audio", "video",
@@ -420,7 +420,7 @@ def test_a_tesseract_outside_the_declared_range_is_refused_by_name(tmp_path, whi
     # the version found, in full: "3" or "3.x" would pass on a message that tells
     # the user nothing they can act on
     assert "3.05.02" in result["errors"][0]["detail"], result["errors"][0]["detail"]
-    assert "4.1.1" in result["errors"][0]["detail"], result["errors"][0]["detail"]
+    assert "5.5.3" in result["errors"][0]["detail"], result["errors"][0]["detail"]
 
 
 def test_a_clip_whose_audio_outlasts_its_video_is_not_refused(tmp_path):

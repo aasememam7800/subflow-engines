@@ -1,6 +1,6 @@
 {
  "schema": "formats-engine/capability/1",
- "recorded_at": "2026-12-29T16:18:11+00:00",
+ "recorded_at": "2026-12-31T11:02:04+00:00",
  "build": {
   "ffmpeg": "ffmpeg.EXE",
   "ffprobe": "ffprobe.EXE",

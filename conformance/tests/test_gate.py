@@ -209,7 +209,7 @@ def test_contract_and_gate_versions_moved_together():
     only fail for being out of date, which is not a property of the gate."""
     from conformance import contract
     assert spec.CONTRACT_VERSION in spec.SUPPORTED_CONTRACT_VERSIONS
-    assert spec.GATE_VERSION.split(".")[:2] == ["1", "4"]
+    assert spec.GATE_VERSION.split(".")[:2] == ["1", "5"]
     assert contract.below(spec.CONTRACT_VERSION, {
         "implemented": contract.pair(spec.CONTRACT_VERSION)}) is False
     assert contract.pair(spec.CONTRACT_VERSION) == max(

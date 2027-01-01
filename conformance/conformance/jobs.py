@@ -186,6 +186,21 @@ def candidate_jobs(manifest: dict, workdir: str, capabilities: dict | None = Non
     return jobs
 
 
+def network_provider(manifest: dict):
+    """The provider a job must name, when the engine declares one that is online.
+
+    Contract 1.5: an engine that sends the job's own content to a service names
+    that provider on every job and affirms consent for the run, because the app
+    has to ask before anything leaves the machine. A provider entry that says
+    `network: true` is such a service; an entry that carries a `type` is a local
+    dependency - a binary or a bundled library - and needs neither.
+    """
+    for row in manifest.get("providers") or []:
+        if isinstance(row, dict) and row.get("id") and row.get("network") is True:
+            return str(row["id"])
+    return None
+
+
 def _job_for(operation, chosen_kind, input_path, manifest, capabilities, workdir,
              input_shape: str = "list"):
     shape = INPUT_SHAPES.get(input_shape) or inputs_as_list
@@ -215,6 +230,13 @@ def _job_for(operation, chosen_kind, input_path, manifest, capabilities, workdir
         languages.sort(key=lambda tag: 0 if str(tag).lower().startswith("en") else 1)
         if languages and chosen_kind in ("subtitles", "subtitle", "text"):
             options["languages"] = [{"tag": languages[0]}]
+        provider = network_provider(manifest)
+        if provider:
+            # the same two things the app sends: the provider it chose, and the
+            # consent the user gave. A harness that named neither would get
+            # further than the app can, which is the opposite of what a gate is for
+            options["provider"] = provider
+            options["online_consent"] = True
         return {
             "job_id": f"gate-{operation['id']}-{chosen_kind}",
             "engine": manifest.get("id"),

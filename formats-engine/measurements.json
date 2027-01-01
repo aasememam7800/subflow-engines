@@ -2,1081 +2,1081 @@
  "schema": "formats-engine/measurements/1",
  "records": {
   "audit-3g2-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row 3g2/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.031,
    "output_bytes": 1282
   },
   "audit-3g2-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row 3g2/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.047,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 15959
   },
   "audit-3g2-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row 3g2/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.031,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 677
   },
   "audit-aiff-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row aiff/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 35334
   },
   "audit-aptx_hd-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row aptx_hd/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.038,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 28800
   },
   "audit-caf-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row caf/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 35410
   },
   "audit-dfpwm-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dfpwm/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 2205
   },
   "audit-f32be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row f32be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 70560
   },
   "audit-g723_1-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row g723_1/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.038,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 336
   },
   "audit-h264-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row h264/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.054,
+   "wall_clock_seconds": 0.05,
    "output_bytes": 5308
   },
   "audit-image2-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row image2/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.038,
+   "wall_clock_seconds": 0.033,
    "output_bytes": 11540
   },
   "audit-mp2-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mp2/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 20062
   },
   "audit-mulaw-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mulaw/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 17640
   },
   "audit-ogg-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ogg/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.047,
+   "wall_clock_seconds": 0.044,
    "output_bytes": 4431
   },
   "audit-ogg-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ogg/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.117,
+   "wall_clock_seconds": 0.097,
    "output_bytes": 16183
   },
   "audit-rm-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row rm/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 5415
   },
   "audit-rm-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row rm/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.043,
+   "wall_clock_seconds": 0.036,
    "output_bytes": 29234
   },
   "audit-s24be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s24be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 52920
   },
   "audit-u16be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u16be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 35280
   },
   "audit-wav-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row wav/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 35358
   },
   "audit-wtv-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row wtv/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 36864
   },
   "audit-wtv-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row wtv/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.056,
+   "wall_clock_seconds": 0.049,
    "output_bytes": 106496
   },
   "audit-3gp-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row 3gp/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.031,
    "output_bytes": 1282
   },
   "audit-3gp-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row 3gp/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.044,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 15959
   },
   "audit-3gp-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row 3gp/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.031,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 677
   },
   "audit-alaw-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row alaw/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.035,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 17640
   },
   "audit-au-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row au/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 35312
   },
   "audit-dirac-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dirac/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.055,
+   "wall_clock_seconds": 0.045,
    "output_bytes": 1213782
   },
   "audit-f32le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row f32le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 70560
   },
   "audit-fits-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row fits/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.038,
+   "wall_clock_seconds": 0.034,
    "output_bytes": 3081600
   },
   "audit-g726-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row g726/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 1600
   },
   "audit-mp3-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mp3/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.038,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 3779
   },
   "audit-mxf-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mxf/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.054,
+   "wall_clock_seconds": 0.05,
    "output_bytes": 123961
   },
   "audit-ogv-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ogv/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.05,
+   "wall_clock_seconds": 0.045,
    "output_bytes": 4431
   },
   "audit-ogv-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ogv/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.118,
+   "wall_clock_seconds": 0.099,
    "output_bytes": 16183
   },
   "audit-roq-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row roq/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.643,
+   "wall_clock_seconds": 0.501,
    "output_bytes": 37208
   },
   "audit-s24le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s24le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 52920
   },
   "audit-smjpeg-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row smjpeg/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 35567
   },
   "audit-u16le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u16le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 35280
   },
   "audit-webm-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row webm/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 3220
   },
   "audit-webm-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row webm/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.181,
+   "wall_clock_seconds": 0.143,
    "output_bytes": 8664
   },
   "audit-webm-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row webm/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.031,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 576
   },
   "audit-wv-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row wv/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 9387
   },
   "audit-alp-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row alp/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 8840
   },
   "audit-argo_asf-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row argo_asf/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.048,
+   "wall_clock_seconds": 0.042,
    "output_bytes": 9428
   },
   "audit-avi-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row avi/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.037,
+   "wall_clock_seconds": 0.033,
    "output_bytes": 9652
   },
   "audit-avi-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row avi/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.047,
+   "wall_clock_seconds": 0.042,
    "output_bytes": 36166
   },
   "audit-dnxhd-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dnxhd/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.231,
+   "wall_clock_seconds": 0.215,
    "output_bytes": 1884160
   },
   "audit-f4v-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row f4v/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.043,
+   "wall_clock_seconds": 0.035,
    "output_bytes": 4232
   },
   "audit-f4v-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row f4v/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.066,
+   "wall_clock_seconds": 0.054,
    "output_bytes": 10368
   },
   "audit-flac-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row flac/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 14495
   },
   "audit-g726le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row g726le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 1600
   },
   "audit-ipod-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ipod/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.042,
+   "wall_clock_seconds": 0.036,
    "output_bytes": 4232
   },
   "audit-ipod-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ipod/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.064,
+   "wall_clock_seconds": 0.054,
    "output_bytes": 10372
   },
   "audit-ipod-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ipod/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.031,
+   "wall_clock_seconds": 0.027,
    "output_bytes": 775
   },
   "audit-kvag-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row kvag/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 8834
   },
   "audit-mp4-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mp4/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.042,
+   "wall_clock_seconds": 0.036,
    "output_bytes": 4252
   },
   "audit-mp4-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mp4/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.063,
+   "wall_clock_seconds": 0.054,
    "output_bytes": 10384
   },
   "audit-mp4-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mp4/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 795
   },
   "audit-rso-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row rso/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 17648
   },
   "audit-s32be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s32be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 70560
   },
   "audit-svcd-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row svcd/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 22528
   },
   "audit-svcd-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row svcd/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.058,
+   "wall_clock_seconds": 0.05,
    "output_bytes": 92160
   },
   "audit-u24be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u24be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 52920
   },
   "audit-vcd-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row vcd/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 131072
   },
   "audit-vcd-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row vcd/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.046,
+   "wall_clock_seconds": 0.04,
    "output_bytes": 53248
   },
   "audit-yuv4mpegpipe-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row yuv4mpegpipe/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.04,
+   "wall_clock_seconds": 0.034,
    "output_bytes": 1520758
   },
   "audit-ac3-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ac3/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 4992
   },
   "audit-amr-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row amr/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 678
   },
   "audit-avif-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row avif/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.898,
+   "wall_clock_seconds": 0.728,
    "output_bytes": 1398
   },
   "audit-dts-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dts/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.04,
+   "wall_clock_seconds": 0.034,
    "output_bytes": 71592
   },
   "audit-f64be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row f64be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 141120
   },
   "audit-flv-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row flv/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.031,
    "output_bytes": 4045
   },
   "audit-flv-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row flv/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.046,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 27857
   },
   "audit-gif-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row gif/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.051,
+   "wall_clock_seconds": 0.041,
    "output_bytes": 62638
   },
   "audit-hevc-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row hevc/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.111,
+   "wall_clock_seconds": 0.094,
    "output_bytes": 5701
   },
   "audit-ircam-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ircam/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 36304
   },
   "audit-latm-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row latm/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.042,
+   "wall_clock_seconds": 0.034,
    "output_bytes": 3458
   },
   "audit-mjpeg-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mjpeg/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.041,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 11540
   },
   "audit-mpeg-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mpeg/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 20480
   },
   "audit-mpeg-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mpeg/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.045,
+   "wall_clock_seconds": 0.041,
    "output_bytes": 47104
   },
   "audit-mxf_opatom-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mxf_opatom/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 45625
   },
   "audit-mxf_opatom-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mxf_opatom/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.228,
+   "wall_clock_seconds": 0.216,
    "output_bytes": 1891385
   },
   "audit-opus-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row opus/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 2723
   },
   "audit-s32le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s32le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 70560
   },
   "audit-sox-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row sox/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 70592
   },
   "audit-swf-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row swf/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.045,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 27034
   },
   "audit-u24le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u24le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 52920
   },
   "audit-vidc-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row vidc/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 17640
   },
   "audit-asf-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row asf/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 10144
   },
   "audit-asf-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row asf/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.043,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 23301
   },
   "audit-avm2-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row avm2/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 3792
   },
   "audit-avm2-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row avm2/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.044,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 27040
   },
   "audit-dv-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dv/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.053,
+   "wall_clock_seconds": 0.046,
    "output_bytes": 1440000
   },
   "audit-f64le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row f64le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 141120
   },
   "audit-gsm-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row gsm/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 3663
   },
   "audit-ismv-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ismv/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.04,
+   "wall_clock_seconds": 0.035,
    "output_bytes": 4429
   },
   "audit-ismv-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ismv/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.06,
+   "wall_clock_seconds": 0.054,
    "output_bytes": 10544
   },
   "audit-ismv-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ismv/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 966
   },
   "audit-mpeg1video-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mpeg1video/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.044,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 24675
   },
   "audit-s8-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s8/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 17640
   },
   "audit-spdif-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row spdif/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 79872
   },
   "audit-u32be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u32be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 70560
   },
   "audit-vob-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row vob/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 20480
   },
   "audit-vob-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row vob/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.054,
+   "wall_clock_seconds": 0.048,
    "output_bytes": 90112
   },
   "audit-webp-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row webp/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.044,
+   "wall_clock_seconds": 0.037,
    "output_bytes": 3498
   },
   "audit-adts-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row adts/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.043,
+   "wall_clock_seconds": 0.036,
    "output_bytes": 3490
   },
   "audit-apm-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row apm/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 8920
   },
   "audit-dvd-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dvd/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 22528
   },
   "audit-dvd-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row dvd/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.056,
+   "wall_clock_seconds": 0.048,
    "output_bytes": 92160
   },
   "audit-gxf-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row gxf/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 70288
   },
   "audit-gxf-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row gxf/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.054,
+   "wall_clock_seconds": 0.048,
    "output_bytes": 137748
   },
   "audit-lrc-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row lrc/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 88
   },
   "audit-mlp-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mlp/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.045,
+   "wall_clock_seconds": 0.042,
    "output_bytes": 13866
   },
   "audit-mpeg2video-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mpeg2video/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.051,
+   "wall_clock_seconds": 0.047,
    "output_bytes": 66823
   },
   "audit-nut-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row nut/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.046,
+   "wall_clock_seconds": 0.043,
    "output_bytes": 4677
   },
   "audit-nut-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row nut/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.054,
+   "wall_clock_seconds": 0.047,
    "output_bytes": 26758
   },
   "audit-nut-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row nut/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 924
   },
   "audit-spx-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row spx/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 1638
   },
   "audit-truehd-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row truehd/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.046,
+   "wall_clock_seconds": 0.041,
    "output_bytes": 13866
   },
   "audit-u32le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u32le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 70560
   },
   "audit-voc-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row voc/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 35391
   },
   "audit-webvtt-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row webvtt/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 90
   },
   "audit-adx-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row adx/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.04,
+   "wall_clock_seconds": 0.039,
    "output_bytes": 9990
   },
   "audit-apng-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row apng/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.035,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 2913
   },
   "audit-ass-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ass/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.026,
    "output_bytes": 714
   },
   "audit-eac3-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row eac3/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.035,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 4992
   },
   "audit-h261-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row h261/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.04,
+   "wall_clock_seconds": 0.036,
    "output_bytes": 12832
   },
   "audit-ico-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ico/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.038,
+   "wall_clock_seconds": 0.034,
    "output_bytes": 205086
   },
   "audit-ivf-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ivf/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.068,
+   "wall_clock_seconds": 0.056,
    "output_bytes": 9393
   },
   "audit-m4v-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row m4v/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.044,
+   "wall_clock_seconds": 0.038,
    "output_bytes": 21916
   },
   "audit-mmf-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mmf/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.035,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 9308
   },
   "audit-mpegts-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mpegts/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.028,
    "output_bytes": 22748
   },
   "audit-mpegts-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mpegts/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.057,
+   "wall_clock_seconds": 0.05,
    "output_bytes": 92120
   },
   "audit-obu-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row obu/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 1.707,
+   "wall_clock_seconds": 1.402,
    "output_bytes": 2538
   },
   "audit-s16be-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s16be/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 35280
   },
   "audit-sbc-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row sbc/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.035,
+   "wall_clock_seconds": 0.031,
    "output_bytes": 6450
   },
   "audit-srt-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row srt/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.025,
    "output_bytes": 99
   },
   "audit-tta-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row tta/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.03,
    "output_bytes": 6233
   },
   "audit-u8-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row u8/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 17640
   },
   "audit-aptx-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row aptx/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.037,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 19200
   },
   "audit-ast-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row ast/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 35920
   },
   "audit-film_cpk-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row film_cpk/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 2.32,
+   "wall_clock_seconds": 1.765,
    "output_bytes": 83042
   },
   "audit-g722-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row g722/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.034,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 3200
   },
   "audit-h263-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row h263/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.04,
+   "wall_clock_seconds": 0.035,
    "output_bytes": 14001
   },
   "audit-matroska-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row matroska/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.048,
+   "wall_clock_seconds": 0.044,
    "output_bytes": 5163
   },
   "audit-matroska-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row matroska/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.066,
+   "wall_clock_seconds": 0.059,
    "output_bytes": 10736
   },
   "audit-matroska-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row matroska/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.03,
+   "wall_clock_seconds": 0.027,
    "output_bytes": 1241
   },
   "audit-mov-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mov/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.044,
+   "wall_clock_seconds": 0.036,
    "output_bytes": 4283
   },
   "audit-mov-video": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mov/video: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.063,
+   "wall_clock_seconds": 0.054,
    "output_bytes": 10435
   },
   "audit-mov-subtitle": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row mov/subtitle: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.031,
+   "wall_clock_seconds": 0.027,
    "output_bytes": 810
   },
   "audit-oga-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row oga/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.036,
+   "wall_clock_seconds": 0.032,
    "output_bytes": 6431
   },
   "audit-s16le-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row s16le/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.033,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 35280
   },
   "audit-w64-audio": {
-   "recorded_at": "2026-12-29T17:22:24+00:00",
+   "recorded_at": "2026-12-31T12:01:07+00:00",
    "evidence": "audit row w64/audio: verified",
    "how_to_reproduce": "python3 -m formats_engine.cli audit --shard i/8 on the same build, then merge-audit",
-   "wall_clock_seconds": 0.032,
+   "wall_clock_seconds": 0.029,
    "output_bytes": 35384
   }
  }

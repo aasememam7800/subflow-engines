@@ -11,10 +11,10 @@
   {
    "language": "ar",
    "script": "arabic",
-   "median_ms": 781.0,
+   "median_ms": 844.0,
    "range_ms": {
-    "low": 750.0,
-    "high": 813.0
+    "low": 515.0,
+    "high": 922.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -28,10 +28,10 @@
   {
    "language": "en",
    "script": "latin",
-   "median_ms": 781.0,
+   "median_ms": 594.0,
    "range_ms": {
-    "low": 766.0,
-    "high": 797.0
+    "low": 531.0,
+    "high": 828.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -45,10 +45,10 @@
   {
    "language": "fr",
    "script": "french",
-   "median_ms": 578.0,
+   "median_ms": 531.0,
    "range_ms": {
-    "low": 578.0,
-    "high": 579.0
+    "low": 515.0,
+    "high": 532.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -62,10 +62,10 @@
   {
    "language": "de",
    "script": "german",
-   "median_ms": 578.0,
+   "median_ms": 609.0,
    "range_ms": {
-    "low": 563.0,
-    "high": 578.0
+    "low": 531.0,
+    "high": 829.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -79,10 +79,10 @@
   {
    "language": "tr",
    "script": "turkish",
-   "median_ms": 563.0,
+   "median_ms": 531.0,
    "range_ms": {
-    "low": 562.0,
-    "high": 578.0
+    "low": 531.0,
+    "high": 609.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -96,10 +96,10 @@
   {
    "language": "ko",
    "script": "korean",
-   "median_ms": 3234.0,
+   "median_ms": 3188.0,
    "range_ms": {
-    "low": 3234.0,
-    "high": 3250.0
+    "low": 3187.0,
+    "high": 3235.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -113,10 +113,10 @@
   {
    "language": "ja",
    "script": "japanese",
-   "median_ms": 1375.0,
+   "median_ms": 1141.0,
    "range_ms": {
-    "low": 1375.0,
-    "high": 1375.0
+    "low": 1125.0,
+    "high": 1297.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -130,10 +130,10 @@
   {
    "language": "es",
    "script": "spanish",
-   "median_ms": 593.0,
+   "median_ms": 531.0,
    "range_ms": {
-    "low": 579.0,
-    "high": 593.0
+    "low": 531.0,
+    "high": 532.0
    },
    "n": 3,
    "cer_by_condition": {
@@ -147,10 +147,10 @@
   {
    "language": "zh-Hans",
    "script": "chinese",
-   "median_ms": 1172.0,
+   "median_ms": 1125.0,
    "range_ms": {
-    "low": 1172.0,
-    "high": 1188.0
+    "low": 1125.0,
+    "high": 1125.0
    },
    "n": 3,
    "cer_by_condition": {
