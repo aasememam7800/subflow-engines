@@ -445,15 +445,20 @@ def test_an_unreadable_store_is_reported_even_when_the_run_fails_first_on_any_pl
     assert any("state_unreadable" in w for w in result["warnings"]), result["warnings"]
 
 
-def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_retried(
+def test_a_state_replace_retries_the_codes_windows_uses_for_an_open_file(
         tmp_path, monkeypatch):
-    """Two refusals wear the same exception and only one of them clears by waiting.
+    """Which refusals are retried, and which are reported at once.
 
-    A sharing violation is a reader holding the file for a moment. An access denial is
-    a permission the engine does not have: retrying it delays the same error and hides
-    which one happened. Asserted on the number of attempts, which the filesystem
-    cannot show on both platforms at once - a read-only FILE is still replaceable on
-    POSIX, where replacing needs write permission on the directory.
+    This test used to assert that ERROR_ACCESS_DENIED (5) was reported at once and
+    only ERROR_SHARING_VIOLATION (32) was retried. A Windows runner then lost five
+    updates to a thread that died on 5: os.replace against a handle opened without
+    FILE_SHARE_DELETE returns ERROR_ACCESS_DENIED, not a sharing violation, so the
+    code that means "a reader blinked" arrived as the code that means "you may not
+    write here". The classification is corrected rather than the test's timing
+    widened: 5, 32 and 33 are all retried, and the message a caller sees names the
+    code and the number of attempts so the two are still tellable apart after the
+    fact. A code outside that set is still reported on the first attempt, because a
+    permission the engine does not have will not clear by waiting.
     """
     path = tmp_path / "state.json"
     state.StateStore(str(path)).update({"seed": 1})
@@ -467,16 +472,29 @@ def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_ret
         raise exc
 
     monkeypatch.setattr(state.os, "replace", denied)
-    started = time.time()
     with pytest.raises(PermissionError) as caught:
         state.StateStore(str(path)).update({"seed": 2})
-    elapsed = time.time() - started
     message = str(caught.value)
     assert "state_unwritable" in message, message
     assert str(path) in message, message
-    assert attempts["n"] == 1, f"{attempts['n']} attempts for a denied write"
-    assert elapsed < (state.READ_ATTEMPTS * state.READ_RETRY_S) / 2, (
-        f"{elapsed:.2f} s: a denied write was retried")
+    assert "winerror 5" in message, message
+    assert f"{state.READ_ATTEMPTS} attempts" in message, message
+    assert attempts["n"] == state.READ_ATTEMPTS, (
+        f"{attempts['n']} attempts for an access denial that arrives on a replace")
+
+    attempts["n"] = 0
+
+    def outsider(src, dst):
+        attempts["n"] += 1
+        exc = PermissionError(13, "Permission denied")
+        exc.winerror = 2                        # ERROR_FILE_NOT_FOUND: not a blink
+        raise exc
+
+    monkeypatch.setattr(state.os, "replace", outsider)
+    with pytest.raises(PermissionError) as caught:
+        state.StateStore(str(path)).update({"seed": 3})
+    assert "state_unwritable" in str(caught.value)
+    assert attempts["n"] == 1, f"{attempts['n']} attempts for a refusal waiting cannot clear"
 
     attempts["n"] = 0
 
@@ -489,7 +507,7 @@ def test_a_denied_state_write_is_reported_at_once_and_a_sharing_violation_is_ret
         return real_replace(src, dst)
 
     monkeypatch.setattr(state.os, "replace", sharing)
-    state.StateStore(str(path)).update({"seed": 3})
+    state.StateStore(str(path)).update({"seed": 4})
     assert attempts["n"] == 3, f"{attempts['n']} attempts for a sharing violation"
 
 

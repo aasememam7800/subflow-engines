@@ -37,6 +37,14 @@ LOCK_POLL_S = 0.05
 # as unreadable. A Windows sharing violation clears in milliseconds.
 READ_ATTEMPTS = 4
 READ_RETRY_S = 0.1
+# Windows refusals that mean "the file is open right now", not "you may not write
+# here": ERROR_SHARING_VIOLATION (32) and ERROR_LOCK_VIOLATION (33) from a reader or
+# a scanner holding the file, and ERROR_ACCESS_DENIED (5), which is what a replace
+# against a handle opened without FILE_SHARE_DELETE returns. A real ACL denial also
+# arrives as 5, so 5 is retried and then reported with the attempts named rather than
+# treated as permanent on sight: a delay before the same error is cheaper than losing
+# an update to a reader that blinked.
+REPLACE_TRANSIENT_WINERRORS = frozenset({5, 32, 33})
 
 
 # The neutral variable an app or a person should use.
@@ -263,25 +271,35 @@ class StateStore:
                 # refuses to replace a file that is open: the same transient failure
                 # the read path already retries for. Retried here for the same reason,
                 # then raised with the same name if it never clears.
+                #
+                # Three codes mean that, not two. The retry used to cover 32 and 33
+                # only, and a Windows runner lost five updates to a thread that died on
+                # ERROR_ACCESS_DENIED (5) instead - a replace against a handle opened
+                # without FILE_SHARE_DELETE returns 5, not 32, so the code that meant
+                # "a reader blinked" was reported as "you may not write here". The two
+                # are still told apart in the message: what was retried, and how often,
+                # is named in the error a caller sees.
+                last = None
                 for attempt in range(READ_ATTEMPTS):
                     try:
                         os.replace(tmp, self.path)
+                        last = None
                         break
                     except PermissionError as exc:
-                        # Two different refusals wear the same exception. A sharing
-                        # violation is a reader holding the file for a moment and it
-                        # clears on its own; an access denial is a permission the
-                        # engine does not have and will not get by waiting. Only the
-                        # first is retried - retrying the second is a delay before the
-                        # same error, and it hides which one happened.
-                        if getattr(exc, "winerror", None) not in (32, 33):
+                        if getattr(exc, "winerror", None) not in REPLACE_TRANSIENT_WINERRORS:
                             raise PermissionError(
                                 f"state_unwritable: {self.path} could not be written "
                                 f"({exc}); the store was not changed and nothing was "
                                 f"quarantined") from exc
-                        if attempt == READ_ATTEMPTS - 1:
-                            raise
-                        time.sleep(READ_RETRY_S)
+                        last = exc
+                        if attempt + 1 < READ_ATTEMPTS:
+                            time.sleep(READ_RETRY_S)
+                if last is not None:
+                    raise PermissionError(
+                        f"state_unwritable: {self.path} could not be written "
+                        f"({last}) after {READ_ATTEMPTS} attempts, winerror "
+                        f"{getattr(last, 'winerror', None)}; the store was not changed "
+                        f"and nothing was quarantined") from last
             finally:
                 if os.path.exists(tmp):
                     os.remove(tmp)
