@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+7eee4eeef419",
+ "build": "1.0.0+dda2d7f243e5",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -23,7 +23,7 @@
   "tools"
  ],
  "tests_digest": {
-  "value": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c"
+  "value": "0cc47613bbfe981e2c1d374dcbf6f91ae462604290ebfcae29cc474e2252ab58"
  },
  "live_volatile": [
   "$.live_probe"
@@ -477,7 +477,10 @@
       "low": 20129.5,
       "high": 20418.6
      },
-     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+     "measured_on": {
+      "identity_sha256": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+      "tesseract": "tesseract v5.5.3.20260724"
+     }
     }
    },
    {
@@ -497,7 +500,10 @@
       "low": 15006.6,
       "high": 15184.4
      },
-     "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9"
+     "measured_on": {
+      "identity_sha256": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+      "tesseract": "tesseract v5.5.3.20260724"
+     }
     }
    }
   ],
@@ -527,7 +533,10 @@
    "source": "measurements.json",
    "derived_from": null,
    "sample_ref": "file:ocr_engine/measurements.json#cost.memory.peak",
-   "measured_on": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+   "measured_on": {
+    "identity_sha256": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+    "tesseract": "tesseract v5.5.3.20260724"
+   },
    "note": "this number was measured on the installation named here, not on the one reading it"
   },
   "disk_mb_per_minute": {

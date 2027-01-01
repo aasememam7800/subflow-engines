@@ -359,6 +359,23 @@ version carried a 0.37 s median, a 0.23 s per-frame video figure and 27.5 s for 
 of video, none of which any shipped record produces; the video figures here are the
 measured whole-frame rows and are what the engine actually costs.
 
+**Every measured number names the installation that took it.** A figure in the manifest
+or in the live answer carries `measured_on`, and `measured_on` is a record rather than a
+digest or a sentence beside one:
+
+    "measured_on": {
+      "identity_sha256": "427ab0087910e61370c572f417edc18af27b793860a6acca81235cd8695b7df9",
+      "tesseract": "tesseract v5.5.3.20260724"
+    }
+
+The digest is the identity of the installation - a digest over the tesseract binary and
+every model file the engine resolves - and the version is the binary it reports. The
+number belongs to that machine: a reader on a different installation is reading someone
+else's measurement, and the field says so in values it can compare rather than in a
+sentence it has to interpret. A row measured under an earlier naming rule of the same
+installation carries that earlier name, which the table's `re_stamped` block explains;
+it is one machine under two names, not two machines.
+
 Options that change the size line, to be decided with the build:
 
 - Ship the nine core models (96.9 MiB) and leave vertical CJK and `osd` out
