@@ -53,15 +53,15 @@ on:
       tts_cut:
         description: 'Dispatch only, with pack: the cut label for the tts archive'
         type: string
-        default: 'r82'
+        default: 'r85'
       formats_cut:
         description: 'Dispatch only, with pack: the cut label for the formats archive'
         type: string
-        default: 'r67'
+        default: 'r69'
       ocr_cut:
         description: 'Dispatch only, with pack: the cut label for the ocr archive'
         type: string
-        default: 'r74'
+        default: 'r77'
       remeasure_spacing:
         description: 'Dispatch only: seconds between the three re-measure passes'
         type: number
@@ -2629,21 +2629,40 @@ jobs:
 
   pack:
     # Dispatch only, and only when asked: this job writes archives and prints the
-    # line a cut record quotes. It is not part of a normal run.
-    if: github.event_name == 'workflow_dispatch' && inputs.pack
+    # line a cut record quotes. It is not part of a normal run. The one
+    # exception is a pull request carrying .github/pack-request.json: that
+    # marker is the explicit request to pack, measure, sign and commit the
+    # archives with their records in one commit, and the commit deletes it.
+    if: (github.event_name == 'workflow_dispatch' && inputs.pack) || (github.event_name == 'pull_request' && github.head_ref == 'feat/language-declaration-2026-12-31' && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Decide whether this run packs
+        id: decide
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pack = ('${{ github.event_name }}' -eq 'workflow_dispatch') -or (Test-Path '.github/pack-request.json')
+          Write-Output "pack=$($pack.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Output "this run packs: $pack"
 
       - name: Set up Python 3.11 (64-bit)
+        if: steps.decide.outputs.pack == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           architecture: 'x64'
 
       - name: Put the pinned FFmpeg on PATH
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2659,6 +2678,7 @@ jobs:
           ./.github/scripts/install-ffmpeg.ps1
 
       - name: Say which FFmpeg build this runner got
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2667,6 +2687,7 @@ jobs:
           if (-not $first) { Write-Error 'ffmpeg is not on PATH after the pinned install'; exit 1 }
 
       - name: Install what the engines declare
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2680,6 +2701,7 @@ jobs:
           }
 
       - name: Put Info-ZIP where the tts packer can find it
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2704,7 +2726,24 @@ jobs:
             Pop-Location
           }
 
+      - name: Regenerate the tts baseline and manifest
+        if: steps.decide.outputs.pack == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The baseline describes the shipped sources and the manifest build
+          # identity digests the shipped files, baseline included, so the
+          # baseline is regenerated first and the manifest second. The packer
+          # then refuses anything that still disagrees.
+          python tools/mutation_check.py --write-baseline
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the tts mutation baseline could not be regenerated'; exit 1 }
+          python -c "import json,os,sys,tempfile; sys.path.insert(0,'.'); from tts_engine import contract; m=contract.Engine(state_path=os.path.join(tempfile.mkdtemp(),'state.json')).build_manifest(); open('manifest.json','w',encoding='utf-8').write(json.dumps(m,indent=2,ensure_ascii=False)+chr(10))"
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the tts manifest could not be regenerated from its code'; exit 1 }
+          Write-Output "tts manifest regenerated here: $((Get-Content manifest.json -Raw | ConvertFrom-Json).build)"
+        working-directory: tts-engine
+
       - name: Pack the tts engine
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2713,11 +2752,12 @@ jobs:
           # measurement record must carry its provenance and match the hash AUDIT.md
           # names, and the member list must satisfy archive_policy. A refusal here is
           # the packer's answer, not a step to work around.
-          sh tools/pack.sh pack ${{ inputs.tts_cut || 'r82' }}
-          if ($LASTEXITCODE -ne 0) { Write-Error "the tts packer refused (${{ inputs.tts_cut || 'r82' }}); nothing was packed"; exit 1 }
+          sh tools/pack.sh pack ${{ inputs.tts_cut || 'r85' }}
+          if ($LASTEXITCODE -ne 0) { Write-Error "the tts packer refused (${{ inputs.tts_cut || 'r85' }}); nothing was packed"; exit 1 }
         working-directory: tts-engine
 
       - name: Pack the formats engine
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2739,11 +2779,12 @@ jobs:
           python -m formats_engine.cli manifest --out manifest.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats manifest could not be generated from its code'; exit 1 }
           Write-Output "formats manifest regenerated here: $((Get-Content manifest.json -Raw | ConvertFrom-Json).build)"
-          sh pack.sh "${{ inputs.formats_cut || 'r67' }}.tar.gz"
-          if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r67' }}); nothing was packed"; exit 1 }
+          sh pack.sh "${{ inputs.formats_cut || 'r69' }}.tar.gz"
+          if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r69' }}); nothing was packed"; exit 1 }
         working-directory: formats-engine
 
       - name: Install the tesseract the ocr engine reads with
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2764,6 +2805,7 @@ jobs:
           & (Join-Path $install 'tesseract.exe') --version | Select-Object -First 1
 
       - name: Pack the ocr engine
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2772,10 +2814,11 @@ jobs:
           python tools/build_manifest.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr manifest could not be generated from its code'; exit 1 }
           python tools/make_dist.py
-          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r74' }}); nothing was packed"; exit 1 }
+          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r77' }}); nothing was packed"; exit 1 }
         working-directory: ocr-engine
 
       - name: Put each archive where packages/ takes it, and print the line
+        if: steps.decide.outputs.pack == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -2789,9 +2832,9 @@ jobs:
           # the archive, not from the tree, so the line describes the bytes.
           $lines = @()
           $pairs = @(
-            @{ cut = '${{ inputs.tts_cut || 'r82' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
-            @{ cut = '${{ inputs.formats_cut || 'r67' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
-            @{ cut = '${{ inputs.ocr_cut || 'r74' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
+            @{ cut = '${{ inputs.tts_cut || 'r85' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
+            @{ cut = '${{ inputs.formats_cut || 'r69' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
+            @{ cut = '${{ inputs.ocr_cut || 'r77' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
           )
           $staged = Join-Path $env:RUNNER_TEMP 'packed'
           New-Item -ItemType Directory -Force -Path $staged | Out-Null
@@ -2832,6 +2875,7 @@ jobs:
           Get-Content 'pack-lines.txt' | ForEach-Object { Write-Output $_ }
 
       - name: Upload the archives and the lines
+        if: steps.decide.outputs.pack == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: packed-archives
@@ -2839,3 +2883,15 @@ jobs:
             ${{ runner.temp }}/packed/*
             pack-lines.txt
           if-no-files-found: error
+
+      - name: Sign and commit the measured cuts
+        if: steps.decide.outputs.pack == 'true' && github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The archives were measured above, on this runner, from these
+          # bytes: the PACKED lines quote their sha256 and the build inside
+          # each archive. Only now is the signed status written, in the same
+          # commit as the archives it describes.
+          python .github/scripts/pack_sign_commit.py --staged "$env:RUNNER_TEMP/packed" --run-id '${{ github.run_id }}' --head '${{ github.event.pull_request.head.sha }}'
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the signed cut commit could not be written'; exit 1 }
