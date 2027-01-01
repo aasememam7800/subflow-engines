@@ -18,6 +18,19 @@ Three pack runs on 1 January 2027 packed all three engines from the same trees:
 So two of three packers are reproducible from a different commit and one is not, and the
 difference is not the tree: it is the packer.
 
+## How this was found, which is the argument for the row
+
+Nobody set out to test reproducibility. The packer was run a second time on the same trees for
+an unrelated reason - re-cutting another engine - and the printed digests were compared
+because they happened to be on the same screen. formats and ocr matched what the earlier run
+had printed; tts did not.
+
+That is the whole case for making it a property the packer reports on every run. A property
+nobody checks is only ever visible by accident, and this one stayed invisible across three
+earlier pack runs. The next person who wonders whether a property is worth a check can read
+this row: it was noticed because two runs landed on the same screen, not because anything was
+looking.
+
 ## Why it matters
 
 `packages/EXPECTED.json` records a sha256 per cut, and the conformance job refuses to judge a
