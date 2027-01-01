@@ -1,9 +1,13 @@
 {
- "value": "86d509a2937031cb7fbb51963a138defa3a88a9477a0d800600dc0201d833dcc",
+ "value": "0cc47613bbfe981e2c1d374dcbf6f91ae462604290ebfcae29cc474e2252ab58",
  "files": [
   {
    "sha256": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125",
    "path": "tests/assets/fonts/LICENCE-NotoSansArabic.txt"
+  },
+  {
+   "sha256": "28cdf272d964b7778923242287497461b6d59dba94db2b5518b7b127e12ef604",
+   "path": "tests/test_published_identity.py"
   },
   {
    "sha256": "2d00854999ce369af9958d57604ee05236a0b40329ba25450f26f2996509038c",
@@ -12,10 +16,6 @@
   {
    "sha256": "4105e2c102790bd4f036fd582a053c54408398091bff40a07530fefbea8883a5",
    "path": "tests/test_layout.py"
-  },
-  {
-   "sha256": "4240e47082804c2ec30bc4ae9829180ea6b034a6335ec399c96d429e5ba6594b",
-   "path": "tests/test_published_identity.py"
   },
   {
    "sha256": "456fb9856ee7db59e3800b31d5ba2b8be2f4fb899ae148a0227061ab53b55115",

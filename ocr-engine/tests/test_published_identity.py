@@ -6,6 +6,7 @@ not, and the app reads the live answer rather than the table. A rule enforced by
 person reading a report survives until the next person, so it is enforced here."""
 from __future__ import annotations
 
+import json
 import re
 import tempfile
 from pathlib import Path
@@ -13,6 +14,7 @@ from pathlib import Path
 from ocr_engine import create_engine
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def _walk(node, where=""):
@@ -61,3 +63,36 @@ def test_the_identity_on_a_published_number_is_the_engines_own():
     wrong = [where for where, node in _walk(answer)
              if node.get("basis") == "measured" and named(node) not in (None, own)]
     assert not wrong, f"published numbers naming another installation: {wrong}"
+
+
+def test_the_shipped_manifest_names_only_the_identity_the_package_declares():
+    """A manifest that ships a number taken on another installation must fail loudly.
+
+    Today every record in measurements.json carries the current name, because migrate()
+    rewrites the earlier names of this installation to it, so the shipped manifest names
+    one digest and it is the package's own. That invariant is held by a mechanism in the
+    table and nothing asserted it at the output - this does, because an invariant enforced
+    only where it is produced is an invariant nobody checks.
+
+    If this fires, an earlier name has reached a manifest. That is not automatically
+    wrong - the two names may be one machine - but then the document needs a map of the
+    installations it uses, saying which names are one installation, and that map should be
+    built against the case this test found rather than against a hypothetical one. The
+    only place an earlier digest is allowed to appear today is measurements.json's
+    re_stamped.measured_under, beside the sentence that says the two names are one
+    installation.
+    """
+    from ocr_engine import measurements
+    own = measurements.document_identity()
+    if not own:
+        return  # the engine cannot name itself here; the gap tests own that case
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    found = [(where, node["measured_on"]["identity_sha256"])
+             for where, node in _walk(manifest)
+             if isinstance(node.get("measured_on"), dict)]
+    assert found, ("the shipped manifest carries no measured_on record at all, so this "
+                   "check saw nothing")
+    wrong = [f"{where} names {digest}" for where, digest in found if digest != own]
+    assert not wrong, (
+        "a shipped manifest naming an installation that is not the one the package "
+        f"declares ({own}): " + ", ".join(wrong))

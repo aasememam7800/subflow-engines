@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+b03bff6c4f11",
+ "build": "1.0.0+dda2d7f243e5",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -23,7 +23,7 @@
   "tools"
  ],
  "tests_digest": {
-  "value": "86d509a2937031cb7fbb51963a138defa3a88a9477a0d800600dc0201d833dcc"
+  "value": "0cc47613bbfe981e2c1d374dcbf6f91ae462604290ebfcae29cc474e2252ab58"
  },
  "live_volatile": [
   "$.live_probe"
