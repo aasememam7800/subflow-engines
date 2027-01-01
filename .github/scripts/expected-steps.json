@@ -138,16 +138,19 @@
   ],
   "pack": [
     "Check out the code",
+    "Decide whether this run packs",
     "Set up Python 3.11 (64-bit)",
     "Put the pinned FFmpeg on PATH",
     "Say which FFmpeg build this runner got",
     "Install what the engines declare",
     "Put Info-ZIP where the tts packer can find it",
+    "Regenerate the tts baseline and manifest",
     "Pack the tts engine",
     "Pack the formats engine",
     "Install the tesseract the ocr engine reads with",
     "Pack the ocr engine",
     "Put each archive where packages/ takes it, and print the line",
-    "Upload the archives and the lines"
+    "Upload the archives and the lines",
+    "Sign and commit the measured cuts"
   ]
 }
