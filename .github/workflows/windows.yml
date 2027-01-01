@@ -61,7 +61,7 @@ on:
       ocr_cut:
         description: 'Dispatch only, with pack: the cut label for the ocr archive'
         type: string
-        default: 'r77'
+        default: 'r78'
       remeasure_spacing:
         description: 'Dispatch only: seconds between the three re-measure passes'
         type: number
@@ -2841,7 +2841,7 @@ jobs:
           python tools/build_manifest.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr manifest could not be generated from its code'; exit 1 }
           python tools/make_dist.py
-          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r77' }}); nothing was packed"; exit 1 }
+          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r78' }}); nothing was packed"; exit 1 }
         working-directory: ocr-engine
 
       - name: Put each archive where packages/ takes it, and print the line
@@ -2861,7 +2861,7 @@ jobs:
           $pairs = @(
             @{ cut = '${{ inputs.tts_cut || 'r85' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
             @{ cut = '${{ inputs.formats_cut || 'r69' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
-            @{ cut = '${{ inputs.ocr_cut || 'r77' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
+            @{ cut = '${{ inputs.ocr_cut || 'r78' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
           )
           $staged = Join-Path $env:RUNNER_TEMP 'packed'
           New-Item -ItemType Directory -Force -Path $staged | Out-Null
