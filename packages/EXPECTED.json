@@ -14,18 +14,18 @@
       "file": "tts-engine.zip",
       "cut": "r85",
       "build": "0.4.0+43c1dd59a744",
-      "sha256": "369afc92d1b8a6b3c0ef6b9ce8808e299d071005af24662037f3c6af08cad977",
-      "job": "pack job in run 53073891993 (.github/workflows/windows.yml, pull_request, head 3063ddc)",
-      "line": "PACKED: r85 tts-engine.zip sha256 369afc92d1b8a6b3c0ef6b9ce8808e299d071005af24662037f3c6af08cad977 build 0.4.0+43c1dd59a744",
+      "sha256": "50d1cc68855a8e09756af15ce7c3a16e1814a7270e50e00ed3be6fd46eeef3de",
+      "job": "pack job in run 53075769162 (.github/workflows/windows.yml, pull_request, head 2c71aaf)",
+      "line": "PACKED: r85 tts-engine.zip sha256 50d1cc68855a8e09756af15ce7c3a16e1814a7270e50e00ed3be6fd46eeef3de build 0.4.0+43c1dd59a744",
       "status": "signed: tts r85 re-cut after review refused the first signed bytes (pt-BR declared in languages but missing from voices.by_language and accepts[].text_languages, which carried one grouped pt row) - pt-BR and pt-PT now stand apart in both fields, each citing the split artefact measured 2026-12-31; the eleven declared languages stay proven:false, online opt-in only, quality unmeasured until human listening. Manifest and mutation baseline regenerated on the pack runner, packer checks passed on these bytes."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
       "cut": "r77",
-      "build": "1.0.0+728068cd8a84",
-      "sha256": "032a060390db0b353de9b56361b658f00f3f018146f6993843d8ad469e61eb7d",
-      "job": "pack job in run 53073891993 (.github/workflows/windows.yml, pull_request, head 3063ddc)",
-      "line": "PACKED: r77 ocr-engine.tar.gz sha256 032a060390db0b353de9b56361b658f00f3f018146f6993843d8ad469e61eb7d build 1.0.0+728068cd8a84",
+      "build": "1.0.0+e9ba4eb91d24",
+      "sha256": "f8ace2ebc24185f14a14144b3dcfbf69e5672dc2f2f69e675b7fc0f423abc28a",
+      "job": "pack job in run 53075769162 (.github/workflows/windows.yml, pull_request, head 2c71aaf)",
+      "line": "PACKED: r77 ocr-engine.tar.gz sha256 f8ace2ebc24185f14a14144b3dcfbf69e5672dc2f2f69e675b7fc0f423abc28a build 1.0.0+e9ba4eb91d24",
       "status": "signed: ocr r77 re-cut after review refused the first signed bytes (ur excluded in the declaration only and still readable, hi/id/ms proven with quality null and no cost or evidence in the package, tests digest naming 25 of 26 files) - ur, hi, id and ms are now declared proven:false with offered_for empty and the read path refuses them by tag, by model name and inside a set, on the contract door, the pipeline and the CLI; proven means quality and cost evidence ships in this package. Every optional download is pinned with size, sha256, Apache-2.0 licence and explicit consent; ara+eng ship in the archive. Tests digest rebuilt in the pack step and manifest regenerated on the pack runner, packer checks passed on these bytes."
     }
   },

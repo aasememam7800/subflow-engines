@@ -15,8 +15,8 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
-| tts-engine.zip | r85, 0.4.0+43c1dd59a744 (signed) | 369afc92d1b8a6b3c0ef6b9ce8808e299d071005af24662037f3c6af08cad977 |
-| ocr-engine.tar.gz | r77, 1.0.0+728068cd8a84 (signed) | 032a060390db0b353de9b56361b658f00f3f018146f6993843d8ad469e61eb7d |
+| tts-engine.zip | r85, 0.4.0+43c1dd59a744 (signed) | 50d1cc68855a8e09756af15ce7c3a16e1814a7270e50e00ed3be6fd46eeef3de |
+| ocr-engine.tar.gz | r77, 1.0.0+e9ba4eb91d24 (signed) | f8ace2ebc24185f14a14144b3dcfbf69e5672dc2f2f69e675b7fc0f423abc28a |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
