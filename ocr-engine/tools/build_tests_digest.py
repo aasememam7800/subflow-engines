@@ -29,8 +29,10 @@ def digest() -> dict:
         "value": hashlib.sha256("\n".join(lines).encode()).hexdigest(),
         # PER-FILE LINES, because a single digest a reader cannot decompose is a number
         # they can only admire: with these they can hash their own copy and find which
-        # file differs. Twenty-five lines is cheap; the difference between a verifiable
-        # number and an unverifiable one is not.
+        # file differs. A few dozen lines is cheap; the difference between a verifiable
+        # number and an unverifiable one is not. This is rebuilt by
+        # tools/build_manifest.py in the pack step, so the signed cut cannot
+        # name a suite smaller than the one it carries.
         "files": [{"sha256": line.split("  ", 1)[0], "path": line.split("  ", 1)[1]}
                   for line in lines],
         "file_count": len(lines),
@@ -49,7 +51,7 @@ def digest() -> dict:
 def main() -> int:
     record = digest()
     TARGET.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {TARGET.relative_to(ROOT)}: {record['files']} files, {record['value']}")
+    print(f"wrote {TARGET.relative_to(ROOT)}: {record['file_count']} files, {record['value']}")
     return 0
 
 

@@ -140,10 +140,14 @@ TESSERACT_REFUSAL_NOTE = (
     "naming the version found and the range declared, and every run reports the "
     "binary, the tessdata and the version it used in routing.chosen")
 
-# proven is per language, not a blanket True: hi/id/ms are proven candidates on
-# synthetic burned-style CER measured 2026-12-31 (real burned corpus still
-# unmeasured, so no package is signed on this), and ur is declared unproven
-# with offered_for empty - Nastaliq CER failed, so it must not be offered.
+# proven is per language, not a blanket True, and it means one thing only:
+# quality and cost evidence for that language ships in this package. hi/id/ms
+# have synthetic burned-style CER measured outside the package (2026-12-31),
+# but no quality or cost record ships here, so they are declared unproven
+# with offered_for empty, exactly like ur, whose Nastaliq CER failed every
+# measurement. A language with offered_for empty is refused by the read path,
+# not merely hidden by a caller: declaring it is how the pinned download and
+# the reason it is not offered stay visible without making it readable.
 # Every optional download is pinned to one tessdata_best commit with size,
 # sha256, licence and explicit consent (fr/tr/hi/id/ms/ur measured wave 1,
 # de/ko/ja/es/zh-Hans from ocr-rest-pins measured 2026-12-31).
@@ -212,7 +216,7 @@ LANGUAGES = [
       "license": "Apache-2.0", "consent_required": True,
       "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"}},
     {"tag": "hi", "shipped": False, "name": "Hindi", "model": "hin",
-     "proven": True, "offered_for": ["image", "pdf", "video"], "limits": [],
+     "proven": False, "offered_for": [], "limits": [],
      "obtain": {"mechanism": "optional_download",
       "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/hin.traineddata",
       "file": "hin.traineddata", "size_bytes": 11895564,
@@ -220,7 +224,7 @@ LANGUAGES = [
       "license": "Apache-2.0", "consent_required": True,
       "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"}},
     {"tag": "id", "shipped": False, "name": "Indonesian", "model": "ind",
-     "proven": True, "offered_for": ["image", "pdf", "video"], "limits": [],
+     "proven": False, "offered_for": [], "limits": [],
      "obtain": {"mechanism": "optional_download",
       "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/ind.traineddata",
       "file": "ind.traineddata", "size_bytes": 8253606,
@@ -228,7 +232,7 @@ LANGUAGES = [
       "license": "Apache-2.0", "consent_required": True,
       "note": "pinned tessdata_best commit 62367fe704461011109aafb29855b0ebb74b6f3d; verify sha256 before use"}},
     {"tag": "ms", "shipped": False, "name": "Malay", "model": "msa",
-     "proven": True, "offered_for": ["image", "pdf", "video"], "limits": [],
+     "proven": False, "offered_for": [], "limits": [],
      "obtain": {"mechanism": "optional_download",
       "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/msa.traineddata",
       "file": "msa.traineddata", "size_bytes": 8230552,

@@ -721,6 +721,30 @@ def group_voices(voices) -> Dict[str, List]:
     return grouped
 
 
+PT_SPLIT_REF = ("file:measurements.json#artefacts."
+                "catalogue-edge-pt-split-2026-12-31")
+
+
+def _catalogue_counts(catalogue: dict) -> Dict[str, int]:
+    """Voice counts by declared language tag, Portuguese split apart.
+
+    The shipped catalogue record (2026-12-26) groups Portuguese as one
+    ``pt: 4`` row, while ``languages`` declares pt-BR on the split measured
+    2026-12-31 (pt-BR 2, pt-PT 2). Publishing the aggregate and the accepted
+    text languages from the grouped row left pt-BR declared in one field and
+    missing from the two fields describing the same catalogue. The split
+    artefact is the evidence for the two rows; a live catalogue already
+    groups by locale through group_voices, so this only rewrites the shipped
+    grouped row, and only when it still says four."""
+    counts = dict(catalogue.get("by_language") or {})
+    if catalogue.get("provider") == "edge" and counts.get("pt") == 4 \
+            and "pt-BR" not in counts and "pt-PT" not in counts:
+        del counts["pt"]
+        counts["pt-BR"] = 2
+        counts["pt-PT"] = 2
+    return counts
+
+
 class Engine:
     id = ID
 
@@ -800,7 +824,7 @@ class Engine:
     def build_manifest(self, provider=None, online_consent: bool = False) -> dict:
         catalogue = self._catalogue(provider, online_consent=online_consent)
         provider_name = catalogue["provider"]
-        counts = dict(catalogue["by_language"])
+        counts = _catalogue_counts(catalogue)
         genders = dict(catalogue["by_gender"])
         catalogue_ref = (f"file:measurements.json#artefacts.catalogue-{provider_name}-"
                          f"{catalogue['fetched_at']}")
@@ -884,8 +908,20 @@ class Engine:
                 "total": measured(catalogue["voices"], "voices",
                                   f"{provider_name} catalogue", source=provider_name,
                                   ref=catalogue_ref),
-                "by_language": {tag: measured(n, "voices", "catalogue", source=provider_name,
-                                              ref=catalogue_ref)
+                # pt-BR/pt-PT cite the split artefact that measured them
+                # apart; every other row cites the catalogue record. A row
+                # citing a record that groups it with another language is a
+                # number the cited evidence cannot confirm.
+                "by_language": {tag: measured(
+                                    n, "voices",
+                                    "edge catalogue pt-BR/pt-PT split"
+                                    if tag in ("pt-BR", "pt-PT") else "catalogue",
+                                    at="2026-12-31"
+                                    if tag in ("pt-BR", "pt-PT") else None,
+                                    source=provider_name,
+                                    ref=PT_SPLIT_REF
+                                    if tag in ("pt-BR", "pt-PT")
+                                    else catalogue_ref)
                                 for tag, n in sorted(counts.items())},
                 "by_gender": {g: measured(n, "voices", "catalogue", source=provider_name,
                                           ref=catalogue_ref)

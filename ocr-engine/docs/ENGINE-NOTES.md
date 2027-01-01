@@ -174,9 +174,10 @@ command that produces it:
   suite, the built pages it reads and the tools it imports, so a holder can run it in
   place; the dev-only corpora (.cache/corpus9, .cache/pages, .cache/video_en.mp4) do not
   ship, so the tests that need them skip with a reason. The manifest also carries
-  `tests_digest`: the value, the file set, the format and the sort, written at build time
-  by `tools/build_tests_digest.py` from the tree the suite was invoked in. At this cut it
-  is 25 files hashing to `cf0fa0bdca50eedda752ebe68e5b8b2f5e43a1c17bc58c80706cc3b07e7af784`,
+  `tests_digest`: the value, the file set, the format and the sort, rebuilt in the pack
+  step by `tools/build_manifest.py` calling `tools/build_tests_digest.py` before the
+  manifest that publishes it, from the tree being packed. At this cut it
+  is 26 files hashing to `eec0d2702d394cad519754820cedb17e1bc2b8577bcb890088181237a7d65978`,
   hashed from `tests/` in the same directory the suite ran in - the two are the same
   directory, and a record that did not say so would be a digest of unknown provenance.
   The number is a fact about the tree that digest names, not about the archive's bytes,

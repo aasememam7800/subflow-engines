@@ -1,16 +1,12 @@
 {
- "value": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c",
+ "value": "eec0d2702d394cad519754820cedb17e1bc2b8577bcb890088181237a7d65978",
  "files": [
-  {
-   "sha256": "01639580f4015ab3b9b45549f9c02d950c72f9ec4c5743981fe6bea8ca66ac9c",
-   "path": "tests/test_run.py"
-  },
   {
    "sha256": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125",
    "path": "tests/assets/fonts/LICENCE-NotoSansArabic.txt"
   },
   {
-   "sha256": "256e046d17bb20457eb9f33fe1631c544d8d91351ccd15de34f9cbd46db83f22",
+   "sha256": "15a0880651db6d7e6e3416027d4a1f8d49c077f8451a9d8c016cb6b545fca518",
    "path": "tests/test_defects.py"
   },
   {
@@ -22,16 +18,20 @@
    "path": "tests/test_published_identity.py"
   },
   {
+   "sha256": "4105e2c102790bd4f036fd582a053c54408398091bff40a07530fefbea8883a5",
+   "path": "tests/test_layout.py"
+  },
+  {
+   "sha256": "456fb9856ee7db59e3800b31d5ba2b8be2f4fb899ae148a0227061ab53b55115",
+   "path": "tests/test_run.py"
+  },
+  {
    "sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
    "path": "tests/assets/fonts/NotoSansArabic-Regular.ttf"
   },
   {
    "sha256": "57972836dc54a95723e055929f753548067b649b0bd618dd4afccdc163399d67",
    "path": "tests/test_tesseract.py"
-  },
-  {
-   "sha256": "5ecbfd5a63bdacc803d3638bc9f00690ff62d23df9c1627fe9a6733e780d0995",
-   "path": "tests/test_layout.py"
   },
   {
    "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
@@ -46,20 +46,24 @@
    "path": "tests/test_imageops.py"
   },
   {
-   "sha256": "72cd2de49969bf475b65b6c4bfab7b1e5a634da8b9dd3e68f563bf28aee3fe0b",
-   "path": "tests/test_cli.py"
-  },
-  {
    "sha256": "78f7e6bc587f491552916ae5c2862d32d86be319d4d071a8df0b36b5a18b5594",
    "path": "tests/assets/video_ar.json"
   },
   {
-   "sha256": "9abafd4f917daf96e180996c40b6ab0605507f26b636a1b5b148dbde993c9f5a",
+   "sha256": "852d96a43be92ca31dd85ddd30658a6ff7204a61304691f34f9c8aa3a46f34c8",
    "path": "tests/test_corpus_guard.py"
+  },
+  {
+   "sha256": "9fa0cf080eee3b7822376fdaa7415395b7d52d6ebf5e1ddfd13b54907f546c7e",
+   "path": "tests/conftest.py"
   },
   {
    "sha256": "a206f8d5d3482d643010b6cf0a8eef8dee53e70d02c9d7085f6681255a310079",
    "path": "tests/test_text.py"
+  },
+  {
+   "sha256": "a5ede6defe7aca6ef72b1e7f6f9c07f3c46536b8952115809ab7b1716ac5e1b1",
+   "path": "tests/test_suite_artefacts.py"
   },
   {
    "sha256": "b1b1d6c151b6b84543376ab27ae1465d8c5915c883322c5b5d0de89565f22025",
@@ -94,15 +98,15 @@
    "path": "tests/__init__.py"
   },
   {
-   "sha256": "e502e9288b6533c0847a142929dac0ae3d8676bfa45acb26414b78faf1a0679d",
-   "path": "tests/conftest.py"
+   "sha256": "ec5e7070668d6bf349bc07a1acfa36cd36fcb886d304271b8d827a6f3dfffb3a",
+   "path": "tests/test_cli.py"
   },
   {
-   "sha256": "ec8204320e2a67d9f1d8e4f49959b497c1f906f440391263179207a621b76be5",
+   "sha256": "f7a7a8d013b241821453c466b4d8455142351f98ec87705b27341b2b3801ee75",
    "path": "tests/test_machine_faults.py"
   }
  ],
- "file_count": 25,
+ "file_count": 26,
  "file_set": "every file under tests/, __pycache__ excluded",
  "format": "sha256 over newline-joined \"<sha256>  <path>\" lines, two spaces",
  "sort": "whole lines, so the order is by content hash first and path second",

@@ -6,6 +6,8 @@ import json
 import sys
 from pathlib import Path
 
+from .const import LANGUAGES
+from .errors import UnsupportedLanguageError
 from .imageops import SUPPORTED_SUFFIXES
 from .pipeline import OcrConfig, Reader as OcrEngine, to_srt, to_tsv, to_vtt
 
@@ -92,12 +94,25 @@ def _config(args) -> OcrConfig:
     )
 
 
+def _offered_models() -> set[str]:
+    """Model names this engine offers, from the declaration itself."""
+    models = set()
+    for row in LANGUAGES:
+        if row.get("offered_for"):
+            models.update(row["model"].split("+"))
+    return models
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     if args.command == "langs":
+        # Offered and installed, not merely installed: a declared-but-unoffered
+        # model sitting in tessdata (urd, hin, ind, msa) is not a language
+        # this engine will read, and listing it here offered it by the back door.
         engine = OcrEngine(OcrConfig(tessdata=args.tessdata, binary=args.tesseract))
-        print("\n".join(sorted(engine.tesseract.available_langs())))
+        installed = engine.tesseract.available_langs()
+        print("\n".join(sorted(installed & _offered_models())))
         return 0
 
     if args.command == "doctor":
@@ -112,28 +127,32 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     engine = OcrEngine(_config(args))
-    if args.command == "image":
-        result = engine.image(args.path)
-        default_format = "txt"
-    elif args.command == "batch":
-        folder = Path(args.path)
-        if not folder.is_dir():
-            print(f"not a directory: {folder}", file=sys.stderr)
-            return 2
-        files = sorted(p for p in folder.iterdir() if p.suffix.lower() in SUPPORTED_SUFFIXES)
-        if not files:
-            print(f"no images in {folder}", file=sys.stderr)
-            return 2
-        result = engine.images(files)
-        default_format = "txt"
-    elif args.command == "pdf":
-        result = engine.pdf(args.path, dpi=args.dpi, first=args.first, last=args.last)
-        default_format = "txt"
-    elif args.command == "video":
-        result = engine.video(args.path, fps=args.fps, start=args.start, duration=args.duration)
-        default_format = "srt"
-    else:  # pragma: no cover
-        raise SystemExit(f"unknown command {args.command}")
+    try:
+        if args.command == "image":
+            result = engine.image(args.path)
+            default_format = "txt"
+        elif args.command == "batch":
+            folder = Path(args.path)
+            if not folder.is_dir():
+                print(f"not a directory: {folder}", file=sys.stderr)
+                return 2
+            files = sorted(p for p in folder.iterdir() if p.suffix.lower() in SUPPORTED_SUFFIXES)
+            if not files:
+                print(f"no images in {folder}", file=sys.stderr)
+                return 2
+            result = engine.images(files)
+            default_format = "txt"
+        elif args.command == "pdf":
+            result = engine.pdf(args.path, dpi=args.dpi, first=args.first, last=args.last)
+            default_format = "txt"
+        elif args.command == "video":
+            result = engine.video(args.path, fps=args.fps, start=args.start, duration=args.duration)
+            default_format = "srt"
+        else:  # pragma: no cover
+            raise SystemExit(f"unknown command {args.command}")
+    except UnsupportedLanguageError as exc:
+        print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
 
     fmt = args.format or default_format
     if fmt == "json":

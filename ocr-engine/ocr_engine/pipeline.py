@@ -195,11 +195,39 @@ class Reader:
                 return row["model"]
         return lang
 
+    @staticmethod
+    def _refuse_unoffered(lang: str) -> None:
+        """Declared is not offered, on this door too.
+
+        The contract class refuses an unoffered language before it reaches
+        here, but the CLI and a direct Reader call arrive without it. A row
+        with offered_for empty (ur, hi, id, ms) is refused by tag or by model
+        name, alone or inside a set, even when its model file is installed:
+        returning a confident reading for the one language the record says
+        failed, or has no evidence in this package, is the defect this closes."""
+        from .const import LANGUAGES
+        from .errors import UnsupportedLanguageError
+        unoffered = {}
+        for row in LANGUAGES:
+            if not row.get("offered_for"):
+                unoffered[row["tag"].lower()] = row["tag"]
+                unoffered[row["model"].split("+")[0].lower()] = row["tag"]
+        for part in str(lang).split("+"):
+            tag = unoffered.get(part.strip().lower())
+            if tag:
+                raise UnsupportedLanguageError(
+                    f"language {tag!r} is declared but not offered: proven "
+                    "is false and offered_for is empty, so this engine will "
+                    "not read it until quality and cost evidence ships in "
+                    "the package and it is offered")
+
     def _resolve_lang(self, img: Image.Image, psm: int) -> tuple[dict, str]:
         """Run recognition, resolving `auto` by script: a broad pass, then a
         focused pass on the dominant script, keeping whichever scores higher."""
         if self.config.lang != "auto":
+            self._refuse_unoffered(self.config.lang)
             model = self._model_for(self.config.lang)
+            self._refuse_unoffered(model)
             return self._run_lang(img, model, psm), model
         available = self.tesseract.available_langs()
         # the broad pass exists to guess the script, not to read the page: joining

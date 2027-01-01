@@ -55,6 +55,31 @@ def test_manifest_shape_and_numbers():
     assert all(row.get("field") and row.get("reason") for row in manifest["scope_excluded"])
 
 
+def test_pt_br_is_in_the_catalogue_aggregate_and_accepted_languages():
+    """pt-BR was declared in languages and missing from the same catalogue's
+    aggregate and accepted-input list, which carried one grouped pt row.
+
+    The generated manifest must carry pt-BR and pt-PT apart in
+    voices.by_language and accepts[].text_languages, each citing the split
+    artefact that measured them, with no grouped pt row left. Mutation:
+    publish the shipped catalogue counts unsplit and this goes red."""
+    manifest = contract.Engine(
+        state_path="/tmp/never-written.json").build_manifest()
+    by_language = manifest["voices"]["by_language"]
+    assert "pt" not in by_language, sorted(by_language)
+    for tag in ("pt-BR", "pt-PT"):
+        row = by_language[tag]
+        assert row["value"] == 2, (tag, row)
+        assert row["sample_ref"].endswith(
+            "catalogue-edge-pt-split-2026-12-31"), (tag, row)
+        assert row["measured_at"] == "2026-12-31", (tag, row)
+    accepted = manifest["accepts"][0]["text_languages"]
+    assert "pt-BR" in accepted and "pt-PT" in accepted, accepted
+    assert "pt" not in accepted, accepted
+    declared = [row["tag"] for row in manifest["languages"]]
+    assert "pt-BR" in declared, declared
+
+
 def test_every_measurement_names_its_basis_and_date():
     manifest = contract.Engine(state_path="/tmp/never-written.json").manifest()
     ram = manifest["resources"]["ram_mb"]

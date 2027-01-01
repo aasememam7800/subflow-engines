@@ -290,7 +290,7 @@ def manifest() -> dict:
                 {"code": "cancelled", "note": "the caller cancelled the job"},
                 {"code": "input_too_large", "note": "the file is over the declared size limit"},
                 {"code": "unsupported_input", "note": "the file is not a format this engine reads"},
-                {"code": "unsupported_language", "note": "the language tag is not one this engine declares"},
+                {"code": "unsupported_language", "note": "the language tag is not one this engine declares, or it is declared but not offered (proven false, offered_for empty) and the read path refuses it"},
                 {"code": "tesseract_missing", "note": "no tesseract binary was found"},
                 {"code": "tesseract_version_unsupported", "note": "the binary is outside the measured range"},
                 {"code": "tesseract_failed", "note": "the binary failed and named nothing more specific"},
@@ -536,8 +536,10 @@ def _quality_record(tag: str) -> dict:
         rec = measurements.record(record_id)
     except KeyError:
         # A declared language with no quality record in this package (hi/id/ms
-        # synthetic CER and ur are measured outside it) says so, instead of
+        # synthetic CER measured outside it, ur failed) says so, instead of
         # crashing the whole capability answer or borrowing another language.
+        # Those rows are proven false and offered for nothing, and the read
+        # path refuses them; proven means evidence ships in this package.
         return {"measured": False}
     values = [float(v) for v in rec.get("values") or []]
     raws = [float(v) for v in rec.get("raw_values") or []]

@@ -67,9 +67,10 @@ def test_every_declared_language_has_pages_the_suite_reads():
     be written somewhere a reader can find it."""
     pages = _pages_module().PAGES
     # A language declared unproven and offered for nothing (ur: Nastaliq CER
-    # failed, offered_for empty) is the named declaration this docstring
-    # allows; it makes no claim a page set would back. Every proven or
-    # offered language still needs pages the suite reads.
+    # failed; hi/id/ms: no quality or cost evidence ships in the package) is
+    # the named declaration this docstring allows; it makes no claim a page
+    # set would back, and the read path refuses it. Every proven or offered
+    # language still needs pages the suite reads.
     missing = [row["tag"] for row in const.LANGUAGES
                if (row.get("proven") or row.get("offered_for"))
                and not pages.get(row["tag"])]

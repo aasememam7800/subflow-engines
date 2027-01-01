@@ -33,6 +33,23 @@ def test_cli_lists_languages():
     proc = _run("langs")
     assert proc.returncode == 0
     assert "ara" in proc.stdout and "eng" in proc.stdout
+    # Declared-but-unoffered models are not listed even when installed:
+    # listing urd/hin/ind/msa here offered them by the back door.
+    listed = set(proc.stdout.split())
+    assert not listed & {"urd", "hin", "ind", "msa"}, proc.stdout
+
+
+def test_cli_refuses_a_declared_but_unoffered_language(sample):
+    """--lang urd must be refused by name, not read confidently.
+
+    ur is declared proven false with offered_for empty because Nastaliq CER
+    failed every measurement; the CLI door honours the same refusal as the
+    contract class. Mutation: drop the pipeline refusal and this read runs."""
+    proc = _run("image", sample("latin", "clean")["file"],
+                "--lang", "urd", "--format", "json")
+    assert proc.returncode == 2, (proc.returncode, proc.stdout, proc.stderr)
+    assert "unsupported_language" in proc.stderr, proc.stderr
+    assert "not offered" in proc.stderr, proc.stderr
 
 
 def test_cli_reports_environment():
