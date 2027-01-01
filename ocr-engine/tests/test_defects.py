@@ -480,11 +480,15 @@ def test_the_tests_digest_names_every_test_file():
                 f"{hashlib.sha256(path.read_bytes()).hexdigest()}  "
                 f"{path.relative_to(root).as_posix()}")
     lines.sort()
-    digest = docs.manifest()["tests_digest"]
-    assert digest["file_count"] == len(lines), digest
-    assert digest["value"] == hashlib.sha256(
-        "\n".join(lines).encode()).hexdigest(), digest
-    assert [f"{row['sha256']}  {row['path']}" for row in digest["files"]] == lines
+    record = json.loads(
+        (root / "ocr_engine" / "tests_digest.json").read_text(encoding="utf-8"))
+    assert record["file_count"] == len(lines), record
+    assert record["value"] == hashlib.sha256(
+        "\n".join(lines).encode()).hexdigest(), record
+    assert [f"{row['sha256']}  {row['path']}" for row in record["files"]] == lines
+    # The manifest publishes the value only (no bare count, no prose); it has
+    # to be this record's value, not a stale one beside it.
+    assert docs.manifest()["tests_digest"] == {"value": record["value"]}
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the fake tesseract is a #!/bin/sh script and Windows refuses to execute it (WinError 193), so the engine reports internal_error instead of tesseract_version_unsupported; this tests the fixture mechanism, not the product, and the refusal is still reached where the script runs")

@@ -1,12 +1,12 @@
 {
- "value": "eec0d2702d394cad519754820cedb17e1bc2b8577bcb890088181237a7d65978",
+ "value": "c3b4518940b694dc9065912d5381e59f98a18e7f99e48bbb574fd49159ada15a",
  "files": [
   {
    "sha256": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125",
    "path": "tests/assets/fonts/LICENCE-NotoSansArabic.txt"
   },
   {
-   "sha256": "15a0880651db6d7e6e3416027d4a1f8d49c077f8451a9d8c016cb6b545fca518",
+   "sha256": "2a481a1cc71fab710c3f647f71a6d72a671d5690245222f5fb106851fe32fd4d",
    "path": "tests/test_defects.py"
   },
   {

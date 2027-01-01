@@ -177,7 +177,7 @@ command that produces it:
   `tests_digest`: the value, the file set, the format and the sort, rebuilt in the pack
   step by `tools/build_manifest.py` calling `tools/build_tests_digest.py` before the
   manifest that publishes it, from the tree being packed. At this cut it
-  is 26 files hashing to `eec0d2702d394cad519754820cedb17e1bc2b8577bcb890088181237a7d65978`,
+  is 26 files hashing to `c3b4518940b694dc9065912d5381e59f98a18e7f99e48bbb574fd49159ada15a`,
   hashed from `tests/` in the same directory the suite ran in - the two are the same
   directory, and a record that did not say so would be a digest of unknown provenance.
   The number is a fact about the tree that digest names, not about the archive's bytes,
