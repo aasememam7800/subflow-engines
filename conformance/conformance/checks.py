@@ -1789,16 +1789,31 @@ def _under(path, roots):
                or path.startswith(root + "[") for root in roots)
 
 
-def package_files(root):
-    """Every file in the package the hash covers: the tree minus the contract's exclusions."""
+def package_files(root, skip=("manifest.json",)):
+    """Every file in the package the hash covers: the tree minus the contract's exclusions.
+
+    `skip` is the set of paths, relative to `root`, to leave out. The contract skips the
+    manifest at the package ROOT only, so a package walk passes that one name and a walk
+    of a declared directory passes nothing: a `manifest.json` inside a declared directory
+    is a shipped file, and the engine that made the package counts it in its build id.
+
+    Skipping the name at any depth is the defect this parameter exists to end. r69 shipped
+    `corpus/manifest.json`; the engine's root-only rule counted it and declared
+    1.0.0+fe5e13c16934, this function dropped it and the gate published 1.0.0+29be41d3d848
+    for the same bytes, and a reader had two numbers and no way to tell which was the
+    package. The exclusion is a path, not a word.
+    """
     found = []
     for base, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in spec.BUILD_EXCLUDED_DIRS)
+        prefix = os.path.relpath(base, root)
         for name in sorted(files):
-            if name.endswith(".pyc") or name in spec.BUILD_EXCLUDED_FILES:
+            if name.endswith(".pyc"):
                 continue
-            found.append(os.path.relpath(os.path.join(base, name), root)
-                         .replace(os.sep, "/"))
+            rel = name if prefix == os.curdir else f"{prefix.replace(os.sep, '/')}/{name}"
+            if rel in skip:
+                continue
+            found.append(rel)
     return sorted(found)
 
 
@@ -1808,7 +1823,9 @@ def expand_shipped(declared, root):
     for entry in declared:
         target = os.path.join(root, entry)
         if os.path.isdir(target):
-            for rel in package_files(target):
+            # nothing is skipped inside a declared directory: the root-only manifest
+            # exclusion belongs to the package root, and this walk starts below it
+            for rel in package_files(target, skip=()):
                 covered.add(f"{entry.rstrip('/')}/{rel}")
         elif os.path.isfile(target):
             covered.add(entry)

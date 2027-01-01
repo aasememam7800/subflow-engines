@@ -167,6 +167,45 @@ def test_shipped_archive_carries_no_bytecode_and_names_itself(tmp_path):
         os.path.join(ROOT, "conformance", "spec.py"), encoding="utf-8").read()
 
 
+def test_a_nested_manifest_is_a_shipped_file_and_the_root_one_is_not(tmp_path):
+    """The contract skips the manifest at the package root only.
+
+    A `manifest.json` inside a declared directory is a shipped file, and the engine that
+    made the package counts it in its build id. A gate that skipped the name at any depth
+    hashed a different set and published a different number for the same bytes: r69 shipped
+    `corpus/manifest.json`, the engine declared 1.0.0+fe5e13c16934, the gate said
+    1.0.0+29be41d3d848, and nothing in either document said which file was in dispute.
+    This case is the disagreement in one tree: the root manifest is not a shipped file, the
+    nested one is, and the digest is the one the contract's own arithmetic gives over both
+    the nested manifest and its neighbours.
+    """
+    import hashlib
+    root = tmp_path / "pkg"
+    (root / "corpus").mkdir(parents=True)
+    (root / "manifest.json").write_text('{"version": "1.0.0"}', encoding="utf-8")
+    (root / "corpus" / "manifest.json").write_text('{"rows": 2}', encoding="utf-8")
+    (root / "corpus" / "a.png").write_bytes(b"\x89PNG\r\n")
+
+    files = checks.package_files(str(root))
+    assert "manifest.json" not in files
+    assert "corpus/manifest.json" in files
+
+    covered, missing = checks.expand_shipped(["corpus"], str(root))
+    assert missing == []
+    assert "corpus/manifest.json" in covered, (
+        "a manifest inside a declared directory is a shipped file; skipping it by name "
+        "anywhere is how the gate and the engine came to publish two build ids for r69")
+    assert covered == {"corpus/manifest.json", "corpus/a.png"}
+
+    expected_rows = sorted(
+        (rel, hashlib.sha256((root / rel).read_bytes()).hexdigest())
+        for rel in ("corpus/a.png", "corpus/manifest.json"))
+    expected = "1.0.0+" + hashlib.sha256(
+        "".join(f"{digest}  {rel}\n" for rel, digest in expected_rows)
+        .encode("utf-8")).hexdigest()[:12]
+    assert checks.tree_build("1.0.0", str(root), sorted(covered)) == expected
+
+
 def test_the_contract_set_is_resolved_and_names_its_source():
     from conformance import contract
     nothing = contract.resolve()
