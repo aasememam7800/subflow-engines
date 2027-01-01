@@ -1,5 +1,21 @@
 # Changes an engine has to make
 
+## 1.5.1 — the build-id exclusion is a path, not a name
+
+- **No engine change.** Nothing an engine does differently; this is the gate's own
+  arithmetic, corrected.
+- **The manifest is skipped at the package root only, as the contract says.** The gate's
+  file walk dropped any file called `manifest.json` at any depth, and the coverage check
+  used the same set, so a `manifest.json` inside a declared directory was excluded from
+  the hash *and* from coverage - it could ship unhashed and unflagged. r69 shipped
+  `corpus/manifest.json`; the engine counted it and declared `1.0.0+fe5e13c16934`, the
+  gate dropped it and published `1.0.0+29be41d3d848` for the same bytes. That pair was
+  read for a night as a build id that depends on the machine. It was this rule.
+- **The case is in the gate's own tests.** A tree with a root manifest and a nested one
+  now asserts that the root one is not a shipped file, that the nested one is, and that
+  the digest is the contract's own arithmetic over the nested set. It fails under the old
+  rule.
+
 ## 1.5.0 — two refusals become contract, and the harness does what the app does
 
 - **Contract 1.5: an online provider is named, and consent is affirmed.** A job that

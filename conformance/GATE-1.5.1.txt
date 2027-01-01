@@ -1,0 +1,50 @@
+Gate 1.5.1, the archive this repository's conformance tree now corresponds to.
+
+archive: conformance/gate-archive/conformance-gate-1.5.1.tar-948e2f57-d35e7059.gz
+sha256: 948e2f575ce9294e20b93129774a7641a53a1a3a39bf86b2c923c8bdb66e006d
+bytes: 173091
+unpacks to: conformance/
+gate reports: GATE_VERSION 1.5.1 (printed by the job from the unpacked package, not from this file)
+contract set: judges 1.3 to 1.5, implemented 1.5
+
+The hash is the identity, not the version: two archives can carry the same version
+number, and the conformance job fails if the archive on disk does not hash to the
+value above. The two fields in the file name are the first eight of this archive's
+sha256 and the first eight of the digest of the uncompressed tar inside it. The
+older archives' second field cannot be recomputed from the archive, so it is left
+as the builder wrote it rather than guessed at.
+
+Supersedes 1.5.0 (91765fe2). The archive is the tree without the things that cannot
+be inside the archive it names: gate-archive/ itself, GATE-ARCHIVE.txt, and the
+versioned records GATE-1.x.y.txt and gate-1.x.y/, which is the same set the
+conformance job skips when it compares the tree to the archive.
+
+WHAT 1.5.1 CHANGES.
+
+One rule, and it is the gate's own arithmetic rather than anything an engine does.
+
+  * The build-id file walk skips the manifest at the package ROOT only, as the
+    contract says, and the coverage check uses the same set. It used to skip the name
+    `manifest.json` at any depth, so a `manifest.json` inside a declared directory was
+    excluded from the hash and from coverage both: it could ship unhashed and unflagged.
+  * The measurement that proves it: the signed r69 ocr archive ships
+    `corpus/manifest.json`. The engine's root-only rule counted it, 241 files, and
+    declared `1.0.0+fe5e13c16934`; the gate's by-name-anywhere rule dropped it, 240
+    files, and published `1.0.0+29be41d3d848` for the same bytes. Running the gate's
+    rule over the archive extracted on Linux reproduces `29be41d3d848` exactly, so the
+    Windows job that printed it was not a platform difference. That pair was read for a
+    night as a build id that depends on the machine; it was this rule.
+  * A package that does ship a nested `manifest.json` would have had the gate publish a
+    number the engine never declared, with nothing in either document naming the file in
+    dispute. No cut in the fleet ships one today, so no number in the fleet moves.
+  * The case is in the gate's own tests: a tree with a root manifest and a nested one
+    asserts that the root one is not a shipped file, that the nested one is, and that
+    the digest is the contract's arithmetic over the nested set. It fails under the old
+    rule, which is the only reason to trust it.
+
+WHAT IT DOES NOT DO.
+
+It does not sign itself. The hash above proves internal consistency - the tree in this
+repository is the one this record names - and says nothing about who built it. The
+authenticity control is the builder's signature over the archive, and this archive is
+unsigned until that signature exists; GATE-1.5.0.txt made the same distinction.
