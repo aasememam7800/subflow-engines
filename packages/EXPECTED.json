@@ -22,11 +22,11 @@
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
       "cut": "r77",
-      "build": "1.0.0+0f2bffc28498",
-      "sha256": "f5b3fb6fdf467d6573c8a0b42c865901622c4240580c6d9b133a9ee3cc6f68fb",
-      "job": "pack job in run 53064513742 (.github/workflows/windows.yml, pull_request, head 2ca77c9)",
-      "line": "PACKED: r77 ocr-engine.tar.gz sha256 f5b3fb6fdf467d6573c8a0b42c865901622c4240580c6d9b133a9ee3cc6f68fb build 1.0.0+0f2bffc28498",
-      "status": "signed: ocr r77 declares hi/id/ms proven candidates and ur proven:false with offered_for empty - ur is not offered, its Nastaliq CER failed every measurement, and it stays unoffered until a real Nastaliq corpus or a better model passes. Every optional download is pinned with size, sha256, Apache-2.0 licence and explicit consent; ara+eng ship in the archive. Manifest regenerated on the pack runner, packer checks passed on these bytes."
+      "build": "1.0.0+e72bc1f21ee7",
+      "sha256": "4f588d7bdff13448896c8840be0a0a60267959badbac1e72be4d3c384c01f14c",
+      "job": "pack job in run 53069781146 (.github/workflows/windows.yml, pull_request, head 82b80b0)",
+      "line": "PACKED: r77 ocr-engine.tar.gz sha256 4f588d7bdff13448896c8840be0a0a60267959badbac1e72be4d3c384c01f14c build 1.0.0+e72bc1f21ee7",
+      "status": "signed: ocr r77 re-cut after CI refused the first signed bytes (bare size_bytes in the manifest; language_cost_not_measured undeclared in the suite exemption list) - declares hi/id/ms proven candidates and ur proven:false with offered_for empty - ur is not offered, its Nastaliq CER failed every measurement, and it stays unoffered until a real Nastaliq corpus or a better model passes. Every optional download is pinned with size, sha256, Apache-2.0 licence and explicit consent; ara+eng ship in the archive. Manifest regenerated on the pack runner, packer checks passed on these bytes."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",

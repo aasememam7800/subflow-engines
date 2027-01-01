@@ -3,7 +3,7 @@
  "id": "ocr",
  "name": "ocr",
  "version": "1.0.0",
- "build": "1.0.0+0f2bffc28498",
+ "build": "1.0.0+e72bc1f21ee7",
  "shipped_paths": [
   "AUDIT.md",
   "CONTRACT.md",
@@ -340,7 +340,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/fra.traineddata",
     "file": "fra.traineddata",
-    "size_bytes": 3972885,
+    "size_bytes": {
+     "value": 3972885,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of fra.traineddata at the pinned tessdata_best commit, sha256 907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913"
+     ],
+     "sample_ref": null
+    },
     "sha256": "907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -363,7 +375,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/deu.traineddata",
     "file": "deu.traineddata",
-    "size_bytes": 8628461,
+    "size_bytes": {
+     "value": 8628461,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of deu.traineddata at the pinned tessdata_best commit, sha256 8407331d6aa0229dc927685c01a7938fc5a641d1a9524f74838cdac599f0d06e"
+     ],
+     "sample_ref": null
+    },
     "sha256": "8407331d6aa0229dc927685c01a7938fc5a641d1a9524f74838cdac599f0d06e",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -386,7 +410,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/tur.traineddata",
     "file": "tur.traineddata",
-    "size_bytes": 7456265,
+    "size_bytes": {
+     "value": 7456265,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of tur.traineddata at the pinned tessdata_best commit, sha256 e0c3338dc17503dc7d335a507c9ae01b2b46cfd07561171e1e1ac55d85e8e438"
+     ],
+     "sample_ref": null
+    },
     "sha256": "e0c3338dc17503dc7d335a507c9ae01b2b46cfd07561171e1e1ac55d85e8e438",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -409,7 +445,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/kor.traineddata",
     "file": "kor.traineddata",
-    "size_bytes": 12528128,
+    "size_bytes": {
+     "value": 12528128,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of kor.traineddata at the pinned tessdata_best commit, sha256 f888d4038348a0c3d25151e7f452bda0d74ca275b18cab146798bcbb94084fff"
+     ],
+     "sample_ref": null
+    },
     "sha256": "f888d4038348a0c3d25151e7f452bda0d74ca275b18cab146798bcbb94084fff",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -432,7 +480,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/jpn.traineddata",
     "file": "jpn.traineddata",
-    "size_bytes": 14330109,
+    "size_bytes": {
+     "value": 14330109,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of jpn.traineddata at the pinned tessdata_best commit, sha256 36bdf9ac823f5911e624c30d0553e890b8abc7c31a65b3ef14da943658c40b79"
+     ],
+     "sample_ref": null
+    },
     "sha256": "36bdf9ac823f5911e624c30d0553e890b8abc7c31a65b3ef14da943658c40b79",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -455,7 +515,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/spa.traineddata",
     "file": "spa.traineddata",
-    "size_bytes": 13570187,
+    "size_bytes": {
+     "value": 13570187,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of spa.traineddata at the pinned tessdata_best commit, sha256 e2c1ffdad8b30f26c45d4017a9183d3a7f9aa69e59918be4f88b126fac99ab2c"
+     ],
+     "sample_ref": null
+    },
     "sha256": "e2c1ffdad8b30f26c45d4017a9183d3a7f9aa69e59918be4f88b126fac99ab2c",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -478,7 +550,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/chi_sim.traineddata",
     "file": "chi_sim.traineddata",
-    "size_bytes": 13077423,
+    "size_bytes": {
+     "value": 13077423,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of chi_sim.traineddata at the pinned tessdata_best commit, sha256 4fef2d1306c8e87616d4d3e4c6c67faf5d44be3342290cf8f2f0f6e3aa7e735b"
+     ],
+     "sample_ref": null
+    },
     "sha256": "4fef2d1306c8e87616d4d3e4c6c67faf5d44be3342290cf8f2f0f6e3aa7e735b",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -501,7 +585,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/hin.traineddata",
     "file": "hin.traineddata",
-    "size_bytes": 11895564,
+    "size_bytes": {
+     "value": 11895564,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of hin.traineddata at the pinned tessdata_best commit, sha256 bd2e65a2184af08a167b0be2439e91fa5edbc4394399ca2f692b843ae26e78d6"
+     ],
+     "sample_ref": null
+    },
     "sha256": "bd2e65a2184af08a167b0be2439e91fa5edbc4394399ca2f692b843ae26e78d6",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -524,7 +620,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/ind.traineddata",
     "file": "ind.traineddata",
-    "size_bytes": 8253606,
+    "size_bytes": {
+     "value": 8253606,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of ind.traineddata at the pinned tessdata_best commit, sha256 1f6596041ffb4cd5094e5f98764db43cfde04edb8f02b988f90ebc1353ac73b8"
+     ],
+     "sample_ref": null
+    },
     "sha256": "1f6596041ffb4cd5094e5f98764db43cfde04edb8f02b988f90ebc1353ac73b8",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -547,7 +655,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/msa.traineddata",
     "file": "msa.traineddata",
-    "size_bytes": 8230552,
+    "size_bytes": {
+     "value": 8230552,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of msa.traineddata at the pinned tessdata_best commit, sha256 2fa693701d2fb3685cf3e0a64bc1bfb97d66a50f93c07b2ebc0ff360ea62621f"
+     ],
+     "sample_ref": null
+    },
     "sha256": "2fa693701d2fb3685cf3e0a64bc1bfb97d66a50f93c07b2ebc0ff360ea62621f",
     "license": "Apache-2.0",
     "consent_required": true,
@@ -570,7 +690,19 @@
     "mechanism": "optional_download",
     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/62367fe704461011109aafb29855b0ebb74b6f3d/urd.traineddata",
     "file": "urd.traineddata",
-    "size_bytes": 7994323,
+    "size_bytes": {
+     "value": 7994323,
+     "unit": "bytes",
+     "basis": "derived",
+     "measured_at": null,
+     "expires_at": "2027-03-31",
+     "sample": null,
+     "source": null,
+     "derived_from": [
+      "byte count of urd.traineddata at the pinned tessdata_best commit, sha256 65af3f6e50a3c3df15d7b405aab5d467e53433207745c8f5be5b8ff1a58a67c8"
+     ],
+     "sample_ref": null
+    },
     "sha256": "65af3f6e50a3c3df15d7b405aab5d467e53433207745c8f5be5b8ff1a58a67c8",
     "license": "Apache-2.0",
     "consent_required": true,

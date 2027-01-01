@@ -16,10 +16,12 @@ so in the same vocabulary as a check that failed.
 | --- | --- | --- |
 | formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
 | tts-engine.zip | r85, 0.4.0+a7273b22103f (signed) | 631a0a6e57fad6453f2bf6f0712dc7b29dc610026df1e1f62ac47a9e0496ae40 |
-| ocr-engine.tar.gz | r77, 1.0.0+0f2bffc28498 (signed) | f5b3fb6fdf467d6573c8a0b42c865901622c4240580c6d9b133a9ee3cc6f68fb |
+| ocr-engine.tar.gz | r77, 1.0.0+e72bc1f21ee7 (signed) | 4f588d7bdff13448896c8840be0a0a60267959badbac1e72be4d3c384c01f14c |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
+ocr r77 was re-cut under the same number after CI refused the first signed bytes (a bare size_bytes in the manifest and the language_cost_not_measured record undeclared in the suite's exemption list); tts r85 did not move. ur stays declared unproven and not offered.
+
 tts r85 and ocr r77 are signed cuts: the language-declaration change, packed and measured in one job, archives and records in one commit. ur is declared unproven and not offered; the eleven declared TTS languages are unproven and unmeasured until human listening is done. formats r69 remains an unsigned candidate.
  They said r64, r76 and r69 while
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
