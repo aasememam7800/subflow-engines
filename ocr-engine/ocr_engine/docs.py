@@ -224,6 +224,34 @@ def _tests_digest() -> dict:
     return {"value": record.get("value")}
 
 
+def _obtain(row: dict):
+    """How a language that does not ship is obtained, size enveloped.
+
+    The pinned download size is a number in the manifest, so it carries an
+    envelope like every other number there: a bare size_bytes read as a
+    measurement with no unit, no basis and no artefact, and the gate
+    refused the signed r77 cut for it. The value is the byte count of the
+    pinned file, derived from the file and digest the same record names,
+    so a reader can recount it from exactly what would be downloaded.
+    """
+    if row.get("shipped"):
+        return None
+    obtain = row.get("obtain")
+    if not obtain:
+        return {"mechanism": "optional_download",
+                "url": const.OPTIONAL_MODEL_URL,
+                "note": const.OPTIONAL_MODEL_SOURCE}
+    obtain = dict(obtain)
+    size = obtain.get("size_bytes")
+    if isinstance(size, int) and not isinstance(size, bool):
+        obtain["size_bytes"] = envelope.derived(
+            size, "bytes",
+            derived_from=[f"byte count of {obtain.get('file')} at the pinned "
+                          f"tessdata_best commit, sha256 "
+                          f"{obtain.get('sha256')}"])
+    return obtain
+
+
 def manifest() -> dict:
     return {
         "contract_version": const.CONTRACT_VERSION,
@@ -338,11 +366,7 @@ def manifest() -> dict:
                        "proven": bool(row.get("proven", True)),
                        "shipped": bool(row.get("shipped")),
                        "model_variant": const.MODEL_VARIANT,
-                       "obtain": None if row.get("shipped")
-                                 else dict(row["obtain"]) if row.get("obtain")
-                                 else {"mechanism": "optional_download",
-                                       "url": const.OPTIONAL_MODEL_URL,
-                                       "note": const.OPTIONAL_MODEL_SOURCE},
+                       "obtain": _obtain(row),
                        "offered_for": list(row["offered_for"]),
                        "limits": [{"code": limit["code"],
                                    "sample_ref": measurements.sample_ref(limit["record"]),

@@ -399,6 +399,32 @@ def test_the_external_binary_detail_carries_no_bare_number():
     assert not found, f"bare numbers in the manifest: {found}"
 
 
+def test_the_optional_download_size_is_an_envelope():
+    """The pinned download size shipped as a bare int in the manifest, and
+    the gate refused the signed r77 cut: every number in the manifest has
+    to be an envelope. The value still has to be the pinned byte count,
+    and ur still has to be declared unproven and offered for nothing.
+    Mutation: publish size_bytes as the int again and this goes red."""
+    from ocr_engine import const, docs
+
+    manifest = docs.manifest()
+    pinned = {row["tag"]: row["obtain"]["size_bytes"]
+              for row in const.LANGUAGES if row.get("obtain")}
+    assert pinned, "no pinned optional download to judge"
+    for row in manifest["languages"]:
+        if row["tag"] not in pinned:
+            continue
+        size = row["obtain"]["size_bytes"]
+        assert isinstance(size, dict), (row["tag"], size)
+        assert size["value"] == pinned[row["tag"]], (row["tag"], size)
+        assert size["unit"] == "bytes", (row["tag"], size)
+        assert size["basis"] in ("measured", "derived", "policy"), size
+        assert size["derived_from"], (row["tag"], size)
+    ur = [row for row in manifest["languages"] if row["tag"] == "ur"]
+    assert len(ur) == 1 and ur[0]["proven"] is False, ur
+    assert ur[0]["offered_for"] == [], ur
+
+
 @pytest.mark.skipif(os.name == "nt", reason="the fake tesseract is a #!/bin/sh script and Windows refuses to execute it (WinError 193), so the engine reports internal_error instead of tesseract_version_unsupported; this tests the fixture mechanism, not the product, and the refusal is still reached where the script runs")
 def test_a_tesseract_outside_the_declared_range_is_refused_by_name(tmp_path, white_page):
     """The manifest declares a supported range, so a machine outside it must get a
@@ -2301,7 +2327,7 @@ def test_every_code_the_engine_emits_is_declared(tmp_path):
     # stage and reason codes are carried by progress events and report records, not
     # by errors: each is named here so the exemption is a list someone can check
     not_errors = {"ffmpeg_decode", "video_per_language", "writer", "pdf_page_render",
-                  "cost_table_not_measured_here"}
+                  "cost_table_not_measured_here", "language_cost_not_measured"}
     emitted = set()
     for path in sorted(root.glob("*.py")):
         emitted |= set(re.findall(r'"code":\s*"([a-z_]+)"',

@@ -20,22 +20,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CUTS = {
-    "tts-engine": ("r85", "tts-engine.zip"),
+    # ocr only: tts r85 is signed and green and does not move. ocr r77 is
+    # re-cut under the same number because the signed bytes were refused
+    # by CI (a bare size_bytes in the manifest, and the
+    # language_cost_not_measured record undeclared in the suite's
+    # exemption list), the same re-cut the packages README records for r69.
     "ocr-engine": ("r77", "ocr-engine.tar.gz"),
 }
 STATUS = {
-    "tts-engine": (
-        "signed: tts r85 declares eleven more languages proven:false "
-        "(ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR) from the measured "
-        "Edge catalogue, pt-BR split from pt-PT; operations still list the "
-        "proven nine only, online opt-in through the explicit-provider "
-        "consent gate, and pronunciation quality is unmeasured - human "
-        "listening has not been done, so no declared language is measured. "
-        "Manifest and mutation baseline regenerated on the pack runner, "
-        "packer checks passed on these bytes."
-    ),
     "ocr-engine": (
-        "signed: ocr r77 declares hi/id/ms proven candidates and ur "
+        "signed: ocr r77 re-cut after CI refused the first signed bytes "
+        "(bare size_bytes in the manifest; language_cost_not_measured "
+        "undeclared in the suite exemption list) - declares hi/id/ms "
+        "proven candidates and ur "
         "proven:false with offered_for empty - ur is not offered, its "
         "Nastaliq CER failed every measurement, and it stays unoffered until "
         "a real Nastaliq corpus or a better model passes. Every optional "
@@ -123,13 +120,13 @@ def main() -> int:
         if count != 1:
             return fail(f"packages/README.md has no row for {record['file']}")
     note = (
-        "\ntts r85 and ocr r77 are signed cuts: the language-declaration "
-        "change, packed and measured in one job, archives and records in "
-        "one commit. ur is declared unproven and not offered; the eleven "
-        "declared TTS languages are unproven and unmeasured until human "
-        "listening is done. formats r69 remains an unsigned candidate.\n"
+        "\nocr r77 was re-cut under the same number after CI refused the "
+        "first signed bytes (a bare size_bytes in the manifest and the "
+        "language_cost_not_measured record undeclared in the suite's "
+        "exemption list); tts r85 did not move. ur stays declared "
+        "unproven and not offered.\n"
     )
-    if "tts r85 and ocr r77 are signed cuts" not in readme:
+    if "ocr r77 was re-cut under the same number" not in readme:
         anchor = "are copied from EXPECTED.json, which is the authority."
         if anchor not in readme:
             return fail("packages/README.md lost its authority paragraph")
@@ -150,14 +147,11 @@ def main() -> int:
         marker.unlink()
 
     paths = [
-        "packages/tts-engine.zip",
         "packages/ocr-engine.tar.gz",
         "packages/EXPECTED.json",
         "packages/README.md",
         "README.md",
         "ocr-engine/manifest.json",
-        "tts-engine/manifest.json",
-        "tts-engine/records/mutation-baseline.json",
         ".github/pack-request.json",
     ]
     subprocess.run(["git", "config", "user.name", "aasememam7800"], cwd=ROOT, check=True)
@@ -178,11 +172,13 @@ def main() -> int:
     if not status.strip():
         return fail("nothing changed, so there is no cut to sign")
     message = (
-        "packages: sign tts r85 and ocr r77, measured in this job\n\n"
+        "packages: re-cut and sign ocr r77, measured in this job\n\n"
         + "\n".join(records[engine]["line"] for engine in sorted(records))
-        + "\n\nur stays declared unproven and not offered; the eleven "
-        "declared TTS languages stay unproven until human listening. "
-        "formats r69 is untouched.\n\n— سراج\n"
+        + "\n\nThe first signed r77 bytes were refused by CI: a bare "
+        "size_bytes in the manifest and language_cost_not_measured "
+        "undeclared in the suite exemption list. ur stays declared "
+        "unproven and not offered; tts r85 and formats r69 are "
+        "untouched.\n\n— سراج\n"
     )
     subprocess.run(["git", "commit", "-m", message], cwd=ROOT, check=True)
     subprocess.run(
