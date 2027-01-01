@@ -21,12 +21,12 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r77",
-      "build": "1.0.0+e9ba4eb91d24",
-      "sha256": "f8ace2ebc24185f14a14144b3dcfbf69e5672dc2f2f69e675b7fc0f423abc28a",
-      "job": "pack job in run 53075769162 (.github/workflows/windows.yml, pull_request, head 2c71aaf)",
-      "line": "PACKED: r77 ocr-engine.tar.gz sha256 f8ace2ebc24185f14a14144b3dcfbf69e5672dc2f2f69e675b7fc0f423abc28a build 1.0.0+e9ba4eb91d24",
-      "status": "signed: ocr r77 re-cut after review refused the first signed bytes (ur excluded in the declaration only and still readable, hi/id/ms proven with quality null and no cost or evidence in the package, tests digest naming 25 of 26 files) - ur, hi, id and ms are now declared proven:false with offered_for empty and the read path refuses them by tag, by model name and inside a set, on the contract door, the pipeline and the CLI; proven means quality and cost evidence ships in this package. Every optional download is pinned with size, sha256, Apache-2.0 licence and explicit consent; ara+eng ship in the archive. Tests digest rebuilt in the pack step and manifest regenerated on the pack runner, packer checks passed on these bytes."
+      "cut": "r78",
+      "build": "1.0.0+b1850577bb11",
+      "sha256": "b3764058c4b210febeba34820f61a78b2605602015a38214c889a9cd4e4ba5a0",
+      "job": "pack job in run 53095530267 (.github/workflows/windows.yml, pull_request, head 00d2c10)",
+      "line": "PACKED: r78 ocr-engine.tar.gz sha256 b3764058c4b210febeba34820f61a78b2605602015a38214c889a9cd4e4ba5a0 build 1.0.0+b1850577bb11",
+      "status": "signed: ocr r78, the device-trial CLI fix cut - common options written before the subcommand are kept (defaults on the parent parser only, SUPPRESS in the subcommands) so an unoffered --lang before the command word is refused instead of read, and missing numpy/Pillow/ffmpeg plus named engine failures answer dependency_missing / code: detail with exit 2 instead of a traceback; dependency_missing is declared in the manifest in the same change. ur, hi, id and ms stay declared proven:false with offered_for empty and the read path refuses them by tag, by model name and inside a set, on the contract door, the pipeline and the CLI. Every optional download is pinned with size, sha256, Apache-2.0 licence and explicit consent; ara+eng ship in the archive. Tests digest rebuilt in the pack step and manifest regenerated on the pack runner, packer checks passed on these bytes. tts r85 and formats r69 do not move."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
