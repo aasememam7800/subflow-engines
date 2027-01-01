@@ -20,12 +20,11 @@ so in the same vocabulary as a check that failed.
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
-tts r85 and ocr r77 were re-cut under the same numbers after review refused the first signed bytes: ur was readable despite being declared unoffered, hi/id/ms were proven with no evidence in the package, pt-BR was missing from voices.by_language and accepts, and the OCR tests digest named 25 of 26 files. ur, hi, id and ms stay declared unproven, not offered, and refused by the read path.
+<!-- current-cut-note:start -->
+tts r85 and ocr r77 were re-cut under the same numbers after review refused the first signed bytes: ur was readable despite being declared unoffered, hi/id/ms were proven with no evidence in the package, pt-BR was missing from voices.by_language and accepts, and the OCR tests digest named 25 of 26 files. ur, hi, id and ms stay declared unproven, not offered, and refused by the read path. The eleven declared TTS languages stay unproven and unmeasured until human listening is done; formats r69 remains an unsigned candidate.
+<!-- current-cut-note:end -->
 
-ocr r77 was re-cut under the same number after CI refused the first signed bytes (a bare size_bytes in the manifest and the language_cost_not_measured record undeclared in the suite's exemption list); tts r85 did not move. ur stays declared unproven and not offered.
-
-tts r85 and ocr r77 are signed cuts: the language-declaration change, packed and measured in one job, archives and records in one commit. ur is declared unproven and not offered; the eleven declared TTS languages are unproven and unmeasured until human listening is done. formats r69 remains an unsigned candidate.
- They said r64, r76 and r69 while
+They said r64, r76 and r69 while
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
 repository is supposed to catch rather than carry.
 

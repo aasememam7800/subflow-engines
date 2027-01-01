@@ -56,10 +56,95 @@ STATUS = {
     ),
 }
 
+CURRENT_CUT_NOTE_START = "<!-- current-cut-note:start -->"
+CURRENT_CUT_NOTE_END = "<!-- current-cut-note:end -->"
+CURRENT_CUT_NOTE = (
+    "tts r85 and ocr r77 were re-cut under the same numbers after "
+    "review refused the first signed bytes: ur was readable despite "
+    "being declared unoffered, hi/id/ms were proven with no evidence "
+    "in the package, pt-BR was missing from voices.by_language and "
+    "accepts, and the OCR tests digest named 25 of 26 files. ur, hi, "
+    "id and ms stay declared unproven, not offered, and refused by "
+    "the read path. The eleven declared TTS languages stay unproven "
+    "and unmeasured until human listening is done; formats r69 "
+    "remains an unsigned candidate."
+)
+# Paragraphs earlier pack runs inserted after the authority sentence without
+# removing the paragraph they superseded. They are history now, and the
+# marked block above is the one current statement: a later pack replaces
+# that block instead of adding another paragraph beside it.
+SUPERSEDED_NOTE_STARTS = (
+    "tts r85 and ocr r77 were re-cut under the same numbers after",
+    "ocr r77 was re-cut under the same number after CI refused",
+    "tts r85 and ocr r77 are signed cuts:",
+)
+
 
 def fail(message: str) -> int:
     print(f"REFUSED: {message}", file=sys.stderr)
     return 1
+
+
+def replace_current_cut_note(readme: str) -> str | None:
+    """Put the current-cut note in packages/README.md, replacing the old one.
+
+    Returns None when the README has neither the marked block nor the
+    authority sentence to anchor it to, so the caller can refuse by name
+    rather than guess where the current record belongs.
+    """
+    block = (
+        f"{CURRENT_CUT_NOTE_START}\n{CURRENT_CUT_NOTE}\n{CURRENT_CUT_NOTE_END}"
+    )
+    marked = re.compile(
+        re.escape(CURRENT_CUT_NOTE_START)
+        + r".*?"
+        + re.escape(CURRENT_CUT_NOTE_END),
+        flags=re.DOTALL,
+    )
+    if marked.search(readme):
+        # Replace every marked block with one: a duplicated block is the
+        # same stale-paragraph failure wearing markers.
+        readme = marked.sub(block, readme, count=1)
+        return _drop_extra_blocks(readme, block)
+
+    anchor = "are copied from EXPECTED.json, which is the authority."
+    if anchor not in readme:
+        return None
+    for start in SUPERSEDED_NOTE_STARTS:
+        # A superseded paragraph runs to the blank line after it, except
+        # the signed-cuts one, which an earlier insertion glued to the
+        # historical "They said ..." sentence that follows it.
+        paragraph = re.compile(
+            r"^"
+            + re.escape(start)
+            + r".*?(?:\n[ \t]*\n|(?=\n They said )|\Z)",
+            flags=re.DOTALL | re.MULTILINE,
+        )
+        readme = paragraph.sub("", readme, count=1)
+    readme = readme.replace(anchor, anchor + "\n" + block + "\n", 1)
+    # The historical sentence the signed-cuts paragraph was glued to now
+    # stands as its own paragraph again.
+    readme = readme.replace("\n They said ", "\n\nThey said ", 1)
+    readme = re.sub(
+        "(" + re.escape(CURRENT_CUT_NOTE_END) + r")\n{3,}", r"\1\n\n", readme
+    )
+    return readme
+
+
+def _drop_extra_blocks(readme: str, block: str) -> str:
+    first = readme.find(block)
+    head, tail = readme[: first + len(block)], readme[first + len(block) :]
+    tail = re.sub(
+        r"\n*"
+        + re.escape(CURRENT_CUT_NOTE_START)
+        + r".*?"
+        + re.escape(CURRENT_CUT_NOTE_END)
+        + r"\n*",
+        "\n\n",
+        tail,
+        flags=re.DOTALL,
+    )
+    return head + tail
 
 
 def main() -> int:
@@ -132,20 +217,9 @@ def main() -> int:
         )
         if count != 1:
             return fail(f"packages/README.md has no row for {record['file']}")
-    note = (
-        "\ntts r85 and ocr r77 were re-cut under the same numbers after "
-        "review refused the first signed bytes: ur was readable despite "
-        "being declared unoffered, hi/id/ms were proven with no evidence "
-        "in the package, pt-BR was missing from voices.by_language and "
-        "accepts, and the OCR tests digest named 25 of 26 files. ur, hi, "
-        "id and ms stay declared unproven, not offered, and refused by "
-        "the read path.\n"
-    )
-    if "were re-cut under the same numbers after" not in readme:
-        anchor = "are copied from EXPECTED.json, which is the authority."
-        if anchor not in readme:
-            return fail("packages/README.md lost its authority paragraph")
-        readme = readme.replace(anchor, anchor + note, 1)
+    readme = replace_current_cut_note(readme)
+    if readme is None:
+        return fail("packages/README.md lost its authority paragraph")
     readme_path.write_text(readme, encoding="utf-8")
 
     root_readme_path = ROOT / "README.md"
