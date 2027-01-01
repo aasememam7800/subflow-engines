@@ -29,9 +29,9 @@ tts r85 and ocr r77 are signed cuts: the language-declaration change, packed and
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
 repository is supposed to catch rather than carry.
 
-The subject is the last SIGNED cut: formats r63, ocr r69 and tts r76. Every archive in
-the table above is a candidate that supersedes one of those and has not been signed
-yet. A candidate is judged by extracting the delivered archive and running the gate on
+At that earlier point the subject was the last SIGNED cut: formats r63, ocr r69 and
+tts r76, and every archive then in the table was an unsigned candidate superseding
+one of those. The table above is the current record. A candidate is judged by extracting the delivered archive and running the gate on
 that; it becomes the subject when it is signed, not when it is judged. Earlier subjects are kept in the history of this repository's runs,
 not here.
 
