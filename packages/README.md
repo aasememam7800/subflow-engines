@@ -14,14 +14,14 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
+| formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (signed) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
 | tts-engine.zip | r85, 0.4.0+43c1dd59a744 (signed) | 50d1cc68855a8e09756af15ce7c3a16e1814a7270e50e00ed3be6fd46eeef3de |
 | ocr-engine.tar.gz | r78, 1.0.0+b1850577bb11 (signed) | b3764058c4b210febeba34820f61a78b2605602015a38214c889a9cd4e4ba5a0 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
 <!-- current-cut-note:start -->
-Current cuts: formats r69 (unsigned candidate), tts r85 (signed), ocr r78 (signed). OCR languages declared unproven and not offered: hi, id, ms, ur. TTS languages declared unproven: ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
+Current cuts: formats r69 (signed), tts r85 (signed), ocr r78 (signed). OCR languages declared unproven and not offered: hi, id, ms, ur. TTS languages declared unproven: ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
 <!-- current-cut-note:end -->
 
 They said r64, r76 and r69 while
