@@ -856,6 +856,38 @@ jobs:
         # The gate runs one real job on the formats engine, which needs FFmpeg.
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
+      - name: Install the tesseract the ocr table was measured with
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # DELIBERATE CORRUPTION, on a throwaway branch, to prove the guard reds.
+          # The expected values below are wrong on purpose: the step must fail loudly,
+          # print the runner's values beside the ones it expected, and stop the job. If
+          # this branch is green, the assertion is decoration and the real change is not
+          # a guard. Nothing here is meant to merge.
+          choco install tesseract --no-progress -y
+          $install = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          $binary = Join-Path $install 'tesseract.exe'
+          if (-not (Test-Path $binary)) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          $table = Get-Content 'ocr-engine/ocr_engine/measurements.json' -Raw | ConvertFrom-Json
+          $wantHash = '0000000000000000000000000000000000000000000000000000000000000000'
+          $wantVersion = 'tesseract v0.0.0-deliberately-wrong'
+          $haveHash = (Get-FileHash $binary -Algorithm SHA256).Hash.ToLower()
+          $haveVersion = ((& $binary --version | Select-Object -First 1) -join '').Trim()
+          Write-Output "  tesseract here:      $haveVersion, sha256 $haveHash"
+          Write-Output "  the shipped table:   $wantVersion, sha256 $wantHash"
+          if ($haveHash -ne $wantHash) {
+            Write-Error "the tesseract on this runner is not the one the ocr table was measured with: sha256 $haveHash against the table's $wantHash. The installation identity cannot match, so every ocr cost row would be withheld and c04 and c06 would judge an exemption rather than the numbers."
+            exit 1
+          }
+          if ($haveVersion -ne $wantVersion) {
+            Write-Error "the tesseract on this runner reports $haveVersion and the ocr table names $wantVersion; the identity includes the version, so it cannot match."
+            exit 1
+          }
+
 
       - name: Refuse a cut whose record names no job and quotes no line
         shell: pwsh
