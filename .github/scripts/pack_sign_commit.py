@@ -1,10 +1,11 @@
-"""Sign the measured OCR and TTS cuts and commit them with their archives.
+"""Sign the measured OCR cut and commit it with its archive.
 
 Run only by the pack job, after the packers have printed their PACKED lines
 from the bytes they produced on that runner. The signed status is written
-here, from those measured lines, in the same commit as the archives - never
-before the bytes exist. formats r69 is untouched: its archive and record
-stay as they are.
+here, from those measured lines, in the same commit as the archive - never
+before the bytes exist. tts r85 and formats r69 are untouched: their
+archives and records stay as they are, whatever the pack job printed for
+them. — سراج
 """
 
 from __future__ import annotations
@@ -20,39 +21,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CUTS = {
-    # Both cuts are re-cut under the same numbers because the signed bytes
-    # were refused in review (Mohamed, changes requested at 6cb543de): ur
-    # was excluded in the declaration only and still read, pt-BR was missing
-    # from voices.by_language and accepts, hi/id/ms were proven with no
-    # evidence in the package, and the OCR tests digest named 25 of 26 files.
-    # The same re-cut the packages README records for r69 and r77.
-    "tts-engine": ("r85", "tts-engine.zip"),
-    "ocr-engine": ("r77", "ocr-engine.tar.gz"),
+    # ocr moves to the next number: the r77 bytes were signed, then the
+    # device trial found two CLI defects in them (common options before the
+    # subcommand swallowed; missing dependencies and named failures leaving
+    # as tracebacks), so the fixed bytes are a new cut, not a re-cut of r77.
+    # tts r85 and formats r69 do not move.
+    "ocr-engine": ("r78", "ocr-engine.tar.gz"),
 }
 STATUS = {
-    "tts-engine": (
-        "signed: tts r85 re-cut after review refused the first signed bytes "
-        "(pt-BR declared in languages but missing from voices.by_language "
-        "and accepts[].text_languages, which carried one grouped pt row) - "
-        "pt-BR and pt-PT now stand apart in both fields, each citing the "
-        "split artefact measured 2026-12-31; the eleven declared languages "
-        "stay proven:false, online opt-in only, quality unmeasured until "
-        "human listening. Manifest and mutation baseline regenerated on "
-        "the pack runner, packer checks passed on these bytes."
-    ),
     "ocr-engine": (
-        "signed: ocr r77 re-cut after review refused the first signed bytes "
-        "(ur excluded in the declaration only and still readable, hi/id/ms "
-        "proven with quality null and no cost or evidence in the package, "
-        "tests digest naming 25 of 26 files) - ur, hi, id and ms are now "
-        "declared proven:false with offered_for empty and the read path "
-        "refuses them by tag, by model name and inside a set, on the "
-        "contract door, the pipeline and the CLI; proven means quality and "
-        "cost evidence ships in this package. Every optional download is "
-        "pinned with size, sha256, Apache-2.0 licence and explicit "
-        "consent; ara+eng ship in the archive. Tests digest rebuilt in "
-        "the pack step and manifest regenerated on the pack runner, "
-        "packer checks passed on these bytes."
+        "signed: ocr r78, the device-trial CLI fix cut - common options "
+        "written before the subcommand are kept (defaults on the parent "
+        "parser only, SUPPRESS in the subcommands) so an unoffered --lang "
+        "before the command word is refused instead of read, and missing "
+        "numpy/Pillow/ffmpeg plus named engine failures answer "
+        "dependency_missing / code: detail with exit 2 instead of a "
+        "traceback; dependency_missing is declared in the manifest in the "
+        "same change. ur, hi, id and ms stay declared proven:false with "
+        "offered_for empty and the read path refuses them by tag, by model "
+        "name and inside a set, on the contract door, the pipeline and the "
+        "CLI. Every optional download is pinned with size, sha256, "
+        "Apache-2.0 licence and explicit consent; ara+eng ship in the "
+        "archive. Tests digest rebuilt in the pack step and manifest "
+        "regenerated on the pack runner, packer checks passed on these "
+        "bytes. tts r85 and formats r69 do not move."
     ),
 }
 
@@ -272,8 +264,8 @@ def main() -> int:
     root_readme_path = ROOT / "README.md"
     root_readme = root_readme_path.read_text(encoding="utf-8")
     root_readme = root_readme.replace(
-        "formats r69, tts r84 and ocr r76, all unsigned candidates",
         "formats r69 (unsigned candidate), tts r85 and ocr r77 (signed)",
+        "formats r69 (unsigned candidate), tts r85 and ocr r78 (signed)",
         1,
     )
     root_readme_path.write_text(root_readme, encoding="utf-8")
@@ -283,13 +275,10 @@ def main() -> int:
         marker.unlink()
 
     paths = [
-        "packages/tts-engine.zip",
         "packages/ocr-engine.tar.gz",
         "packages/EXPECTED.json",
         "packages/README.md",
         "README.md",
-        "tts-engine/manifest.json",
-        "tts-engine/records/mutation-baseline.json",
         "ocr-engine/manifest.json",
         "ocr-engine/ocr_engine/tests_digest.json",
         ".github/pack-request.json",
@@ -312,15 +301,17 @@ def main() -> int:
     if not status.strip():
         return fail("nothing changed, so there is no cut to sign")
     message = (
-        "packages: re-cut and sign tts r85 and ocr r77, measured in this job\n\n"
+        "packages: cut and sign ocr r78, measured in this job\n\n"
         + "\n".join(records[engine]["line"] for engine in sorted(records))
-        + "\n\nThe first signed bytes were refused in review: ur was "
-        "readable despite being declared unoffered, hi/id/ms were proven "
-        "with no evidence in the package, pt-BR was missing from "
-        "voices.by_language and accepts, and the OCR tests digest named "
-        "25 of 26 files. ur, hi, id and ms stay declared unproven, not "
-        "offered, and refused by the read path; formats r69 is "
-        "untouched.\n\n— سراج\n"
+        + "\n\nThe r77 bytes were signed, then the device trial found "
+        "two CLI defects in them: common options before the subcommand "
+        "were swallowed by the subcommand defaults (an unoffered --lang "
+        "before the command word read text instead of refusing), and "
+        "missing numpy/Pillow/ffmpeg and named engine failures left as "
+        "tracebacks. Both are fixed and tested; dependency_missing is "
+        "declared in the manifest. ur, hi, id and ms stay declared "
+        "unproven, not offered, and refused by the read path; tts r85 "
+        "and formats r69 do not move.\n\n— سراج\n"
     )
     subprocess.run(["git", "commit", "-m", message], cwd=ROOT, check=True)
     subprocess.run(
