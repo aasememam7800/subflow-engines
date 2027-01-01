@@ -12,12 +12,12 @@
     },
     "tts-engine": {
       "file": "tts-engine.zip",
-      "cut": "r84",
-      "build": "0.4.0+b1ad55ddd02f",
-      "sha256": "c5dd96a717dcd976c06e59dc18f81a6f030ebb9efbccd720e6aa28887720b6be",
-      "job": "pack job 164100453612 in run 52999078094 (.github/workflows/windows.yml, workflow_dispatch, head c6b32b7)",
-      "line": "PACKED: r84 tts-engine.zip sha256 c5dd96a717dcd976c06e59dc18f81a6f030ebb9efbccd720e6aa28887720b6be build 0.4.0+b1ad55ddd02f",
-      "status": "unsigned candidate: tts repacked from this branch, which is the re-cut of #11 onto main 23d12e4 plus the 1.5 change - the consent refusal and the explicit-provider rule are restored, the provider is marked \"network\": true, and CONTRACT.md and the manifest are regenerated from the code at 1.5. Gate 1.5.0 is green on this tree with c02, c08, c13, c14, c16 and c19 PASS, and the three refusals are demonstrated: provider_not_specified, privacy_consent_required, then ok once the job names its provider and affirms consent. 97 archive entries, 89 files, packer checks passed. Not a sign-off."
+      "cut": "r85",
+      "build": "0.4.0+f33bd32224a4",
+      "sha256": "3e182aa069ca1020afefabc4b89f029277772eda956ea0a45f4ad6e5b28efd80",
+      "job": "pack job 164520607113 in run 53128733127 (.github/workflows/windows.yml, workflow_dispatch, head 017f058)",
+      "line": "PACKED: r85 tts-engine.zip sha256 3e182aa069ca1020afefabc4b89f029277772eda956ea0a45f4ad6e5b28efd80 build 0.4.0+f33bd32224a4",
+      "status": "unsigned candidate: the re-cut that carries the os.replace fix. tts_engine/state.py now retries ERROR_ACCESS_DENIED (5) beside the sharing codes 32 and 33, because Windows answers 5 for a file a reader holds open without FILE_SHARE_DELETE, and a refusal that persists names the code and the attempt count instead of looking like a lock. That is not a hypothetical: main at b38d40c lost three of fifty updates to WinError 5 in its own push run (job 164121110851), and the same race took PR 16's run down before it was rebuilt on the fix. On the tree this archive was cut from, 017f058, the tts-engine required job is green (job 164520607195). The packer's own checks passed on these bytes: the committed manifest is the code's answer, the mutation baseline matches all 54 shipped sources, measurements.json carries its provenance and matches the hash AUDIT.md names, archive policy holds, 97 entries and 89 files. Not a sign-off."
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
