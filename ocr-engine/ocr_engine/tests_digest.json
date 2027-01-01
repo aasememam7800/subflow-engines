@@ -1,25 +1,25 @@
 {
- "value": "fbac94dbc1459bf8a15659faa85edf7d079f3499e8510b62628f1ba73854d08c",
+ "value": "86d509a2937031cb7fbb51963a138defa3a88a9477a0d800600dc0201d833dcc",
  "files": [
-  {
-   "sha256": "01639580f4015ab3b9b45549f9c02d950c72f9ec4c5743981fe6bea8ca66ac9c",
-   "path": "tests/test_run.py"
-  },
   {
    "sha256": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125",
    "path": "tests/assets/fonts/LICENCE-NotoSansArabic.txt"
-  },
-  {
-   "sha256": "256e046d17bb20457eb9f33fe1631c544d8d91351ccd15de34f9cbd46db83f22",
-   "path": "tests/test_defects.py"
   },
   {
    "sha256": "2d00854999ce369af9958d57604ee05236a0b40329ba25450f26f2996509038c",
    "path": "tests/test_pdf.py"
   },
   {
-   "sha256": "3d360b0c9348d02b81c23e404b8df347b557f2cb56b07cb95d5c5b443c936481",
+   "sha256": "4105e2c102790bd4f036fd582a053c54408398091bff40a07530fefbea8883a5",
+   "path": "tests/test_layout.py"
+  },
+  {
+   "sha256": "4240e47082804c2ec30bc4ae9829180ea6b034a6335ec399c96d429e5ba6594b",
    "path": "tests/test_published_identity.py"
+  },
+  {
+   "sha256": "456fb9856ee7db59e3800b31d5ba2b8be2f4fb899ae148a0227061ab53b55115",
+   "path": "tests/test_run.py"
   },
   {
    "sha256": "504d7407d86875acf7d04dfaa0fd7524d0b8797723bc4aa18022f29db25b0b6e",
@@ -28,10 +28,6 @@
   {
    "sha256": "57972836dc54a95723e055929f753548067b649b0bd618dd4afccdc163399d67",
    "path": "tests/test_tesseract.py"
-  },
-  {
-   "sha256": "5ecbfd5a63bdacc803d3638bc9f00690ff62d23df9c1627fe9a6733e780d0995",
-   "path": "tests/test_layout.py"
   },
   {
    "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
@@ -58,8 +54,16 @@
    "path": "tests/test_corpus_guard.py"
   },
   {
+   "sha256": "9fa0cf080eee3b7822376fdaa7415395b7d52d6ebf5e1ddfd13b54907f546c7e",
+   "path": "tests/conftest.py"
+  },
+  {
    "sha256": "a206f8d5d3482d643010b6cf0a8eef8dee53e70d02c9d7085f6681255a310079",
    "path": "tests/test_text.py"
+  },
+  {
+   "sha256": "a5ede6defe7aca6ef72b1e7f6f9c07f3c46536b8952115809ab7b1716ac5e1b1",
+   "path": "tests/test_suite_artefacts.py"
   },
   {
    "sha256": "b1b1d6c151b6b84543376ab27ae1465d8c5915c883322c5b5d0de89565f22025",
@@ -86,6 +90,10 @@
    "path": "tests/test_engine.py"
   },
   {
+   "sha256": "db6ca7b0bd5cf9f2e336694e5dd90a3072811094aef80a5d825a14810c1c1e92",
+   "path": "tests/test_defects.py"
+  },
+  {
    "sha256": "dbe7eea5c82550eba94cc38d1ccdca95617d5027f34a15a213c5930c135657c8",
    "path": "tests/test_video.py"
   },
@@ -94,15 +102,11 @@
    "path": "tests/__init__.py"
   },
   {
-   "sha256": "e502e9288b6533c0847a142929dac0ae3d8676bfa45acb26414b78faf1a0679d",
-   "path": "tests/conftest.py"
-  },
-  {
-   "sha256": "ec8204320e2a67d9f1d8e4f49959b497c1f906f440391263179207a621b76be5",
+   "sha256": "f7a7a8d013b241821453c466b4d8455142351f98ec87705b27341b2b3801ee75",
    "path": "tests/test_machine_faults.py"
   }
  ],
- "file_count": 25,
+ "file_count": 26,
  "file_set": "every file under tests/, __pycache__ excluded",
  "format": "sha256 over newline-joined \"<sha256>  <path>\" lines, two spaces",
  "sort": "whole lines, so the order is by content hash first and path second",

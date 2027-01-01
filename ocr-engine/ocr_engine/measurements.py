@@ -99,6 +99,25 @@ def stamp_of(rec: dict) -> str:
     return str(rec.get("measured_on") or "")
 
 
+def installation_record(rec: dict) -> dict:
+    """The installation that took this row's numbers, as a record and not a sentence.
+
+    The published envelope used to carry a bare digest here, and a sentence in a
+    `measured_on_note` beside it for the foreign case. The digest alone told a reader
+    that some machine took the number but not which one in any form they could join
+    against, and the sentence was prose in a document whose rule is that fields are
+    records. This carries both facts as values: the identity the installation names
+    itself by, and the binary version it reports. A row measured under an earlier naming
+    rule of the same installation carries that name, which is a fact about the row - the
+    document's re_stamped block says the two names are one machine.
+    """
+    build = _document().get("build") or {}
+    return {
+        "identity_sha256": stamp_of(rec),
+        "tesseract": str((build.get("tesseract") or {}).get("version") or ""),
+    }
+
+
 def join_key(rec: dict) -> tuple:
     """The (format, intent) a published cost row is KEYED on - and it is not unique here.
 
@@ -200,7 +219,7 @@ def measured_envelope(record_id: str, unit: str | None = None, *,
     # nothing to compare against, and a re-stamp moves the identity under a number
     # without touching it. The note is only for the foreign case, because that is where
     # there is something extra to say.
-    env["measured_on"] = stamp_of(rec)
+    env["measured_on"] = installation_record(rec)
     if not current:
         env["note"] = ("this number was measured on the installation named "
                                    "here, not on the one reading it")
@@ -228,7 +247,7 @@ def raw_envelope(record_id: str) -> dict:
         source=MEASUREMENTS_FILE, sample_ref=sample_ref(record_id),
         measured_at=rec["recorded_at"],
         days=ENVELOPE_DAYS)
-    env["measured_on"] = stamp_of(rec)
+    env["measured_on"] = installation_record(rec)
     if state != "current":
         env["note"] = ("this number was measured on the installation named "
                                    "here, not on the one reading it")

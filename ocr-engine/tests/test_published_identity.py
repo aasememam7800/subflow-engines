@@ -37,11 +37,13 @@ def test_every_measured_number_names_the_installation_it_was_measured_on():
                 if node.get("basis") == "measured" and "value" in node]
     assert measured, "the answer published no measured number at all, so this check saw nothing"
     bare = [f"{where} ({node.get('unit')})" for where, node in measured
-            if not isinstance(node.get("measured_on"), str)
-            or not HEX64.match(node["measured_on"])]
+            if not isinstance(node.get("measured_on"), dict)
+            or not HEX64.match(str(node["measured_on"].get("identity_sha256") or ""))
+            or not str(node["measured_on"].get("tesseract") or "").strip()]
     assert not bare, (
-        "a measured number published without the installation that measured it, in the "
-        "object it sits on: " + ", ".join(bare))
+        "a measured number published without the installation that measured it - the "
+        "identity it names and the binary version it reports - in the object it sits "
+        "on: " + ", ".join(bare))
 
 
 def test_the_identity_on_a_published_number_is_the_engines_own():
@@ -52,6 +54,10 @@ def test_the_identity_on_a_published_number_is_the_engines_own():
     own = measurements.document_identity()
     if not own:
         return  # the engine cannot name itself here; the gap tests own that case
+    def named(node):
+        stamp = node.get("measured_on")
+        return stamp.get("identity_sha256") if isinstance(stamp, dict) else stamp
+
     wrong = [where for where, node in _walk(answer)
-             if node.get("basis") == "measured" and node.get("measured_on") not in (None, own)]
+             if node.get("basis") == "measured" and named(node) not in (None, own)]
     assert not wrong, f"published numbers naming another installation: {wrong}"
