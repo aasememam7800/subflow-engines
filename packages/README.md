@@ -15,11 +15,13 @@ so in the same vocabulary as a check that failed.
 | file | build | sha256 |
 | --- | --- | --- |
 | formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
-| tts-engine.zip | r84, 0.4.0+b1ad55ddd02f (unsigned candidate) | c5dd96a717dcd976c06e59dc18f81a6f030ebb9efbccd720e6aa28887720b6be |
-| ocr-engine.tar.gz | r76, 1.0.0+7eee4eeef419 (unsigned candidate) | b29d076f3b6e980dcdeb3b67eca427b6ff50854dba7e703dd6503034edcc5b24 |
+| tts-engine.zip | r85, 0.4.0+a7273b22103f (signed) | 631a0a6e57fad6453f2bf6f0712dc7b29dc610026df1e1f62ac47a9e0496ae40 |
+| ocr-engine.tar.gz | r77, 1.0.0+0f2bffc28498 (signed) | f5b3fb6fdf467d6573c8a0b42c865901622c4240580c6d9b133a9ee3cc6f68fb |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
-are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
+are copied from EXPECTED.json, which is the authority.
+tts r85 and ocr r77 are signed cuts: the language-declaration change, packed and measured in one job, archives and records in one commit. ur is declared unproven and not offered; the eleven declared TTS languages are unproven and unmeasured until human listening is done. formats r69 remains an unsigned candidate.
+ They said r64, r76 and r69 while
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
 repository is supposed to catch rather than carry.
 
