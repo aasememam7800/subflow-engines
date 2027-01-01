@@ -99,6 +99,23 @@ That is the sentence the other guards should be writing: it named what it reads,
 implements, and why nothing it passed would be what the app runs. It refused rather than
 producing a green from the wrong tree.
 
+**Two required contexts judged ocr differently, and the newer one was the weaker.**
+`conformance-gate-1.4.9` installs the tesseract the ocr table was measured with and asserts
+it against the table's `binary_sha256` and version. Its comment says why, in advance: with
+no tesseract the installation identity is null, every ocr cost row is withheld, and the
+package "passes on an exemption instead of on its numbers". The `conformance` job, which is
+the context that judges the current fleet under 1.5.1, had no such step. So the gate that
+judges what ships judged ocr with no tesseract at all: `c04_not_applicable` and
+`c06` passed there because every `costs[N]` declared itself `not_measured_here` and said
+so, not because the numbers were read.
+
+The exemption was honest and it was never the end state. `02f756e`'s withheld-shape fix is
+doing real work - it is the reason a withheld row now explains itself instead of failing on
+an unexplained null - but it holds up a gate that cannot see the numbers, and those are two
+different facts that must not be read as one. The fix is the same install and the same
+assertion in the fleet gate, against the same table, so a choco build that moves is a loud
+failure on the job that judges what ships rather than a quiet null inside it.
+
 **Order of regeneration: the baseline first, the manifest last.** The mutation baseline
 is a shipped source. The packer hashes what is in the tree when it runs, so a manifest
 written before the baseline is a manifest that describes a tree that no longer exists: the
