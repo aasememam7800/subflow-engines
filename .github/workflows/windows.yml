@@ -2297,9 +2297,34 @@ jobs:
           python -m pytest tests -q -rs
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr engine test suite failed'; exit 1 }
 
+  pack_scripts:
+    name: pack-scripts (required, offline)
+    # The pack sign script writes the signed records and the packages
+    # README note. Its guard test existed but no job ran it, so the guard
+    # was only ever tried by hand; a stale generated note is exactly the
+    # failure that test exists to catch.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 (64-bit)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Run the pack sign script tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python .github/scripts/test_pack_sign_commit.py -v
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the pack sign script tests failed'; exit 1 }
+
   report:
     name: report (required, offline)
-    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine]
+    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine, pack_scripts]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -2346,6 +2371,7 @@ jobs:
           gate="${{ needs.conformance_gate_149.result }}"
           link="${{ needs.engine_link.result }}"
           ocr="${{ needs.ocr_engine.result }}"
+          pack_scripts="${{ needs.pack_scripts.result }}"
           {
             echo "## Engines on Windows"
             echo
@@ -2359,6 +2385,7 @@ jobs:
             echo "| conformance (gate over the shipped subjects) | conformance | required, offline | ${conformance} |"
             echo "| conformance gate self-test | conformance-gate-1.4.9 | required, offline | ${gate} |"
             echo "| integration layer | engine-link | required, offline | ${link} |"
+            echo "| pack sign script | pack-scripts | required, offline | ${pack_scripts} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
             echo "tts-live is informational. It runs only when the workflow is dispatched with run_live_tts, and its failure never fails this workflow."
@@ -2369,7 +2396,7 @@ jobs:
           for pair in "formats-suite=$formats" "formats-measure=$measure" \
                       "formats-report=$formats_report" "tts-engine=$tts" "ocr-engine=$ocr" \
                       "conformance=$conformance" "conformance-gate-1.4.9=$gate" \
-                      "engine-link=$link"; do
+                      "engine-link=$link" "pack-scripts=$pack_scripts"; do
             name="${pair%%=*}"
             result="${pair#*=}"
             echo "$name: $result"
