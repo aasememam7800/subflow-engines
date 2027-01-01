@@ -21,12 +21,12 @@
     },
     "ocr-engine": {
       "file": "ocr-engine.tar.gz",
-      "cut": "r76",
-      "build": "1.0.0+7eee4eeef419",
-      "sha256": "b29d076f3b6e980dcdeb3b67eca427b6ff50854dba7e703dd6503034edcc5b24",
-      "job": "pack job 164100453612 in run 52999078094 (.github/workflows/windows.yml, workflow_dispatch, head c6b32b7)",
-      "line": "PACKED: r76 ocr-engine.tar.gz sha256 b29d076f3b6e980dcdeb3b67eca427b6ff50854dba7e703dd6503034edcc5b24 build 1.0.0+7eee4eeef419",
-      "status": "unsigned candidate: ocr re-cut onto the 1.5 contract in the same change, with CONTRACT.md at 1.5 inside the archive and the stale contract_text line removed from it. CONTRACT_VERSION is 1.5 and the engine has no network surface (tesseract, ffmpeg, pdfium). The tables were re-measured on this runner's own tesseract 5.5.3 (job 163926202619) because the 4.1.1 the shipped tables were measured with cannot be installed on it; 11 of 30 values moved and no row changed its verdict, so the tables are the runner's own measurement and not a tolerance widened to make a number pass. The packer's manifest, memory, provenance, shipped_paths and smoke checks all passed on these bytes. Not a sign-off."
+      "cut": "r77",
+      "build": "1.0.0+dda2d7f243e5",
+      "sha256": "d7351fc448e6391757a84fd384f87bb27b715d925da7265e360b0c10fe941738",
+      "job": "pack job 164560903492 in run 53141629084 (.github/workflows/windows.yml, workflow_dispatch, head 156ae71)",
+      "line": "PACKED: r77 ocr-engine.tar.gz sha256 d7351fc448e6391757a84fd384f87bb27b715d925da7265e360b0c10fe941738 build 1.0.0+dda2d7f243e5",
+      "status": "unsigned candidate: the cut that answers c20 with records instead of a deleted sentence. Every measured number now carries `measured_on` as a record - the identity the installation names itself by and the binary version it reports - so a reader can tell whose machine a figure belongs to and the gate can compare it against the installation it just installed. The identity was available per row: every record in measurements.json carries the installation it was taken on, and the version comes from the document's own build block, so nothing was invented to produce it. A new test asserts at the output that the shipped manifest names only the identity the package declares, and it was proved by pointing one row at the earlier name c77cf168... and watching it red with both digests printed. The packer's own checks passed on these bytes: the committed manifest is the code's own answer, measurements.json carries its provenance and matches the hash AUDIT.md names, archive policy holds, 97 entries and 89 files. Not a sign-off."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
