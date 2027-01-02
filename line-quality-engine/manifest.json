@@ -1,0 +1,700 @@
+{
+ "contract_version": "1.5",
+ "id": "line-quality-engine",
+ "name": "line-quality",
+ "name_ar": "ميزان السطور",
+ "version": "0.1.0",
+ "build": "0.1.0+5e36368c95a2",
+ "shipped_paths": [
+  "LICENSE",
+  "README.md",
+  "calibration-2027-01-02.json",
+  "cost-measurement.json",
+  "manifest.json",
+  "mizan-io-2027-01-02.json",
+  "mizan-languages-2027-01-02.json",
+  "mizan_lines",
+  "tests",
+  "tools"
+ ],
+ "live_volatile": [],
+ "kind": "line-quality",
+ "operations": [
+  {
+   "id": "check",
+   "accepts": [
+    "subtitles"
+   ],
+   "produces": [
+    "report"
+   ]
+  },
+  {
+   "id": "apply",
+   "accepts": [
+    "subtitles"
+   ],
+   "produces": [
+    "subtitles",
+    "report"
+   ],
+   "note": "explicit approval of suggestion ids only; input file never overwritten"
+  },
+  {
+   "id": "languages",
+   "accepts": [],
+   "produces": [
+    "report"
+   ]
+  }
+ ],
+ "accepts": [
+  {
+   "kind": "subtitles",
+   "formats": [
+    "srt",
+    "vtt"
+   ],
+   "encodings": [
+    "utf-8"
+   ],
+   "text_languages": [
+    "ar",
+    "en",
+    "fr",
+    "tr",
+    "ur",
+    "hi",
+    "id",
+    "ms",
+    "es",
+    "pt-BR",
+    "de",
+    "it",
+    "fa",
+    "bn",
+    "vi",
+    "ru",
+    "uk",
+    "zh",
+    "ja",
+    "ko"
+   ]
+  }
+ ],
+ "produces": [
+  {
+   "kind": "report",
+   "formats": [
+    "json"
+   ]
+  },
+  {
+   "kind": "subtitles",
+   "formats": [
+    "srt",
+    "vtt"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "tag": "ar",
+   "name_ar": "العربية",
+   "script": "arabic",
+   "expected_scripts": [
+    "arabic"
+   ],
+   "rtl": true,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 180,
+   "min_translation_ratio": 0.4,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "en",
+   "name_ar": "الإنجليزية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 230,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "fr",
+   "name_ar": "الفرنسية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 280,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "tr",
+   "name_ar": "التركية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 220,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "ur",
+   "name_ar": "الأردية",
+   "script": "arabic",
+   "expected_scripts": [
+    "arabic"
+   ],
+   "rtl": true,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 270,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "hi",
+   "name_ar": "الهندية",
+   "script": "devanagari",
+   "expected_scripts": [
+    "devanagari"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 240,
+   "min_translation_ratio": 0.42,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "id",
+   "name_ar": "الإندونيسية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 220,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "ms",
+   "name_ar": "الملايوية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 210,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "es",
+   "name_ar": "الإسبانية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 210,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "pt-BR",
+   "name_ar": "البرتغالية البرازيلية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 310,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "de",
+   "name_ar": "الألمانية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 250,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "it",
+   "name_ar": "الإيطالية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 230,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "fa",
+   "name_ar": "الفارسية",
+   "script": "arabic",
+   "expected_scripts": [
+    "arabic"
+   ],
+   "rtl": true,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 190,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ],
+   "limits_note": "corpus rows partly untranslated Latin; percentiles contaminated, recorded in the measurement file"
+  },
+  {
+   "tag": "bn",
+   "name_ar": "البنغالية",
+   "script": "bengali",
+   "expected_scripts": [
+    "bengali"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 210,
+   "min_translation_ratio": 0.45,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ],
+   "limits_note": "corpus rows partly untranslated Latin; percentiles contaminated, recorded in the measurement file"
+  },
+  {
+   "tag": "vi",
+   "name_ar": "الفيتنامية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 260,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "ru",
+   "name_ar": "الروسية",
+   "script": "cyrillic",
+   "expected_scripts": [
+    "cyrillic"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 230,
+   "min_translation_ratio": 0.5,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "uk",
+   "name_ar": "الأوكرانية",
+   "script": "cyrillic",
+   "expected_scripts": [
+    "cyrillic"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 220,
+   "min_translation_ratio": 0.45,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "zh",
+   "name_ar": "الصينية",
+   "script": "cjk",
+   "expected_scripts": [
+    "cjk"
+   ],
+   "rtl": false,
+   "space_delimited": false,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 9.0,
+   "max_wpm": null,
+   "min_translation_ratio": 0.22,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "ja",
+   "name_ar": "اليابانية",
+   "script": "cjk",
+   "expected_scripts": [
+    "cjk",
+    "hiragana",
+    "katakana"
+   ],
+   "rtl": false,
+   "space_delimited": false,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 12.0,
+   "max_wpm": null,
+   "min_translation_ratio": 0.25,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  },
+  {
+   "tag": "ko",
+   "name_ar": "الكورية",
+   "script": "hangul",
+   "expected_scripts": [
+    "hangul"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 12.0,
+   "max_wpm": 180,
+   "min_translation_ratio": 0.28,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:mizan-languages-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ]
+  }
+ ],
+ "translates": false,
+ "streaming": false,
+ "resources": {
+  "network": false,
+  "gpu": false,
+  "external_binaries": [],
+  "python_dependencies": [],
+  "note": "pure standard library; no model, no network, no external binary"
+ },
+ "licence": {
+  "id": "proprietary",
+  "path": "LICENSE",
+  "copyright": "Copyright (c) 2026 Aasem Emam. All rights reserved."
+ },
+ "providers": null,
+ "limits": {
+  "max_chars_per_line_columns": 42,
+  "max_lines": 2,
+  "min_duration_seconds": 0.8,
+  "max_duration_seconds": 7.0,
+  "note": "per-language reading-speed and translation-ratio limits ride on each language row"
+ },
+ "error_codes": [
+  {
+   "code": "unsupported_language"
+  },
+  {
+   "code": "invalid_config"
+  },
+  {
+   "code": "unknown_suggestion_id"
+  },
+  {
+   "code": "unknown_suggestion_ids"
+  },
+  {
+   "code": "conflicting_suggestions"
+  },
+  {
+   "code": "review_only_not_applyable"
+  },
+  {
+   "code": "suggestion_conflict"
+  },
+  {
+   "code": "stale_report"
+  },
+  {
+   "code": "bad_decision"
+  },
+  {
+   "code": "bad_severity"
+  },
+  {
+   "code": "bad_sort"
+  },
+  {
+   "code": "unsupported_format"
+  },
+  {
+   "code": "missing_webvtt_header"
+  },
+  {
+   "code": "parse_error"
+  },
+  {
+   "code": "empty_subtitle_file"
+  },
+  {
+   "code": "unreadable_file"
+  },
+  {
+   "code": "invalid_encoding"
+  },
+  {
+   "code": "source_cue_count_mismatch"
+  },
+  {
+   "code": "output_equals_input"
+  }
+ ],
+ "cost_rule": "median of 5 ok runs over 1,000 cues per representative script (ar/en/zh/ja) in cost-measurement.json; an expired figure is unknown, never used as a number",
+ "expiry_rule": "measured numbers expire 2027-04-02 or on an engine version change, whichever comes first",
+ "min_samples": {
+  "value": 3,
+  "unit": "ok runs",
+  "basis": "policy"
+ },
+ "verification_rule": "apply writes a new file only, re-analyzes it, and reports what remains; check exits 0 with no errors, 1 with errors, 2 on a named refusal",
+ "does_not_establish": [
+  "that a translation is correct: checks are form, timing, script, numbers and protected tokens, not meaning",
+  "that a suggestion improves the line: every suggestion requires explicit human review approval",
+  "that fa/bn limits are clean: their corpus rows are partly untranslated Latin and the percentiles are contaminated",
+  "that this package is signed or merged into Sardoon: it is an unsigned candidate until Aasem approves"
+ ],
+ "not_applicable": [
+  {
+   "field": "providers",
+   "reason": "no provider, model or network; deterministic local rules only"
+  },
+  {
+   "field": "resources.gpu",
+   "reason": "no GPU work exists in this engine"
+  }
+ ],
+ "entry": {
+  "module": "mizan_lines.line_quality_io",
+  "factory": "main",
+  "cli": "python -m mizan_lines"
+ },
+ "cancellation": {
+  "granularity": "whole_run",
+  "note": "a check is one deterministic pass; the caller cancels the process"
+ }
+}

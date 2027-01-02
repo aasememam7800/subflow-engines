@@ -18,8 +18,32 @@ the measurement file, not hidden.
 `mizan_lines/line_quality_ui.py` is a Qt-independent panel layer (Arabic
 first, severity badges, before/after suggestion cards, stale-report guard,
 stable automation `objectName`s) ready to bind into the Sardoon UI. This
-engine is not merged into Sardoon and ships no package yet.
+engine is not merged into Sardoon. It ships an UNSIGNED candidate package:
+`manifest.json` (contract 1.5, generated from the code by `tools/pack.py`,
+20 language rows with evidence, error codes checked against the source) and
+a byte-deterministic `dist/line-quality-engine.tar.gz` whose record is
+`dist/candidate-record.json`. Signing only with Aasem's approval; a tampered
+manifest (language dropped, build mismatch, forbidden AI file) is refused
+by name before packing. Cost measured in `cost-measurement.json`
+(median of 5 runs, 1,000 cues: ar 188.5ms, en 296.8ms, zh 148.3ms,
+ja 190.8ms on the measuring machine). 97 tests, run on the extracted
+archive bytes as well as the tree.
 
 Run tests: `python -m pytest tests -q` from this directory.
+
+— سراج
+
+## CLI (SRT / WebVTT)
+
+`python -m mizan_lines check file.srt --lang ar [--source en.srt] [--json]`
+(exit 0 no errors, 1 errors, 2 named refusal);
+`python -m mizan_lines apply file.srt --approve ID... --out new.srt`
+(explicit approval only, input never overwritten);
+`python -m mizan_lines languages` (all 20).
+Strict parsing: bad encoding, malformed timing, empty file, missing
+WEBVTT header, and source/target cue-count mismatch refuse by name.
+Measured on the real corpus: 102 files / 4,927 cues, zero cue-count
+mismatch vs the calibration parser, zero SRT/VTT roundtrip failures
+(`mizan-io-2027-01-02.json`). 97 tests.
 
 — سراج
