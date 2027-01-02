@@ -1,0 +1,96 @@
+name: Sign Line Quality Engine r1
+
+# One-shot signing for PR #27, authorised by Aasem via Siraj on 2027-01-02.
+# It packs the deterministic candidate archive, refuses unless the bytes are
+# exactly the candidate-record bytes, then writes the signed record in the
+# same commit as the archive. It does not merge anything into Sardoon.
+on:
+  push:
+    branches: [feat/line-quality-package-2027-01-02]
+    paths: [.github/workflows/sign-line-quality.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    name: sign-line-quality-r1
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/line-quality-package-2027-01-02
+          fetch-depth: 0
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+      - name: Pack, verify against the candidate record, sign and commit
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, shutil, subprocess, sys
+          root = pathlib.Path.cwd()
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP']) / 'line-quality-sign'
+          tmp.mkdir(parents=True, exist_ok=True)
+          out = tmp / 'line-quality-engine.tar.gz'
+          subprocess.run([sys.executable, 'line-quality-engine/tools/pack.py', str(out)], check=True)
+          record = json.loads((tmp / 'candidate-record.json').read_text(encoding='utf-8'))
+          candidate = json.loads(pathlib.Path('line-quality-engine/dist/candidate-record.json').read_text(encoding='utf-8'))
+          for key in ('file', 'build', 'sha256', 'bytes', 'files'):
+              if record[key] != candidate[key]:
+                  raise SystemExit(f"sign_refused:{key} packed={record[key]} candidate={candidate[key]}")
+          shutil.copyfile(out, 'packages/line-quality-engine.tar.gz')
+          line = f"r1 line-quality-engine.tar.gz sha256 {record['sha256']} build {record['build']}"
+          print('PACKED:', line)
+          expected_path = pathlib.Path('packages/EXPECTED.json')
+          expected = json.loads(expected_path.read_text(encoding='utf-8'))
+          expected['engines']['line-quality-engine'] = {
+              'file': 'line-quality-engine.tar.gz',
+              'cut': 'r1',
+              'build': record['build'],
+              'sha256': record['sha256'],
+              'job': f"sign job in run {os.environ['GITHUB_RUN_ID']} (.github/workflows/sign-line-quality.yml, push, windows-latest)",
+              'line': f'PACKED: {line}',
+              'status': (
+                  'signed: line-quality r1, the first signed cut, packed deterministically by '
+                  'line-quality-engine/tools/pack.py from the candidate tree on PR #27 and verified '
+                  'byte-for-byte against line-quality-engine/dist/candidate-record.json before this '
+                  'status was written, in the same commit as the archive. Signing approved by Aasem '
+                  '(via Siraj, 2027-01-02) and registered with the conformance gate in '
+                  '.github/workflows/windows.yml. Not merged into Sardoon or any host application.'
+              ),
+          }
+          expected_path.write_text(json.dumps(expected, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+          readme_path = pathlib.Path('packages/README.md')
+          readme = readme_path.read_text(encoding='utf-8')
+          if 'line-quality-engine.tar.gz' not in readme:
+              row = f"| `line-quality-engine.tar.gz` | r1 | `{record['build']}` | `{record['sha256']}` | signed |"
+              lines = readme.splitlines()
+              idx = next(i for i, l in enumerate(lines) if l.startswith('| `ocr-engine.tar.gz`'))
+              lines.insert(idx + 1, row)
+              readme = '\n'.join(lines) + '\n'
+          readme = readme.replace(
+              'The current signed cuts are formats r70, tts r87 and ocr r80.',
+              'The current signed cuts are formats r70, tts r87, ocr r80 and line-quality r1.')
+          readme = readme.replace('The three archives are copied', 'The archives are copied')
+          readme_path.write_text(readme, encoding='utf-8', newline='\n')
+          subprocess.run(['git', 'config', 'user.name', 'aasememam7800'], check=True)
+          subprocess.run(['git', 'config', 'user.email', 'aasememam7800@gmail.com'], check=True)
+          subprocess.run(['git', 'add', '--', 'packages/line-quality-engine.tar.gz', 'packages/EXPECTED.json', 'packages/README.md'], check=True)
+          print(subprocess.run(['git', 'status', '--porcelain'], check=True, capture_output=True, text=True).stdout)
+          message = ('packages: sign line-quality r1, verified against the candidate record\n\n'
+                     f'PACKED: {line}\n\n'
+                     'Packed deterministically by line-quality-engine/tools/pack.py in the sign job '
+                     'of this run and refused unless the bytes matched dist/candidate-record.json. '
+                     'The signed status and the archive land in this one commit. Signing approved by '
+                     'Aasem via Siraj (2027-01-02); no Sardoon merge.')
+          subprocess.run(['git', 'commit', '-m', message], check=True)
+          subprocess.run(['git', 'push', 'origin', 'HEAD:feat/line-quality-package-2027-01-02'], check=True)
+          print('signed line-quality r1 committed and pushed')
+          PY
