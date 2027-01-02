@@ -1,4 +1,4 @@
-# ميزان السطور — line-quality engine
+# Line Quality Engine — line-quality engine
 
 Deterministic, local subtitle-line quality checks for every Sardoon program
 language (20): line length in display columns, reading speed, timing and
@@ -10,12 +10,12 @@ network, no model, standard library only.
 
 Limits are announced and measured (2027-01-02) on real published subtitles
 (Blender corpus, 102 files / 4,927 cues, all 20 languages; calibration on
-104 files / 5,508 cues). Evidence: `mizan-languages-2027-01-02.json`,
+104 files / 5,508 cues). Evidence: `line-quality-languages-2027-01-02.json`,
 `calibration-2027-01-02.json`. fa/bn rows in that corpus are partly
 untranslated Latin, so their percentiles are contaminated — recorded in
 the measurement file, not hidden.
 
-`mizan_lines/line_quality_ui.py` is a Qt-independent panel layer (Arabic
+`line_quality_engine/line_quality_ui.py` is a Qt-independent panel layer (Arabic
 first, severity badges, before/after suggestion cards, stale-report guard,
 stable automation `objectName`s) ready to bind into the Sardoon UI. This
 engine is not merged into Sardoon. It ships an UNSIGNED candidate package:
@@ -28,7 +28,7 @@ by name before packing. Cost measured in `cost-measurement.json`
 (median of 5 runs, 1,000 cues: ar 188.5ms, en 296.8ms, zh 148.3ms,
 ja 190.8ms check; apply measured separately on 1,000 long cues needing rewrap: ar 1546.1ms, en 1506.2ms, zh 1694.4ms, ja 1896.4ms, same machine). 110 tests on the tree; the shipped archive carries no tests/ or
 tools/ (the gate judges a package, not a dev tree) and its contract
-door `mizan_lines.contract` (`manifest()` / `capabilities(live=False)`
+door `line_quality_engine.contract` (`manifest()` / `capabilities(live=False)`
 / `run(job, progress, cancel)`) is verified on the extracted bytes.
 
 Run tests: `python -m pytest tests -q` from this directory.
@@ -37,16 +37,16 @@ Run tests: `python -m pytest tests -q` from this directory.
 
 ## CLI (SRT / WebVTT)
 
-`python -m mizan_lines check file.srt --lang ar [--source en.srt] [--json]`
+`python -m line_quality_engine check file.srt --lang ar [--source en.srt] [--json]`
 (exit 0 no errors, 1 errors, 2 named refusal);
-`python -m mizan_lines apply file.srt --approve ID... --out new.srt`
+`python -m line_quality_engine apply file.srt --approve ID... --out new.srt`
 (explicit approval only, input never overwritten);
-`python -m mizan_lines languages` (all 20).
+`python -m line_quality_engine languages` (all 20).
 Strict parsing: bad encoding, malformed timing, empty file, missing
 WEBVTT header, and source/target cue-count mismatch refuse by name.
 Measured on the real corpus: 102 files / 4,927 cues, zero cue-count
 mismatch vs the calibration parser, zero SRT/VTT roundtrip failures
-(`mizan-io-2027-01-02.json`). 110 tests, including adversarial
+(`line-quality-io-2027-01-02.json`). 110 tests, including adversarial
 contract/IO cases: unknown operation, malformed job shapes, apply
 overwriting input/source/existing output, and a stale approval id on
 changed text all refuse by name; suggestion ids bind the exact cue

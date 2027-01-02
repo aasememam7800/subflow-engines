@@ -1,6 +1,6 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import LineCue, QualityConfig, analyze, apply_approved
+from line_quality_engine.line_quality import LineCue, QualityConfig, analyze, apply_approved
 
 def codes(r): return {i.code for i in r.issues}
 

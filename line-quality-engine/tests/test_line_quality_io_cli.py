@@ -1,7 +1,7 @@
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import LineCue, analyze
-from mizan_lines.line_quality_io import (
+from line_quality_engine.line_quality import LineCue, analyze
+from line_quality_engine.line_quality_io import (
     SubtitleIOError, format_subtitles, main, parse_subtitles, read_subtitles,
     with_source, write_subtitles)
 
@@ -110,7 +110,7 @@ def test_cli_apply_explicit_only_input_untouched(tmp_path, capsys):
 
 
 def test_write_read_roundtrip_all_program_languages(tmp_path):
-    from mizan_lines.line_quality import supported_languages
+    from line_quality_engine.line_quality import supported_languages
     for lang in supported_languages():
         cues = [LineCue(0, 2, "x", language=lang["tag"])]
         p = tmp_path / f"{lang['tag']}.srt"

@@ -12,9 +12,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mizan_lines.contract import capabilities, run  # noqa: E402
-from mizan_lines.line_quality import LineCue, analyze  # noqa: E402
-from mizan_lines.line_quality_io import main, parse_subtitles  # noqa: E402
+from line_quality_engine.contract import capabilities, run  # noqa: E402
+from line_quality_engine.line_quality import LineCue, analyze  # noqa: E402
+from line_quality_engine.line_quality_io import main, parse_subtitles  # noqa: E402
 
 LONG = " ".join(["word"] * 30)
 

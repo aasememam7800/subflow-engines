@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import pack as pack_tool  # noqa: E402
-from mizan_lines.line_quality import PROGRAM_LANGUAGES  # noqa: E402
+from line_quality_engine.line_quality import PROGRAM_LANGUAGES  # noqa: E402
 
 
 def test_manifest_declares_all_20_and_no_pt_pt():
@@ -74,18 +74,18 @@ def test_extracted_archive_runs_cli_and_refuses_pt_pt():
             "1\n00:00:00,000 --> 00:00:02,000\nمرحبا بالعالم\n",
             encoding="utf-8")
         ok = subprocess.run(
-            [sys.executable, "-m", "mizan_lines", "check", str(srt),
+            [sys.executable, "-m", "line_quality_engine", "check", str(srt),
              "--lang", "ar", "--json"],
             cwd=engine, capture_output=True, text=True)
         assert ok.returncode == 0, ok.stderr
         assert json.loads(ok.stdout)["cue_count"] == 1
         bad = subprocess.run(
-            [sys.executable, "-m", "mizan_lines", "check", str(srt),
+            [sys.executable, "-m", "line_quality_engine", "check", str(srt),
              "--lang", "pt-PT"],
             cwd=engine, capture_output=True, text=True)
         assert bad.returncode == 2
         assert "unsupported_language" in bad.stderr
         langs = subprocess.run(
-            [sys.executable, "-m", "mizan_lines", "languages"],
+            [sys.executable, "-m", "line_quality_engine", "languages"],
             cwd=engine, capture_output=True, text=True)
         assert len(langs.stdout.strip().splitlines()) == 20

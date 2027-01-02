@@ -1,7 +1,7 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import LineCue
-from mizan_lines.line_quality_ui import (BINDING_SPEC, PanelSession,
+from line_quality_engine.line_quality import LineCue
+from line_quality_engine.line_quality_ui import (BINDING_SPEC, PanelSession,
                                        format_time, text_direction)
 
 LONG = "هذا سطر طويل جدًا يتجاوز الحد المسموح به على الشاشة بالتأكيد نعم"
@@ -115,7 +115,7 @@ def test_panel_json_serializable_and_object_names_unique():
     names = [r.object_name for r in p.rows] + \
             [s.object_name for r in p.rows for s in r.suggestions]
     assert len(names) == len(set(names))
-    assert BINDING_SPEC["object_names"]["panel"] == "mizanPanel"
+    assert BINDING_SPEC["object_names"]["panel"] == "lineQualityPanel"
     assert all(r.accessibility_ar for r in p.rows)
 
 

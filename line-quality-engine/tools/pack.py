@@ -1,4 +1,4 @@
-"""Pack ميزان السطور: manifest from the code, deterministic archive.
+"""Pack Line Quality Engine: manifest from the code, deterministic archive.
 
 The manifest is generated from the engine's own declarations
 (supported_languages, error codes in the source), never hand-copied, so it
@@ -26,9 +26,9 @@ SHIPPED = [
     "calibration-2027-01-02.json",
     "cost-measurement.json",
     "manifest.json",
-    "mizan-io-2027-01-02.json",
-    "mizan-languages-2027-01-02.json",
-    "mizan_lines",
+    "line-quality-io-2027-01-02.json",
+    "line-quality-languages-2027-01-02.json",
+    "line_quality_engine",
 ]
 # tests/ and tools/ stay in the repository tree, never in the shipped
 # archive: the conformance gate judges a package, not a dev tree.
@@ -82,14 +82,14 @@ def build_manifest(root=ROOT):
     with the pack digest as its build and the refusal codes beside it,
     so the gate and the file can never describe different engines."""
     sys.path.insert(0, str(root))
-    from mizan_lines.contract import build_manifest as contract_manifest
+    from line_quality_engine.contract import build_manifest as contract_manifest
     manifest = contract_manifest()
     manifest["build"] = f"{VERSION}+{build_digest(root)[:12]}"
     manifest["shipped_paths"] = SHIPPED
     manifest["error_codes"] = [{"code": c} for c in ERROR_CODES]
-    manifest["entry"] = {"module": "mizan_lines.contract",
+    manifest["entry"] = {"module": "line_quality_engine.contract",
                          "factory": "create_engine",
-                         "cli": "python -m mizan_lines"}
+                         "cli": "python -m line_quality_engine"}
     manifest["resources"]["python_dependencies"] = []
     manifest["resources"]["note"] = (
         "pure standard library; no model, no network, no external binary")
@@ -122,7 +122,7 @@ def check_manifest(root=ROOT):
             problems.append(f"shipped_path_missing:{rel}")
     source = "\n".join(
         p.read_text(encoding="utf-8")
-        for p in sorted((root / "mizan_lines").glob("*.py")))
+        for p in sorted((root / "line_quality_engine").glob("*.py")))
     for code in ERROR_CODES:
         if code not in source:
             problems.append(f"error_code_not_in_source:{code}")

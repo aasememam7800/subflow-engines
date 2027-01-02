@@ -1,8 +1,8 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (PROGRAM_LANGUAGES, LineCue, analyze,
+from line_quality_engine.line_quality import (PROGRAM_LANGUAGES, LineCue, analyze,
                                     apply_approved, display_columns)
-from mizan_lines.line_quality_ui import PanelSession
+from line_quality_engine.line_quality_ui import PanelSession
 
 AR_LONG = ("هذا سطر طويل جدًا يتجاوز الحد المسموح به على الشاشة بالتأكيد نعم "
            "وهو يحتاج تقسيمًا زمنيًا حقيقيًا الآن هنا")

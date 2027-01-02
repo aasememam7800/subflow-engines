@@ -1,0 +1,1787 @@
+{
+ "date": "2027-01-02",
+ "engine": "Line Quality Engine (line-quality-engine)",
+ "corpus": "Blender open-movie published subtitles, 102 files, all 20 program languages",
+ "honesty": "fa/bn partly untranslated Latin in this corpus (see script_purity_top); ratio alignment by cue index is approximate; 42-column target kept even where published files exceed it (id/de/fa/bn).",
+ "supported_languages": [
+  {
+   "tag": "ar",
+   "name_ar": "العربية",
+   "script": "arabic",
+   "expected_scripts": [
+    "arabic"
+   ],
+   "rtl": true,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 180,
+   "min_translation_ratio": 0.4
+  },
+  {
+   "tag": "en",
+   "name_ar": "الإنجليزية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 230,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "fr",
+   "name_ar": "الفرنسية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 280,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "tr",
+   "name_ar": "التركية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 220,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "ur",
+   "name_ar": "الأردية",
+   "script": "arabic",
+   "expected_scripts": [
+    "arabic"
+   ],
+   "rtl": true,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 270,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "hi",
+   "name_ar": "الهندية",
+   "script": "devanagari",
+   "expected_scripts": [
+    "devanagari"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 240,
+   "min_translation_ratio": 0.42
+  },
+  {
+   "tag": "id",
+   "name_ar": "الإندونيسية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 220,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "ms",
+   "name_ar": "الملايوية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 210,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "es",
+   "name_ar": "الإسبانية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 210,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "pt-BR",
+   "name_ar": "البرتغالية البرازيلية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 310,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "de",
+   "name_ar": "الألمانية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 250,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "it",
+   "name_ar": "الإيطالية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 230,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "fa",
+   "name_ar": "الفارسية",
+   "script": "arabic",
+   "expected_scripts": [
+    "arabic"
+   ],
+   "rtl": true,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 190,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "bn",
+   "name_ar": "البنغالية",
+   "script": "bengali",
+   "expected_scripts": [
+    "bengali"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 210,
+   "min_translation_ratio": 0.45
+  },
+  {
+   "tag": "vi",
+   "name_ar": "الفيتنامية",
+   "script": "latin",
+   "expected_scripts": [
+    "latin"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 260,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "ru",
+   "name_ar": "الروسية",
+   "script": "cyrillic",
+   "expected_scripts": [
+    "cyrillic"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 230,
+   "min_translation_ratio": 0.5
+  },
+  {
+   "tag": "uk",
+   "name_ar": "الأوكرانية",
+   "script": "cyrillic",
+   "expected_scripts": [
+    "cyrillic"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 20.0,
+   "max_wpm": 220,
+   "min_translation_ratio": 0.45
+  },
+  {
+   "tag": "zh",
+   "name_ar": "الصينية",
+   "script": "cjk",
+   "expected_scripts": [
+    "cjk"
+   ],
+   "rtl": false,
+   "space_delimited": false,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 9.0,
+   "max_wpm": null,
+   "min_translation_ratio": 0.22
+  },
+  {
+   "tag": "ja",
+   "name_ar": "اليابانية",
+   "script": "cjk",
+   "expected_scripts": [
+    "cjk",
+    "hiragana",
+    "katakana"
+   ],
+   "rtl": false,
+   "space_delimited": false,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 12.0,
+   "max_wpm": null,
+   "min_translation_ratio": 0.25
+  },
+  {
+   "tag": "ko",
+   "name_ar": "الكورية",
+   "script": "hangul",
+   "expected_scripts": [
+    "hangul"
+   ],
+   "rtl": false,
+   "space_delimited": true,
+   "max_chars_per_line_columns": 42,
+   "max_cps": 12.0,
+   "max_wpm": 180,
+   "min_translation_ratio": 0.28
+  }
+ ],
+ "languages": {
+  "ar": {
+   "files": 5,
+   "cues": 193,
+   "script_purity_top": {
+    "ARABIC": 1.0
+   },
+   "duration_s": {
+    "p50": 2.08,
+    "p90": 4.0,
+    "p95": 4.2,
+    "mean": 2.54
+   },
+   "longest_line_columns": {
+    "p50": 15,
+    "p90": 30,
+    "p95": 34,
+    "mean": 17.14
+   },
+   "cps_chars": {
+    "p50": 7.0,
+    "p90": 13.5,
+    "p95": 17.03,
+    "mean": 8.1
+   },
+   "wpm": {
+    "p50": 90.0,
+    "p90": 168.75,
+    "p95": 180.0,
+    "mean": 97.94
+   },
+   "profile": {
+    "tag": "ar",
+    "name_ar": "العربية",
+    "script": "arabic",
+    "rtl": true,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 180,
+    "min_translation_ratio": 0.4,
+    "expected_scripts": [
+     "arabic"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "gap_too_small": 7.25,
+    "wpm_too_fast": 4.66,
+    "too_short": 1.55,
+    "reading_too_fast": 1.55,
+    "line_too_long": 1.04,
+    "space_hygiene": 0.52
+   },
+   "issue_rates_per_100_profile": {
+    "gap_too_small": 7.25,
+    "wpm_too_fast": 4.66,
+    "too_short": 1.55,
+    "reading_too_fast": 1.55,
+    "line_too_long": 1.04,
+    "space_hygiene": 0.52,
+    "line_ends_function_word": 0.52
+   }
+  },
+  "en": {
+   "files": 8,
+   "cues": 452,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.0,
+    "p90": 3.93,
+    "p95": 4.39,
+    "mean": 2.31
+   },
+   "longest_line_columns": {
+    "p50": 21,
+    "p90": 41,
+    "p95": 48,
+    "mean": 22.7
+   },
+   "cps_chars": {
+    "p50": 10.43,
+    "p90": 18.55,
+    "p95": 20.5,
+    "mean": 10.96
+   },
+   "wpm": {
+    "p50": 114.29,
+    "p90": 200.17,
+    "p95": 231.72,
+    "mean": 118.71
+   },
+   "profile": {
+    "tag": "en",
+    "name_ar": "الإنجليزية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 230,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 13.94,
+    "line_too_long": 8.19,
+    "reading_too_fast": 5.75,
+    "too_short": 3.54,
+    "gap_too_small": 3.1,
+    "repeated_line": 1.77,
+    "mergeable_short_cues": 0.88,
+    "overlap": 0.66,
+    "too_long": 0.22,
+    "space_hygiene": 0.22
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 8.19,
+    "reading_too_fast": 5.75,
+    "wpm_too_fast": 5.53,
+    "too_short": 3.54,
+    "gap_too_small": 3.1,
+    "repeated_line": 1.77,
+    "line_ends_function_word": 1.11,
+    "mergeable_short_cues": 0.88,
+    "overlap": 0.66,
+    "all_caps": 0.44,
+    "too_long": 0.22,
+    "space_hygiene": 0.22
+   }
+  },
+  "fr": {
+   "files": 7,
+   "cues": 325,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.0,
+    "p90": 4.0,
+    "p95": 4.83,
+    "mean": 2.34
+   },
+   "longest_line_columns": {
+    "p50": 23,
+    "p90": 42,
+    "p95": 47,
+    "mean": 24.65
+   },
+   "cps_chars": {
+    "p50": 10.79,
+    "p90": 22.0,
+    "p95": 27.78,
+    "mean": 12.63
+   },
+   "wpm": {
+    "p50": 120.0,
+    "p90": 240.0,
+    "p95": 278.64,
+    "mean": 133.93
+   },
+   "profile": {
+    "tag": "fr",
+    "name_ar": "الفرنسية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 280,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 19.69,
+    "reading_too_fast": 12.31,
+    "line_too_long": 9.23,
+    "too_short": 3.69,
+    "gap_too_small": 2.15,
+    "repeated_line": 0.92,
+    "space_hygiene": 0.92,
+    "too_many_lines": 0.92,
+    "mergeable_short_cues": 0.62,
+    "excessive_punctuation": 0.31
+   },
+   "issue_rates_per_100_profile": {
+    "reading_too_fast": 12.31,
+    "line_too_long": 9.23,
+    "wpm_too_fast": 4.92,
+    "too_short": 3.69,
+    "gap_too_small": 2.15,
+    "repeated_line": 0.92,
+    "space_hygiene": 0.92,
+    "too_many_lines": 0.92,
+    "mergeable_short_cues": 0.62,
+    "excessive_punctuation": 0.31,
+    "line_ends_function_word": 0.31
+   }
+  },
+  "tr": {
+   "files": 6,
+   "cues": 240,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.1,
+    "p90": 4.0,
+    "p95": 4.4,
+    "mean": 2.47
+   },
+   "longest_line_columns": {
+    "p50": 20,
+    "p90": 37,
+    "p95": 44,
+    "mean": 21.68
+   },
+   "cps_chars": {
+    "p50": 9.7,
+    "p90": 18.17,
+    "p95": 21.0,
+    "mean": 10.75
+   },
+   "wpm": {
+    "p50": 89.15,
+    "p90": 163.64,
+    "p95": 215.83,
+    "mean": 98.89
+   },
+   "profile": {
+    "tag": "tr",
+    "name_ar": "التركية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 220,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "reading_too_fast": 7.5,
+    "wpm_too_fast": 7.5,
+    "line_too_long": 6.25,
+    "too_short": 4.58,
+    "gap_too_small": 4.58,
+    "repeated_line": 1.67
+   },
+   "issue_rates_per_100_profile": {
+    "reading_too_fast": 7.5,
+    "line_too_long": 6.25,
+    "wpm_too_fast": 5.0,
+    "too_short": 4.58,
+    "gap_too_small": 4.58,
+    "repeated_line": 1.67,
+    "all_caps": 0.83,
+    "line_ends_function_word": 0.42
+   }
+  },
+  "ur": {
+   "files": 3,
+   "cues": 140,
+   "script_purity_top": {
+    "ARABIC": 0.986,
+    "LATIN": 0.014
+   },
+   "duration_s": {
+    "p50": 1.97,
+    "p90": 4.14,
+    "p95": 4.9,
+    "mean": 2.3
+   },
+   "longest_line_columns": {
+    "p50": 20,
+    "p90": 35,
+    "p95": 44,
+    "mean": 21.07
+   },
+   "cps_chars": {
+    "p50": 10.0,
+    "p90": 18.52,
+    "p95": 20.54,
+    "mean": 10.95
+   },
+   "wpm": {
+    "p50": 133.57,
+    "p90": 229.12,
+    "p95": 263.16,
+    "mean": 140.28
+   },
+   "profile": {
+    "tag": "ur",
+    "name_ar": "الأردية",
+    "script": "arabic",
+    "rtl": true,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 270,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "arabic"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 25.71,
+    "too_short": 7.86,
+    "reading_too_fast": 7.86,
+    "line_too_long": 6.43,
+    "space_hygiene": 4.29,
+    "repeated_line": 2.86,
+    "gap_too_small": 2.86,
+    "overlap": 2.14,
+    "mergeable_short_cues": 0.71
+   },
+   "issue_rates_per_100_profile": {
+    "too_short": 7.86,
+    "reading_too_fast": 7.86,
+    "line_too_long": 6.43,
+    "space_hygiene": 4.29,
+    "wpm_too_fast": 3.57,
+    "repeated_line": 2.86,
+    "gap_too_small": 2.86,
+    "overlap": 2.14,
+    "line_ends_function_word": 1.43,
+    "mergeable_short_cues": 0.71
+   }
+  },
+  "hi": {
+   "files": 5,
+   "cues": 181,
+   "script_purity_top": {
+    "DEVANAGARI": 1.0
+   },
+   "duration_s": {
+    "p50": 2.02,
+    "p90": 4.0,
+    "p95": 4.88,
+    "mean": 2.45
+   },
+   "longest_line_columns": {
+    "p50": 16,
+    "p90": 29,
+    "p95": 33,
+    "mean": 16.86
+   },
+   "cps_chars": {
+    "p50": 7.77,
+    "p90": 14.83,
+    "p95": 19.0,
+    "mean": 8.68
+   },
+   "wpm": {
+    "p50": 108.7,
+    "p90": 213.33,
+    "p95": 234.15,
+    "mean": 119.22
+   },
+   "profile": {
+    "tag": "hi",
+    "name_ar": "الهندية",
+    "script": "devanagari",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 240,
+    "min_translation_ratio": 0.42,
+    "expected_scripts": [
+     "devanagari"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 17.13,
+    "gap_too_small": 7.73,
+    "too_short": 6.08,
+    "reading_too_fast": 4.42,
+    "repeated_line": 1.1,
+    "line_too_long": 1.1
+   },
+   "issue_rates_per_100_profile": {
+    "gap_too_small": 7.73,
+    "too_short": 6.08,
+    "wpm_too_fast": 4.97,
+    "reading_too_fast": 4.42,
+    "repeated_line": 1.1,
+    "line_too_long": 1.1
+   }
+  },
+  "id": {
+   "files": 7,
+   "cues": 314,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.25,
+    "p90": 4.08,
+    "p95": 4.88,
+    "mean": 2.56
+   },
+   "longest_line_columns": {
+    "p50": 24,
+    "p90": 53,
+    "p95": 63,
+    "mean": 27.97
+   },
+   "cps_chars": {
+    "p50": 10.84,
+    "p90": 19.47,
+    "p95": 22.53,
+    "mean": 11.69
+   },
+   "wpm": {
+    "p50": 104.36,
+    "p90": 185.19,
+    "p95": 211.06,
+    "mean": 112.23
+   },
+   "profile": {
+    "tag": "id",
+    "name_ar": "الإندونيسية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 220,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "line_too_long": 19.11,
+    "wpm_too_fast": 11.46,
+    "reading_too_fast": 8.28,
+    "gap_too_small": 5.1,
+    "too_short": 3.5,
+    "excessive_punctuation": 2.55,
+    "repeated_line": 0.96,
+    "too_long": 0.32
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 19.11,
+    "reading_too_fast": 8.28,
+    "gap_too_small": 5.1,
+    "wpm_too_fast": 4.14,
+    "too_short": 3.5,
+    "excessive_punctuation": 2.55,
+    "repeated_line": 0.96,
+    "all_caps": 0.64,
+    "too_long": 0.32
+   }
+  },
+  "ms": {
+   "files": 2,
+   "cues": 117,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.0,
+    "p90": 4.19,
+    "p95": 5.0,
+    "mean": 2.43
+   },
+   "longest_line_columns": {
+    "p50": 22,
+    "p90": 47,
+    "p95": 53,
+    "mean": 25.01
+   },
+   "cps_chars": {
+    "p50": 9.95,
+    "p90": 18.14,
+    "p95": 19.93,
+    "mean": 11.08
+   },
+   "wpm": {
+    "p50": 98.82,
+    "p90": 177.22,
+    "p95": 201.49,
+    "mean": 107.84
+   },
+   "profile": {
+    "tag": "ms",
+    "name_ar": "الملايوية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 210,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "line_too_long": 11.97,
+    "wpm_too_fast": 9.4,
+    "space_hygiene": 5.98,
+    "reading_too_fast": 4.27,
+    "too_short": 2.56,
+    "overlap": 2.56,
+    "gap_too_small": 2.56,
+    "repeated_line": 1.71,
+    "unbalanced_brackets": 0.85,
+    "mergeable_short_cues": 0.85
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 11.97,
+    "space_hygiene": 5.98,
+    "reading_too_fast": 4.27,
+    "wpm_too_fast": 3.42,
+    "too_short": 2.56,
+    "overlap": 2.56,
+    "gap_too_small": 2.56,
+    "repeated_line": 1.71,
+    "unbalanced_brackets": 0.85,
+    "mergeable_short_cues": 0.85
+   }
+  },
+  "es": {
+   "files": 7,
+   "cues": 317,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.29,
+    "p90": 4.12,
+    "p95": 4.88,
+    "mean": 2.55
+   },
+   "longest_line_columns": {
+    "p50": 22,
+    "p90": 40,
+    "p95": 46,
+    "mean": 23.14
+   },
+   "cps_chars": {
+    "p50": 10.0,
+    "p90": 17.46,
+    "p95": 21.63,
+    "mean": 10.82
+   },
+   "wpm": {
+    "p50": 99.26,
+    "p90": 176.3,
+    "p95": 200.0,
+    "mean": 106.23
+   },
+   "profile": {
+    "tag": "es",
+    "name_ar": "الإسبانية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 210,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 9.15,
+    "line_too_long": 7.57,
+    "reading_too_fast": 6.31,
+    "gap_too_small": 3.79,
+    "too_short": 3.47,
+    "space_hygiene": 0.95,
+    "repeated_line": 0.63,
+    "mergeable_short_cues": 0.32,
+    "too_long": 0.32,
+    "excessive_punctuation": 0.32
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 7.57,
+    "reading_too_fast": 6.31,
+    "wpm_too_fast": 4.73,
+    "gap_too_small": 3.79,
+    "too_short": 3.47,
+    "space_hygiene": 0.95,
+    "repeated_line": 0.63,
+    "line_ends_function_word": 0.63,
+    "mergeable_short_cues": 0.32,
+    "too_long": 0.32,
+    "excessive_punctuation": 0.32
+   }
+  },
+  "pt-BR": {
+   "files": 4,
+   "cues": 338,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.0,
+    "p90": 4.0,
+    "p95": 4.75,
+    "mean": 2.31
+   },
+   "longest_line_columns": {
+    "p50": 23,
+    "p90": 40,
+    "p95": 47,
+    "mean": 23.58
+   },
+   "cps_chars": {
+    "p50": 11.2,
+    "p90": 22.5,
+    "p95": 27.45,
+    "mean": 13.25
+   },
+   "wpm": {
+    "p50": 121.09,
+    "p90": 240.0,
+    "p95": 310.08,
+    "mean": 148.18
+   },
+   "profile": {
+    "tag": "pt-BR",
+    "name_ar": "البرتغالية البرازيلية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 310,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 23.08,
+    "reading_too_fast": 13.61,
+    "line_too_long": 8.28,
+    "gap_too_small": 5.33,
+    "space_hygiene": 3.25,
+    "too_short": 3.25,
+    "excessive_punctuation": 2.37,
+    "mergeable_short_cues": 2.37,
+    "too_long": 1.48,
+    "overlap": 0.89,
+    "punctuation_only": 0.59,
+    "repeated_line": 0.3,
+    "too_many_lines": 0.3,
+    "out_of_order": 0.3
+   },
+   "issue_rates_per_100_profile": {
+    "reading_too_fast": 13.61,
+    "line_too_long": 8.28,
+    "gap_too_small": 5.33,
+    "wpm_too_fast": 5.33,
+    "space_hygiene": 3.25,
+    "too_short": 3.25,
+    "excessive_punctuation": 2.37,
+    "mergeable_short_cues": 2.37,
+    "line_ends_function_word": 1.48,
+    "too_long": 1.48,
+    "overlap": 0.89,
+    "all_caps": 0.89,
+    "punctuation_only": 0.59,
+    "repeated_line": 0.3,
+    "too_many_lines": 0.3,
+    "out_of_order": 0.3
+   }
+  },
+  "de": {
+   "files": 7,
+   "cues": 371,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.0,
+    "p90": 4.0,
+    "p95": 4.79,
+    "mean": 2.41
+   },
+   "longest_line_columns": {
+    "p50": 24,
+    "p90": 51,
+    "p95": 61,
+    "mean": 27.39
+   },
+   "cps_chars": {
+    "p50": 12.0,
+    "p90": 20.79,
+    "p95": 24.76,
+    "mean": 12.74
+   },
+   "wpm": {
+    "p50": 120.0,
+    "p90": 227.42,
+    "p95": 240.0,
+    "mean": 129.24
+   },
+   "profile": {
+    "tag": "de",
+    "name_ar": "الألمانية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 250,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 18.33,
+    "line_too_long": 14.56,
+    "reading_too_fast": 11.86,
+    "gap_too_small": 2.96,
+    "too_short": 2.7,
+    "repeated_line": 1.08,
+    "too_long": 0.27,
+    "excessive_punctuation": 0.27
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 14.56,
+    "reading_too_fast": 11.86,
+    "wpm_too_fast": 4.31,
+    "gap_too_small": 2.96,
+    "too_short": 2.7,
+    "line_ends_function_word": 1.89,
+    "repeated_line": 1.08,
+    "all_caps": 0.54,
+    "too_long": 0.27,
+    "excessive_punctuation": 0.27
+   }
+  },
+  "it": {
+   "files": 7,
+   "cues": 317,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.29,
+    "p90": 4.12,
+    "p95": 4.88,
+    "mean": 2.55
+   },
+   "longest_line_columns": {
+    "p50": 21,
+    "p90": 43,
+    "p95": 52,
+    "mean": 23.78
+   },
+   "cps_chars": {
+    "p50": 9.95,
+    "p90": 17.0,
+    "p95": 21.63,
+    "mean": 10.66
+   },
+   "wpm": {
+    "p50": 100.0,
+    "p90": 182.07,
+    "p95": 221.05,
+    "mean": 109.2
+   },
+   "profile": {
+    "tag": "it",
+    "name_ar": "الإيطالية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 230,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "line_too_long": 11.67,
+    "wpm_too_fast": 10.73,
+    "reading_too_fast": 5.99,
+    "gap_too_small": 3.79,
+    "too_short": 3.47,
+    "repeated_line": 0.95,
+    "space_hygiene": 0.32,
+    "orphan_line": 0.32,
+    "too_long": 0.32,
+    "excessive_punctuation": 0.32
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 11.67,
+    "reading_too_fast": 5.99,
+    "wpm_too_fast": 4.42,
+    "gap_too_small": 3.79,
+    "too_short": 3.47,
+    "repeated_line": 0.95,
+    "line_ends_function_word": 0.95,
+    "all_caps": 0.63,
+    "space_hygiene": 0.32,
+    "orphan_line": 0.32,
+    "too_long": 0.32,
+    "excessive_punctuation": 0.32
+   }
+  },
+  "fa": {
+   "files": 4,
+   "cues": 218,
+   "script_purity_top": {
+    "LATIN": 0.518,
+    "ARABIC": 0.482
+   },
+   "duration_s": {
+    "p50": 2.21,
+    "p90": 4.25,
+    "p95": 4.96,
+    "mean": 2.54
+   },
+   "longest_line_columns": {
+    "p50": 19,
+    "p90": 49,
+    "p95": 59,
+    "mean": 23.92
+   },
+   "cps_chars": {
+    "p50": 8.55,
+    "p90": 14.94,
+    "p95": 16.8,
+    "mean": 9.29
+   },
+   "wpm": {
+    "p50": 101.27,
+    "p90": 171.84,
+    "p95": 184.62,
+    "mean": 105.61
+   },
+   "profile": {
+    "tag": "fa",
+    "name_ar": "الفارسية",
+    "script": "arabic",
+    "rtl": true,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 190,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "arabic"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "line_too_long": 14.68,
+    "wpm_too_fast": 6.42,
+    "gap_too_small": 3.21,
+    "too_short": 1.83,
+    "overlap": 1.38,
+    "reading_too_fast": 1.38,
+    "repeated_line": 0.92,
+    "mergeable_short_cues": 0.92,
+    "too_long": 0.46,
+    "excessive_punctuation": 0.46
+   },
+   "issue_rates_per_100_profile": {
+    "script_mismatch": 32.11,
+    "line_too_long": 14.68,
+    "wpm_too_fast": 5.05,
+    "gap_too_small": 3.21,
+    "too_short": 1.83,
+    "overlap": 1.38,
+    "reading_too_fast": 1.38,
+    "repeated_line": 0.92,
+    "mergeable_short_cues": 0.92,
+    "line_ends_function_word": 0.46,
+    "too_long": 0.46,
+    "excessive_punctuation": 0.46
+   }
+  },
+  "bn": {
+   "files": 3,
+   "cues": 183,
+   "script_purity_top": {
+    "LATIN": 0.594,
+    "BENGALI": 0.406
+   },
+   "duration_s": {
+    "p50": 2.42,
+    "p90": 4.12,
+    "p95": 4.79,
+    "mean": 2.59
+   },
+   "longest_line_columns": {
+    "p50": 20,
+    "p90": 50,
+    "p95": 62,
+    "mean": 24.46
+   },
+   "cps_chars": {
+    "p50": 9.5,
+    "p90": 15.53,
+    "p95": 16.56,
+    "mean": 9.51
+   },
+   "wpm": {
+    "p50": 108.04,
+    "p90": 179.91,
+    "p95": 199.41,
+    "mean": 110.16
+   },
+   "profile": {
+    "tag": "bn",
+    "name_ar": "البنغالية",
+    "script": "bengali",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 210,
+    "min_translation_ratio": 0.45,
+    "expected_scripts": [
+     "bengali"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "line_too_long": 14.75,
+    "wpm_too_fast": 9.29,
+    "gap_too_small": 6.01,
+    "space_hygiene": 1.09,
+    "overlap": 0.55,
+    "too_long": 0.55,
+    "repeated_line": 0.55,
+    "reading_too_fast": 0.55,
+    "excessive_punctuation": 0.55
+   },
+   "issue_rates_per_100_profile": {
+    "script_mismatch": 33.88,
+    "line_too_long": 14.75,
+    "gap_too_small": 6.01,
+    "wpm_too_fast": 3.28,
+    "space_hygiene": 1.09,
+    "line_ends_function_word": 1.09,
+    "overlap": 0.55,
+    "too_long": 0.55,
+    "repeated_line": 0.55,
+    "reading_too_fast": 0.55,
+    "excessive_punctuation": 0.55
+   }
+  },
+  "vi": {
+   "files": 4,
+   "cues": 157,
+   "script_purity_top": {
+    "LATIN": 1.0
+   },
+   "duration_s": {
+    "p50": 2.18,
+    "p90": 4.0,
+    "p95": 4.67,
+    "mean": 2.44
+   },
+   "longest_line_columns": {
+    "p50": 19,
+    "p90": 35,
+    "p95": 40,
+    "mean": 20.62
+   },
+   "cps_chars": {
+    "p50": 9.23,
+    "p90": 16.9,
+    "p95": 18.46,
+    "mean": 9.87
+   },
+   "wpm": {
+    "p50": 120.0,
+    "p90": 227.59,
+    "p95": 254.06,
+    "mean": 133.4
+   },
+   "profile": {
+    "tag": "vi",
+    "name_ar": "الفيتنامية",
+    "script": "latin",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 260,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "latin"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 26.11,
+    "reading_too_fast": 4.46,
+    "line_too_long": 3.82,
+    "gap_too_small": 3.18,
+    "too_short": 2.55,
+    "mergeable_short_cues": 1.27
+   },
+   "issue_rates_per_100_profile": {
+    "wpm_too_fast": 5.1,
+    "reading_too_fast": 4.46,
+    "line_too_long": 3.82,
+    "gap_too_small": 3.18,
+    "too_short": 2.55,
+    "mergeable_short_cues": 1.27,
+    "line_ends_function_word": 0.64
+   }
+  },
+  "ru": {
+   "files": 6,
+   "cues": 321,
+   "script_purity_top": {
+    "CYRILLIC": 0.987,
+    "LATIN": 0.013
+   },
+   "duration_s": {
+    "p50": 2.29,
+    "p90": 4.25,
+    "p95": 5.05,
+    "mean": 2.75
+   },
+   "longest_line_columns": {
+    "p50": 22,
+    "p90": 40,
+    "p95": 48,
+    "mean": 23.58
+   },
+   "cps_chars": {
+    "p50": 10.06,
+    "p90": 18.32,
+    "p95": 21.05,
+    "mean": 11.01
+   },
+   "wpm": {
+    "p50": 105.32,
+    "p90": 180.0,
+    "p95": 220.0,
+    "mean": 111.84
+   },
+   "profile": {
+    "tag": "ru",
+    "name_ar": "الروسية",
+    "script": "cyrillic",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 230,
+    "min_translation_ratio": 0.5,
+    "expected_scripts": [
+     "cyrillic"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 9.66,
+    "line_too_long": 7.17,
+    "reading_too_fast": 6.85,
+    "too_short": 3.74,
+    "gap_too_small": 3.74,
+    "too_long": 1.25,
+    "unbalanced_brackets": 0.31,
+    "mergeable_short_cues": 0.31,
+    "space_hygiene": 0.31,
+    "repeated_line": 0.31,
+    "excessive_punctuation": 0.31
+   },
+   "issue_rates_per_100_profile": {
+    "line_too_long": 7.17,
+    "reading_too_fast": 6.85,
+    "wpm_too_fast": 4.05,
+    "too_short": 3.74,
+    "gap_too_small": 3.74,
+    "too_long": 1.25,
+    "line_ends_function_word": 0.93,
+    "all_caps": 0.31,
+    "unbalanced_brackets": 0.31,
+    "mergeable_short_cues": 0.31,
+    "script_mismatch": 0.31,
+    "space_hygiene": 0.31,
+    "repeated_line": 0.31,
+    "excessive_punctuation": 0.31
+   }
+  },
+  "uk": {
+   "files": 3,
+   "cues": 154,
+   "script_purity_top": {
+    "CYRILLIC": 0.979,
+    "LATIN": 0.021
+   },
+   "duration_s": {
+    "p50": 2.11,
+    "p90": 4.08,
+    "p95": 5.0,
+    "mean": 2.84
+   },
+   "longest_line_columns": {
+    "p50": 19,
+    "p90": 40,
+    "p95": 45,
+    "mean": 21.43
+   },
+   "cps_chars": {
+    "p50": 9.33,
+    "p90": 18.86,
+    "p95": 23.07,
+    "mean": 10.65
+   },
+   "wpm": {
+    "p50": 94.94,
+    "p90": 184.14,
+    "p95": 214.29,
+    "mean": 108.38
+   },
+   "profile": {
+    "tag": "uk",
+    "name_ar": "الأوكرانية",
+    "script": "cyrillic",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 20.0,
+    "max_wpm": 220,
+    "min_translation_ratio": 0.45,
+    "expected_scripts": [
+     "cyrillic"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "wpm_too_fast": 11.69,
+    "reading_too_fast": 8.44,
+    "gap_too_small": 8.44,
+    "line_too_long": 7.79,
+    "too_short": 6.49,
+    "too_long": 1.95,
+    "excessive_punctuation": 1.3,
+    "unbalanced_brackets": 0.65,
+    "mergeable_short_cues": 0.65,
+    "overlap": 0.65
+   },
+   "issue_rates_per_100_profile": {
+    "reading_too_fast": 8.44,
+    "gap_too_small": 8.44,
+    "line_too_long": 7.79,
+    "too_short": 6.49,
+    "wpm_too_fast": 5.19,
+    "line_ends_function_word": 2.6,
+    "too_long": 1.95,
+    "excessive_punctuation": 1.3,
+    "unbalanced_brackets": 0.65,
+    "mergeable_short_cues": 0.65,
+    "script_mismatch": 0.65,
+    "overlap": 0.65
+   }
+  },
+  "zh": {
+   "files": 5,
+   "cues": 217,
+   "script_purity_top": {
+    "CJK": 0.938,
+    "LATIN": 0.062
+   },
+   "duration_s": {
+    "p50": 2.25,
+    "p90": 4.0,
+    "p95": 4.4,
+    "mean": 2.58
+   },
+   "longest_line_columns": {
+    "p50": 15,
+    "p90": 26,
+    "p95": 30,
+    "mean": 15.71
+   },
+   "cps_chars": {
+    "p50": 3.81,
+    "p90": 5.93,
+    "p95": 6.81,
+    "mean": 3.92
+   },
+   "wpm": {
+    "p50": 30.0,
+    "p90": 58.25,
+    "p95": 64.72,
+    "mean": 32.62
+   },
+   "profile": {
+    "tag": "zh",
+    "name_ar": "الصينية",
+    "script": "cjk",
+    "rtl": false,
+    "space_delimited": false,
+    "max_chars_per_line": 42,
+    "max_cps": 9.0,
+    "max_wpm": null,
+    "min_translation_ratio": 0.22,
+    "expected_scripts": [
+     "cjk"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "gap_too_small": 5.99,
+    "excessive_punctuation": 1.84,
+    "too_short": 1.38,
+    "line_too_long": 0.46,
+    "repeated_line": 0.46
+   },
+   "issue_rates_per_100_profile": {
+    "gap_too_small": 5.99,
+    "excessive_punctuation": 1.84,
+    "too_short": 1.38,
+    "reading_too_fast": 1.38,
+    "line_too_long": 0.46,
+    "repeated_line": 0.46,
+    "script_mismatch": 0.46
+   }
+  },
+  "ja": {
+   "files": 6,
+   "cues": 239,
+   "script_purity_top": {
+    "HIRAGANA": 0.577,
+    "CJK": 0.245
+   },
+   "duration_s": {
+    "p50": 2.2,
+    "p90": 4.08,
+    "p95": 4.79,
+    "mean": 2.48
+   },
+   "longest_line_columns": {
+    "p50": 16,
+    "p90": 30,
+    "p95": 36,
+    "mean": 18.8
+   },
+   "cps_chars": {
+    "p50": 4.19,
+    "p90": 8.9,
+    "p95": 11.77,
+    "mean": 5.02
+   },
+   "wpm": {
+    "p50": 30.0,
+    "p90": 60.0,
+    "p95": 75.81,
+    "mean": 35.12
+   },
+   "profile": {
+    "tag": "ja",
+    "name_ar": "اليابانية",
+    "script": "cjk",
+    "rtl": false,
+    "space_delimited": false,
+    "max_chars_per_line": 42,
+    "max_cps": 12.0,
+    "max_wpm": null,
+    "min_translation_ratio": 0.25,
+    "expected_scripts": [
+     "cjk",
+     "hiragana",
+     "katakana"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "too_short": 4.6,
+    "gap_too_small": 4.18,
+    "line_too_long": 2.51,
+    "mergeable_short_cues": 1.67,
+    "reading_too_fast": 1.26,
+    "repeated_line": 1.26,
+    "unbalanced_brackets": 0.84,
+    "excessive_punctuation": 0.42,
+    "wpm_too_fast": 0.42,
+    "space_hygiene": 0.42
+   },
+   "issue_rates_per_100_profile": {
+    "too_short": 4.6,
+    "reading_too_fast": 4.6,
+    "gap_too_small": 4.18,
+    "line_too_long": 2.51,
+    "repeated_line": 1.26,
+    "mergeable_short_cues": 1.26,
+    "unbalanced_brackets": 0.84,
+    "excessive_punctuation": 0.42,
+    "space_hygiene": 0.42
+   }
+  },
+  "ko": {
+   "files": 3,
+   "cues": 133,
+   "script_purity_top": {
+    "HANGUL": 1.0
+   },
+   "duration_s": {
+    "p50": 2.0,
+    "p90": 4.04,
+    "p95": 5.0,
+    "mean": 2.52
+   },
+   "longest_line_columns": {
+    "p50": 17,
+    "p90": 29,
+    "p95": 32,
+    "mean": 17.83
+   },
+   "cps_chars": {
+    "p50": 5.0,
+    "p90": 8.0,
+    "p95": 9.72,
+    "mean": 5.4
+   },
+   "wpm": {
+    "p50": 76.92,
+    "p90": 128.27,
+    "p95": 156.49,
+    "mean": 82.93
+   },
+   "profile": {
+    "tag": "ko",
+    "name_ar": "الكورية",
+    "script": "hangul",
+    "rtl": false,
+    "space_delimited": true,
+    "max_chars_per_line": 42,
+    "max_cps": 12.0,
+    "max_wpm": 180,
+    "min_translation_ratio": 0.28,
+    "expected_scripts": [
+     "hangul"
+    ]
+   },
+   "issue_rates_per_100_generic": {
+    "gap_too_small": 9.77,
+    "wpm_too_fast": 3.01,
+    "too_short": 2.26,
+    "reading_too_fast": 0.75
+   },
+   "issue_rates_per_100_profile": {
+    "gap_too_small": 9.77,
+    "reading_too_fast": 4.51,
+    "wpm_too_fast": 3.01,
+    "too_short": 2.26,
+    "line_ends_function_word": 0.75
+   }
+  }
+ },
+ "translation_char_ratio_vs_en": {
+  "ar": {
+   "pairs": 163,
+   "p5": 0.28,
+   "p10": 0.47,
+   "p50": 0.79,
+   "mean": 0.88
+  },
+  "fr": {
+   "pairs": 261,
+   "p5": 0.36,
+   "p10": 0.57,
+   "p50": 1.1,
+   "mean": 1.25
+  },
+  "tr": {
+   "pairs": 198,
+   "p5": 0.36,
+   "p10": 0.49,
+   "p50": 1.03,
+   "mean": 1.19
+  },
+  "ur": {
+   "pairs": 119,
+   "p5": 0.73,
+   "p10": 0.79,
+   "p50": 1.0,
+   "mean": 1.06
+  },
+  "hi": {
+   "pairs": 149,
+   "p5": 0.29,
+   "p10": 0.45,
+   "p50": 0.84,
+   "mean": 0.92
+  },
+  "id": {
+   "pairs": 262,
+   "p5": 0.4,
+   "p10": 0.6,
+   "p50": 1.09,
+   "mean": 1.27
+  },
+  "ms": {
+   "pairs": 100,
+   "p5": 0.73,
+   "p10": 0.8,
+   "p50": 1.19,
+   "mean": 1.19
+  },
+  "es": {
+   "pairs": 265,
+   "p5": 0.35,
+   "p10": 0.52,
+   "p50": 1.0,
+   "mean": 1.15
+  },
+  "pt-BR": {
+   "pairs": 195,
+   "p5": 0.21,
+   "p10": 0.29,
+   "p50": 1.0,
+   "mean": 1.26
+  },
+  "de": {
+   "pairs": 312,
+   "p5": 0.43,
+   "p10": 0.65,
+   "p50": 1.11,
+   "mean": 1.27
+  },
+  "it": {
+   "pairs": 265,
+   "p5": 0.35,
+   "p10": 0.51,
+   "p50": 1.0,
+   "mean": 1.15
+  },
+  "fa": {
+   "pairs": 186,
+   "p5": 0.67,
+   "p10": 0.72,
+   "p50": 1.0,
+   "mean": 0.96
+  },
+  "bn": {
+   "pairs": 150,
+   "p5": 0.26,
+   "p10": 0.43,
+   "p50": 1.0,
+   "mean": 0.99
+  },
+  "vi": {
+   "pairs": 129,
+   "p5": 0.3,
+   "p10": 0.48,
+   "p50": 1.0,
+   "mean": 1.13
+  },
+  "ru": {
+   "pairs": 255,
+   "p5": 0.32,
+   "p10": 0.47,
+   "p50": 1.0,
+   "mean": 1.17
+  },
+  "uk": {
+   "pairs": 103,
+   "p5": 0.22,
+   "p10": 0.3,
+   "p50": 0.92,
+   "mean": 1.19
+  },
+  "zh": {
+   "pairs": 179,
+   "p5": 0.14,
+   "p10": 0.18,
+   "p50": 0.41,
+   "mean": 0.47
+  },
+  "ja": {
+   "pairs": 197,
+   "p5": 0.17,
+   "p10": 0.19,
+   "p50": 0.45,
+   "mean": 0.54
+  },
+  "ko": {
+   "pairs": 111,
+   "p5": 0.2,
+   "p10": 0.27,
+   "p50": 0.51,
+   "mean": 0.6
+  }
+ }
+}

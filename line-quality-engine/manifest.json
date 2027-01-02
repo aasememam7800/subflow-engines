@@ -1,19 +1,18 @@
 {
  "contract_version": "1.5",
  "id": "line-quality-engine",
- "name": "line-quality",
- "name_ar": "ميزان السطور",
+ "name": "Line Quality Engine",
  "version": "0.1.0",
- "build": "0.1.0+95b2b46ea55c",
+ "build": "0.1.0+f7e9fde0405d",
  "shipped_paths": [
   "LICENSE",
   "README.md",
   "calibration-2027-01-02.json",
   "cost-measurement.json",
   "manifest.json",
-  "mizan-io-2027-01-02.json",
-  "mizan-languages-2027-01-02.json",
-  "mizan_lines"
+  "line-quality-io-2027-01-02.json",
+  "line-quality-languages-2027-01-02.json",
+  "line_quality_engine"
  ],
  "live_volatile": [],
  "kind": "line-quality",
@@ -109,8 +108,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:cost-measurement.json"
    ],
    "max_chars_per_line_columns": {
@@ -118,36 +117,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.4,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 180,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -162,8 +161,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json",
     "file:cost-measurement.json"
    ],
@@ -172,36 +171,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 230,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -216,8 +215,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -225,36 +224,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 280,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -269,8 +268,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -278,36 +277,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 220,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -322,44 +321,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 270,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -374,44 +373,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.42,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 240,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -426,44 +425,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 220,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -478,44 +477,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 210,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -530,8 +529,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -539,36 +538,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 210,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -583,8 +582,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -592,36 +591,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 310,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -636,8 +635,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -645,36 +644,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 250,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -689,8 +688,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -698,36 +697,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 230,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -742,35 +741,35 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "limits_note": "corpus rows partly untranslated Latin; percentiles contaminated, recorded in the measurement file",
    "max_wpm": {
@@ -778,9 +777,9 @@
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -795,35 +794,35 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.45,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "limits_note": "corpus rows partly untranslated Latin; percentiles contaminated, recorded in the measurement file",
    "max_wpm": {
@@ -831,9 +830,9 @@
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -848,44 +847,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 260,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -900,8 +899,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
@@ -909,36 +908,36 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.5,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 230,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -953,44 +952,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 20.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.45,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 220,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -1005,8 +1004,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:cost-measurement.json"
    ],
    "max_chars_per_line_columns": {
@@ -1014,27 +1013,27 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 9.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.22,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -1049,8 +1048,8 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json",
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
     "file:cost-measurement.json"
    ],
    "max_chars_per_line_columns": {
@@ -1058,27 +1057,27 @@
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 12.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.25,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   },
   {
@@ -1093,44 +1092,44 @@
     "apply"
    ],
    "evidence": [
-    "file:mizan-languages-2027-01-02.json",
-    "file:mizan-io-2027-01-02.json"
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
     "unit": "columns",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_cps": {
     "value": 12.0,
     "unit": "chars per second",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "min_translation_ratio": {
     "value": 0.28,
     "unit": "ratio",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    },
    "max_wpm": {
     "value": 180,
     "unit": "words per minute",
     "basis": "policy",
     "measured_at": "2027-01-02",
-    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-    "source": "file:mizan-languages-2027-01-02.json",
-    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
    }
   }
  ],
@@ -1140,27 +1139,27 @@
    "unit": "cores",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   },
   "ram_mb": {
    "value": 64,
    "unit": "MB",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   },
   "disk_mb_per_minute": {
    "value": 0,
    "unit": "MB per minute",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   },
   "network": false,
   "gpu": false,
@@ -1180,36 +1179,36 @@
    "unit": "columns",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   },
   "max_lines": {
    "value": 2,
    "unit": "lines",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   },
   "min_duration_seconds": {
    "value": 0.8,
    "unit": "seconds",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   },
   "max_duration_seconds": {
    "value": 7.0,
    "unit": "seconds",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   }
  },
  "not_applicable": [
@@ -1227,9 +1226,9 @@
   }
  ],
  "entry": {
-  "module": "mizan_lines.contract",
+  "module": "line_quality_engine.contract",
   "factory": "create_engine",
-  "cli": "python -m mizan_lines"
+  "cli": "python -m line_quality_engine"
  },
  "expiry_rule": "measured numbers expire 2027-04-02 or on an engine version change, whichever comes first",
  "cost_rule": "median of 5 ok runs over 1,000 cues per representative script in cost-measurement.json; an expired figure is unknown, never a number",
@@ -1239,7 +1238,7 @@
   "basis": "policy",
   "measured_at": "2027-01-02",
   "sample": "contract floor for a measured cost",
-  "source": "file:mizan-languages-2027-01-02.json",
+  "source": "file:line-quality-languages-2027-01-02.json",
   "derived_from": "contract floor for a measured cost"
  },
  "verification_rule": "every verified output is read back; readback carries sha256 and byte count recomputed from the file on disk",
@@ -1257,9 +1256,9 @@
    "unit": "ms",
    "basis": "policy",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json",
-   "source": "file:mizan-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see mizan-languages-2027-01-02.json"
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
   }
  },
  "error_codes": [

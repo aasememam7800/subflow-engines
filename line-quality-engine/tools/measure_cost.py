@@ -1,4 +1,4 @@
-"""Measure ميزان السطور check cost: median of 5 runs over 1,000 cues.
+"""Measure Line Quality Engine check cost: median of 5 runs over 1,000 cues.
 
 Representative scripts only (arabic/latin/cjk); the per-cue figure is the
 published cost, not a promise for other machines. Writes
@@ -12,7 +12,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mizan_lines.line_quality import (  # noqa: E402
+from line_quality_engine.line_quality import (  # noqa: E402
     LineCue, analyze, apply_approved)
 
 TEXTS = {

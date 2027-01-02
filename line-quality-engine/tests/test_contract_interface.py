@@ -1,13 +1,13 @@
 """Contract interface: manifest/capabilities/run for the gate."""
 import json
 
-from mizan_lines.contract import capabilities, create_engine, manifest, run
+from line_quality_engine.contract import capabilities, create_engine, manifest, run
 
 
 def test_three_calls_exist_and_answer_offline():
     m = manifest()
     assert m["contract_version"] == "1.5"
-    assert m["entry"] == {"module": "mizan_lines.contract",
+    assert m["entry"] == {"module": "line_quality_engine.contract",
                           "factory": "create_engine"}
     assert len(m["languages"]) == 20
     caps = capabilities(live=False)

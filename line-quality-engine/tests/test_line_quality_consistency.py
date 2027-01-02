@@ -1,6 +1,6 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (
+from line_quality_engine.line_quality import (
     LANGUAGE_PROFILES, LINE_END_FUNCTION_WORDS, LineCue, analyze,
     apply_approved)
 

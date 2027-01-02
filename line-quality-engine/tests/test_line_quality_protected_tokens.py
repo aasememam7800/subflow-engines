@@ -1,6 +1,6 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (
+from line_quality_engine.line_quality import (
     LANGUAGE_PROFILES, LineCue, analyze, protected_tokens)
 
 def codes(r): return {i.code for i in r.issues}
@@ -58,7 +58,7 @@ def test_markup_and_sentence_punctuation_not_tokens():
 
 def test_dialogue_style_change_not_flagged():
     # Measured natural style: dash lines and speaker labels change form
-    # in published translation, so ميزان does not police them.
+    # in published translation, so the Line Quality Engine does not police them.
     r = analyze([LineCue(0, 4, "أهلًا بك هنا اليوم",
                          source_text="- Hello there\n- Hi, welcome",
                          confidence=.9)], language="ar")
