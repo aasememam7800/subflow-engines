@@ -166,5 +166,10 @@
     "Install the test dependency",
     "Run the line-quality engine's own test suite",
     "Every step this job was supposed to run actually ran"
+  ],
+  "media-player-engine": [
+    "Install pytest",
+    "Build native core and run native tests",
+    "Run Python tests"
   ]
 }
