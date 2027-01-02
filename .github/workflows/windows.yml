@@ -57,7 +57,7 @@ on:
       formats_cut:
         description: 'Dispatch only, with pack: the cut label for the formats archive'
         type: string
-        default: 'r69'
+        default: 'r70'
       ocr_cut:
         description: 'Dispatch only, with pack: the cut label for the ocr archive'
         type: string
@@ -2863,8 +2863,8 @@ jobs:
           # copy in the commit is the copy inside the archive.
           python ../.github/scripts/lf_paths.py --check manifest.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats manifest could not be normalised to LF'; exit 1 }
-          sh pack.sh "${{ inputs.formats_cut || 'r69' }}.tar.gz"
-          if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r69' }}); nothing was packed"; exit 1 }
+          sh pack.sh "${{ inputs.formats_cut || 'r70' }}.tar.gz"
+          if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r70' }}); nothing was packed"; exit 1 }
         working-directory: formats-engine
 
       - name: Install the tesseract the ocr engine reads with
@@ -2922,7 +2922,7 @@ jobs:
           $lines = @()
           $pairs = @(
             @{ cut = '${{ inputs.tts_cut || 'r87' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
-            @{ cut = '${{ inputs.formats_cut || 'r69' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
+            @{ cut = '${{ inputs.formats_cut || 'r70' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
             @{ cut = '${{ inputs.ocr_cut || 'r80' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
           )
           $staged = Join-Path $env:RUNNER_TEMP 'packed'
