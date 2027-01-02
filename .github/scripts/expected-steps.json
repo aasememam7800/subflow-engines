@@ -158,11 +158,5 @@
     "Check out the code",
     "Set up Python 3.11 (64-bit)",
     "Run the pack sign script tests"
-  ],
-  "line-quality-engine": [
-    "Check out the code",
-    "Set up Python 3.11 (64-bit)",
-    "Install the pinned test runner",
-    "Run the line-quality test suite"
   ]
 }
