@@ -1,0 +1,418 @@
+{
+ "measured_at": "2027-01-02",
+ "method": "ffmpeg-generated 1s files, ffprobe classification, ffmpeg full decode; libmpv absent on the measuring machine, so mpv playback is a device-trial item, not claimed here",
+ "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+ "cases": [
+  {
+   "case": "mp4-h264-aac",
+   "generated": true,
+   "size_bytes": 15951,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "aac",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mp4-hevc-aac",
+   "generated": true,
+   "size_bytes": 16557,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "aac",
+    "hevc"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mkv-h264-aac",
+   "generated": true,
+   "size_bytes": 15220,
+   "probed": true,
+   "container": "matroska,webm",
+   "duration_seconds": 1.023,
+   "codecs": [
+    "aac",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mkv-h264-ac3",
+   "generated": true,
+   "size_bytes": 18535,
+   "probed": true,
+   "container": "matroska,webm",
+   "duration_seconds": 1.006,
+   "codecs": [
+    "ac3",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "webm-vp9-opus",
+   "generated": true,
+   "size_bytes": 18619,
+   "probed": true,
+   "container": "matroska,webm",
+   "duration_seconds": 1.008,
+   "codecs": [
+    "opus",
+    "vp9"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "webm-vp8-vorbis",
+   "generated": true,
+   "size_bytes": 19775,
+   "probed": true,
+   "container": "matroska,webm",
+   "duration_seconds": 1.003,
+   "codecs": [
+    "vorbis",
+    "vp8"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mov-h264-aac",
+   "generated": true,
+   "size_bytes": 16002,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "aac",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mov-prores-pcm",
+   "generated": true,
+   "size_bytes": 473061,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "pcm_s16le",
+    "prores"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "avi-mpeg4-mp3",
+   "generated": true,
+   "size_bytes": 54154,
+   "probed": true,
+   "container": "avi",
+   "duration_seconds": 1.066667,
+   "codecs": [
+    "mp3",
+    "mpeg4"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "ts-h264-aac",
+   "generated": true,
+   "size_bytes": 21432,
+   "probed": true,
+   "container": "mpegts",
+   "duration_seconds": 1.023222,
+   "codecs": [
+    "aac",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "wmv-wmv2-wmav2",
+   "generated": true,
+   "size_bytes": 58501,
+   "probed": true,
+   "container": "asf",
+   "duration_seconds": 1.092,
+   "codecs": [
+    "wmav2",
+    "wmv2"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mpg-mpeg2-mp2",
+   "generated": true,
+   "size_bytes": 92160,
+   "probed": true,
+   "container": "mpeg",
+   "duration_seconds": 1.018778,
+   "codecs": [
+    "mp2",
+    "mpeg2video"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "3gp-h264-aac",
+   "generated": true,
+   "size_bytes": 15813,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "aac",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "ogv-theora-vorbis",
+   "generated": true,
+   "size_bytes": 35088,
+   "probed": true,
+   "container": "ogg",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "theora",
+    "vorbis"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "flv-h264-aac",
+   "generated": true,
+   "size_bytes": 15485,
+   "probed": true,
+   "container": "flv",
+   "duration_seconds": 1.133,
+   "codecs": [
+    "aac",
+    "h264"
+   ],
+   "track_kinds": [
+    "audio",
+    "video"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mp3",
+   "generated": true,
+   "size_bytes": 8586,
+   "probed": true,
+   "container": "mp3",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "mp3"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "m4a-aac",
+   "generated": true,
+   "size_bytes": 9667,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "aac"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "m4a-alac",
+   "generated": true,
+   "size_bytes": 18400,
+   "probed": true,
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "alac"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "flac",
+   "generated": true,
+   "size_bytes": 23712,
+   "probed": true,
+   "container": "flac",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "flac"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "ogg-vorbis",
+   "generated": true,
+   "size_bytes": 5237,
+   "probed": true,
+   "container": "ogg",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "vorbis"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "opus",
+   "generated": true,
+   "size_bytes": 9330,
+   "probed": true,
+   "container": "ogg",
+   "duration_seconds": 1.0065,
+   "codecs": [
+    "opus"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "wav-pcm",
+   "generated": true,
+   "size_bytes": 88278,
+   "probed": true,
+   "container": "wav",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "pcm_s16le"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "aiff-pcm",
+   "generated": true,
+   "size_bytes": 88254,
+   "probed": true,
+   "container": "aiff",
+   "duration_seconds": 1.0,
+   "codecs": [
+    "pcm_s16be"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "mka-aac",
+   "generated": true,
+   "size_bytes": 9584,
+   "probed": true,
+   "container": "matroska,webm",
+   "duration_seconds": 1.023,
+   "codecs": [
+    "aac"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  },
+  {
+   "case": "wma-wmav2",
+   "generated": true,
+   "size_bytes": 19744,
+   "probed": true,
+   "container": "asf",
+   "duration_seconds": 1.021,
+   "codecs": [
+    "wmav2"
+   ],
+   "track_kinds": [
+    "audio"
+   ],
+   "decoded": true
+  }
+ ],
+ "summary": {
+  "total": 25,
+  "decoded": 25,
+  "failed": []
+ },
+ "elapsed_seconds": 6.1
+}

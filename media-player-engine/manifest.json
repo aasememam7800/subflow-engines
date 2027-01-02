@@ -1,0 +1,205 @@
+{
+ "contract_version": "1.5",
+ "id": "media-player-engine",
+ "name": "media-player",
+ "display_name": "Media Player Engine",
+ "version": "0.1.0",
+ "build": "0.1.0+83400e4df411",
+ "kind": "media-player",
+ "shipped_paths": [
+  "LICENSE",
+  "README.md",
+  "THIRD_PARTY_NOTICES.md",
+  "formats-measurement-2027-01-02.json",
+  "media_player_engine",
+  "native"
+ ],
+ "live_volatile": [],
+ "operations": [
+  {
+   "id": "probe",
+   "accepts": [
+    "media"
+   ],
+   "produces": [
+    "structured"
+   ]
+  },
+  {
+   "id": "formats",
+   "accepts": [],
+   "produces": [
+    "structured"
+   ]
+  }
+ ],
+ "accepts": [
+  {
+   "kind": "media",
+   "formats": [
+    "mp4",
+    "mkv",
+    "webm",
+    "mov",
+    "avi",
+    "ts",
+    "m2ts",
+    "flv",
+    "wmv",
+    "mpg",
+    "mpeg",
+    "3gp",
+    "ogv",
+    "mp3",
+    "m4a",
+    "aac",
+    "flac",
+    "ogg",
+    "opus",
+    "wav",
+    "wma",
+    "aiff",
+    "mka"
+   ],
+   "encodings": null,
+   "text_languages": null,
+   "codecs": [
+    "h264",
+    "hevc",
+    "vp8",
+    "vp9",
+    "av1",
+    "mpeg4",
+    "mpeg2video",
+    "theora",
+    "wmv3",
+    "prores",
+    "mjpeg",
+    "aac",
+    "mp3",
+    "opus",
+    "vorbis",
+    "flac",
+    "pcm_s16le",
+    "ac3",
+    "eac3",
+    "dts",
+    "wmav2",
+    "alac",
+    "subrip",
+    "ass",
+    "mov_text",
+    "webvtt",
+    "hdmv_pgs_subtitle"
+   ]
+  }
+ ],
+ "produces": [
+  {
+   "kind": "structured",
+   "formats": [
+    "json"
+   ]
+  }
+ ],
+ "languages": [],
+ "resources": {
+  "network": false,
+  "gpu": "optional hwdec, announced, never forced",
+  "downloads": false,
+  "external_binaries": [
+   "libmpv (dynamic, named refusal when absent)",
+   "ffprobe (host-supplied)"
+  ],
+  "package_size_bytes": {
+   "value": null,
+   "unit": "bytes",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "candidate record carries the measured size; the libmpv/FFmpeg runtime is the host bundle, not this package",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "candidate record carries the measured size; the libmpv/FFmpeg runtime is the host bundle, not this package"
+  }
+ },
+ "limits": [
+  "DRM-protected media is refused, never decrypted",
+  "licence-restricted codecs play only where the bundled FFmpeg build lawfully includes them",
+  "interactive playback is PlayerController, not a batch operation",
+  "mpv playback on a real device is a device-trial item; the format matrix measures generation+probe+decode"
+ ],
+ "not_applicable": {
+  "accepts.encodings": "binary media, no text encoding",
+  "accepts.text_languages": "track languages are read from the media, not declared per file",
+  "languages": "playback is language-agnostic; subtitle and audio track languages come from the media",
+  "resources.package_size_bytes.value": "measured in the candidate record, not restated here"
+ },
+ "cost": [
+  {
+   "operation": "probe",
+   "format": "mp4",
+   "intent": "probe",
+   "codecs": [
+    "h264",
+    "aac"
+   ],
+   "cost": {
+    "value": 63.1,
+    "unit": "ms",
+    "basis": "measured",
+    "measured_at": "2027-01-02",
+    "sample": "median of 5 ok probe runs, generated 1 s mp4 h264/aac",
+    "source": "file:formats-measurement-2027-01-02.json",
+    "sample_ref": "file:formats-measurement-2027-01-02.json#probe",
+    "derived_from": "median of the published values",
+    "expires_at": "2027-04-02",
+    "range": {
+     "low": 62.6,
+     "high": 65.6
+    }
+   },
+   "expired": false,
+   "usable": true,
+   "cost_state": "current",
+   "note": "expired figure is unknown, never used as a number",
+   "tolerance": {
+    "value": 1.5,
+    "unit": "ms",
+    "basis": "derived",
+    "measured_at": "2027-01-02",
+    "sample": "half the spread of the samples",
+    "source": "file:formats-measurement-2027-01-02.json",
+    "derived_from": "half the spread of the samples"
+   },
+   "samples": {
+    "value": 5,
+    "unit": "ok runs",
+    "basis": "measured",
+    "measured_at": "2027-01-02",
+    "sample": "5 ok probe runs",
+    "source": "file:formats-measurement-2027-01-02.json",
+    "sample_ref": "file:formats-measurement-2027-01-02.json#probe",
+    "derived_from": "count of published values",
+    "values": [
+     63.1,
+     65.6,
+     63.0,
+     64.0,
+     62.6
+    ]
+   }
+  }
+ ],
+ "refresh": {
+  "measured_at": "2027-01-02",
+  "expires_at": "2027-04-02",
+  "interval_days": {
+   "value": 90,
+   "unit": "days",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "quarterly re-measure",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "quarterly re-measure"
+  }
+ }
+}

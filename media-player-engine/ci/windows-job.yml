@@ -1,0 +1,23 @@
+# Prepared CI job for .github/workflows/windows.yml — merge into the
+# workflow with workflow permission (integration token gets 403).
+# Wire into report needs + expected-steps as "media-player-engine".
+# — سراج
+  media_player_engine:
+    name: Media Player Engine (required, offline)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pytest
+        run: python -m pip install pytest==9.2.0
+      - name: Build native core and run native tests
+        working-directory: media-player-engine
+        run: |
+          cmake -S native -B native/build
+          cmake --build native/build --config Release
+          ctest --test-dir native/build -C Release --output-on-failure
+      - name: Run Python tests
+        working-directory: media-player-engine
+        run: python -m pytest tests -q -rs
