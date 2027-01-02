@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -107,6 +108,19 @@ def parse_probe(payload: dict) -> dict:
     }
 
 
+def _kill_tree(child):
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(child.pid), "/T", "/F"],
+                       capture_output=True)
+    else:
+        child.kill()
+    try:
+        child.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait()
+
+
 def probe_file(path, ffprobe=None, timeout=30, cancel=None) -> dict:
     """Probe ``path`` with the host-supplied ffprobe at ``ffprobe``.
 
@@ -145,18 +159,15 @@ def probe_file(path, ffprobe=None, timeout=30, cancel=None) -> dict:
                 try:
                     fired = bool(cancel())
                 except Exception as exc:
-                    child.kill()
-                    child.wait()
+                    _kill_tree(child)
                     raise PlayerError("cancel_hook_failed",
                                       str(exc)) from exc
                 if fired:
-                    child.kill()
-                    child.wait()
+                    _kill_tree(child)
                     raise PlayerError("cancelled",
                                       "probe cancelled; ffprobe killed")
             if time.monotonic() >= deadline:
-                child.kill()
-                child.wait()
+                _kill_tree(child)
                 raise PlayerError(
                     "probe_failed",
                     f"ffprobe timed out after {timeout} s")

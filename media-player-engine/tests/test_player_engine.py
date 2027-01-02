@@ -724,9 +724,17 @@ def test_probe_cancel_kills_ffprobe_within_bound(tmp_path):
     import time
     from media_player_engine.probe import probe_file
     from media_player_engine.player import PlayerError
-    fake = tmp_path / "ffprobe"
-    fake.write_text("#!/bin/sh\nsleep 30\n")
-    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    import os
+    import sys
+    sleeper = tmp_path / "sleeper.py"
+    sleeper.write_text("import time; time.sleep(30)\n")
+    if os.name == "nt":
+        fake = tmp_path / "ffprobe.bat"
+        fake.write_text(f'@"{sys.executable}" "{sleeper}"\r\n')
+    else:
+        fake = tmp_path / "ffprobe"
+        fake.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{sleeper}"\n')
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
     media = tmp_path / "clip.mp4"
     media.write_bytes(b"x")
     start = time.monotonic()

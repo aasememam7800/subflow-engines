@@ -3,7 +3,7 @@
  "id": "media-player-engine",
  "name": "media-player",
  "version": "0.1.0",
- "build": "0.1.0+1fbcf8a1fa7f",
+ "build": "0.1.0+574612361bdc",
  "kind": "media-player",
  "shipped_paths": [
   "LICENSE",
