@@ -3002,12 +3002,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
       - name: Install the test dependency
-        run: python -m pip install pytest
+        run: python -m pip install pytest==9.2.0
       - name: Run the line-quality engine's own test suite
         working-directory: line-quality-engine
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q -rs
       - name: Every step this job was supposed to run actually ran
         if: always()
         env:
