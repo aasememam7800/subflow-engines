@@ -790,7 +790,11 @@ def _stamp_published_numbers(answer: dict) -> None:
                         stamp = _m.stamp_of(_m.record(ref.split("#", 1)[1]))
                     except KeyError:
                         stamp = None
-                node["measured_on"] = stamp or fallback
+                node["measured_on"] = {
+                    "identity_sha256": stamp or fallback,
+                    "tesseract": str(((_m._document().get("build") or {})
+                                      .get("tesseract") or {}).get("version") or ""),
+                }
             for value in node.values():
                 visit(value)
         elif isinstance(node, list):

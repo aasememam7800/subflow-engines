@@ -856,6 +856,41 @@ jobs:
         # The gate runs one real job on the formats engine, which needs FFmpeg.
         shell: pwsh
         run: ./.github/scripts/install-ffmpeg.ps1
+      - name: Install the tesseract the ocr table was measured with
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # This job judges the fleet, and until now it judged ocr without the program
+          # ocr needs. The engine publishes a cost row only on the installation that took
+          # it: the identity is the digest of the tesseract binary plus every model the
+          # engine resolves, so with no tesseract here the identity is null, every ocr
+          # cost row is withheld, and c04 and c06 pass on an exemption instead of on the
+          # numbers. The conformance-gate-1.4.9 job has made this check since it was
+          # written, in these words; the gate that judges what ships did not, which made
+          # the newer gate the weaker one. Same install, same assertion, same table.
+          choco install tesseract --no-progress -y
+          $install = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          $binary = Join-Path $install 'tesseract.exe'
+          if (-not (Test-Path $binary)) {
+            Write-Error "tesseract.exe is not where a normal install puts it: $install"
+            exit 1
+          }
+          $table = Get-Content 'ocr-engine/ocr_engine/measurements.json' -Raw | ConvertFrom-Json
+          $wantHash = $table.build.tesseract.binary_sha256
+          $wantVersion = $table.build.tesseract.version
+          $haveHash = (Get-FileHash $binary -Algorithm SHA256).Hash.ToLower()
+          $haveVersion = ((& $binary --version | Select-Object -First 1) -join '').Trim()
+          Write-Output "  tesseract here:      $haveVersion, sha256 $haveHash"
+          Write-Output "  the shipped table:   $wantVersion, sha256 $wantHash"
+          if ($haveHash -ne $wantHash) {
+            Write-Error "the tesseract on this runner is not the one the ocr table was measured with: sha256 $haveHash against the table's $wantHash. The installation identity cannot match, so every ocr cost row would be withheld and c04 and c06 would judge an exemption rather than the numbers."
+            exit 1
+          }
+          if ($haveVersion -ne $wantVersion) {
+            Write-Error "the tesseract on this runner reports $haveVersion and the ocr table names $wantVersion; the identity includes the version, so it cannot match."
+            exit 1
+          }
+
 
       - name: Refuse a cut whose record names no job and quotes no line
         shell: pwsh

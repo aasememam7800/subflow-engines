@@ -541,6 +541,37 @@ def test_two_processes_cannot_lose_one_anothers_state_update(tmp_path):
     assert not missing, f"{len(missing)} of 50 updates were lost: {missing[:6]}"
 
 
+class _AccessDenied(PermissionError):
+    """The exception Windows raises for a replace against an open handle.
+
+    ERROR_ACCESS_DENIED (5), not a sharing violation (32). The store retried 32 and
+    33 only, and this is the code that actually arrived on the runner when a reader
+    held the file: the thread died and five updates went with it.
+    """
+
+    winerror = 5
+
+
+def test_a_reader_holding_the_file_costs_a_retry_and_not_an_update(tmp_path, monkeypatch):
+    state_path = str(tmp_path / "state.json")
+    store = state.StateStore(state_path)
+    store.update({"kept": 1})
+
+    real_replace = state.os.replace
+    refusals = {"left": 2}
+
+    def replace(src, dst):
+        if str(dst) == state_path and refusals["left"]:
+            refusals["left"] -= 1
+            raise _AccessDenied(13, "Access is denied", dst)
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(state.os, "replace", replace)
+    store.update({"kept": 2})
+    assert refusals["left"] == 0, "the refusal was not retried"
+    assert state.StateStore(state_path).get().get("kept") == 2
+
+
 def test_a_state_lock_held_by_another_process_is_a_named_failure(tmp_path):
     # holding the lock from this side needs a POSIX flock; the store's own lock is
     # portable (msvcrt on Windows) and the rest of the suite exercises it there

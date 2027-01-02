@@ -14,31 +14,43 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (signed) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
-| tts-engine.zip | r85, 0.4.0+43c1dd59a744 (signed) | 50d1cc68855a8e09756af15ce7c3a16e1814a7270e50e00ed3be6fd46eeef3de |
-| ocr-engine.tar.gz | r78, 1.0.0+b1850577bb11 (signed) | b3764058c4b210febeba34820f61a78b2605602015a38214c889a9cd4e4ba5a0 |
+| formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
+| tts-engine.zip | r85, 0.4.0+f33bd32224a4 (unsigned candidate) | 3e182aa069ca1020afefabc4b89f029277772eda956ea0a45f4ad6e5b28efd80 |
+| ocr-engine.tar.gz | r77, 1.0.0+dda2d7f243e5 (unsigned candidate) | d7351fc448e6391757a84fd384f87bb27b715d925da7265e360b0c10fe941738 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
-are copied from EXPECTED.json, which is the authority.
-<!-- current-cut-note:start -->
-Current cuts: formats r69 (signed), tts r85 (signed), ocr r78 (signed). OCR languages declared unproven and not offered: hi, id, ms, ur. TTS languages declared unproven: ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
-<!-- current-cut-note:end -->
-
-They said r64, r76 and r69 while
+are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
 repository is supposed to catch rather than carry.
 
-At that earlier point the subject was the last SIGNED cut: formats r63, ocr r69 and
-tts r76, and every archive then in the table was an unsigned candidate superseding
-one of those. The table above is the current record. A candidate is judged by extracting the delivered archive and running the gate on
+The subject is the last SIGNED cut: formats r63, ocr r69 and tts r76. Every archive in
+the table above is a candidate that supersedes one of those and has not been signed
+yet. A candidate is judged by extracting the delivered archive and running the gate on
 that; it becomes the subject when it is signed, not when it is judged. Earlier subjects are kept in the history of this repository's runs,
 not here.
 
 These three were re-cut onto contract 1.5 in one change, the change that makes the
 consent refusal and the explicit-provider rule contract, and then re-cut once more when
 the engines' own CONTRACT.md files were moved to 1.5 - they ship inside the archives, so
-the document is part of the cut. All three come from one pack job, 164100453612 in run
-52999078094, and EXPECTED.json quotes the line that job printed for each of them.
+the document is part of the cut. formats and ocr still come from that pack job,
+164100453612 in run 52999078094, and EXPECTED.json quotes the line it printed for each.
+
+tts has been re-cut since, because `tts_engine/state.py` changed and a shipped source
+means a new cut. It is r85, from pack job 164520607113 in run 53128733127, packed from
+main `017f058`. ocr has been re-cut since too, because its `measured_on` field became a
+record: r77, from pack job 164560903492 in run 53141629084, packed from main `156ae71`.
+
+Two facts about reproducibility came out of packing three engines three times, and they are
+different per engine, which is worth knowing before someone treats a recorded digest as a
+reproducible build:
+
+- **formats and ocr pack to identical bytes from a different commit.** Both came out
+  `94b5879b81f1...` and `b29d076f3b6e...` again, the digests their rows already carried, so
+  only the engine whose sources changed needed a new row.
+- **tts does not.** The same tree packed `3e182aa0...` in run 53128733127 and `29340852...`
+  in run 53141629084, so its archive is not byte-reproducible across runs and the digest in
+  its row identifies the bytes in this directory, not a build anyone can re-create. The r85
+  row keeps the archive that was committed, which is the one every check extracts.
 
 The record used to carry `contract_text: 0c095055a1ce`, the digest of the 1.4 text,
 beside a three-package run on conformance 1.4.18 that reports c28_contract_text PASS

@@ -1,0 +1,25 @@
+Copyright (c) 2026 Aasem Emam. All rights reserved.
+
+This software, including its source code, documentation, tests, manifest and
+every file distributed with it (the "Software"), is proprietary. No licence or
+right is granted except as stated in a separate written agreement signed by the
+copyright holder.
+
+Without such an agreement you may not:
+
+  - copy, publish, distribute, sublicense or sell the Software or any part of it;
+  - modify it, or create derivative works from it;
+  - use it to provide a service to third parties;
+  - remove or alter this notice or any other notice in the Software.
+
+Third-party components included with or required by the Software are listed in
+THIRD_PARTY.md and are governed by their own licences, not by this notice. Those
+licences continue to apply to those components, and nothing here restricts the
+rights they grant you.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
