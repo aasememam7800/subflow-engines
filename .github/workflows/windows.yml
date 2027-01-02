@@ -1129,7 +1129,7 @@ jobs:
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
-            --engine .cold/ocr-engine:ocr `
+            --engine .cold/ocr-engine:ocr --engine .cold/line-quality-engine:line-quality `
             --contract-versions $versions `
             --implemented-version $implemented `
             --json-out out/report.json --md-out out/report.md
@@ -1518,7 +1518,7 @@ jobs:
           $root = Join-Path (Get-Location) 'g145-subjects'
           if (Test-Path $root) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine')) {
             $tar = Join-Path $pinned 'packages' "$engine.tar.gz"
             $zip = Join-Path $pinned 'packages' "$engine.zip"
             $stage = Join-Path $env:RUNNER_TEMP "$engine-g145-stage"
