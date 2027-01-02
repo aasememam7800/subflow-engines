@@ -399,6 +399,98 @@ def test_the_external_binary_detail_carries_no_bare_number():
     assert not found, f"bare numbers in the manifest: {found}"
 
 
+def test_the_optional_download_size_is_an_envelope():
+    """The pinned download size shipped as a bare int in the manifest, and
+    the gate refused the signed r77 cut: every number in the manifest has
+    to be an envelope. The value still has to be the pinned byte count,
+    and ur still has to be declared unproven and offered for nothing.
+    Mutation: publish size_bytes as the int again and this goes red."""
+    from ocr_engine import const, docs
+
+    manifest = docs.manifest()
+    pinned = {row["tag"]: row["obtain"]["size_bytes"]
+              for row in const.LANGUAGES if row.get("obtain")}
+    assert pinned, "no pinned optional download to judge"
+    for row in manifest["languages"]:
+        if row["tag"] not in pinned:
+            continue
+        size = row["obtain"]["size_bytes"]
+        assert isinstance(size, dict), (row["tag"], size)
+        assert size["value"] == pinned[row["tag"]], (row["tag"], size)
+        assert size["unit"] == "bytes", (row["tag"], size)
+        assert size["basis"] in ("measured", "derived", "policy"), size
+        assert size["derived_from"], (row["tag"], size)
+    ur = [row for row in manifest["languages"] if row["tag"] == "ur"]
+    assert len(ur) == 1 and ur[0]["proven"] is False, ur
+    assert ur[0]["offered_for"] == [], ur
+    # hi/id/ms: synthetic CER measured outside the package is not evidence
+    # in it. proven means quality and cost evidence ships here, so all three
+    # are declared unproven and offered for nothing, like ur, until that
+    # evidence ships. Mutation: mark one proven again and this goes red.
+    for tag in ("hi", "id", "ms"):
+        row = [r for r in manifest["languages"] if r["tag"] == tag]
+        assert len(row) == 1 and row[0]["proven"] is False, row
+        assert row[0]["offered_for"] == [], row
+
+
+def test_a_declared_but_unoffered_language_is_refused_by_the_read_path(
+        tmp_path, white_page):
+    """Declared is not offered, and the engine honours it itself.
+
+    ur failed every Nastaliq measurement and hi/id/ms have no quality or cost
+    evidence in this package; all four are declared with proven false and
+    offered_for empty. Asking for one by tag, by model name, or inside a set
+    must be refused with unsupported_language even though the declaration
+    names a pinned download - not read confidently with no flag, which is
+    what a caller got when the model file was present. Mutation: drop the
+    unoffered check from the read path and these reads reach tesseract."""
+    from ocr_engine import create_engine
+
+    engine = create_engine(state_path=str(tmp_path / "state"))
+    for index, lang in enumerate(
+            ("ur", "urd", "hi", "hin", "id", "ind", "ms", "msa", "ar+ur")):
+        result = engine.run({
+            "job_id": f"unoffered-{index}", "operation": "read",
+            "inputs": [{"kind": "image", "path": str(white_page)}],
+            "options": {"lang": lang},
+            "outputs_dir": str(tmp_path / f"out-{index}")})
+        assert result["status"] == "failed", (lang, result)
+        assert [e["code"] for e in result["errors"]] == [
+            "unsupported_language"], (lang, result["errors"])
+        assert "not offered" in result["errors"][0]["detail"], (
+            lang, result["errors"])
+
+
+def test_the_tests_digest_names_every_test_file():
+    """The signed cut shipped a digest naming 25 files while carrying 26.
+
+    Recompute the documented rule over tests/ here and compare with what the
+    manifest publishes: value, file count and every per-file line. Mutation:
+    add or edit a test file without rebuilding the digest in the pack step
+    and this goes red, instead of the record naming a suite it does not ship."""
+    import hashlib
+
+    from ocr_engine import docs
+
+    root = Path(__file__).resolve().parent.parent
+    lines = []
+    for path in sorted((root / "tests").rglob("*")):
+        if path.is_file() and "__pycache__" not in path.parts:
+            lines.append(
+                f"{hashlib.sha256(path.read_bytes()).hexdigest()}  "
+                f"{path.relative_to(root).as_posix()}")
+    lines.sort()
+    record = json.loads(
+        (root / "ocr_engine" / "tests_digest.json").read_text(encoding="utf-8"))
+    assert record["file_count"] == len(lines), record
+    assert record["value"] == hashlib.sha256(
+        "\n".join(lines).encode()).hexdigest(), record
+    assert [f"{row['sha256']}  {row['path']}" for row in record["files"]] == lines
+    # The manifest publishes the value only (no bare count, no prose); it has
+    # to be this record's value, not a stale one beside it.
+    assert docs.manifest()["tests_digest"] == {"value": record["value"]}
+
+
 @pytest.mark.skipif(os.name == "nt", reason="the fake tesseract is a #!/bin/sh script and Windows refuses to execute it (WinError 193), so the engine reports internal_error instead of tesseract_version_unsupported; this tests the fixture mechanism, not the product, and the refusal is still reached where the script runs")
 def test_a_tesseract_outside_the_declared_range_is_refused_by_name(tmp_path, white_page):
     """The manifest declares a supported range, so a machine outside it must get a
@@ -2301,7 +2393,7 @@ def test_every_code_the_engine_emits_is_declared(tmp_path):
     # stage and reason codes are carried by progress events and report records, not
     # by errors: each is named here so the exemption is a list someone can check
     not_errors = {"ffmpeg_decode", "video_per_language", "writer", "pdf_page_render",
-                  "cost_table_not_measured_here"}
+                  "cost_table_not_measured_here", "language_cost_not_measured"}
     emitted = set()
     for path in sorted(root.glob("*.py")):
         emitted |= set(re.findall(r'"code":\s*"([a-z_]+)"',

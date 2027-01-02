@@ -371,7 +371,7 @@ def _sources() -> list:
 def write_baseline() -> int:
     data = {rel: _sha(os.path.join(ROOT, rel)) for rel in _sources()}
     os.makedirs(os.path.dirname(BASELINE), exist_ok=True)
-    with open(BASELINE, "w", encoding="utf-8") as fh:
+    with open(BASELINE, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, indent=2, sort_keys=True)
     print(f"baseline written for {len(data)} source files")
     return 0

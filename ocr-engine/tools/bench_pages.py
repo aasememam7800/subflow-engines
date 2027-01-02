@@ -38,7 +38,8 @@ CACHE = ROOT / ".cache" / "pages"
 # "cannot open resource" in the middle of a bench run: the same defect as missing_fonts()
 # reporting three scripts missing on a machine that could draw all three.
 SCRIPT_OF = {"ar": "arabic", "en": "latin", "fr": "latin", "de": "latin", "tr": "latin",
-             "es": "latin", "ko": "korean", "ja": "japanese", "zh-Hans": "chinese"}
+             "es": "latin", "ko": "korean", "ja": "japanese", "zh-Hans": "chinese",
+             "hi": "devanagari", "id": "latin", "ms": "latin"}
 
 
 def _resolve_fonts() -> dict:
@@ -103,6 +104,24 @@ PAGES = {
         ["每周会议报告", "这是屏幕上的文字，用来测试识别。", "会议改到星期四上午九点半。",
          "合计 1,234.56"],
         ["每日任务清单", "负责团队是平台团队", "日期 2026/12/26", "请确认"],
+    ],
+    "hi": [
+        ["साप्ताहिक बैठक की रिपोर्ट", "उपशीर्षक समीक्षा के लिए तैयार है।",
+         "बैठक गुरुवार साढ़े नौ बजे है।", "कुल 1,234.56"],
+        ["दैनिक कार्य सूची", "जिम्मेदार टीम प्लेटफ़ॉर्म टीम है।",
+         "तारीख 26/12/2026", "कृपया पुष्टि करें"],
+    ],
+    "id": [
+        ["Laporan rapat mingguan", "Teks terjemahan siap untuk ditinjau.",
+         "Rapat dipindah ke Kamis pukul sembilan tiga puluh.", "Total 1.234,56"],
+        ["Daftar tugas harian", "Tim yang bertanggung jawab adalah tim platform.",
+         "Tanggal 26/12/2026", "Mohon konfirmasi"],
+    ],
+    "ms": [
+        ["Laporan mesyuarat mingguan", "Sari kata siap untuk disemak.",
+         "Mesyuarat dipindah ke Khamis pukul sembilan tiga puluh.", "Jumlah 1,234.56"],
+        ["Senarai tugas harian", "Pasukan yang bertanggung jawab ialah pasukan platform.",
+         "Tarikh 26/12/2026", "Sila sahkan"],
     ],
 }
 

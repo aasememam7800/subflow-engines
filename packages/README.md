@@ -14,12 +14,17 @@ so in the same vocabulary as a check that failed.
 
 | file | build | sha256 |
 | --- | --- | --- |
-| formats-engine.tar.gz | r69, 1.3.2+16bdc800cc73 (unsigned candidate) | 94b5879b81f19bd5cac6fc0a6b29fd48143b11aa0adfb8ec6dbb8276b8f31f5c |
-| tts-engine.zip | r85, 0.4.0+f33bd32224a4 (unsigned candidate) | 3e182aa069ca1020afefabc4b89f029277772eda956ea0a45f4ad6e5b28efd80 |
-| ocr-engine.tar.gz | r77, 1.0.0+dda2d7f243e5 (unsigned candidate) | d7351fc448e6391757a84fd384f87bb27b715d925da7265e360b0c10fe941738 |
+| formats-engine.tar.gz | r70, 1.3.2+6962b0f7af97 (signed) | 15b7f534f5e7c81a020f9f76c5d471428f6057c88529d246de4b22ed26001e19 |
+| tts-engine.zip | r87, 0.4.0+98e9fd863046 (signed) | 56c3a5913a112b4b958356de8c9c7015000051ac592ea0f022ddb1eed6365249 |
+| ocr-engine.tar.gz | r80, 1.0.0+ea94623e7872 (signed) | f0a872a19c062a41dca7783e5b67278291507c842300c2606e157d73af38726d |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
-are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
+are copied from EXPECTED.json, which is the authority.
+<!-- current-cut-note:start -->
+Current cuts: formats r70 (signed), tts r87 (signed), ocr r80 (signed). OCR languages declared unproven and not offered: hi, id, ms, ur. TTS languages declared unproven: ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
+<!-- current-cut-note:end -->
+
+They said r64, r76 and r69 while
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
 repository is supposed to catch rather than carry.
 

@@ -51,6 +51,16 @@ class UnsupportedInputError(OcrEngineError):
     code = "unsupported_input"
 
 
+class UnsupportedLanguageError(OcrEngineError):
+    """A declared language this engine does not offer, asked for by name.
+
+    Declared-but-unoffered rows (proven false, offered_for empty) stay visible
+    in the manifest with their pinned download and reason; the read path
+    refuses them even when the model file is present."""
+
+    code = "unsupported_language"
+
+
 # NotImplementedYet was here and was raised nowhere: a code in the vocabulary that
 # no line can produce is a promise the manifest makes on the engine's behalf. An
 # operation the engine does not implement is refused with bad_job, which is declared.

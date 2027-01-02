@@ -204,6 +204,17 @@
         ],
         "cues_per_minute": 15
       }
+    },
+    "catalogue-edge-pt-split-2026-12-31": {
+      "kind": "provider_catalogue",
+      "recorded_at": "2026-12-31",
+      "evidence": "edge catalogue Portuguese split: pt-BR 2 voices (pt-BR-AntonioNeural, pt-BR-FranciscaNeural), pt-PT 2 voices (pt-PT-DuarteNeural, pt-PT-RaquelNeural), 309 voices total; catalogue count only, pronunciation quality unmeasured",
+      "how_to_reproduce": "edge-tts list_voices() grouped by locale, counting pt-BR and pt-PT apart",
+      "values": {
+        "pt-BR": 2,
+        "pt-PT": 2,
+        "voices": 309
+      }
     }
   },
   "provenance": {

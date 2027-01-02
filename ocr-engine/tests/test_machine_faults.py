@@ -9,7 +9,7 @@ header quietly short. It was short by one (pdf_too_long) until that test existed
 
 IN THE UNION (33): bad_job, bad_option, cancelled, ffmpeg_missing, frames_missing, frames_short_by_one, image_too_large, input_damaged, input_unreadable, job_id_reserved, job_id_unsafe, language_detected, language_not_loaded, lines_below_confidence, low_confidence_reading, model_missing, no_text_found, no_text_read, numerals_unreliable, output_exists, output_would_overwrite_input, output_write_failed, pdf_renderer_missing, readback_failed, state_recreated, state_unwritable, tesseract_failed, tesseract_missing, tesseract_version_unsupported, unsupported_input, video_length_unknown, video_too_long, video_undecodable
 
-HAND-DRIVEN OUTSIDE THE SUITE (6): input_too_large, unsupported_language, multi_frame_image, no_video_stream, missing_state, pdf_unreadable
+HAND-DRIVEN OUTSIDE THE SUITE (7): input_too_large, unsupported_language, multi_frame_image, no_video_stream, missing_state, pdf_unreadable, dependency_missing
 
 NOT DRIVEN ANYWHERE (7):
 - engine_error: unreachable by construction - raised only in the live-probe network check, which never runs inside run()
@@ -19,6 +19,10 @@ NOT DRIVEN ANYWHERE (7):
 - pdf_pages_failed: needs a PDF with one page that will not render
 - pdf_too_long: needs a PDF of more than 2,000 pages, which no fixture here builds
 - read_from_unprepared_page: needs a page that preparation makes worse
+
+dependency_missing stands with the hand-driven codes because it is driven through
+the CLI door (tests/test_cli.py, a subprocess with numpy/Pillow blocked), not
+through run(), so the union never sees it. — سراج
 
 Driven here, one test each: input_unreadable, ffmpeg_missing, pdf_renderer_missing,
 tesseract_failed (with a declared language and with none), tesseract_missing.

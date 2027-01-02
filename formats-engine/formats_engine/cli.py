@@ -129,7 +129,10 @@ def cmd_manifest(args) -> int:
         state_dir=args.state_dir)
     payload = engine.manifest()
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    with open(args.out, "w", encoding="utf-8") as handle:
+    # newline="\n": this repository is `* -text`, so a manifest written in
+    # text mode on Windows is committed with CRLF and then reads as a
+    # whole-file change against every earlier cut.
+    with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(payload, handle, indent=1, ensure_ascii=False)
     print(f"wrote {args.out}: {payload['id']} {payload['version']}")
     return 0

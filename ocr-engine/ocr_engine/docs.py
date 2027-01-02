@@ -224,6 +224,34 @@ def _tests_digest() -> dict:
     return {"value": record.get("value")}
 
 
+def _obtain(row: dict):
+    """How a language that does not ship is obtained, size enveloped.
+
+    The pinned download size is a number in the manifest, so it carries an
+    envelope like every other number there: a bare size_bytes read as a
+    measurement with no unit, no basis and no artefact, and the gate
+    refused the signed r77 cut for it. The value is the byte count of the
+    pinned file, derived from the file and digest the same record names,
+    so a reader can recount it from exactly what would be downloaded.
+    """
+    if row.get("shipped"):
+        return None
+    obtain = row.get("obtain")
+    if not obtain:
+        return {"mechanism": "optional_download",
+                "url": const.OPTIONAL_MODEL_URL,
+                "note": const.OPTIONAL_MODEL_SOURCE}
+    obtain = dict(obtain)
+    size = obtain.get("size_bytes")
+    if isinstance(size, int) and not isinstance(size, bool):
+        obtain["size_bytes"] = envelope.derived(
+            size, "bytes",
+            derived_from=[f"byte count of {obtain.get('file')} at the pinned "
+                          f"tessdata_best commit, sha256 "
+                          f"{obtain.get('sha256')}"])
+    return obtain
+
+
 def manifest() -> dict:
     return {
         "contract_version": const.CONTRACT_VERSION,
@@ -262,7 +290,7 @@ def manifest() -> dict:
                 {"code": "cancelled", "note": "the caller cancelled the job"},
                 {"code": "input_too_large", "note": "the file is over the declared size limit"},
                 {"code": "unsupported_input", "note": "the file is not a format this engine reads"},
-                {"code": "unsupported_language", "note": "the language tag is not one this engine declares"},
+                {"code": "unsupported_language", "note": "the language tag is not one this engine declares, or it is declared but not offered (proven false, offered_for empty) and the read path refuses it"},
                 {"code": "tesseract_missing", "note": "no tesseract binary was found"},
                 {"code": "tesseract_version_unsupported", "note": "the binary is outside the measured range"},
                 {"code": "tesseract_failed", "note": "the binary failed and named nothing more specific"},
@@ -281,6 +309,7 @@ def manifest() -> dict:
                 {"code": "pdf_unreadable", "note": "the PDF could not be opened"},
                 {"code": "pdf_too_long", "note": "the PDF has more pages than one job may read"},
                 {"code": "pdf_renderer_missing", "note": "pypdfium2 is not installed"},
+                {"code": "dependency_missing", "note": "a Python package this engine needs (numpy or Pillow) is not installed; the CLI names the package and how to install it instead of raising"},
                 {"code": "pdf_pages_failed", "note": "some pages could not be rendered"},
                 {"code": "output_exists", "note": "an output would overwrite an existing file"},
                 {"code": "output_write_failed", "note": "the destination refused the write"},
@@ -334,13 +363,11 @@ def manifest() -> dict:
             {"kind": "structured", "formats": ["json"]},
         ],
         "planned": [dict(row) for row in PLANNED],
-        "languages": [{"tag": row["tag"], "name": row["name"], "proven": True,
+        "languages": [{"tag": row["tag"], "name": row["name"],
+                       "proven": bool(row.get("proven", True)),
                        "shipped": bool(row.get("shipped")),
                        "model_variant": const.MODEL_VARIANT,
-                       "obtain": None if row.get("shipped")
-                                 else {"mechanism": "optional_download",
-                                       "url": const.OPTIONAL_MODEL_URL,
-                                       "note": const.OPTIONAL_MODEL_SOURCE},
+                       "obtain": _obtain(row),
                        "offered_for": list(row["offered_for"]),
                        "limits": [{"code": limit["code"],
                                    "sample_ref": measurements.sample_ref(limit["record"]),
@@ -506,7 +533,15 @@ def _quality_record(tag: str) -> dict:
     Raw and normalised sit side by side, because normalising folds away exactly
     the errors some scripts actually make."""
     record_id = f"quality.read.named.{tag}"
-    rec = measurements.record(record_id)
+    try:
+        rec = measurements.record(record_id)
+    except KeyError:
+        # A declared language with no quality record in this package (hi/id/ms
+        # synthetic CER measured outside it, ur failed) says so, instead of
+        # crashing the whole capability answer or borrowing another language.
+        # Those rows are proven false and offered for nothing, and the read
+        # path refuses them; proven means evidence ships in this package.
+        return {"measured": False}
     values = [float(v) for v in rec.get("values") or []]
     raws = [float(v) for v in rec.get("raw_values") or []]
     if not values:
@@ -557,7 +592,7 @@ def _language_rows() -> list:
             "quality_facts": _quality_record(tag),
             "tag": tag,
             "name": row["name"],
-            "proven": True,
+            "proven": bool(row.get("proven", True)),
             "model": row["model"],
             "shipped": bool(row.get("shipped")),
             "model_variant": const.MODEL_VARIANT,
@@ -568,20 +603,40 @@ def _language_rows() -> list:
             "limits": [{"code": limit["code"],
                         "sample_ref": measurements.sample_ref(limit["record"])}
                        for limit in row.get("limits") or []],
-            "quality": _quality(tag),
+            "quality": _quality_or_none(tag),
             # the number that could have caught the failure, beside the one that reads
             # best: normalised CER is blind to text the model never produced, so the
             # worst raw reading ships with it rather than only in a report
-            "quality_raw": measurements.raw_envelope(f"quality.read.named.{tag}"),
+            "quality_raw": _raw_or_none(tag),
             # format and intent come from the row: the table is the claim, and a
             # cost row that names a different (format, intent) than the row that
             # measured it cannot be joined to it by anything
-            "costs": [measurements.cost_row(
-                f"cost.read.named.{tag}", operation="read",
-                codecs=None,
-                note=f"median of the {tag} reads on this machine")],
+            "costs": _costs_or_empty(tag),
         })
     return rows
+
+
+def _quality_or_none(tag: str):
+    try:
+        return _quality(tag)
+    except KeyError:
+        return None
+
+
+def _raw_or_none(tag: str):
+    try:
+        return measurements.raw_envelope(f"quality.read.named.{tag}")
+    except KeyError:
+        return None
+
+
+def _costs_or_empty(tag: str) -> list:
+    try:
+        return [measurements.cost_row(
+            f"cost.read.named.{tag}", operation="read", codecs=None,
+            note=f"median of the {tag} reads on this machine")]
+    except KeyError:
+        return []
 
 
 def _quality(tag: str) -> dict:
@@ -802,6 +857,8 @@ def capabilities(state, live: bool = False) -> dict:
     withheld_language_costs = all(
         (row["costs"][0].get("cost_state") == "not_measured_here")
         for row in languages if row.get("costs"))
+    unmeasured_languages = [row["tag"] for row in languages
+                            if row.get("quality") is None]
     withheld_costs = bool(costs) and all(
         row.get("cost_state") == "not_measured_here"
         for row in costs if isinstance(row, dict))
@@ -830,6 +887,14 @@ def capabilities(state, live: bool = False) -> dict:
     # have measured on (an archive unpacked without a tesseract binary beside it).
     # The rows themselves still carry no cost, tolerance or samples, so nothing here
     # publishes a number this machine did not take.
+    if unmeasured_languages:
+        costs_not_measured.append({
+            "code": "language_cost_not_measured",
+            "reason": "no quality or cost record for these declared languages "
+                      "ships in this package yet, so their rows publish no "
+                      "quality number and no cost row",
+            "languages": unmeasured_languages,
+        })
     if withheld_costs:
         costs_not_measured.append({
             "code": "cost_table_not_measured_here",
@@ -944,6 +1009,13 @@ def capabilities(state, live: bool = False) -> dict:
         "refresh_after": envelope.derived(
             90, "days", derived_from=["the envelope expiry rule"]),
         "not_applicable": [dict(row) for row in NOT_APPLICABLE_CAPABILITIES]
+                          + [{"field": f"languages[{index}].{field}",
+                              "reason": "this declared language has no quality "
+                                        "record in this package yet, so no "
+                                        "quality number is published for it"}
+                             for index, row in enumerate(languages)
+                             if row.get("quality") is None
+                             for field in ("quality", "quality_raw")]
                           + ([{"field": "languages[].costs[].cost",
                                "reason": "no language cost row is published here: the "
                                          "table was measured on another installation, "

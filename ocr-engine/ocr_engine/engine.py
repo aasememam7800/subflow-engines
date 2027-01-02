@@ -282,6 +282,23 @@ class OcrEngine:
                 "detail": f"language {tag!r} is not one this engine declares: "
                           + ", ".join(row["tag"] for row in const.LANGUAGES)}]
             return
+        unoffered = _unoffered_language(tag)
+        if unoffered:
+            # Declared is not offered. ur failed every Nastaliq measurement and
+            # hi/id/ms have no quality or cost evidence in this package; all
+            # four are declared so the pinned download and the reason stay
+            # visible, and the read path refuses them even when the model file
+            # is present, instead of returning a confident reading with no flag.
+            result["errors"] = [{
+                "code": "unsupported_language",
+                "detail": f"language {unoffered!r} is declared but not offered: "
+                          "proven is false and offered_for is empty, so this "
+                          "engine will not read it until quality and cost "
+                          "evidence ships in the package and it is offered. "
+                          "Offered: " + ", ".join(
+                              row["tag"] for row in const.LANGUAGES
+                              if row.get("offered_for"))}]
+            return
 
         size_mb = os.path.getsize(source) / 1_000_000
         if size_mb > const.MAX_FILE_MB:
@@ -1072,6 +1089,23 @@ def _language(value) -> tuple[str, str | None]:
         else:
             return asked, None
     return "+".join(dict.fromkeys(tags)), "+".join(dict.fromkeys(models))
+
+
+def _unoffered_language(tag: str) -> str:
+    """The first declared-but-unoffered tag in a resolved language set, or "".
+
+    offered_for is the offer, not decoration: a row with it empty (ur, hi, id,
+    ms) must not be read even when its model file is installed, and a set that
+    mixes an offered language with an unoffered one is refused whole rather
+    than silently dropping the unoffered part."""
+    if tag == "auto":
+        return ""
+    offered = {row["tag"]: bool(row.get("offered_for"))
+               for row in const.LANGUAGES}
+    for part in str(tag).split("+"):
+        if part in offered and not offered[part]:
+            return part
+    return ""
 
 
 def _document(job_id, source, fmt, tag, pages, text) -> dict:
