@@ -158,5 +158,13 @@
     "Check out the code",
     "Set up Python 3.11 (64-bit)",
     "Run the pack sign script tests"
+  ],
+
+  "line-quality-engine": [
+    "Check out this ref",
+    "Set up Python",
+    "Install the test dependency",
+    "Run the line-quality engine's own test suite",
+    "Every step this job was supposed to run actually ran"
   ]
 }

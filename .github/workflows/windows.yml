@@ -2359,7 +2359,7 @@ jobs:
 
   report:
     name: report (required, offline)
-    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine, pack_scripts]
+    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine, pack_scripts, line_quality_engine]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -2407,6 +2407,7 @@ jobs:
           link="${{ needs.engine_link.result }}"
           ocr="${{ needs.ocr_engine.result }}"
           pack_scripts="${{ needs.pack_scripts.result }}"
+          line_quality="${{ needs.line_quality_engine.result }}"
           {
             echo "## Engines on Windows"
             echo
@@ -2421,6 +2422,7 @@ jobs:
             echo "| conformance gate self-test | conformance-gate-1.4.9 | required, offline | ${gate} |"
             echo "| integration layer | engine-link | required, offline | ${link} |"
             echo "| pack sign script | pack-scripts | required, offline | ${pack_scripts} |"
+            echo "| line-quality-engine (ميزان السطور) | line-quality-engine | required, offline | ${line_quality} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
             echo "tts-live is informational. It runs only when the workflow is dispatched with run_live_tts, and its failure never fails this workflow."
@@ -2431,7 +2433,7 @@ jobs:
           for pair in "formats-suite=$formats" "formats-measure=$measure" \
                       "formats-report=$formats_report" "tts-engine=$tts" "ocr-engine=$ocr" \
                       "conformance=$conformance" "conformance-gate-1.4.9=$gate" \
-                      "engine-link=$link" "pack-scripts=$pack_scripts"; do
+                      "engine-link=$link" "pack-scripts=$pack_scripts" "line-quality-engine=$line_quality"; do
             name="${pair%%=*}"
             result="${pair#*=}"
             echo "$name: $result"
@@ -2984,3 +2986,30 @@ jobs:
           # commit as the archives it describes.
           python .github/scripts/pack_sign_commit.py --staged "$env:RUNNER_TEMP/packed" --run-id '${{ github.run_id }}' --head '${{ github.event.pull_request.head.sha }}'
           if ($LASTEXITCODE -ne 0) { Write-Error 'the signed cut commit could not be written'; exit 1 }
+
+  # line-quality-engine (ميزان السطور): scores every subtitle line of a
+  # program in all 20 program languages. Pure Python, standard library
+  # only, so its own test suite is the whole measurement: no archive is
+  # cut for it yet and nothing here touches the network. Required, like
+  # every other engine job: a red line here blocks the report.
+  line_quality_engine:
+    name: line-quality-engine (required, offline)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out this ref
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the test dependency
+        run: python -m pip install pytest==9.2.0
+      - name: Run the line-quality engine's own test suite
+        working-directory: line-quality-engine
+        run: python -m pytest tests -q -rs
+      - name: Every step this job was supposed to run actually ran
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ./.github/scripts/assert_steps_ran.py --job 'line-quality-engine' --repo '${{ github.repository }}' --run-id '${{ github.run_id }}' --token $env:GH_TOKEN
