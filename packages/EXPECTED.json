@@ -27,6 +27,15 @@
       "job": "pack job in run 53234691511 (.github/workflows/windows.yml, pull_request, head 65ccae8)",
       "line": "PACKED: r80 ocr-engine.tar.gz sha256 f0a872a19c062a41dca7783e5b67278291507c842300c2606e157d73af38726d build 1.0.0+ea94623e7872",
       "status": "signed: ocr r80, the first cut carrying both sides of the merge - the c20 installation records from main, where every measured number carries measured_on as a record of the installation that took it, and the device-trial CLI fixes from this branch, where common options written before the subcommand are kept and a missing numpy/Pillow/ffmpeg or a named engine failure answers dependency_missing / code: detail with exit 2 instead of a traceback. r78 carried the CLI fixes without c20 and r77 carried c20 without them, so neither number describes this tree; r79 was this same tree signed with CRLF in eight generated files, because Windows writes text mode and this repository is `* -text`. A number that names two byte sequences is what made this branch unreadable for a day, so this cut takes its own. ur, hi, id and ms stay declared proven:false with offered_for empty and are refused by tag, by model name and inside a set, on the contract door, the pipeline and the CLI. The manifest and the tests digest were regenerated on the pack runner, and the packer's checks passed on these bytes."
+    },
+    "line-quality-engine": {
+      "file": "line-quality-engine.tar.gz",
+      "cut": "r1",
+      "build": "0.1.0+7914cc01e0c8",
+      "sha256": "b64f9c142f755857c0d948062597d363c99b724742a533502dcb7ecfc211fa61",
+      "job": "sign job in run 53272419331 (.github/workflows/sign-line-quality.yml, push, windows-latest)",
+      "line": "PACKED: r1 line-quality-engine.tar.gz sha256 b64f9c142f755857c0d948062597d363c99b724742a533502dcb7ecfc211fa61 build 0.1.0+7914cc01e0c8",
+      "status": "signed: line-quality r1, the first signed cut, packed deterministically by line-quality-engine/tools/pack.py from the candidate tree on PR #27 and verified byte-for-byte against line-quality-engine/dist/candidate-record.json before this status was written, in the same commit as the archive. Signing approved by Aasem (via Siraj, 2027-01-02) and registered with the conformance gate in .github/workflows/windows.yml. Not merged into Sardoon or any host application."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
