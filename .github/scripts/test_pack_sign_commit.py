@@ -84,6 +84,27 @@ class CurrentCutNoteTests(unittest.TestCase):
         for stale in ("r69", "r85", "r77", "hi, id, ms"):
             self.assertNotIn(stale, NOTE)
 
+    def test_an_engine_this_job_does_not_sign_stays_in_the_note(self):
+        # line-quality r1 was signed outside this pack job (PR #27) and
+        # recorded in EXPECTED.json; a note naming only the three cuts
+        # this job signs disagreed with the shipped README (pack-scripts
+        # red on the signing head).
+        expected = {
+            "engines": {
+                "formats-engine": {"cut": "r70", "status": "signed: x"},
+                "tts-engine": {"cut": "r87", "status": "signed: x"},
+                "ocr-engine": {"cut": "r80", "status": "signed: x"},
+                "line-quality-engine": {"cut": "r1", "status": "signed: x"},
+            }
+        }
+        manifests = {"ocr-engine": {"languages": []},
+                     "tts-engine": {"languages": []}}
+        note = pack.current_cut_note(expected, manifests)
+        self.assertIn("line-quality r1 (signed)", note)
+        self.assertEqual(
+            pack.signed_cut_sentence(expected),
+            "formats r70, tts r87, ocr r80 and line-quality r1 (signed).")
+
     def test_legacy_paragraphs_are_replaced_not_joined(self):
         readme = pack.replace_current_cut_note(LEGACY, NOTE)
         self.assertIsNotNone(readme)

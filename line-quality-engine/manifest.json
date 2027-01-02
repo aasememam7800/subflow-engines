@@ -1,0 +1,1378 @@
+{
+ "contract_version": "1.5",
+ "id": "line-quality-engine",
+ "name": "line-quality",
+ "version": "0.1.0",
+ "build": "0.1.0+d61201b0f2b1",
+ "shipped_paths": [
+  "LICENSE",
+  "README.md",
+  "calibration-2027-01-02.json",
+  "cost-measurement.json",
+  "line-quality-io-2027-01-02.json",
+  "line-quality-languages-2027-01-02.json",
+  "line_quality_engine"
+ ],
+ "live_volatile": [],
+ "kind": "line-quality",
+ "operations": [
+  {
+   "id": "check",
+   "accepts": [
+    "subtitles"
+   ],
+   "produces": [
+    "structured"
+   ]
+  },
+  {
+   "id": "apply",
+   "accepts": [
+    "subtitles"
+   ],
+   "produces": [
+    "subtitles",
+    "structured"
+   ],
+   "note": "explicit approval of suggestion ids only; input file never overwritten"
+  },
+  {
+   "id": "languages",
+   "accepts": [],
+   "produces": [
+    "structured"
+   ]
+  }
+ ],
+ "accepts": [
+  {
+   "kind": "subtitles",
+   "formats": [
+    "srt",
+    "vtt"
+   ],
+   "encodings": [
+    "utf-8"
+   ],
+   "text_languages": [
+    "ar",
+    "en",
+    "fr",
+    "tr",
+    "ur",
+    "hi",
+    "id",
+    "ms",
+    "es",
+    "pt-BR",
+    "de",
+    "it",
+    "fa",
+    "bn",
+    "vi",
+    "ru",
+    "uk",
+    "zh",
+    "ja",
+    "ko"
+   ],
+   "codecs": null
+  }
+ ],
+ "produces": [
+  {
+   "kind": "structured",
+   "formats": [
+    "json"
+   ]
+  },
+  {
+   "kind": "subtitles",
+   "formats": [
+    "srt",
+    "vtt"
+   ]
+  }
+ ],
+ "languages": [
+  {
+   "tag": "ar",
+   "name_ar": "العربية",
+   "script": "arabic",
+   "rtl": true,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:cost-measurement.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.4,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 180,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "en",
+   "name_ar": "الإنجليزية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json",
+    "file:cost-measurement.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 230,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "fr",
+   "name_ar": "الفرنسية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 280,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "tr",
+   "name_ar": "التركية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 220,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "ur",
+   "name_ar": "الأردية",
+   "script": "arabic",
+   "rtl": true,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 270,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "hi",
+   "name_ar": "الهندية",
+   "script": "devanagari",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.42,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 240,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "id",
+   "name_ar": "الإندونيسية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 220,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "ms",
+   "name_ar": "الملايوية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 210,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "es",
+   "name_ar": "الإسبانية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 210,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "pt-BR",
+   "name_ar": "البرتغالية البرازيلية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 310,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "de",
+   "name_ar": "الألمانية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 250,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "it",
+   "name_ar": "الإيطالية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 230,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "fa",
+   "name_ar": "الفارسية",
+   "script": "arabic",
+   "rtl": true,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "note": "corpus rows partly untranslated Latin; percentiles contaminated, recorded in the measurement file",
+   "max_wpm": {
+    "value": 190,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "bn",
+   "name_ar": "البنغالية",
+   "script": "bengali",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.45,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "note": "corpus rows partly untranslated Latin; percentiles contaminated, recorded in the measurement file",
+   "max_wpm": {
+    "value": 210,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "vi",
+   "name_ar": "الفيتنامية",
+   "script": "latin",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 260,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "ru",
+   "name_ar": "الروسية",
+   "script": "cyrillic",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.5,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 230,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "uk",
+   "name_ar": "الأوكرانية",
+   "script": "cyrillic",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 20.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.45,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 220,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "zh",
+   "name_ar": "الصينية",
+   "script": "cjk",
+   "rtl": false,
+   "space_delimited": false,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:cost-measurement.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 9.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.22,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "ja",
+   "name_ar": "اليابانية",
+   "script": "cjk",
+   "rtl": false,
+   "space_delimited": false,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json",
+    "file:cost-measurement.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 12.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.25,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  },
+  {
+   "tag": "ko",
+   "name_ar": "الكورية",
+   "script": "hangul",
+   "rtl": false,
+   "space_delimited": true,
+   "proven": true,
+   "offered_for": [
+    "check",
+    "apply"
+   ],
+   "evidence": [
+    "file:line-quality-languages-2027-01-02.json",
+    "file:line-quality-io-2027-01-02.json"
+   ],
+   "max_chars_per_line_columns": {
+    "value": 42,
+    "unit": "columns",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_cps": {
+    "value": 12.0,
+    "unit": "characters per seconds",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "min_translation_ratio": {
+    "value": 0.28,
+    "unit": "ratio",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   },
+   "max_wpm": {
+    "value": 180,
+    "unit": "words per minutes",
+    "basis": "policy",
+    "measured_at": "2027-01-02",
+    "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+    "source": "file:line-quality-languages-2027-01-02.json",
+    "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   }
+  }
+ ],
+ "resources": {
+  "cpu_cores": {
+   "value": 1,
+   "unit": "cores",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  },
+  "ram_mb": {
+   "value": 64,
+   "unit": "MB",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  },
+  "disk_mb_per_minute": {
+   "value": 0,
+   "unit": "MB/min",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  },
+  "network": false,
+  "gpu": false,
+  "external_binaries": [],
+  "python_dependencies": [],
+  "note": "pure standard library; no model, no network, no external binary"
+ },
+ "licence": {
+  "id": "proprietary",
+  "path": "LICENSE",
+  "copyright": "Copyright (c) 2026 Aasem Emam. All rights reserved."
+ },
+ "providers": null,
+ "limits": {
+  "max_chars_per_line_columns": {
+   "value": 42,
+   "unit": "columns",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  },
+  "max_lines": {
+   "value": 2,
+   "unit": "lines",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  },
+  "min_duration_seconds": {
+   "value": 0.8,
+   "unit": "seconds",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  },
+  "max_duration_seconds": {
+   "value": 7.0,
+   "unit": "seconds",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
+   "source": "file:line-quality-languages-2027-01-02.json",
+   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+  }
+ },
+ "not_applicable": [
+  {
+   "field": "providers",
+   "reason": "no provider, model or network; deterministic local rules only"
+  },
+  {
+   "field": "accepts[].codecs",
+   "reason": "subtitle text only; no audio/video stream codecs are read"
+  }
+ ],
+ "entry": {
+  "module": "line_quality_engine.contract",
+  "factory": "create_engine",
+  "cli": "python -m line_quality_engine"
+ },
+ "expiry_rule": "measured numbers expire 2027-04-02 or on an engine version change, whichever comes first",
+ "cost_rule": "median of 5 ok runs over 1,000 cues per representative script in cost-measurement.json; an expired figure is unknown, never a number",
+ "min_samples": {
+  "value": 3,
+  "unit": "ok runs",
+  "basis": "policy",
+  "measured_at": "2027-01-02",
+  "sample": "contract floor for a measured cost",
+  "source": "file:line-quality-languages-2027-01-02.json",
+  "derived_from": "contract floor for a measured cost"
+ },
+ "verification_rule": "every verified output is read back; readback carries sha256 and byte count recomputed from the file on disk",
+ "does_not_establish": [
+  "that a translation is correct in meaning",
+  "that a suggestion improves the line without human review",
+  "that this package is signed or merged into a host application"
+ ],
+ "translates": false,
+ "streaming": false,
+ "cancellation": {
+  "granularity": "between_units",
+  "worst_case_ms": {
+   "value": 1000,
+   "unit": "ms",
+   "basis": "derived",
+   "measured_at": "2027-01-02",
+   "sample": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (2826.5 ms per 1000 cues) is about 181 ms",
+   "source": "file:cost-measurement.json",
+   "derived_from": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (2826.5 ms per 1000 cues) is about 181 ms"
+  }
+ },
+ "error_codes": [
+  {
+   "code": "unsupported_language"
+  },
+  {
+   "code": "invalid_config"
+  },
+  {
+   "code": "invalid_cue"
+  },
+  {
+   "code": "unwritable_cue"
+  },
+  {
+   "code": "unknown_suggestion_id"
+  },
+  {
+   "code": "unknown_suggestion_ids"
+  },
+  {
+   "code": "conflicting_suggestions"
+  },
+  {
+   "code": "review_only_not_applyable"
+  },
+  {
+   "code": "suggestion_conflict"
+  },
+  {
+   "code": "stale_report"
+  },
+  {
+   "code": "bad_decision"
+  },
+  {
+   "code": "bad_severity"
+  },
+  {
+   "code": "bad_sort"
+  },
+  {
+   "code": "unsupported_format"
+  },
+  {
+   "code": "missing_webvtt_header"
+  },
+  {
+   "code": "parse_error"
+  },
+  {
+   "code": "missing_cue_separator"
+  },
+  {
+   "code": "cancelled"
+  },
+  {
+   "code": "empty_subtitle_file"
+  },
+  {
+   "code": "unreadable_file"
+  },
+  {
+   "code": "invalid_encoding"
+  },
+  {
+   "code": "source_cue_count_mismatch"
+  },
+  {
+   "code": "output_equals_input"
+  },
+  {
+   "code": "output_equals_source"
+  },
+  {
+   "code": "output_exists"
+  },
+  {
+   "code": "output_unwritable"
+  },
+  {
+   "code": "unknown_operation"
+  },
+  {
+   "code": "job_shape"
+  },
+  {
+   "code": "inputs_shape"
+  },
+  {
+   "code": "inputs_kind"
+  },
+  {
+   "code": "inputs_missing"
+  },
+  {
+   "code": "options_shape"
+  },
+  {
+   "code": "approval_shape"
+  },
+  {
+   "code": "approval_missing"
+  },
+  {
+   "code": "state_location_missing"
+  },
+  {
+   "code": "outputs_dir_missing"
+  },
+  {
+   "code": "cancel_check_failed"
+  },
+  {
+   "code": "progress_callback_failed"
+  },
+  {
+   "code": "run_failed"
+  }
+ ]
+}

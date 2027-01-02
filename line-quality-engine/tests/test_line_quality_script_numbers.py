@@ -1,6 +1,6 @@
 import sys, pathlib, json, math
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (
+from line_quality_engine.line_quality import (
     LineCue, QualityConfig, analyze, script_counts)
 
 def codes(r): return {i.code for i in r.issues}

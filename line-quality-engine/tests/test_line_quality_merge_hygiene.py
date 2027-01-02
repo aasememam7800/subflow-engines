@@ -1,8 +1,8 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (
+from line_quality_engine.line_quality import (
     LineCue, analyze, apply_approved)
-from mizan_lines.line_quality_ui import PanelSession
+from line_quality_engine.line_quality_ui import PanelSession
 
 def codes(r): return {i.code for i in r.issues}
 def sugg(r, code): return [s for s in r.suggestions if s.code == code]
@@ -67,7 +67,7 @@ def test_merge_source_and_confidence_carried():
             LineCue(.5, 3, "بالعالم اليوم", source_text="world today",
                     confidence=.9)]
     r = analyze(cues, language="ar")
-    out = apply_approved(cues, r, {"0:merge_cues"})
+    out = apply_approved(cues, r, {sugg(r, "merge_cues")[0].id})
     assert out[0].source_text == "hello world today"
     assert out[0].confidence == .7
 

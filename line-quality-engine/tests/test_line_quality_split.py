@@ -1,8 +1,8 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (PROGRAM_LANGUAGES, LineCue, analyze,
+from line_quality_engine.line_quality import (PROGRAM_LANGUAGES, LineCue, analyze,
                                     apply_approved, display_columns)
-from mizan_lines.line_quality_ui import PanelSession
+from line_quality_engine.line_quality_ui import PanelSession
 
 AR_LONG = ("هذا سطر طويل جدًا يتجاوز الحد المسموح به على الشاشة بالتأكيد نعم "
            "وهو يحتاج تقسيمًا زمنيًا حقيقيًا الآن هنا")
@@ -62,7 +62,7 @@ def test_no_space_languages_split_between_characters_no_invented_spaces():
         parts = split_of(analyze(cues)).proposed_cues
         assert_parts_fit(parts)
         assert all(" " not in p.text for p in parts)
-        out = apply_approved(cues, analyze(cues), {"0:split_cue"})
+        out = apply_approved(cues, analyze(cues), {split_of(analyze(cues)).id})
         assert analyze(out).counts["warning"] == 0
 
 SAMPLES = {
@@ -158,20 +158,21 @@ def test_split_conflicts_with_other_write_to_same_cue():
     r = analyze(cues)
     ids = {s.id for s in r.suggestions
            if s.code in ("split_cue", "rewrap")}
-    assert ids == {"0:split_cue", "0:rewrap"}, ids
+    assert {s.code for s in r.suggestions if s.id in ids} == {"split_cue", "rewrap"}, ids
+    by_code = {s.code: s.id for s in r.suggestions}
     try:
         apply_approved(cues, r, ids); assert False
     except ValueError as e:
         assert "conflicting_suggestions" in str(e)
     # UI: second approval refused, bulk leaves the conflict pending
     sess = PanelSession(cues)
-    sess.decide("0:split_cue", "approved")
+    sess.decide(by_code["split_cue"], "approved")
     try:
-        sess.decide("0:rewrap", "approved"); assert False
+        sess.decide(by_code["rewrap"], "approved"); assert False
     except ValueError as e:
         assert "suggestion_conflict" in str(e)
     sess.approve_all_applyable()
-    assert sess.decisions["0:rewrap"] == "pending"
+    assert sess.decisions[by_code["rewrap"]] == "pending"
     out = sess.apply(cues)
     assert len(out) == 2 and sess.panel().counts["warning"] == 0
 

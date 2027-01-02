@@ -1,0 +1,29 @@
+{
+  "corpus": "Blender published subtitles",
+  "files": 102,
+  "cues": 4927,
+  "languages": [
+    "ar",
+    "bn",
+    "de",
+    "en",
+    "es",
+    "fa",
+    "fr",
+    "hi",
+    "id",
+    "it",
+    "ja",
+    "ko",
+    "ms",
+    "pt-BR",
+    "ru",
+    "tr",
+    "uk",
+    "ur",
+    "vi",
+    "zh"
+  ],
+  "cue_count_mismatches_vs_calibration_parser": 0,
+  "roundtrip_failures_srt_vtt": 0
+}

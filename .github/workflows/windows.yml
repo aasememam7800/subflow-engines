@@ -929,7 +929,7 @@ jobs:
           # a check handed the tree answers a question about a subject the user
           # never gets. Each engine's signed archive is in packages/, and the
           # extraction below refuses a tree that is obviously not a package.
-          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine')) {
             $dir = Join-Path $root $engine
             $tar = Join-Path 'packages' "$engine.tar.gz"
             $zip = Join-Path 'packages' "$engine.zip"
@@ -1129,7 +1129,7 @@ jobs:
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
-            --engine .cold/ocr-engine:ocr `
+            --engine .cold/ocr-engine:ocr --engine .cold/line-quality-engine:line-quality `
             --contract-versions $versions `
             --implemented-version $implemented `
             --json-out out/report.json --md-out out/report.md
@@ -2422,7 +2422,7 @@ jobs:
             echo "| conformance gate self-test | conformance-gate-1.4.9 | required, offline | ${gate} |"
             echo "| integration layer | engine-link | required, offline | ${link} |"
             echo "| pack sign script | pack-scripts | required, offline | ${pack_scripts} |"
-            echo "| line-quality-engine (ميزان السطور) | line-quality-engine | required, offline | ${line_quality} |"
+            echo "| Line Quality Engine | line-quality-engine | required, offline | ${line_quality} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
             echo "tts-live is informational. It runs only when the workflow is dispatched with run_live_tts, and its failure never fails this workflow."
@@ -2987,7 +2987,7 @@ jobs:
           python .github/scripts/pack_sign_commit.py --staged "$env:RUNNER_TEMP/packed" --run-id '${{ github.run_id }}' --head '${{ github.event.pull_request.head.sha }}'
           if ($LASTEXITCODE -ne 0) { Write-Error 'the signed cut commit could not be written'; exit 1 }
 
-  # line-quality-engine (ميزان السطور): scores every subtitle line of a
+  # Line Quality Engine: scores every subtitle line of a
   # program in all 20 program languages. Pure Python, standard library
   # only, so its own test suite is the whole measurement: no archive is
   # cut for it yet and nothing here touches the network. Required, like

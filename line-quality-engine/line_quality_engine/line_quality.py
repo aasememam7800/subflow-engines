@@ -1,9 +1,9 @@
-"""ميزان السطور — Sardoon subtitle-line quality engine (local, deterministic).
+"""Line Quality Engine — subtitle-line quality engine (local, deterministic).
 
 Checks line length, reading speed, timing, gaps, repetition, confidence and
 incomplete translation. It only *proposes* fixes: every suggestion carries
 ``requires_review=True`` and nothing is applied unless the reviewer explicitly
-approves suggestion ids via :func:`apply_approved`. No Sardoon merge here.
+approves suggestion ids via :func:`apply_approved`. No host-application merge here.
 """
 from __future__ import annotations
 
@@ -11,14 +11,37 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
+import hashlib
 import html
 import math
 import re
 import textwrap
 import unicodedata
 
-ENGINE_NAME_AR = "ميزان السطور"
-ENGINE_NAME = "mizan-lines"
+ENGINE_DISPLAY_NAME = "Line Quality Engine"
+ENGINE_NAME = "line-quality-engine"
+
+# Cancellation is polled during the run, not only before it starts:
+# every CANCEL_POLL_EVERY_CUES cues in analyze/apply_approved, so a
+# cancel arriving mid-run is observed within one poll interval. The
+# contract's worst_case_ms is derived from this interval and the
+# measured per-cue cost (see contract.py).
+CANCEL_POLL_EVERY_CUES = 64
+
+
+class RunCancelled(ValueError):
+    """The caller's cancel hook asked to stop; named, never silent."""
+
+
+def _poll_cancel(cancel, index: int) -> None:
+    if cancel is None or index % CANCEL_POLL_EVERY_CUES:
+        return
+    try:
+        stopped = bool(cancel())
+    except Exception as e:  # caller's hook failed: named, not a crash
+        raise ValueError(f"cancel_check_failed:{e}") from e
+    if stopped:
+        raise RunCancelled("cancelled:cancel requested during the run")
 
 
 @dataclass(frozen=True)
@@ -49,10 +72,10 @@ class QualityConfig:
     min_translation_ratio: float = 0.5  # target shorter than half the source
 
 
-# --- program languages: ميزان السطور supports every Sardoon language ---
+# --- program languages: Line Quality Engine supports every program language ---
 # Limits below are announced, measured 2027-01-02 on the real Blender
 # published-subtitle corpus (102 files, all 20 languages; see
-# measure_mizan_languages.py / mizan-languages-2027-01-02.json).
+# measure_line_quality_languages.py / line-quality-languages-2027-01-02.json).
 # max_chars_per_line is in display columns (CJK/fullwidth = 2), so 42
 # columns is ~21 CJK characters. max_cps is visible chars/second: CJK
 # characters carry more per glyph, so their CPS ceiling is lower.
@@ -132,7 +155,9 @@ def normalize_language(tag: str | None) -> str | None:
         return None
     t = str(tag).strip().replace("_", "-")
     if not t:
-        return None
+        # an explicitly empty tag is corrupt input, not "unset": silently
+        # falling back to generic limits would check with wrong limits
+        raise ValueError(f"unsupported_language:{tag}")
     low = t.lower()
     if low == "pt" or low == "pt-br":
         return "pt-BR"
@@ -240,7 +265,9 @@ class QualityReport:
 
 
 _ASS_OVERRIDE = re.compile(r"\{\\[^}]*\}")
-_HTML_TAG = re.compile(r"<[^>]+>")
+# a tag starts with a letter (or /letter): "5 < 10 and 10 > 5" is dialogue
+# with inequality signs, not markup to strip from the visible text
+_HTML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
 _INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"))
 _DIGITS = str.maketrans(
     "٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹०१२३४५६७८९০১২৩৪৫৬৭৮৯０１２３４５６７８９",
@@ -369,7 +396,7 @@ def _numbers(text: str) -> list[frozenset[str]]:
 
 # Tokens a translation must carry over unchanged: template placeholders,
 # URLs, email addresses, handles and file names. Measured 2027-01-02 on
-# the real Blender corpus (probe_mizan_protected.py): none occur there,
+# the real Blender corpus (probe_line_quality_protected.py): none occur there,
 # while dialogue dashes (3.02/100) and speaker labels (0.39/100) are
 # natural published style whose form legitimately changes in translation
 # (aligned dash-line count changed in 73.7% of source cues), so those are
@@ -716,33 +743,68 @@ def _merge_candidate(cues, i, config, profile):
                    language=a.language or b.language)
 
 
+def _is_real(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _validate_config(cfg) -> None:
+    """Corrupt limits refuse by name: text/NaN/zero/fractional counts are
+    never silently coerced, and min_duration 0 would divide the split."""
+    if not isinstance(cfg, QualityConfig):
+        raise ValueError("invalid_config:not_a_quality_config")
+    ints = (cfg.max_chars_per_line, cfg.max_lines, cfg.flat_min_lines)
+    reals = (cfg.max_cps, cfg.min_duration, cfg.max_duration, cfg.min_gap,
+             cfg.large_gap, cfg.low_confidence, cfg.repeat_similarity,
+             cfg.min_translation_ratio)
+    if any(not isinstance(v, int) or isinstance(v, bool) or v <= 0
+           for v in ints) \
+            or any(not _is_real(v) or not math.isfinite(v) for v in reals) \
+            or not _is_real(cfg.max_wpm) or not cfg.max_wpm > 0 \
+            or cfg.max_cps <= 0 or cfg.min_duration <= 0 \
+            or cfg.max_duration < cfg.min_duration or cfg.min_gap < 0 \
+            or cfg.large_gap < 0 or not 0 <= cfg.low_confidence <= 1 \
+            or not 0 <= cfg.repeat_similarity <= 1 \
+            or cfg.min_translation_ratio < 0:
+        raise ValueError("invalid_config")
+
+
+def _validate_cue(i: int, cue) -> None:
+    """A cue without timing/text of the right type refuses by name;
+    non-finite timing is an invalid_timing issue, not a shape error."""
+    if not isinstance(cue, LineCue) \
+            or not _is_real(cue.start) or not _is_real(cue.end) \
+            or not isinstance(cue.text, str) \
+            or not (cue.source_text is None
+                    or isinstance(cue.source_text, str)) \
+            or not (cue.confidence is None or _is_real(cue.confidence)) \
+            or not (cue.speaker is None or isinstance(cue.speaker, str)) \
+            or not (cue.language is None or isinstance(cue.language, str)):
+        raise ValueError(f"invalid_cue:{i}")
+
+
 def analyze(cues: list[LineCue], config: QualityConfig | None = None,
-            language: str | None = None) -> QualityReport:
+            language: str | None = None, cancel=None) -> QualityReport:
     """Analyse cues. Language resolution per cue: cue.language, else the
     ``language`` argument, else generic limits. An explicit ``config``
     overrides profile limits for every cue (language still drives wrap,
     digits and direction facts). Unknown tags refuse by name."""
+    if cues is None or isinstance(cues, (str, bytes)):
+        raise ValueError("invalid_cue:cues_not_a_list")
+    try:
+        cues = list(cues)   # materialise: a generator is not an empty file
+    except TypeError:
+        raise ValueError("invalid_cue:cues_not_a_list") from None
+    for i, cue in enumerate(cues):
+        _validate_cue(i, cue)
+    if config is not None:
+        _validate_config(config)
     report = QualityReport()
+    cues_all = cues
     default_profile = language_profile(language)  # raises on unknown tag
     profiles = [language_profile(c.language) or default_profile for c in cues]
     configs = [config if config is not None
                else (prof.config() if prof else QualityConfig())
                for prof in profiles]
-    for cfg in configs:
-        numeric = (cfg.max_chars_per_line, cfg.max_lines, cfg.max_cps,
-                   cfg.min_duration, cfg.max_duration, cfg.min_gap,
-                   cfg.large_gap, cfg.low_confidence, cfg.flat_min_lines,
-                   cfg.repeat_similarity, cfg.min_translation_ratio)
-        if not all(math.isfinite(v) for v in numeric) \
-                or cfg.max_chars_per_line <= 0 or cfg.max_lines <= 0 \
-                or cfg.max_cps <= 0 or not cfg.max_wpm > 0 \
-                or cfg.min_duration < 0 \
-                or cfg.max_duration < cfg.min_duration or cfg.min_gap < 0 \
-                or cfg.large_gap < 0 or not 0 <= cfg.low_confidence <= 1 \
-                or cfg.flat_min_lines <= 0 \
-                or not 0 <= cfg.repeat_similarity <= 1 \
-                or cfg.min_translation_ratio < 0:
-            raise ValueError("invalid_config")
     config = configs[0] if configs else QualityConfig()  # file-level checks
     flat_values = [c.confidence for c in cues
                    if c.confidence is not None and math.isfinite(c.confidence)]
@@ -758,6 +820,7 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
     _first_translation: dict[str, tuple[int, str]] = {}
 
     for i, cue in enumerate(cues):
+        _poll_cancel(cancel, i)
         config = configs[i]
         profile = profiles[i]
         timing_finite = math.isfinite(cue.start) and math.isfinite(cue.end)
@@ -801,8 +864,16 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
             if code in suggested_codes:
                 return
             suggested_codes.add(code)
+            # The id binds the approval to this exact cue content and
+            # proposal: if the file changes between check and apply, the
+            # old id is unknown and refused, never applied to new text.
+            span = [cue] + ([cues_all[consumed]]
+                            if consumed is not None else [])
+            basis = repr((span, text, start, end, cues)).encode("utf-8")
+            digest = hashlib.sha256(basis).hexdigest()[:10]
             report.suggestions.append(Suggestion(
-                id=f"{i}:{code}", cue_index=i, code=code, description_ar=desc,
+                id=f"{i}:{code}@{digest}", cue_index=i, code=code,
+                description_ar=desc,
                 proposed_text=text, proposed_start=start, proposed_end=end,
                 proposed_cues=cues, consumed_cue_index=consumed))
 
@@ -1188,12 +1259,38 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
 
 
 def apply_approved(cues: list[LineCue], report: QualityReport,
-                   approved_ids: set[str]) -> list[LineCue]:
-    """Apply only explicitly approved suggestions; unknown ids are refused."""
+                   approved_ids: set[str], cancel=None) -> list[LineCue]:
+    """Apply only explicitly approved suggestions; unknown ids are refused.
+
+    The id binds the exact cue content and proposal it was issued for, so
+    that binding is re-verified against the cues handed in here: a stale
+    report applied to edited (or fewer) cues refuses as unknown, never
+    overwrites the edit by index. A review-only suggestion has nothing to
+    apply and refuses on every surface, as the panel already did."""
+    cues = list(cues)
     by_id = {s.id: s for s in report.suggestions}
     unknown = approved_ids - by_id.keys()
     if unknown:
-        raise ValueError(f"unknown_suggestion_ids:{sorted(unknown)}")
+        raise ValueError(
+            f"unknown_suggestion_ids:{sorted(unknown, key=repr)}")
+    for sid in sorted(approved_ids):
+        s = by_id[sid]
+        last = s.consumed_cue_index if s.consumed_cue_index is not None \
+            else s.cue_index
+        if not 0 <= s.cue_index < len(cues) \
+                or not s.cue_index <= last < len(cues):
+            raise ValueError(f"unknown_suggestion_ids:{[sid]}")
+        span = [cues[s.cue_index]] + ([cues[s.consumed_cue_index]]
+                                      if s.consumed_cue_index is not None
+                                      else [])
+        basis = repr((span, s.proposed_text, s.proposed_start,
+                      s.proposed_end, s.proposed_cues)).encode("utf-8")
+        digest = hashlib.sha256(basis).hexdigest()[:10]
+        if sid != f"{s.cue_index}:{s.code}@{digest}":
+            raise ValueError(f"unknown_suggestion_ids:{[sid]}")
+        if all(v is None for v in (s.proposed_text, s.proposed_start,
+                                   s.proposed_end, s.proposed_cues)):
+            raise ValueError(f"review_only_not_applyable:{sid}")
     # Two approved suggestions writing different values to the same field
     # of the same cue must refuse, never resolve by set iteration order.
     # A replacement (temporal split of one cue, merge of two) conflicts
@@ -1229,6 +1326,7 @@ def apply_approved(cues: list[LineCue], report: QualityReport,
             writes[key] = value
     out: list[LineCue] = []
     for idx, cue in enumerate(cues):
+        _poll_cancel(cancel, idx)
         if idx in replacements:
             out.extend(replacements[idx])
             continue

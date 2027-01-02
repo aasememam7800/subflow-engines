@@ -1,6 +1,6 @@
 import sys, pathlib, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import (
+from line_quality_engine.line_quality import (
     LANGUAGE_PROFILES, PROGRAM_LANGUAGES, LineCue, analyze,
     display_columns, normalize_language, supported_languages)
 
@@ -97,7 +97,7 @@ def test_mixed_language_cues_each_use_own_profile():
                for i in r.issues)
 
 def test_measurement_file_covers_all_languages():
-    p = pathlib.Path(__file__).resolve().parents[1] / "mizan-languages-2027-01-02.json"
+    p = pathlib.Path(__file__).resolve().parents[1] / "line-quality-languages-2027-01-02.json"
     d = json.loads(p.read_text(encoding="utf-8"))
     assert list(d["languages"]) == EXPECTED
     for tag in EXPECTED:

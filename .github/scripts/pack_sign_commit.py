@@ -174,6 +174,23 @@ def _unproven_tags(manifest: dict, *, unoffered_only: bool = False) -> list[str]
     return tags
 
 
+def signed_cut_sentence(expected: dict) -> str:
+    """Root README sentence naming every signed cut EXPECTED records."""
+    engines = expected.get("engines", {})
+    parts = [
+        f"formats {CUTS['formats-engine'][0]}",
+        f"tts {CUTS['tts-engine'][0]}",
+        f"ocr {CUTS['ocr-engine'][0]}",
+    ]
+    parts += [
+        f"{engine.removesuffix('-engine')} {record['cut']}"
+        for engine, record in engines.items()
+        if engine not in CUTS
+        and str(record.get("status", "")).startswith("signed:")
+    ]
+    return ", ".join(parts[:-1]) + f" and {parts[-1]} (signed)."
+
+
 def current_cut_note(expected: dict, manifests: dict[str, dict]) -> str:
     """Derive the README note from the records and manifests being signed.
 
@@ -186,10 +203,18 @@ def current_cut_note(expected: dict, manifests: dict[str, dict]) -> str:
     a cut stay in its EXPECTED.json status, which is written per cut.
     """
     engines = expected["engines"]
+    # Every engine EXPECTED.json records, not only the three this pack
+    # job signs: line-quality-engine r1 was signed on PR #27 and added
+    # to the note by hand, and a generator naming only its own three
+    # then disagreed with the shipped README it is supposed to derive.
+    order = [engine for engine in
+             ("formats-engine", "tts-engine", "ocr-engine")
+             if engine in engines]
+    order += [engine for engine in engines if engine not in order]
     cuts = ", ".join(
         f"{engine.removesuffix('-engine')} {engines[engine]['cut']} "
         f"({_cut_state(str(engines[engine].get('status', '')))})"
-        for engine in ("formats-engine", "tts-engine", "ocr-engine")
+        for engine in order
     )
     ocr_unoffered = _unproven_tags(manifests["ocr-engine"], unoffered_only=True)
     tts_unproven = _unproven_tags(manifests["tts-engine"])
@@ -368,15 +393,15 @@ def main() -> int:
 
     root_readme_path = ROOT / "README.md"
     root_readme = root_readme_path.read_text(encoding="utf-8")
-    sentence = (
-        f"formats {CUTS['formats-engine'][0]}, tts {CUTS['tts-engine'][0]} "
-        f"and ocr {CUTS['ocr-engine'][0]} (signed)."
-    )
-    # The sentence is rewritten from CUTS rather than from a literal: the last
-    # cut left it saying r86 and r79 while the table said r87 and r80, and a
-    # literal would have gone on saying the old numbers in silence.
+    sentence = signed_cut_sentence(expected)
+    # The sentence is rewritten from the records rather than from a
+    # literal: the last cut left it saying r86 and r79 while the table
+    # said r87 and r80, and a literal would have gone on saying the old
+    # numbers in silence. Engines this job does not sign (line-quality
+    # r1, signed on PR #27) keep their recorded cut in the sentence.
     root_readme, replaced = re.subn(
-        r"formats r\d+, tts r\d+ and ocr r\d+ \(signed\)\.",
+        r"formats r\d+, tts r\d+(?:, ocr r\d+)? and "
+        r"(?:ocr|line-quality) r\d+ \(signed\)\.",
         sentence,
         root_readme,
         count=1,

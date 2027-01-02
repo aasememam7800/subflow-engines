@@ -1,6 +1,6 @@
 {
  "date": "2027-01-02",
- "engine": "ميزان السطور (mizan-lines)",
+ "engine": "Line Quality Engine (line-quality-engine)",
  "corpus": "Blender open-movie published subtitles, 102 files, all 20 program languages",
  "honesty": "fa/bn partly untranslated Latin in this corpus (see script_purity_top); ratio alignment by cue index is approximate; 42-column target kept even where published files exceed it (id/de/fa/bn).",
  "supported_languages": [

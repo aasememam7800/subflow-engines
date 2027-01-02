@@ -1,0 +1,133 @@
+{
+ "engine": "line-quality-engine",
+ "operation": "check",
+ "measured_at": "2027-01-02",
+ "basis": "measured",
+ "sample": "median of 5 ok runs, 1,000 synthetic cues per language, representative scripts ar/en/zh/ja; other languages use the same code path and are not separately costed",
+ "rows": {
+  "ar": {
+   "median_ms_per_1000_cues": 204.5,
+   "min_ms": 197.4,
+   "max_ms": 222.9,
+   "runs": 5,
+   "cues": 1000
+  },
+  "en": {
+   "median_ms_per_1000_cues": 310.1,
+   "min_ms": 305.1,
+   "max_ms": 352.3,
+   "runs": 5,
+   "cues": 1000
+  },
+  "zh": {
+   "median_ms_per_1000_cues": 157.7,
+   "min_ms": 156.7,
+   "max_ms": 174.0,
+   "runs": 5,
+   "cues": 1000
+  },
+  "ja": {
+   "median_ms_per_1000_cues": 173.7,
+   "min_ms": 170.3,
+   "max_ms": 177.7,
+   "runs": 5,
+   "cues": 1000
+  }
+ },
+ "apply": {
+  "sample": "median of 5 ok runs, 1,000 long cues per language needing rewrap, analyze + apply approved rewrap ids + re-analyze the output (the shipped apply path), representative scripts ar/en/zh/ja",
+  "rows": {
+   "ar": {
+    "median_ms_per_1000_cues": 2648.8,
+    "min_ms": 2612.4,
+    "max_ms": 2706.8,
+    "runs": 5,
+    "cues": 1000
+   },
+   "en": {
+    "median_ms_per_1000_cues": 2593.0,
+    "min_ms": 2586.8,
+    "max_ms": 2613.3,
+    "runs": 5,
+    "cues": 1000
+   },
+   "zh": {
+    "median_ms_per_1000_cues": 2690.2,
+    "min_ms": 2662.6,
+    "max_ms": 2749.9,
+    "runs": 5,
+    "cues": 1000
+   },
+   "ja": {
+    "median_ms_per_1000_cues": 2826.5,
+    "min_ms": 2801.3,
+    "max_ms": 2853.5,
+    "runs": 5,
+    "cues": 1000
+   }
+  },
+  "recorded_at": "2027-01-02",
+  "evidence": "median of 5 ok runs, 1,000 long cues per language needing rewrap, analyze + apply approved rewrap ids + re-analyze the output (the shipped apply path), representative scripts ar/en/zh/ja",
+  "how_to_reproduce": "python3 tools/measure_cost.py (median of 5 ok runs on the measuring machine)"
+ },
+ "expires_at": "2027-04-02",
+ "note": "cost on the measuring machine only; an expired or off-machine figure is unknown, never a promise",
+ "check": {
+  "recorded_at": "2027-01-02",
+  "evidence": "median of 5 ok runs, 1,000 synthetic cues per language, representative scripts ar/en/zh/ja; other languages use the same code path and are not separately costed",
+  "how_to_reproduce": "python3 tools/measure_cost.py (median of 5 ok runs on the measuring machine)",
+  "sample": "median of 5 ok runs, 1,000 synthetic cues per language, representative scripts ar/en/zh/ja; other languages use the same code path and are not separately costed",
+  "rows": {
+   "ar": {
+    "median_ms_per_1000_cues": 204.5,
+    "min_ms": 197.4,
+    "max_ms": 222.9,
+    "runs": 5,
+    "cues": 1000
+   },
+   "en": {
+    "median_ms_per_1000_cues": 310.1,
+    "min_ms": 305.1,
+    "max_ms": 352.3,
+    "runs": 5,
+    "cues": 1000
+   },
+   "zh": {
+    "median_ms_per_1000_cues": 157.7,
+    "min_ms": 156.7,
+    "max_ms": 174.0,
+    "runs": 5,
+    "cues": 1000
+   },
+   "ja": {
+    "median_ms_per_1000_cues": 173.7,
+    "min_ms": 170.3,
+    "max_ms": 177.7,
+    "runs": 5,
+    "cues": 1000
+   }
+  }
+ },
+ "languages": {
+  "recorded_at": "2027-01-02",
+  "evidence": "5 ok runs, each 1,000 catalogue listings of the 20 languages; values are run medians in ms per 1000 listings",
+  "how_to_reproduce": "python3 tools/measure_cost.py (median of 5 ok runs on the measuring machine)",
+  "sample": "5 ok runs, each 1,000 catalogue listings of the 20 languages; values are run medians in ms per 1000 listings",
+  "rows": {
+   "all": {
+    "median_ms_per_1000_listings": 11.3,
+    "min_ms": 11.1,
+    "max_ms": 12.2,
+    "runs": 5,
+    "listings": 1000,
+    "values_ms": [
+     11.4,
+     11.1,
+     12.2,
+     11.3,
+     11.1
+    ]
+   }
+  }
+ }
+}

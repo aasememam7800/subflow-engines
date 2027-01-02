@@ -1,7 +1,7 @@
 import json, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from mizan_lines.line_quality import LineCue
-from mizan_lines.line_quality_ui import (BINDING_SPEC, PanelSession,
+from line_quality_engine.line_quality import LineCue
+from line_quality_engine.line_quality_ui import (BINDING_SPEC, PanelSession,
                                        format_time, text_direction)
 
 LONG = "هذا سطر طويل جدًا يتجاوز الحد المسموح به على الشاشة بالتأكيد نعم"
@@ -61,7 +61,8 @@ def test_review_only_suggestion_has_no_apply_and_no_bulk():
 
 def test_decisions_rejected_not_applied_and_unknown_refused():
     s = session()
-    s.decide("1:shift_after_previous", "rejected")
+    sid = [x.id for x in s.report.suggestions if x.code == "shift_after_previous"][0]
+    s.decide(sid, "rejected")
     cues = s.apply(s.cues)
     assert cues[1].start == 1.5                  # rejected stays
     try:
@@ -69,7 +70,7 @@ def test_decisions_rejected_not_applied_and_unknown_refused():
     except ValueError:
         pass
     try:
-        s.decide("1:shift_after_previous", "maybe"); assert False
+        s.decide(sid, "maybe"); assert False
     except ValueError:
         pass
 
@@ -114,7 +115,7 @@ def test_panel_json_serializable_and_object_names_unique():
     names = [r.object_name for r in p.rows] + \
             [s.object_name for r in p.rows for s in r.suggestions]
     assert len(names) == len(set(names))
-    assert BINDING_SPEC["object_names"]["panel"] == "mizanPanel"
+    assert BINDING_SPEC["object_names"]["panel"] == "lineQualityPanel"
     assert all(r.accessibility_ar for r in p.rows)
 
 
