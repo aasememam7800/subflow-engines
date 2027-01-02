@@ -306,6 +306,31 @@ class SignedCommitTests(unittest.TestCase):
         pack.write_lf(target, "one\r\ntwo\r\nthree\r")
         self.assertEqual(target.read_bytes(), b"one\ntwo\nthree\n")
 
+    def test_the_root_readme_sentence_follows_the_cut_table(self):
+        """The sentence names the cuts, so it is derived and not a literal.
+
+        The last cut left README.md saying tts r86 and ocr r79 while the
+        table said r87 and r80: a literal goes on saying the old numbers in
+        silence, which is the same defect as a record naming a stale head.
+        """
+        staged = self._repo(self.root)["staged"]
+        code, err = self._run(self.root, staged)
+        self.assertEqual(code, 0, err)
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
+        sentence = (
+            f"formats {pack.CUTS['formats-engine'][0]}, "
+            f"tts {pack.CUTS['tts-engine'][0]} and "
+            f"ocr {pack.CUTS['ocr-engine'][0]} (signed)."
+        )
+        self.assertIn(sentence, readme)
+
+    def test_a_readme_without_the_sentence_is_a_refusal(self):
+        staged = self._repo(self.root)["staged"]
+        (self.root / "README.md").write_text("no cut sentence here\n", encoding="utf-8")
+        code, err = self._run(self.root, staged)
+        self.assertEqual(code, 1, err)
+        self.assertIn("no signed-cut sentence", err)
+
     def test_every_engine_declares_what_else_it_signs(self):
         self.assertEqual(set(pack.CUTS), set(pack.EXTRA_PATHS))
 

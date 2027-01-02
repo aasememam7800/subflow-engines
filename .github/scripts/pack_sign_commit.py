@@ -365,11 +365,21 @@ def main() -> int:
 
     root_readme_path = ROOT / "README.md"
     root_readme = root_readme_path.read_text(encoding="utf-8")
-    root_readme = root_readme.replace(
-        "formats r69, tts r85 and ocr r78 (signed).",
-        "formats r69, tts r87 and ocr r80 (signed).",
-        1,
+    sentence = (
+        f"formats {CUTS['formats-engine'][0]}, tts {CUTS['tts-engine'][0]} "
+        f"and ocr {CUTS['ocr-engine'][0]} (signed)."
     )
+    # The sentence is rewritten from CUTS rather than from a literal: the last
+    # cut left it saying r86 and r79 while the table said r87 and r80, and a
+    # literal would have gone on saying the old numbers in silence.
+    root_readme, replaced = re.subn(
+        r"formats r\d+, tts r\d+ and ocr r\d+ \(signed\)\.",
+        sentence,
+        root_readme,
+        count=1,
+    )
+    if replaced != 1:
+        return fail("README.md carries no signed-cut sentence to rewrite")
     write_lf(root_readme_path, root_readme)
 
     marker = ROOT / ".github" / "pack-request.json"
