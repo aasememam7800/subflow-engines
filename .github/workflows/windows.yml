@@ -929,7 +929,7 @@ jobs:
           # a check handed the tree answers a question about a subject the user
           # never gets. Each engine's signed archive is in packages/, and the
           # extraction below refuses a tree that is obviously not a package.
-          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine', 'media-player-engine')) {
             $dir = Join-Path $root $engine
             $tar = Join-Path 'packages' "$engine.tar.gz"
             $zip = Join-Path 'packages' "$engine.zip"
@@ -1129,7 +1129,7 @@ jobs:
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
-            --engine .cold/ocr-engine:ocr --engine .cold/line-quality-engine:line-quality `
+            --engine .cold/ocr-engine:ocr --engine .cold/line-quality-engine:line-quality --engine .cold/media-player-engine:media-player `
             --contract-versions $versions `
             --implemented-version $implemented `
             --json-out out/report.json --md-out out/report.md
