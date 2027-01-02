@@ -145,6 +145,7 @@
     "Install what the engines declare",
     "Put Info-ZIP where the tts packer can find it",
     "Regenerate the tts baseline and manifest",
+    "End the generated tts files in LF, as the rest of the tree does",
     "Pack the tts engine",
     "Pack the formats engine",
     "Install the tesseract the ocr engine reads with",
