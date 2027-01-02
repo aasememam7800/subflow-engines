@@ -169,7 +169,7 @@
   ],
   "media-player-engine": [
     "Install pytest",
-    "Build native core and run native tests",
+    "Put a pinned FFmpeg on PATH",
     "Run Python tests"
   ]
 }
