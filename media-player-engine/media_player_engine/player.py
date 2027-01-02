@@ -662,6 +662,8 @@ class LibMpvBackend:
         for index in range(count):
             prefix = f"track-list/{index}/"
             kind = self._get_string(prefix + "type")
+            if kind == "sub":  # libmpv's name for subtitle tracks
+                kind = "subtitle"
             if kind not in TRACK_KINDS:
                 continue
             out.append(Track(

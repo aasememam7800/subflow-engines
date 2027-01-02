@@ -380,7 +380,9 @@ def _track_props():
         ("video", 1, "h264", "", "", True, 1280, 720, 0, 0),
         ("audio", 1, "aac", "ar", "Arabic", True, 0, 0, 2, 48000),
         ("audio", 2, "aac", "en", "", False, 0, 0, 2, 48000),
-        ("subtitle", 1, "subrip", "ar", "", True, 0, 0, 0, 0),
+        # libmpv reports subtitle tracks as type "sub" (device
+        # trial 2027-01-02); the engine must map it, not drop it.
+        ("sub", 1, "subrip", "ar", "", True, 0, 0, 0, 0),
     ]
     props = {"track-list/count": len(rows), "duration": 120.0}
     for i, (kind, tid, codec, lang, title, sel, w, h, ch, sr) \
