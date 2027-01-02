@@ -242,7 +242,27 @@ def _load(args):
     return cues
 
 
+def _ensure_utf8_stdio() -> None:
+    """Arabic CLI output must not crash a legacy Windows console.
+
+    Device trial 2027-01-02: on Aasem's Windows 11 PC over SSH the
+    console encoding was cp1252, so ``languages``/``check`` died with
+    ``'charmap' codec can't encode`` (exit 2) before printing anything.
+    The report language is Arabic by design; force UTF-8 on the real
+    stdio streams (replace, never crash) instead of depending on the
+    console code page or PYTHONUTF8 being set.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv=None) -> int:
+    _ensure_utf8_stdio()
     ap = argparse.ArgumentParser(
         prog="line-quality-engine",
         description="Line Quality Engine — فحص جودة سطور الترجمة (SRT/VTT)")

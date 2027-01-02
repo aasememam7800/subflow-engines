@@ -3,7 +3,7 @@
  "id": "line-quality-engine",
  "name": "line-quality",
  "version": "0.1.0",
- "build": "0.1.0+7914cc01e0c8",
+ "build": "0.1.0+d61201b0f2b1",
  "shipped_paths": [
   "LICENSE",
   "README.md",

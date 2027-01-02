@@ -1,8 +1,8 @@
 {
  "file": "line-quality-engine.tar.gz",
- "build": "0.1.0+7914cc01e0c8",
- "sha256": "b64f9c142f755857c0d948062597d363c99b724742a533502dcb7ecfc211fa61",
- "bytes": 49615,
+ "build": "0.1.0+d61201b0f2b1",
+ "sha256": "52abff1e229f6dea88cd7bf786d128fadf2fe9e3464dcb2ddeaedda47862cdd9",
+ "bytes": 49928,
  "files": 13,
  "status": "unsigned candidate: not signed, not merged into any host application, signing only with Aasem's approval"
 }
