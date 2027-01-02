@@ -53,7 +53,7 @@ on:
       tts_cut:
         description: 'Dispatch only, with pack: the cut label for the tts archive'
         type: string
-        default: 'r86'
+        default: 'r87'
       formats_cut:
         description: 'Dispatch only, with pack: the cut label for the formats archive'
         type: string
@@ -61,7 +61,7 @@ on:
       ocr_cut:
         description: 'Dispatch only, with pack: the cut label for the ocr archive'
         type: string
-        default: 'r79'
+        default: 'r80'
       remeasure_spacing:
         description: 'Dispatch only: seconds between the three re-measure passes'
         type: number
@@ -2831,8 +2831,8 @@ jobs:
           # measurement record must carry its provenance and match the hash AUDIT.md
           # names, and the member list must satisfy archive_policy. A refusal here is
           # the packer's answer, not a step to work around.
-          sh tools/pack.sh pack ${{ inputs.tts_cut || 'r86' }}
-          if ($LASTEXITCODE -ne 0) { Write-Error "the tts packer refused (${{ inputs.tts_cut || 'r86' }}); nothing was packed"; exit 1 }
+          sh tools/pack.sh pack ${{ inputs.tts_cut || 'r87' }}
+          if ($LASTEXITCODE -ne 0) { Write-Error "the tts packer refused (${{ inputs.tts_cut || 'r87' }}); nothing was packed"; exit 1 }
         working-directory: tts-engine
 
       - name: Pack the formats engine
@@ -2903,7 +2903,7 @@ jobs:
           python ../.github/scripts/lf_paths.py manifest.json ocr_engine/tests_digest.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'the generated ocr files could not be normalised to LF'; exit 1 }
           python tools/make_dist.py
-          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r79' }}); nothing was packed"; exit 1 }
+          if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r80' }}); nothing was packed"; exit 1 }
         working-directory: ocr-engine
 
       - name: Put each archive where packages/ takes it, and print the line
@@ -2921,9 +2921,9 @@ jobs:
           # the archive, not from the tree, so the line describes the bytes.
           $lines = @()
           $pairs = @(
-            @{ cut = '${{ inputs.tts_cut || 'r86' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
+            @{ cut = '${{ inputs.tts_cut || 'r87' }}';     pkg = 'tts-engine';     file = 'tts-engine.zip' },
             @{ cut = '${{ inputs.formats_cut || 'r69' }}'; pkg = 'formats-engine'; file = 'formats-engine.tar.gz' },
-            @{ cut = '${{ inputs.ocr_cut || 'r79' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
+            @{ cut = '${{ inputs.ocr_cut || 'r80' }}';     pkg = 'ocr-engine';     file = 'ocr-engine.tar.gz' }
           )
           $staged = Join-Path $env:RUNNER_TEMP 'packed'
           New-Item -ItemType Directory -Force -Path $staged | Out-Null
