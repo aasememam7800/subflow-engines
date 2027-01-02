@@ -19,7 +19,7 @@ from media_player_engine.contract import manifest  # noqa: E402
 
 SHIPPED = ["LICENSE", "README.md", "THIRD_PARTY_NOTICES.md",
            "formats-measurement-2027-01-02.json",
-           "media_player_engine", "native"]
+           "media_player_engine"]
 EXCLUDE_DIRS = {"__pycache__", "build", "dist"}
 EXCLUDE_SUFFIXES = {".pyc"}
 

@@ -1,8 +1,11 @@
 """Media probe: container/codecs/tracks/duration via ffprobe. — سراج
 
-ffprobe is passed explicitly by the host (the bundled FFmpeg), never
-searched silently on PATH by the engine when the host named one, and
-its absence is the named refusal ``probe_missing``. The parser is
+The engine carries no FFmpeg of its own: ffprobe comes from the
+host program's FFmpeg, passed by the host as an explicit path.
+There is no PATH search and no environment fallback — a missing
+path, or a path that is not a file, is the named refusal
+``probe_missing`` before anything runs. (Playback is separate:
+libmpv decodes with its own internal libraries.) The parser is
 pure: it classifies what ffprobe reported and invents nothing — an
 unknown duration stays null, an untagged language stays empty.
 """
@@ -10,8 +13,6 @@ from __future__ import annotations
 
 import json
 import math
-import os
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -104,15 +105,22 @@ def parse_probe(payload: dict) -> dict:
 
 
 def probe_file(path, ffprobe=None, timeout=30) -> dict:
+    """Probe ``path`` with the host-supplied ffprobe at ``ffprobe``.
+
+    ``ffprobe`` is an explicit path into the host program's FFmpeg;
+    it is never looked up on PATH or in the environment.
+    """
+    if not ffprobe or not Path(ffprobe).is_file():
+        raise PlayerError(
+            "probe_missing",
+            "ffprobe must be passed explicitly as a path into the "
+            "host program's FFmpeg; the engine has no FFmpeg of its "
+            "own and does not search PATH"
+            + (f" (got {ffprobe!r})" if ffprobe else ""))
+    exe = ffprobe
     target = Path(path)
     if not target.is_file():
         raise PlayerError("file_not_found", str(path))
-    exe = ffprobe or os.environ.get("FFPROBE") or shutil.which("ffprobe")
-    if not exe:
-        raise PlayerError(
-            "probe_missing",
-            "ffprobe not supplied and not on PATH; nothing was "
-            "downloaded")
     try:
         proc = subprocess.run(
             [str(exe), "-v", "error", "-show_format", "-show_streams",

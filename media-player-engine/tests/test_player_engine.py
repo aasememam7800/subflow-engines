@@ -2,6 +2,7 @@
 — سراج"""
 import json
 import math
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,10 @@ from media_player_engine import (FakeBackend, NativeBackend,
 from media_player_engine.contract import capabilities, manifest, run
 from media_player_engine.ui import (BINDING_SPEC, CueSync,
                                     PlayerPanelModel, format_time)
+
+# The test host passes ffprobe explicitly, as the program must:
+# resolving it here is the host's job, never the engine's.
+FFPROBE = shutil.which("ffprobe")
 
 
 def controller(tmp_path):
@@ -92,12 +97,6 @@ def test_track_selection_and_off(tmp_path):
     assert not any(t.selected for t in ctl.tracks("subtitle"))
 
 
-def test_native_backend_missing_is_named_not_crash(tmp_path):
-    with pytest.raises(PlayerError) as exc:
-        NativeBackend(library=tmp_path / "nope.dll")
-    assert exc.value.code == "backend_missing"
-
-
 def test_probe_parser_classifies_and_invents_nothing():
     payload = {
         "format": {"format_name": "matroska,webm", "duration": "12.5",
@@ -136,7 +135,7 @@ def _make_media(tmp_path, name="clip.mp4"):
 
 
 def test_probe_real_generated_media(tmp_path):
-    result = probe_file(_make_media(tmp_path))
+    result = probe_file(_make_media(tmp_path), ffprobe=FFPROBE)
     assert result["video"][0]["codec"] == "h264"
     assert result["audio"][0]["codec"] == "aac"
     assert 0.5 < result["duration_seconds"] < 2.0
@@ -144,16 +143,17 @@ def test_probe_real_generated_media(tmp_path):
 
 def test_probe_refusals(tmp_path):
     with pytest.raises(PlayerError) as exc:
-        probe_file(tmp_path / "missing.mp4")
+        probe_file(tmp_path / "missing.mp4", ffprobe=FFPROBE)
     assert exc.value.code == "file_not_found"
     bogus = tmp_path / "bogus.mp4"
     bogus.write_bytes(b"not media at all" * 10)
     with pytest.raises(PlayerError) as exc:
-        probe_file(bogus)
+        probe_file(bogus, ffprobe=FFPROBE)
     assert exc.value.code == "unsupported_media"
     with pytest.raises(PlayerError) as exc:
-        probe_file(_make_media(tmp_path), ffprobe="/nonexistent/ffprobe")
-    assert exc.value.code in ("probe_failed", "probe_missing")
+        probe_file(_make_media(tmp_path),
+                   ffprobe="/nonexistent/ffprobe")
+    assert exc.value.code == "probe_missing"
 
 
 def test_cue_sync_follows_position():
@@ -204,6 +204,7 @@ def test_contract_run_probe_and_formats(tmp_path):
     media = _make_media(tmp_path)
     result = run({"operation": "probe",
                   "inputs": [{"kind": "media", "path": str(media)}],
+                  "options": {"ffprobe": FFPROBE},
                   "outputs_dir": str(tmp_path)})
     assert result["ok"]
     out = result["outputs"][0]
@@ -257,3 +258,402 @@ def test_format_matrix_measurement_is_real():
     for row in payload["cases"]:
         assert row["generated"] and row["probed"] and row["decoded"]
         assert row["codecs"]
+
+
+# --- LibMpvBackend against a recording stub libmpv -----------------
+# The stub proves command/event translation only; it plays nothing
+# and no test here claims real playback (that is a device trial).
+
+import ctypes
+
+from media_player_engine import LibMpvBackend
+from media_player_engine.player import (_MpvEvent, _MpvEventEndFile,
+                                        _MpvEventProperty)
+
+
+class StubLibMpv:
+    """Records every libmpv call; serves scripted props/events."""
+
+    def __init__(self, props=None):
+        self.calls = []
+        self.props = props or {}
+        self._queue = []       # (event struct, data struct|None)
+        self._buffers = []     # keep string buffers alive
+
+    # -- lifecycle / options --
+    def mpv_create(self):
+        self.calls.append(("mpv_create",))
+        return 0x1234
+
+    def mpv_initialize(self, handle):
+        self.calls.append(("mpv_initialize", handle))
+        return 0
+
+    def mpv_terminate_destroy(self, handle):
+        self.calls.append(("mpv_terminate_destroy", handle))
+
+    def mpv_set_option_string(self, handle, name, value):
+        self.calls.append(("option", name.decode(), value.decode()))
+        return 0
+
+    def mpv_observe_property(self, handle, reply_id, name, fmt):
+        self.calls.append(("observe", name.decode(), fmt))
+        return 0
+
+    def mpv_error_string(self, rc):
+        return b"stub mpv error"
+
+    def mpv_free(self, ptr):
+        self.calls.append(("mpv_free", bool(ptr)))
+
+    # -- commands / properties --
+    def mpv_command(self, handle, argv):
+        args = []
+        index = 0
+        while argv[index]:
+            args.append(argv[index].decode())
+            index += 1
+        self.calls.append(("command", tuple(args)))
+        return 0
+
+    def mpv_set_property(self, handle, name, fmt, ptr):
+        ctype = {3: ctypes.c_int, 4: ctypes.c_int64,
+                  5: ctypes.c_double}[fmt]
+        value = ctypes.cast(ptr, ctypes.POINTER(ctype)).contents.value
+        self.calls.append(("set_property", name.decode(), fmt, value))
+        return 0
+
+    def mpv_set_property_string(self, handle, name, value):
+        self.calls.append(("set_string", name.decode(),
+                           value.decode()))
+        return 0
+
+    def mpv_get_property(self, handle, name, fmt, ptr):
+        key = name.decode()
+        self.calls.append(("get_property", key, fmt))
+        if key not in self.props:
+            return -10  # MPV_ERROR_PROPERTY_NOT_FOUND-ish
+        value = self.props[key]
+        if fmt == 1:  # string: hand back a buffer mpv_free releases
+            buf = ctypes.create_string_buffer(value.encode())
+            self._buffers.append(buf)
+            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_void_p)
+                        ).contents.value = ctypes.addressof(buf)
+        elif fmt == 3:
+            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_int)
+                        ).contents.value = int(value)
+        elif fmt == 4:
+            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_int64)
+                        ).contents.value = int(value)
+        elif fmt == 5:
+            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_double)
+                        ).contents.value = float(value)
+        return 0
+
+    # -- events --
+    def queue_event(self, event_id, data=None, error=0):
+        event = _MpvEvent(event_id, error, 0,
+                          ctypes.addressof(data) if data else None)
+        self._queue.append((event, data))
+
+    def queue_property(self, name, fmt, value):
+        ctype = {3: ctypes.c_int, 5: ctypes.c_double}[fmt]
+        var = ctype(value)
+        name_bytes = name.encode()
+        self._buffers.append(name_bytes)
+        prop = _MpvEventProperty(name_bytes, fmt,
+                                 ctypes.addressof(var))
+        self.queue_event(22, prop)
+        self._buffers.append(var)
+
+    def mpv_wait_event(self, handle, timeout):
+        assert timeout == 0.0  # polling must never block the host
+        if not self._queue:
+            return 0
+        event, data = self._queue.pop(0)
+        self._buffers.extend([event, data])  # keep both alive
+        return ctypes.addressof(event)
+
+
+def _track_props():
+    rows = [
+        ("video", 1, "h264", "", "", True, 1280, 720, 0, 0),
+        ("audio", 1, "aac", "ar", "Arabic", True, 0, 0, 2, 48000),
+        ("audio", 2, "aac", "en", "", False, 0, 0, 2, 48000),
+        ("subtitle", 1, "subrip", "ar", "", True, 0, 0, 0, 0),
+    ]
+    props = {"track-list/count": len(rows), "duration": 120.0}
+    for i, (kind, tid, codec, lang, title, sel, w, h, ch, sr) \
+            in enumerate(rows):
+        p = f"track-list/{i}/"
+        props.update({p + "type": kind, p + "id": tid,
+                      p + "codec": codec, p + "lang": lang,
+                      p + "title": title, p + "selected": sel,
+                      p + "demux-w": w, p + "demux-h": h,
+                      p + "demux-channel-count": ch,
+                      p + "demux-samplerate": sr})
+    return props
+
+
+def _stub_controller(tmp_path, props=None):
+    media = tmp_path / "movie.mkv"
+    media.write_bytes(b"fake")
+    stub = StubLibMpv(_track_props() if props is None else props)
+    backend = LibMpvBackend(wid=4242, hwdec=True, _lib=stub)
+    return PlayerController(backend), backend, stub, media
+
+
+def test_libmpv_options_before_initialize_and_observed():
+    stub = StubLibMpv()
+    backend = LibMpvBackend(wid=99, hwdec=False, _lib=stub)
+    assert backend.name == "libmpv" and backend.plays_real_media
+    kinds = [c[0] for c in stub.calls]
+    assert kinds[0] == "mpv_create"
+    assert kinds.index("mpv_initialize") > max(
+        i for i, k in enumerate(kinds) if k == "option")
+    options = {c[1]: c[2] for c in stub.calls if c[0] == "option"}
+    assert options["wid"] == "99"
+    assert options["hwdec"] == "no"  # announced, never forced
+    assert options["config"] == "no"
+    assert options["terminal"] == "no"
+    assert options["osc"] == "no"
+    assert options["ytdl"] == "no"  # no network reach
+    observed = [c[1] for c in stub.calls if c[0] == "observe"]
+    assert observed == ["time-pos", "duration", "pause",
+                        "paused-for-cache"]
+    backend.close()
+    backend.close()  # idempotent
+    assert [c for c in stub.calls
+            if c[0] == "mpv_terminate_destroy"] == [
+        ("mpv_terminate_destroy", 0x1234)]
+
+
+def test_libmpv_missing_is_named_not_crash(tmp_path, monkeypatch):
+    with pytest.raises(PlayerError) as exc:
+        LibMpvBackend(library=tmp_path / "nope.dll")
+    assert exc.value.code == "backend_missing"
+    monkeypatch.setenv("MEDIA_PLAYER_LIBMPV",
+                       str(tmp_path / "absent" / "mpv-2.dll"))
+    with pytest.raises(PlayerError) as exc:
+        LibMpvBackend()
+    assert exc.value.code == "backend_missing"
+    # Declared compatibility alias, same class.
+    assert NativeBackend is LibMpvBackend
+
+
+def test_libmpv_symbol_missing_names_symbols():
+    class Partial:
+        def mpv_create(self):
+            return 1
+
+    with pytest.raises(PlayerError) as exc:
+        LibMpvBackend(_lib=Partial())
+    assert exc.value.code == "backend_symbol_missing"
+    assert "mpv_initialize" in exc.value.detail
+    assert "mpv_wait_event" in exc.value.detail
+    assert "mpv_create" not in exc.value.detail
+    # A real library without mpv symbols is refused the same way.
+    for name in ("libc.so.6", "msvcrt.dll", "libSystem.B.dylib"):
+        try:
+            real = ctypes.CDLL(name)
+        except OSError:
+            continue
+        with pytest.raises(PlayerError) as exc:
+            LibMpvBackend(_lib=real)
+        assert exc.value.code == "backend_symbol_missing"
+        break
+
+
+def test_libmpv_command_translation(tmp_path):
+    ctl, backend, stub, media = _stub_controller(tmp_path)
+    ctl.open(media)
+    assert ("command", ("loadfile", str(media), "replace")) \
+        in stub.calls
+    assert ctl.state == "loading"
+    stub.queue_event(8)  # FILE_LOADED
+    events = ctl.pump()
+    assert [e.kind for e in events] == ["tracks", "duration",
+                                        "state"]
+    assert ctl.state == "playing" and ctl.duration == 120.0
+    stub.calls.clear()
+    ctl.pause()
+    ctl.play()
+    ctl.seek(30)
+    ctl.seek(-5, relative=True)
+    ctl.set_rate(1.5)
+    ctl.set_volume(80)
+    ctl.set_mute(True)
+    ctl.select_track("audio", 2)
+    ctl.select_track("subtitle", -1)
+    ctl.set_audio_delay(0.25)
+    ctl.set_subtitle_delay(-0.5)
+    ctl.set_hwdec(True)
+    ctl.set_hwdec(False)
+    ctl.stop()
+    assert ("set_property", "pause", 3, 1) in stub.calls
+    assert ("set_property", "pause", 3, 0) in stub.calls
+    assert ("command", ("seek", "30", "absolute")) in stub.calls
+    assert ("command", ("seek", "-5", "relative")) in stub.calls
+    assert ("set_property", "speed", 5, 1.5) in stub.calls
+    assert ("set_property", "volume", 5, 80.0) in stub.calls
+    assert ("set_string", "mute", "yes") in stub.calls
+    assert ("set_string", "aid", "2") in stub.calls
+    assert ("set_string", "sid", "no") in stub.calls
+    assert ("set_property", "audio-delay", 5, 0.25) in stub.calls
+    assert ("set_property", "sub-delay", 5, -0.5) in stub.calls
+    assert ("set_string", "hwdec", "auto-safe") in stub.calls
+    assert ("set_string", "hwdec", "no") in stub.calls
+    assert ("command", ("stop",)) in stub.calls
+    assert ctl.state == "idle"
+
+
+def test_libmpv_tracks_from_track_list_and_strings_freed(tmp_path):
+    ctl, backend, stub, media = _stub_controller(tmp_path)
+    ctl.open(media)
+    stub.queue_event(8)
+    ctl.pump()
+    tracks = ctl.tracks()
+    assert [(t.kind, t.id, t.codec) for t in tracks] == [
+        ("video", 1, "h264"), ("audio", 1, "aac"),
+        ("audio", 2, "aac"), ("subtitle", 1, "subrip")]
+    video, arabic = tracks[0], tracks[1]
+    assert (video.width, video.height, video.selected) == \
+        (1280, 720, True)
+    assert (arabic.language, arabic.title, arabic.channels,
+            arabic.sample_rate) == ("ar", "Arabic", 2, 48000)
+    frees = [c for c in stub.calls if c[0] == "mpv_free"]
+    assert len(frees) >= 16 and all(c[1] for c in frees)
+    # Cached: a second read issues no new libmpv calls, and track
+    # selection updates the cached selected flags.
+    stub.calls.clear()
+    assert ctl.tracks() == tracks and stub.calls == []
+    ctl.select_track("audio", 2)
+    assert [t.id for t in ctl.tracks("audio") if t.selected] == [2]
+
+
+def test_libmpv_event_translation(tmp_path):
+    ctl, backend, stub, media = _stub_controller(tmp_path)
+    ctl.open(media)
+    stub.queue_event(6)   # START_FILE
+    stub.queue_event(8)   # FILE_LOADED
+    stub.queue_property("time-pos", 5, 12.5)
+    stub.queue_property("duration", 5, 120.0)
+    ctl.pump()
+    assert ctl.state == "playing" and ctl.position == 12.5
+    stub.queue_property("paused-for-cache", 3, 1)
+    events = ctl.pump()
+    assert [e.kind for e in events] == ["buffering"]
+    assert ctl.state == "buffering"
+    stub.queue_property("paused-for-cache", 3, 0)
+    ctl.pump()
+    assert ctl.state == "playing"
+    stub.queue_property("pause", 3, 1)
+    ctl.pump()
+    assert ctl.state == "paused"
+    stub.queue_property("pause", 3, 0)
+    stub.queue_event(20)  # SEEK: no host event, no state damage
+    stub.queue_event(21)  # PLAYBACK_RESTART: position re-announced
+    events = ctl.pump()
+    assert ctl.state == "playing"
+    assert [e.kind for e in events] == ["state", "position"]
+    stub.queue_event(7, _MpvEventEndFile(0, 0, 0, 0, 0))  # EOF
+    events = ctl.pump()
+    assert [e.kind for e in events] == ["ended"]
+    assert ctl.state == "ended"
+
+
+def test_libmpv_end_file_error_is_named(tmp_path):
+    ctl, backend, stub, media = _stub_controller(tmp_path)
+    ctl.open(media)
+    stub.queue_event(8)
+    ctl.pump()
+    stub.queue_event(7, _MpvEventEndFile(4, -13, 0, 0, 0),
+                     error=-13)
+    events = ctl.pump()
+    assert events[0].kind == "error"
+    assert events[0].error == "unsupported_media"
+    assert events[0].message == "stub mpv error"
+    assert ctl.state == "error"
+    with pytest.raises(PlayerError) as exc:
+        ctl.play()
+    assert exc.value.code == "invalid_state"
+
+
+@pytest.mark.parametrize("call", [
+    lambda c: c.set_rate(math.nan), lambda c: c.set_rate(4.1),
+    lambda c: c.set_volume(math.inf), lambda c: c.set_volume(-1),
+    lambda c: c.set_audio_delay(11),
+    lambda c: c.set_subtitle_delay(math.nan),
+    lambda c: c.seek(math.nan), lambda c: c.seek(-1),
+    lambda c: c.select_track("audio", 99),
+    lambda c: c.select_track("bogus", 1),
+    lambda c: c.select_track("video", -1),
+])
+def test_libmpv_invalid_never_reaches_libmpv(tmp_path, call):
+    ctl, backend, stub, media = _stub_controller(tmp_path)
+    ctl.open(media)
+    stub.queue_event(8)
+    ctl.pump()
+    ctl.tracks()  # populate the cache the known-track check reads
+    stub.calls.clear()
+    with pytest.raises(PlayerError) as exc:
+        call(ctl)
+    assert exc.value.code in ("invalid_argument", "unknown_track")
+    assert stub.calls == []  # zero calls reached libmpv
+
+
+def test_libmpv_wrong_state_and_closed_never_reach_libmpv(tmp_path):
+    ctl, backend, stub, media = _stub_controller(tmp_path)
+    stub.calls.clear()
+    for call in (ctl.play, ctl.pause, lambda: ctl.seek(1),
+                 lambda: ctl.open(tmp_path / "missing.mkv")):
+        with pytest.raises(PlayerError):
+            call()
+    assert stub.calls == []
+    # Backend-level validation is a second wall, same refusal names.
+    for call in (lambda: backend.set_rate(math.nan),
+                 lambda: backend.set_volume(131),
+                 lambda: backend.select_track("video", -1),
+                 lambda: backend.seek(-1, False)):
+        with pytest.raises(PlayerError) as exc:
+            call()
+        assert exc.value.code in ("invalid_argument",
+                                  "invalid_state")
+    assert stub.calls == []
+    backend.close()
+    stub.calls.clear()
+    with pytest.raises(PlayerError) as exc:
+        backend.open(str(media))
+    assert exc.value.code == "invalid_state"
+    assert stub.calls == []
+
+
+def test_fake_backend_is_test_only_and_no_native_shipped():
+    assert FakeBackend.name == "fake"
+    assert FakeBackend.plays_real_media is False
+    assert "native" not in manifest()["shipped_paths"]
+    assert not (ROOT / "native").exists()
+
+
+def test_probe_without_explicit_ffprobe_refused_despite_path(
+        tmp_path, monkeypatch):
+    # Adversarial: ffprobe IS on PATH (and in the environment) in
+    # this test environment, and the engine must still refuse —
+    # the host program's FFmpeg, explicit path only.
+    assert FFPROBE  # premise: a PATH lookup would have succeeded
+    media = _make_media(tmp_path)
+    monkeypatch.setenv("FFPROBE", FFPROBE)
+    with pytest.raises(PlayerError) as exc:
+        probe_file(media)
+    assert exc.value.code == "probe_missing"
+    with pytest.raises(PlayerError) as exc:
+        probe_file(media, ffprobe=str(tmp_path / "no-ffprobe"))
+    assert exc.value.code == "probe_missing"
+    result = run({"operation": "probe",
+                  "inputs": [{"kind": "media", "path": str(media)}],
+                  "outputs_dir": str(tmp_path)})
+    assert not result["ok"] and result["error"] == "probe_missing"
+    assert not (tmp_path / "probe.json").exists()  # nothing ran
+    from media_player_engine.__main__ import main
+    assert main(["probe", str(media)]) == 2
+    assert main(["probe", str(media), "--ffprobe", FFPROBE]) == 0

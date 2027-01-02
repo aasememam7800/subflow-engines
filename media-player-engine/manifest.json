@@ -4,15 +4,14 @@
  "name": "media-player",
  "display_name": "Media Player Engine",
  "version": "0.1.0",
- "build": "0.1.0+83400e4df411",
+ "build": "0.1.0+b5c1cf200c1d",
  "kind": "media-player",
  "shipped_paths": [
   "LICENSE",
   "README.md",
   "THIRD_PARTY_NOTICES.md",
   "formats-measurement-2027-01-02.json",
-  "media_player_engine",
-  "native"
+  "media_player_engine"
  ],
  "live_volatile": [],
  "operations": [
@@ -108,8 +107,8 @@
   "gpu": "optional hwdec, announced, never forced",
   "downloads": false,
   "external_binaries": [
-   "libmpv (dynamic, named refusal when absent)",
-   "ffprobe (host-supplied)"
+   "libmpv (dynamic, decodes with its own internal libraries; named refusal when absent)",
+   "ffprobe from the host program's FFmpeg, explicit path only (options.ffprobe) — no engine-private FFmpeg copy, no PATH lookup"
   ],
   "package_size_bytes": {
    "value": null,
@@ -125,7 +124,8 @@
   "DRM-protected media is refused, never decrypted",
   "licence-restricted codecs play only where the bundled FFmpeg build lawfully includes them",
   "interactive playback is PlayerController, not a batch operation",
-  "mpv playback on a real device is a device-trial item; the format matrix measures generation+probe+decode"
+  "mpv playback on a real device is a device-trial item; the format matrix measures generation+probe+decode",
+  "probe needs options.ffprobe, an explicit path into the host program's FFmpeg; absent it, probe_missing before anything runs"
  ],
  "not_applicable": {
   "accepts.encodings": "binary media, no text encoding",

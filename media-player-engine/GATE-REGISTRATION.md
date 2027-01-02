@@ -16,9 +16,17 @@ Engine: — سراج
    `--engine .cold/media-player-engine:media-player` to the gate
    command.
 3. Add the `media-player-engine` CI job from
-   `ci/windows-job.yml` (native build + ctest + Python tests on
-   Windows) and wire it into the report job's needs and the
-   expected-steps manifest.
+   `ci/windows-job.yml` (Python tests on Windows; nothing to
+   build — Python talks to libmpv directly, no wrapper layer)
+   and wire it into the report job's needs and the
+   expected-steps manifest: add "Put a pinned FFmpeg on PATH"
+   after "Install pytest" and remove the old "Build native core
+   and run native tests" step. The pinned FFmpeg step only
+   provisions ffprobe for the test environment, which passes it
+   explicitly; the engine itself never looks FFmpeg up on PATH
+   and carries no FFmpeg copy of its own — probing uses the host
+   program's FFmpeg by explicit path, playback uses libmpv with
+   its own internal libraries.
 
 Workflow edits need workflow permission; the integration token gets
 403 on `.github/workflows/*`, so step 2/3 are pushed with the

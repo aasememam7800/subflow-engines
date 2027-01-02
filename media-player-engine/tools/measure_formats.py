@@ -9,6 +9,7 @@ so playback stays a device-trial item, stated in the output.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -65,7 +66,9 @@ def run_case(name, ext, args, workdir):
     row = {"case": name, "generated": True,
            "size_bytes": target.stat().st_size}
     try:
-        probed = probe_file(target)
+        # The measuring host resolves ffprobe and passes it
+        # explicitly; the engine never searches PATH.
+        probed = probe_file(target, ffprobe=shutil.which("ffprobe"))
     except PlayerError as exc:
         row.update(probed=False, error=exc.code)
         return row

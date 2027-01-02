@@ -96,7 +96,7 @@ def manifest():
         "shipped_paths": [
             "LICENSE", "README.md", "THIRD_PARTY_NOTICES.md",
             "formats-measurement-2027-01-02.json",
-            "media_player_engine", "native",
+            "media_player_engine",
         ],
         "live_volatile": [],
         "operations": [
@@ -118,9 +118,12 @@ def manifest():
         "resources": {
             "network": False, "gpu": "optional hwdec, announced, "
             "never forced", "downloads": False,
-            "external_binaries": ["libmpv (dynamic, named refusal "
-                                  "when absent)",
-                                  "ffprobe (host-supplied)"],
+            "external_binaries": [
+                "libmpv (dynamic, decodes with its own internal "
+                "libraries; named refusal when absent)",
+                "ffprobe from the host program's FFmpeg, explicit "
+                "path only (options.ffprobe) — no engine-private "
+                "FFmpeg copy, no PATH lookup"],
             "package_size_bytes": _env(
                 None, "bytes", "policy",
                 "candidate record carries the measured size; the "
@@ -135,6 +138,9 @@ def manifest():
             "operation",
             "mpv playback on a real device is a device-trial item; "
             "the format matrix measures generation+probe+decode",
+            "probe needs options.ffprobe, an explicit path into "
+            "the host program's FFmpeg; absent it, probe_missing "
+            "before anything runs",
         ],
         "not_applicable": {
             "accepts.encodings": "binary media, no text encoding",
@@ -240,6 +246,11 @@ def run(job, progress=None, cancel=None):
             path = media[0].get("path")
             if not path:
                 return _refuse("inputs_kind", "media input has no path")
+            if not options.get("ffprobe"):
+                return _refuse(
+                    "probe_missing",
+                    "options.ffprobe must name the host program's "
+                    "ffprobe explicitly; no PATH lookup")
             emit("probe", 0.5, str(path))
             payload = probe_file(path, ffprobe=options.get("ffprobe"))
             name = "probe.json"
