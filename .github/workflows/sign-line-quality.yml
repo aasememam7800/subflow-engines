@@ -36,7 +36,7 @@ jobs:
           PYTHONUTF8: '1'
         run: |
           python - <<'PY'
-          import json, os, pathlib, re, shutil, subprocess, sys
+          import json, os, pathlib, shutil, subprocess, sys
           root = pathlib.Path.cwd()
           tmp = pathlib.Path(os.environ['RUNNER_TEMP']) / 'line-quality-sign'
           tmp.mkdir(parents=True, exist_ok=True)
@@ -78,9 +78,12 @@ jobs:
           readme_path = pathlib.Path('packages/README.md')
           readme = readme_path.read_text(encoding='utf-8')
           row = f"| `line-quality-engine.tar.gz` | r2 | `{record['build']}` | `{record['sha256']}` | signed |"
-          readme, count = re.subn(r'^\| `line-quality-engine\.tar\.gz` \|.*$', row, readme, count=1, flags=re.M)
-          if count != 1:
-              raise SystemExit('sign_refused:readme_row_not_found')
+          lines = readme.splitlines()
+          idx = [i for i, l in enumerate(lines) if l.startswith('| `line-quality-engine.tar.gz` |')]
+          if len(idx) != 1:
+              raise SystemExit(f'sign_refused:readme_row_matches={len(idx)}')
+          lines[idx[0]] = row
+          readme = '\n'.join(lines) + '\n'
           if 'line-quality r1.' not in readme:
               raise SystemExit('sign_refused:readme_current_cut_not_found')
           readme = readme.replace('line-quality r1.', 'line-quality r2.')
