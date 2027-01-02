@@ -141,7 +141,7 @@ a new measurement moves the 90-day expiry forward.
 
 **The two reds that gate 1.4.7 produced were both cleared by signed cuts, and as of 26
 December 2026 the subject held those cuts: tts r45 and ocr r38.** The directory now holds
-formats r69, tts r85 and ocr r78 (signed). Whether
+formats r69, tts r86 and ocr r79 (signed). Whether
 an unsigned candidate may be released is not recorded in this repository, because the
 release path lives outside it - `docs/judged-and-released.md` is the row for that gap.
 
