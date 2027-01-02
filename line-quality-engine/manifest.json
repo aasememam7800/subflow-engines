@@ -3,7 +3,7 @@
  "id": "line-quality-engine",
  "name": "Line Quality Engine",
  "version": "0.1.0",
- "build": "0.1.0+6f0550ea9e98",
+ "build": "0.1.0+f91bded40d51",
  "shipped_paths": [
   "LICENSE",
   "README.md",
@@ -1366,6 +1366,12 @@
   },
   {
    "code": "cancel_check_failed"
+  },
+  {
+   "code": "progress_callback_failed"
+  },
+  {
+   "code": "run_failed"
   }
  ]
 }

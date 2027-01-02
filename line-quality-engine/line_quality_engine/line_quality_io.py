@@ -48,13 +48,18 @@ def _parse_timing(line):
     m = _TIMING.match(line)
     if m:
         g = m.groups()
-        # minutes/seconds fields >= 60 are malformed, never normalised
+        # minutes/seconds fields >= 60 are malformed, never normalised;
+        # an absurd hour field is a named parse error, not an overflow
+        if len(g[0]) > 6 or len(g[4]) > 6:
+            return None
         if max(int(g[1]), int(g[2]), int(g[5]), int(g[6])) >= 60:
             return None
         return _seconds(*g[:4]), _seconds(*g[4:8])
     m = _TIMING_SHORT.match(line)  # WebVTT allows MM:SS.mmm
     if m:
         g = m.groups()
+        if len(g[0]) > 8 or len(g[3]) > 8:
+            return None
         if max(int(g[1]), int(g[4])) >= 60:
             return None
         return _seconds(0, *g[:3]), _seconds(0, *g[3:6])
@@ -131,10 +136,14 @@ def read_subtitles(path) -> list[LineCue]:
 
 
 def _stamp(seconds: float, sep: str) -> str:
-    ms = int(round(max(0.0, seconds) * 1000))
-    h, ms = divmod(ms, 3600000)
-    m, ms = divmod(ms, 60000)
-    s, ms = divmod(ms, 1000)
+    # Split before scaling so a huge finite timing cannot overflow
+    # through inf on its way to an integer.
+    whole = int(max(0.0, seconds) // 1)
+    ms = int(round((max(0.0, seconds) - whole) * 1000))
+    if ms == 1000:
+        whole, ms = whole + 1, 0
+    h, rem = divmod(whole, 3600)
+    m, s = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
 

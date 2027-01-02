@@ -57,9 +57,13 @@ def format_time(seconds: float) -> str:
             or isinstance(seconds, bool) or not math.isfinite(seconds):
         return "--:--.---"
     sign = "-" if seconds < 0 else ""
-    total_ms = int(round(abs(seconds) * 1000))
-    m, rem = divmod(total_ms, 60000)
-    sec, ms = divmod(rem, 1000)
+    # Split before scaling: abs(seconds) * 1000 overflows to inf for a
+    # huge finite timing (1e308) and int(inf) crashes the panel.
+    whole = int(abs(seconds) // 1)
+    ms = int(round((abs(seconds) - whole) * 1000))
+    if ms == 1000:
+        whole, ms = whole + 1, 0
+    m, sec = divmod(whole, 60)
     return f"{sign}{m:02d}:{sec:02d}.{ms:03d}"
 
 

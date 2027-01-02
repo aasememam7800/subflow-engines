@@ -10,9 +10,11 @@ without explicit approved ids in the job options. — سراج
 """
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 from .line_quality import analyze, apply_approved, supported_languages
@@ -49,8 +51,9 @@ def _cost_row(operation):
     values_sorted = sorted(values)
     median = round((values_sorted[1] + values_sorted[2]) / 2, 2)
     spread = max(values) - min(values)
+    expired = datetime.date.today() > datetime.date.fromisoformat(EXPIRES_AT)
     return {
-        "operation": operation, "format": "srt", "intent": "check",
+        "operation": operation, "format": "srt", "intent": operation,
         "codecs": None,
         "cost": {"value": median, "unit": "ms per 1000 cues",
                  "basis": "measured", "measured_at": MEASURED_AT,
@@ -62,7 +65,8 @@ def _cost_row(operation):
                  "derived_from": "median of the published sample values",
                  "expires_at": EXPIRES_AT,
                  "range": {"low": min(values), "high": max(values)}},
-        "expired": False, "usable": True, "cost_state": "current",
+        "expired": expired, "usable": not expired,
+        "cost_state": "expired" if expired else "current",
         "note": "expired figure is unknown, never used as a number",
         "tolerance": _env(round(spread / 2, 1), "ms per 1000 cues",
                           "derived", "half the spread of the samples"),
@@ -207,7 +211,7 @@ class _Engine:
         m = build_manifest()
         return {
             "contract_version": CONTRACT_VERSION, "engine": ENGINE_ID,
-            "version": VERSION, "generated_at": MEASURED_AT,
+            "version": VERSION, "generated_at": datetime.date.today().isoformat(),
             "live": bool(live), "operations": m["operations"],
             "languages": m["languages"],
             "costs": [_cost_row("check"), _cost_row("apply")],
@@ -236,7 +240,7 @@ class _Engine:
             return result
         result = {"contract_version": CONTRACT_VERSION,
                   "job_id": job.get("job_id", ""), "engine": ENGINE_ID,
-                  "operation": job.get("operation", "check"),
+                  "operation": job.get("operation", ""),
                   "status": "failed", "outputs": [], "metrics": {},
                   "warnings": [], "errors": [], "report": {},
                   "not_applicable": [],
@@ -299,6 +303,14 @@ class _Engine:
             return fail("options_shape",
                         f"unknown options {sorted(unknown_options, key=repr)}; "
                         "only language and approve are accepted")
+        if result["operation"] == "languages" and subs:
+            return fail("inputs_shape",
+                        "languages takes no inputs; inputs are never "
+                        "silently ignored")
+        if result["operation"] == "languages" and "language" in options:
+            return fail("options_shape",
+                        "language is only accepted for check and apply; "
+                        "options are never silently ignored")
         if "approve" in options and result["operation"] != "apply":
             return fail("options_shape",
                         "approve is only accepted for apply; approvals "
@@ -310,12 +322,32 @@ class _Engine:
                         "language must be a non-empty string tag")
         input_paths = {Path(i["path"]).resolve() for i in subs}
 
+        outputs_root = Path(outputs_dir).resolve()
+
         def guard_output(path):
-            if Path(path).resolve() in input_paths:
+            # Preflight every output before writing any: an input is
+            # never overwritten, a symlink at the output path never
+            # redirects the write outside outputs_dir, and a blocked
+            # second output leaves no partial first output behind.
+            # A regular file already inside outputs_dir is the job's
+            # own previous output and may be replaced on a rerun.
+            path = Path(path)
+            if path.resolve() in input_paths:
                 raise SubtitleIOError(
                     "output_equals_input:refusing to overwrite an "
                     "input file")
+            if path.is_symlink():
+                raise SubtitleIOError(
+                    "output_unwritable:output path is a symlink; "
+                    "refusing to write through it outside outputs_dir")
+            if path.is_dir():
+                raise SubtitleIOError(
+                    "output_unwritable:an output path is a directory")
+            if path.resolve().parent != outputs_root:
+                raise SubtitleIOError(
+                    "output_unwritable:output escapes outputs_dir")
 
+        written: list[Path] = []
         try:
             if result["operation"] == "languages":
                 cues, report = [], None
@@ -347,11 +379,8 @@ class _Engine:
                     guard_output(out)
                     report_path = Path(outputs_dir) / "report.json"
                     guard_output(report_path)
-                    if out.is_dir() or report_path.is_dir():
-                        raise SubtitleIOError(
-                            "output_unwritable:an output path is a "
-                            "directory")
                     out.parent.mkdir(parents=True, exist_ok=True)
+                    written.append(out)
                     out.write_text(format_subtitles(fixed, fmt),
                                    encoding="utf-8")
                     result["outputs"].append(
@@ -359,6 +388,7 @@ class _Engine:
             out = Path(outputs_dir) / "report.json"
             guard_output(out)
             out.parent.mkdir(parents=True, exist_ok=True)
+            written.append(out)
             out.write_text(json.dumps(data, ensure_ascii=False, indent=2),
                            encoding="utf-8")
             result["outputs"].append(
@@ -377,8 +407,24 @@ class _Engine:
                         {"code": "progress_callback_failed",
                          "detail": str(e)})
             return result
-        except (SubtitleIOError, ValueError, OSError) as e:
-            code = str(e).split(":", 1)[0] or "run_failed"
+        except OSError as e:
+            for path in written:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            result["outputs"] = []
+            return fail("output_unwritable", str(e))
+        except (SubtitleIOError, ValueError) as e:
+            for path in written:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            result["outputs"] = []
+            code = str(e).split(":", 1)[0]
+            if not re.fullmatch(r"[a-z][a-z_]*", code or ""):
+                code = "run_failed"
             return fail(code, str(e))
 
     @staticmethod

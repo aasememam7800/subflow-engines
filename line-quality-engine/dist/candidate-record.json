@@ -1,8 +1,8 @@
 {
  "file": "line-quality-engine.tar.gz",
- "build": "0.1.0+6f0550ea9e98",
- "sha256": "f394a7e5991859172ceaccb8da9dbf8e6e8ccd6907441e085129b557da85b84e",
- "bytes": 46693,
+ "build": "0.1.0+f91bded40d51",
+ "sha256": "bd9badd9eda0904877071b656a61dbf7307335a27810c4b95f3b7c0912a012f0",
+ "bytes": 47516,
  "files": 13,
  "status": "unsigned candidate: not signed, not merged into Sardoon, signing only with Aasem's approval"
 }

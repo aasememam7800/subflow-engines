@@ -46,9 +46,21 @@ ERROR_CODES = [
     "inputs_shape", "inputs_kind", "inputs_missing", "options_shape",
     "approval_shape", "approval_missing", "state_location_missing",
     "outputs_dir_missing", "cancel_check_failed",
+    "progress_callback_failed", "run_failed",
 ]
 FORBIDDEN = ("ai_engine", "core.py", "adapters.py", "additions.py",
              "sardoon_path.py", "__pycache__")
+# The package directory ships exactly these modules. Anything else
+# dropped into it — a note, a data file, a symlink to a file outside
+# the tree — refuses the pack by name instead of riding the archive.
+PACKAGE_FILES = {
+    "line_quality_engine/__init__.py",
+    "line_quality_engine/__main__.py",
+    "line_quality_engine/contract.py",
+    "line_quality_engine/line_quality.py",
+    "line_quality_engine/line_quality_io.py",
+    "line_quality_engine/line_quality_ui.py",
+}
 
 
 def shipped_files(root=ROOT):
@@ -102,14 +114,54 @@ def build_manifest(root=ROOT):
                           "input file never overwritten")
     return manifest
 
+def _shipped_problems(root):
+    """Symlinks and unlisted files in the shipped tree, by name.
+
+    Checked before any shipped byte is read, so a symlink to a file
+    outside the tree is refused without its target ever being read
+    into a digest or an archive."""
+    problems = []
+    for rel in SHIPPED:
+        path = root / rel
+        if path.is_symlink():
+            problems.append(f"symlink_shipped:{rel}")
+            continue
+        if path.is_dir():
+            for p in sorted(path.rglob("*")):
+                prel = p.relative_to(root).as_posix()
+                if p.is_symlink():
+                    problems.append(f"symlink_shipped:{prel}")
+                elif p.is_file() and "__pycache__" not in p.parts \
+                        and p.suffix != ".pyc" \
+                        and prel not in PACKAGE_FILES:
+                    problems.append(f"unexpected_shipped:{prel}")
+    return problems
+
+
 def check_manifest(root=ROOT):
-    """Refuse by name if the manifest describes different code."""
+    """Refuse by name if the manifest describes different code.
+
+    The whole file is compared with the manifest generated from the
+    code, not just build/languages: the build digest excludes
+    manifest.json itself, so a tampered resources/operations/name
+    would otherwise ship under a matching build."""
+    shipped_problems = _shipped_problems(root)
+    if shipped_problems:
+        raise SystemExit("pack_refused:" + ";".join(shipped_problems))
     manifest_path = root / "manifest.json"
     if not manifest_path.is_file():
         raise SystemExit("manifest_missing: run tools/pack.py --manifest")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except ValueError:
+        raise SystemExit("pack_refused:manifest_invalid_json")
     expected = build_manifest(root)
     problems = []
+    if manifest != expected:
+        differing = sorted(
+            k for k in set(manifest) | set(expected)
+            if manifest.get(k) != expected.get(k))
+        problems.append("manifest_mismatch:" + ",".join(differing))
     if manifest.get("build") != expected["build"]:
         problems.append(
             f"build_mismatch:{manifest.get('build')}!={expected['build']}")
