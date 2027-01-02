@@ -3008,8 +3008,8 @@ jobs:
       - name: Run the line-quality engine's own test suite
         working-directory: line-quality-engine
         run: python -m pytest tests -q
-      - name: Every step this job owes actually ran
+      - name: Every step this job was supposed to run actually ran
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python .github/scripts/assert_steps_ran.py line-quality-engine
+        run: python ./.github/scripts/assert_steps_ran.py --job 'line-quality-engine' --repo '${{ github.repository }}' --run-id '${{ github.run_id }}' --token $env:GH_TOKEN
