@@ -4,7 +4,7 @@
  "name": "line-quality",
  "name_ar": "ميزان السطور",
  "version": "0.1.0",
- "build": "0.1.0+c4f9cc3aa4ab",
+ "build": "0.1.0+95b2b46ea55c",
  "shipped_paths": [
   "LICENSE",
   "README.md",
@@ -110,7 +110,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
+    "file:mizan-io-2027-01-02.json",
     "file:cost-measurement.json"
    ],
    "max_chars_per_line_columns": {
@@ -163,6 +163,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
+    "file:mizan-io-2027-01-02.json",
     "file:calibration-2027-01-02.json",
     "file:cost-measurement.json"
    ],
@@ -216,8 +217,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -269,8 +270,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -322,8 +323,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -375,8 +375,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -428,8 +427,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -481,8 +479,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -534,8 +531,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -587,8 +584,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -640,8 +637,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -693,8 +690,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -746,8 +743,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -800,8 +796,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -854,8 +849,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -907,8 +901,8 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json",
+    "file:calibration-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -960,8 +954,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -1013,7 +1006,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
+    "file:mizan-io-2027-01-02.json",
     "file:cost-measurement.json"
    ],
    "max_chars_per_line_columns": {
@@ -1057,7 +1050,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
+    "file:mizan-io-2027-01-02.json",
     "file:cost-measurement.json"
    ],
    "max_chars_per_line_columns": {
@@ -1101,8 +1094,7 @@
    ],
    "evidence": [
     "file:mizan-languages-2027-01-02.json",
-    "file:calibration-2027-01-02.json",
-    "file:cost-measurement.json"
+    "file:mizan-io-2027-01-02.json"
    ],
    "max_chars_per_line_columns": {
     "value": 42,
@@ -1327,6 +1319,48 @@
   },
   {
    "code": "output_equals_input"
+  },
+  {
+   "code": "output_equals_source"
+  },
+  {
+   "code": "output_exists"
+  },
+  {
+   "code": "output_unwritable"
+  },
+  {
+   "code": "unknown_operation"
+  },
+  {
+   "code": "job_shape"
+  },
+  {
+   "code": "inputs_shape"
+  },
+  {
+   "code": "inputs_kind"
+  },
+  {
+   "code": "inputs_missing"
+  },
+  {
+   "code": "options_shape"
+  },
+  {
+   "code": "approval_shape"
+  },
+  {
+   "code": "approval_missing"
+  },
+  {
+   "code": "state_location_missing"
+  },
+  {
+   "code": "outputs_dir_missing"
+  },
+  {
+   "code": "cancel_check_failed"
   }
  ]
 }

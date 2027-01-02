@@ -50,7 +50,8 @@ def test_suggestions_never_apply_without_approval():
     cues = [LineCue(0, 2, "أ", confidence=.9), LineCue(1.5, 3, "ب", confidence=.9)]
     r = analyze(cues)
     assert apply_approved(cues, r, set()) == cues
-    fixed = apply_approved(cues, r, {"1:shift_after_previous"})
+    sid = [s.id for s in r.suggestions if s.code == "shift_after_previous"][0]
+    fixed = apply_approved(cues, r, {sid})
     assert fixed[1].start > cues[0].end
     try:
         apply_approved(cues, r, {"9:nope"}); assert False

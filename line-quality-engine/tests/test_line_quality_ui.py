@@ -61,7 +61,8 @@ def test_review_only_suggestion_has_no_apply_and_no_bulk():
 
 def test_decisions_rejected_not_applied_and_unknown_refused():
     s = session()
-    s.decide("1:shift_after_previous", "rejected")
+    sid = [x.id for x in s.report.suggestions if x.code == "shift_after_previous"][0]
+    s.decide(sid, "rejected")
     cues = s.apply(s.cues)
     assert cues[1].start == 1.5                  # rejected stays
     try:
@@ -69,7 +70,7 @@ def test_decisions_rejected_not_applied_and_unknown_refused():
     except ValueError:
         pass
     try:
-        s.decide("1:shift_after_previous", "maybe"); assert False
+        s.decide(sid, "maybe"); assert False
     except ValueError:
         pass
 

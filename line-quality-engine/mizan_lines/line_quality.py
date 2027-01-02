@@ -11,6 +11,7 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
+import hashlib
 import html
 import math
 import re
@@ -723,6 +724,7 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
     overrides profile limits for every cue (language still drives wrap,
     digits and direction facts). Unknown tags refuse by name."""
     report = QualityReport()
+    cues_all = cues
     default_profile = language_profile(language)  # raises on unknown tag
     profiles = [language_profile(c.language) or default_profile for c in cues]
     configs = [config if config is not None
@@ -801,8 +803,16 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
             if code in suggested_codes:
                 return
             suggested_codes.add(code)
+            # The id binds the approval to this exact cue content and
+            # proposal: if the file changes between check and apply, the
+            # old id is unknown and refused, never applied to new text.
+            span = [cue] + ([cues_all[consumed]]
+                            if consumed is not None else [])
+            basis = repr((span, text, start, end, cues)).encode("utf-8")
+            digest = hashlib.sha256(basis).hexdigest()[:10]
             report.suggestions.append(Suggestion(
-                id=f"{i}:{code}", cue_index=i, code=code, description_ar=desc,
+                id=f"{i}:{code}@{digest}", cue_index=i, code=code,
+                description_ar=desc,
                 proposed_text=text, proposed_start=start, proposed_end=end,
                 proposed_cues=cues, consumed_cue_index=consumed))
 

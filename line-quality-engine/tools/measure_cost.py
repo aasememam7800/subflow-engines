@@ -12,7 +12,8 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mizan_lines.line_quality import LineCue, analyze  # noqa: E402
+from mizan_lines.line_quality import (  # noqa: E402
+    LineCue, analyze, apply_approved)
 
 TEXTS = {
     "ar": "مرحبا بالعالم هذا سطر ترجمة",
@@ -22,15 +23,29 @@ TEXTS = {
 }
 
 
-def main() -> int:
+LONG_TEXTS = {
+    "ar": "مرحبا بالعالم هذا سطر ترجمة طويل يحتاج إعادة تقسيم متوازنة على سطرين كاملين",
+    "en": "Hello world this is a long subtitle line that needs a balanced rewrap here",
+    "zh": "你好世界这是一行很长的字幕需要重新平衡地分成两行来显示才比较舒服一些啊",
+    "ja": "こんにちは世界これは長い字幕の行でバランスよく二行に分ける必要がありますね",
+}
+
+
+def _rows(texts, apply_ids=False):
     rows = {}
-    for lang, text in TEXTS.items():
-        cues = [LineCue(i * 2.2, i * 2.2 + 2, text, confidence=0.9)
-                for i in range(1000)]
+    for lang, text in texts.items():
+        cues = [LineCue(i * 9, i * 9 + 8, text, confidence=0.9)
+                for i in range(1000)] if apply_ids else \
+            [LineCue(i * 2.2, i * 2.2 + 2, text, confidence=0.9)
+             for i in range(1000)]
+        ids = {s.id for s in analyze(cues, language=lang).suggestions
+               if s.code == "rewrap"} if apply_ids else set()
         runs = []
         for _ in range(5):
             start = time.perf_counter()
-            analyze(cues, language=lang)
+            report = analyze(cues, language=lang)
+            if apply_ids:
+                apply_approved(cues, report, ids)
             runs.append((time.perf_counter() - start) * 1000)
         rows[lang] = {
             "median_ms_per_1000_cues": round(statistics.median(runs), 1),
@@ -39,6 +54,13 @@ def main() -> int:
             "runs": 5,
             "cues": 1000,
         }
+    return rows
+
+
+def main() -> int:
+    rows = {}
+    rows = _rows(TEXTS)
+    apply_rows = _rows(LONG_TEXTS, apply_ids=True)
     out = {
         "engine": "line-quality-engine",
         "operation": "check",
@@ -48,6 +70,12 @@ def main() -> int:
                   "representative scripts ar/en/zh/ja; other languages use "
                   "the same code path and are not separately costed",
         "rows": rows,
+        "apply": {
+            "sample": "median of 5 ok runs, 1,000 long cues per language "
+                      "needing rewrap, analyze + apply approved rewrap "
+                      "ids, representative scripts ar/en/zh/ja",
+            "rows": apply_rows,
+        },
         "expires_at": "2027-04-02",
         "note": "cost on the measuring machine only; an expired or "
                 "off-machine figure is unknown, never a promise",
@@ -55,7 +83,8 @@ def main() -> int:
     path = ROOT / "cost-measurement.json"
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n",
                     encoding="utf-8")
-    print(json.dumps(rows, ensure_ascii=False))
+    print(json.dumps({"check": rows, "apply": apply_rows},
+                     ensure_ascii=False))
     return 0
 
 

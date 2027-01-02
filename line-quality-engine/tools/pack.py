@@ -40,7 +40,11 @@ ERROR_CODES = [
     "bad_decision", "bad_severity", "bad_sort", "unsupported_format",
     "missing_webvtt_header", "parse_error", "empty_subtitle_file",
     "unreadable_file", "invalid_encoding", "source_cue_count_mismatch",
-    "output_equals_input",
+    "output_equals_input", "output_equals_source", "output_exists",
+    "output_unwritable", "unknown_operation", "job_shape",
+    "inputs_shape", "inputs_kind", "inputs_missing", "options_shape",
+    "approval_shape", "approval_missing", "state_location_missing",
+    "outputs_dir_missing", "cancel_check_failed",
 ]
 FORBIDDEN = ("ai_engine", "core.py", "adapters.py", "additions.py",
              "sardoon_path.py", "__pycache__")

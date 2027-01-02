@@ -67,7 +67,7 @@ def test_merge_source_and_confidence_carried():
             LineCue(.5, 3, "بالعالم اليوم", source_text="world today",
                     confidence=.9)]
     r = analyze(cues, language="ar")
-    out = apply_approved(cues, r, {"0:merge_cues"})
+    out = apply_approved(cues, r, {sugg(r, "merge_cues")[0].id})
     assert out[0].source_text == "hello world today"
     assert out[0].confidence == .7
 

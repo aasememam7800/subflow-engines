@@ -35,11 +35,16 @@ def _env(value, unit, basis="policy", rule="announced limit, measured "
             "derived_from": rule}
 
 
+_COST_VALUES = {
+    # median of 5 ok runs, 1,000 cues, ar/en/zh/ja representative scripts;
+    # each operation measured separately in cost-measurement.json.
+    "check": [188.5, 296.8, 148.3, 190.8],
+    "apply": [1546.1, 1506.2, 1694.4, 1896.4],
+}
+
+
 def _cost_row(operation):
-    # median of 5 ok runs, 1,000 cues, ar/en/zh/ja representative scripts
-    # One published median per representative script; each median is
-    # itself the median of 5 ok runs (cost-measurement.json).
-    values = [188.5, 296.8, 148.3, 190.8]
+    values = _COST_VALUES[operation]
     values_sorted = sorted(values)
     median = round((values_sorted[1] + values_sorted[2]) / 2, 2)
     spread = max(values) - min(values)
@@ -52,7 +57,7 @@ def _cost_row(operation):
                            "(ar/en/zh/ja), each median of 5 ok runs over "
                            "1,000 cues",
                  "source": "file:cost-measurement.json",
-                 "sample_ref": "file:cost-measurement.json#check",
+                 "sample_ref": f"file:cost-measurement.json#{operation}",
                  "derived_from": "median of the published sample values",
                  "expires_at": EXPIRES_AT,
                  "range": {"low": min(values), "high": max(values)}},
@@ -66,7 +71,7 @@ def _cost_row(operation):
                     "sample": "4 script medians, each of 5 ok runs",
                     "source":
                     "file:cost-measurement.json",
-                    "sample_ref": "file:cost-measurement.json#check",
+                    "sample_ref": f"file:cost-measurement.json#{operation}",
                     "derived_from": "count of published sample values",
                     "values": values},
     }
@@ -75,13 +80,22 @@ def _cost_row(operation):
 def _languages():
     rows = []
     for lang in supported_languages():
+        # Evidence names only what was measured for this language:
+        # the 20-language corpus for all, calibration only where the
+        # calibration corpus covered it, cost only for the four
+        # representative scripts actually timed.
+        evidence = ["file:mizan-languages-2027-01-02.json",
+                    "file:mizan-io-2027-01-02.json"]
+        if lang["tag"] in ("en", "de", "pt-BR", "fr", "ru", "es", "it",
+                           "tr"):
+            evidence.append("file:calibration-2027-01-02.json")
+        if lang["tag"] in ("ar", "en", "zh", "ja"):
+            evidence.append("file:cost-measurement.json")
         row = {"tag": lang["tag"], "name_ar": lang["name_ar"],
                "script": lang["script"], "rtl": lang["rtl"],
                "space_delimited": lang["space_delimited"],
                "proven": True, "offered_for": ["check", "apply"],
-               "evidence": ["file:mizan-languages-2027-01-02.json",
-                            "file:calibration-2027-01-02.json",
-                            "file:cost-measurement.json"],
+               "evidence": evidence,
                "max_chars_per_line_columns":
                    _env(lang["max_chars_per_line_columns"], "columns"),
                "max_cps": _env(lang["max_cps"], "chars per second"),
@@ -207,7 +221,18 @@ class _Engine:
         }
 
     def run(self, job, progress=None, cancel=None):
-        job = job or {}
+        if not isinstance(job, dict):
+            job = {}
+            result = {"contract_version": CONTRACT_VERSION, "job_id": "",
+                      "engine": ENGINE_ID, "operation": "",
+                      "status": "failed", "outputs": [], "metrics": {},
+                      "warnings": [], "report": {}, "not_applicable": [],
+                      "routing": {"reason": "deterministic local check; "
+                                  "no provider, no network",
+                                  "alternatives": []},
+                      "errors": [{"code": "job_shape",
+                                  "detail": "job must be a mapping"}]}
+            return result
         result = {"contract_version": CONTRACT_VERSION,
                   "job_id": job.get("job_id", ""), "engine": ENGINE_ID,
                   "operation": job.get("operation", "check"),
@@ -222,11 +247,27 @@ class _Engine:
             result["errors"] = [{"code": code, "detail": detail}]
             return result
 
+        if result["operation"] not in ("check", "apply", "languages"):
+            return fail("unknown_operation",
+                        f"operation {result['operation']!r} is not "
+                        "check, apply or languages")
         inputs = job.get("inputs")
         if isinstance(inputs, dict) or not isinstance(inputs, list):
             return fail("inputs_shape",
                         "inputs must be a list of {kind, path}, "
                         "not a mapping")
+        for item in inputs:
+            if not isinstance(item, dict)                     or not isinstance(item.get("kind"), str)                     or not isinstance(item.get("path"), str):
+                return fail("inputs_shape",
+                            "each input must be {kind: str, path: str}")
+        subs = [i for i in inputs if i["kind"] == "subtitles"]
+        if len(subs) != len(inputs):
+            return fail("inputs_kind",
+                        "only subtitles inputs are accepted; a second "
+                        "subtitles input is the aligned source")
+        if len(subs) > 2:
+            return fail("inputs_shape",
+                        "at most two subtitles inputs: target and source")
         state_dir = job.get("state_dir") or self.state_dir
         if not state_dir:
             return fail("state_location_missing",
@@ -235,13 +276,28 @@ class _Engine:
         if not outputs_dir:
             return fail("outputs_dir_missing",
                         "outputs_dir is required")
-        if cancel is not None and callable(cancel) and cancel():
+        try:
+            cancelled = bool(cancel()) if callable(cancel) else False
+        except Exception as e:  # caller's cancel hook failed: named, not crash
+            return fail("cancel_check_failed", str(e))
+        if cancelled:
             result["status"] = "cancelled"
             return result
         options = job.get("options") or {}
+        if not isinstance(options, dict):
+            return fail("options_shape", "options must be a mapping")
         language = options.get("language")
+        if language is not None and not isinstance(language, str):
+            return fail("options_shape", "language must be a string tag")
+        input_paths = {Path(i["path"]).resolve() for i in subs}
+
+        def guard_output(path):
+            if Path(path).resolve() in input_paths:
+                raise SubtitleIOError(
+                    "output_equals_input:refusing to overwrite an "
+                    "input file")
+
         try:
-            subs = [i for i in inputs if i.get("kind") == "subtitles"]
             if result["operation"] == "languages":
                 cues, report = [], None
                 data = {"languages": [l["tag"] for l in
@@ -257,6 +313,11 @@ class _Engine:
                 data = report_dict(cues, report, language)
                 if result["operation"] == "apply":
                     approved = options.get("approve") or []
+                    if not isinstance(approved, (list, tuple, set)) or \
+                            not all(isinstance(a, str) for a in approved):
+                        return fail("approval_shape",
+                                    "approve must be a list of "
+                                    "suggestion id strings")
                     if not approved:
                         return fail("approval_missing",
                                     "apply needs explicit approved "
@@ -264,12 +325,14 @@ class _Engine:
                     fixed = apply_approved(cues, report, set(approved))
                     fmt = Path(subs[0]["path"]).suffix.lower().lstrip(".")
                     out = Path(outputs_dir) / f"fixed.{fmt}"
+                    guard_output(out)
                     out.parent.mkdir(parents=True, exist_ok=True)
                     out.write_text(format_subtitles(fixed, fmt),
                                    encoding="utf-8")
                     result["outputs"].append(
                         self._output(out, "subtitles", fmt, language))
             out = Path(outputs_dir) / "report.json"
+            guard_output(out)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(data, ensure_ascii=False, indent=2),
                            encoding="utf-8")
@@ -277,11 +340,17 @@ class _Engine:
                 self._output(out, "structured", "json", language))
             result["report"] = data
             result["metrics"] = {"cue_count": len(cues)}
-            if progress is not None:
-                progress({"job_id": result["job_id"], "engine": ENGINE_ID,
-                          "operation": result["operation"],
-                          "phase": "done", "done": 1, "total": 1})
             result["status"] = "ok"
+            if progress is not None:
+                try:
+                    progress({"job_id": result["job_id"],
+                              "engine": ENGINE_ID,
+                              "operation": result["operation"],
+                              "phase": "done", "done": 1, "total": 1})
+                except Exception as e:
+                    result["warnings"].append(
+                        {"code": "progress_callback_failed",
+                         "detail": str(e)})
             return result
         except (SubtitleIOError, ValueError, OSError) as e:
             code = str(e).split(":", 1)[0] or "run_failed"

@@ -35,5 +35,38 @@
   }
  },
  "expires_at": "2027-04-02",
- "note": "cost on the measuring machine only; an expired or off-machine figure is unknown, never a promise"
+ "note": "cost on the measuring machine only; an expired or off-machine figure is unknown, never a promise",
+ "apply": {
+  "sample": "median of 5 ok runs, 1,000 long cues per language needing rewrap, analyze + apply approved rewrap ids, representative scripts ar/en/zh/ja",
+  "rows": {
+   "ar": {
+    "median_ms_per_1000_cues": 1546.1,
+    "min_ms": 1527.0,
+    "max_ms": 1599.2,
+    "runs": 5,
+    "cues": 1000
+   },
+   "en": {
+    "median_ms_per_1000_cues": 1506.2,
+    "min_ms": 1470.0,
+    "max_ms": 1583.5,
+    "runs": 5,
+    "cues": 1000
+   },
+   "zh": {
+    "median_ms_per_1000_cues": 1694.4,
+    "min_ms": 1685.8,
+    "max_ms": 1779.0,
+    "runs": 5,
+    "cues": 1000
+   },
+   "ja": {
+    "median_ms_per_1000_cues": 1896.4,
+    "min_ms": 1824.0,
+    "max_ms": 1965.3,
+    "runs": 5,
+    "cues": 1000
+   }
+  }
+ }
 }

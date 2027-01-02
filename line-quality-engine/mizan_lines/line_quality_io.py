@@ -47,10 +47,15 @@ def _parse_timing(line):
     m = _TIMING.match(line)
     if m:
         g = m.groups()
+        # minutes/seconds fields >= 60 are malformed, never normalised
+        if max(int(g[1]), int(g[2]), int(g[5]), int(g[6])) >= 60:
+            return None
         return _seconds(*g[:4]), _seconds(*g[4:8])
     m = _TIMING_SHORT.match(line)  # WebVTT allows MM:SS.mmm
     if m:
         g = m.groups()
+        if max(int(g[1]), int(g[4])) >= 60:
+            return None
         return _seconds(0, *g[:3]), _seconds(0, *g[3:6])
     return None
 
@@ -244,9 +249,18 @@ def main(argv=None) -> int:
                     print(f"  اقتراح {s['id']}: {s['description_ar']}")
             return 1 if report.counts["error"] else 0
         # apply: explicit approval only, input never overwritten
-        if Path(args.out).resolve() == Path(args.file).resolve():
+        out_path = Path(args.out).resolve()
+        if out_path == Path(args.file).resolve():
             raise SubtitleIOError(
                 "output_equals_input:refusing to overwrite the input file")
+        if args.source and out_path == Path(args.source).resolve():
+            raise SubtitleIOError(
+                "output_equals_source:refusing to overwrite the "
+                "source file")
+        if out_path.exists():
+            raise SubtitleIOError(
+                "output_exists:refusing to overwrite an existing file; "
+                "choose a new output path")
         fixed = apply_approved(cues, report, set(args.approve))
         write_subtitles(fixed, args.out)
         after = analyze(fixed, language=args.lang)
@@ -257,6 +271,10 @@ def main(argv=None) -> int:
         return 0
     except (SubtitleIOError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"error: output_unwritable:{e.filename or ''}: "
+              f"{e.strerror or e}", file=sys.stderr)
         return 2
 
 
