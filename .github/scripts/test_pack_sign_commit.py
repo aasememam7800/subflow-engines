@@ -289,6 +289,23 @@ class SignedCommitTests(unittest.TestCase):
             else:
                 self.assertIn(shared, committed)
 
+    def test_write_lf_writes_lf_bytes_whatever_the_text_carries(self):
+        """Windows writes text mode and this repository is `* -text`.
+
+        A file the signer writes there keeps its CRLF, is committed with it,
+        and then reads as a whole-file change against every earlier cut: on
+        the language-declaration branch that was 3522 insertions and 3049
+        deletions against main, almost all line endings, which is a diff no
+        reviewer can see a change in.
+
+        This case is on the bytes rather than on a run of main(): a write on
+        Linux does not translate, so an end-to-end case here would pass with
+        the normalisation removed and would be measuring nothing.
+        """
+        target = self.root / "written.md"
+        pack.write_lf(target, "one\r\ntwo\r\nthree\r")
+        self.assertEqual(target.read_bytes(), b"one\ntwo\nthree\n")
+
     def test_every_engine_declares_what_else_it_signs(self):
         self.assertEqual(set(pack.CUTS), set(pack.EXTRA_PATHS))
 
@@ -301,6 +318,49 @@ class SignedCommitTests(unittest.TestCase):
         self.assertIn(skipped, err)
         self.assertIn("would not carry", err)
         self.assertEqual(self._git(self.root, "rev-parse", "HEAD").strip(), before)
+
+
+class LfPathsTests(unittest.TestCase):
+    """The normaliser the pack steps call, on the shapes it has to answer."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _run(self, *paths):
+        return subprocess.run(
+            [sys.executable, str(Path(pack.__file__).with_name("lf_paths.py")),
+             *paths],
+            capture_output=True, text=True,
+        )
+
+    def test_a_crlf_file_comes_back_as_lf(self):
+        target = self.root / "manifest.json"
+        target.write_bytes(b'{\r\n  "build": "x"\r\n}\r\n')
+        done = self._run(str(target))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(target.read_bytes(), b'{\n  "build": "x"\n}\n')
+        self.assertIn("LF: ", done.stdout)
+
+    def test_an_lf_file_is_left_alone_and_says_so(self):
+        target = self.root / "manifest.json"
+        target.write_bytes(b'{\n  "build": "x"\n}\n')
+        done = self._run(str(target))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("already ended in LF", done.stdout)
+
+    def test_a_missing_file_is_a_refusal_not_a_silent_pass(self):
+        done = self._run(str(self.root / "absent.json"))
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("could not be read", done.stderr)
+
+    def test_no_argument_is_a_refusal(self):
+        done = self._run()
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("usage:", done.stderr)
 
 
 if __name__ == "__main__":

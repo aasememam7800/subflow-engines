@@ -2804,6 +2804,23 @@ jobs:
           Write-Output "tts manifest regenerated here: $((Get-Content manifest.json -Raw | ConvertFrom-Json).build)"
         working-directory: tts-engine
 
+      - name: End the generated tts files in LF, as the rest of the tree does
+        if: steps.decide.outputs.pack == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Windows writes text mode and this repository is `* -text`, so a
+          # manifest written here keeps its CRLF. Committed, that reads as a
+          # whole-file change against every earlier cut - on the
+          # language-declaration branch it was 3522 insertions and 3049
+          # deletions, almost all line endings - and a reviewer cannot see the
+          # change under the churn. The packer hashes these files, so they are
+          # normalised before it runs and not after: a manifest normalised
+          # after packing is no longer the manifest inside the archive.
+          python ../.github/scripts/lf_paths.py manifest.json records/mutation-baseline.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the generated tts files could not be normalised to LF'; exit 1 }
+        working-directory: tts-engine
+
       - name: Pack the tts engine
         if: steps.decide.outputs.pack == 'true'
         shell: pwsh
@@ -2841,6 +2858,11 @@ jobs:
           python -m formats_engine.cli manifest --out manifest.json
           if ($LASTEXITCODE -ne 0) { Write-Error 'the formats manifest could not be generated from its code'; exit 1 }
           Write-Output "formats manifest regenerated here: $((Get-Content manifest.json -Raw | ConvertFrom-Json).build)"
+          # Windows writes text mode and this repository is `* -text`: the
+          # manifest is normalised to LF before the packer hashes it, so the
+          # copy in the commit is the copy inside the archive.
+          python ../.github/scripts/lf_paths.py manifest.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the formats manifest could not be normalised to LF'; exit 1 }
           sh pack.sh "${{ inputs.formats_cut || 'r69' }}.tar.gz"
           if ($LASTEXITCODE -ne 0) { Write-Error "the formats packer refused (${{ inputs.formats_cut || 'r69' }}); nothing was packed"; exit 1 }
         working-directory: formats-engine
@@ -2875,6 +2897,11 @@ jobs:
           # from the declaration it publishes.
           python tools/build_manifest.py
           if ($LASTEXITCODE -ne 0) { Write-Error 'the ocr manifest could not be generated from its code'; exit 1 }
+          # Windows writes text mode and this repository is `* -text`: both
+          # generated files are normalised to LF before the packer hashes
+          # them, so the copy in the commit is the copy inside the archive.
+          python ../.github/scripts/lf_paths.py manifest.json ocr_engine/tests_digest.json
+          if ($LASTEXITCODE -ne 0) { Write-Error 'the generated ocr files could not be normalised to LF'; exit 1 }
           python tools/make_dist.py
           if ($LASTEXITCODE -ne 0) { Write-Error "the ocr packer refused (${{ inputs.ocr_cut || 'r79' }}); nothing was packed"; exit 1 }
         working-directory: ocr-engine
