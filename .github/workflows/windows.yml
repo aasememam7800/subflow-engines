@@ -3016,19 +3016,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python ./.github/scripts/assert_steps_ran.py --job 'line-quality-engine' --repo '${{ github.repository }}' --run-id '${{ github.run_id }}' --token $env:GH_TOKEN
 
-    media_player_engine:
-      name: Media Player Engine (required, offline)
-      runs-on: windows-latest
-      timeout-minutes: 20
-      steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-python@v5
-          with:
-            python-version: "3.11"
-        - name: Install pytest
-          run: python -m pip install pytest==9.2.0
-        - name: Put a pinned FFmpeg on PATH
-          run: ./.github/scripts/install-ffmpeg.ps1
+  media_player_engine:
+    name: Media Player Engine (required, offline)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pytest
+        run: python -m pip install pytest==9.2.0
+      - name: Put a pinned FFmpeg on PATH
+        run: ./.github/scripts/install-ffmpeg.ps1
       - name: Run Python tests
-          working-directory: media-player-engine
-          run: python -m pytest tests -q -rs
+        working-directory: media-player-engine
+        run: python -m pytest tests -q -rs
