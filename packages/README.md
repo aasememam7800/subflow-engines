@@ -19,7 +19,12 @@ so in the same vocabulary as a check that failed.
 | ocr-engine.tar.gz | r77, 1.0.0+dda2d7f243e5 (unsigned candidate) | d7351fc448e6391757a84fd384f87bb27b715d925da7265e360b0c10fe941738 |
 
 These three rows are the files in this directory - the bytes the jobs extract - and they
-are copied from EXPECTED.json, which is the authority. They said r64, r76 and r69 while
+are copied from EXPECTED.json, which is the authority.
+<!-- current-cut-note:start -->
+Current cuts: formats r69 (unsigned candidate), tts r85 (unsigned candidate), ocr r77 (unsigned candidate). OCR languages declared unproven and not offered: none. TTS languages declared unproven: none. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
+<!-- current-cut-note:end -->
+
+They said r64, r76 and r69 while
 EXPECTED.json had moved to r66, r77 and r72, which is the kind of stale row this
 repository is supposed to catch rather than carry.
 
