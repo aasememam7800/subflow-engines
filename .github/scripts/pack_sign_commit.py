@@ -73,6 +73,62 @@ STATUS = {
     ),
 }
 
+# The files each engine's signed commit must carry besides its archive, which
+# CUTS names. The table is per engine because the extras are: ocr's packer
+# rebuilds its tests digest, tts's mutation baseline describes its shipped
+# sources, formats ships neither. It sits beside CUTS so adding an engine means
+# answering what else it signs, and a case reds if an engine in CUTS has no
+# entry here.
+EXTRA_PATHS = {
+    "formats-engine": [],
+    "tts-engine": ["tts-engine/records/mutation-baseline.json"],
+    "ocr-engine": ["ocr-engine/ocr_engine/tests_digest.json"],
+}
+SHARED_PATHS = (
+    "packages/EXPECTED.json",
+    "packages/README.md",
+    "README.md",
+    ".github/pack-request.json",
+)
+
+
+def signed_paths(records: dict[str, dict]) -> list[str]:
+    """Every path the signed commit has to carry, derived from the records."""
+    paths = []
+    for engine in sorted(records):
+        paths.append(f"packages/{CUTS[engine][1]}")
+        paths.append(f"{engine}/manifest.json")
+        paths.extend(EXTRA_PATHS[engine])
+    paths.extend(SHARED_PATHS)
+    return paths
+
+
+def unsigned_paths(root: Path, paths: list[str]) -> list[str]:
+    """The required paths the commit would not carry as the tree has them.
+
+    A file this script wrote but did not stage, or staged and changed again
+    afterwards, is signed without being in the commit: the package then reads
+    as signed, green and wrong, and nothing downstream can tell. This is the
+    only check that looks at the commit rather than at the records.
+    """
+    done = subprocess.run(
+        ["git", "status", "--porcelain", "--", *paths],
+        cwd=root,
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode != 0:
+        return list(paths)
+    unsigned = []
+    for line in done.stdout.splitlines():
+        if len(line) < 4:
+            continue
+        staged, worktree, path = line[0], line[1], line[3:]
+        if staged in " ?" or worktree != " ":
+            unsigned.append(path)
+    return unsigned
+
+
 CURRENT_CUT_NOTE_START = "<!-- current-cut-note:start -->"
 CURRENT_CUT_NOTE_END = "<!-- current-cut-note:end -->"
 # Paragraphs earlier pack runs inserted after the authority sentence without
@@ -299,20 +355,9 @@ def main() -> int:
     if marker.exists():
         marker.unlink()
 
-    paths = [
-        "packages/formats-engine.tar.gz",
-        "packages/tts-engine.zip",
-        "packages/ocr-engine.tar.gz",
-        "packages/EXPECTED.json",
-        "packages/README.md",
-        "README.md",
-        "formats-engine/manifest.json",
-        "tts-engine/manifest.json",
-        "tts-engine/records/mutation-baseline.json",
-        "ocr-engine/manifest.json",
-        "ocr-engine/ocr_engine/tests_digest.json",
-        ".github/pack-request.json",
-    ]
+    paths = signed_paths(records)
+    if [e for e in CUTS if e not in EXTRA_PATHS]:
+        return fail("no signed-commit entry for " + ", ".join(sorted(CUTS)))
     subprocess.run(["git", "config", "user.name", "aasememam7800"], cwd=ROOT, check=True)
     subprocess.run(
         ["git", "config", "user.email", "aasememam7800@gmail.com"],
@@ -320,6 +365,9 @@ def main() -> int:
         check=True,
     )
     subprocess.run(["git", "add", "-A", "--", *paths], cwd=ROOT, check=True)
+    unsigned = unsigned_paths(ROOT, paths)
+    if unsigned:
+        return fail("the signed commit would not carry " + ", ".join(unsigned))
     status = subprocess.run(
         ["git", "status", "--porcelain", "--", *paths],
         cwd=ROOT,

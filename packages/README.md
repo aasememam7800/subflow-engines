@@ -21,7 +21,7 @@ so in the same vocabulary as a check that failed.
 These three rows are the files in this directory - the bytes the jobs extract - and they
 are copied from EXPECTED.json, which is the authority.
 <!-- current-cut-note:start -->
-Current cuts: formats r69 (unsigned candidate), tts r85 (unsigned candidate), ocr r77 (unsigned candidate). OCR languages declared unproven and not offered: none. TTS languages declared unproven: none. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
+Current cuts: formats r69 (unsigned candidate), tts r85 (unsigned candidate), ocr r77 (unsigned candidate). OCR languages declared unproven and not offered: hi, id, ms, ur. TTS languages declared unproven: ur, hi, id, ms, it, fa, bn, vi, ru, uk, pt-BR. This note is generated from EXPECTED.json and the engine manifests when a cut is signed; the per-cut status in EXPECTED.json carries the reasons and limits for each cut.
 <!-- current-cut-note:end -->
 
 They said r64, r76 and r69 while

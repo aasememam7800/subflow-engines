@@ -11,11 +11,17 @@ manifests, and these tests drive it with the next cut's numbers.
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import io
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -127,6 +133,174 @@ class CurrentCutNoteTests(unittest.TestCase):
         self.assertEqual(
             pack.replace_current_cut_note(readme, note), readme
         )
+
+
+
+
+class SignedCommitTests(unittest.TestCase):
+    """The signed commit carries every file the records describe.
+
+    The signer signs whatever it commits, so a file it wrote or a packer
+    wrote for it and it did not commit is a package that reads as signed,
+    green and wrong, and nothing downstream can tell. These cases run the
+    real main() against a throwaway repository and read the commit it made,
+    then make it skip one file and watch the guard refuse.
+    """
+
+    def _tree(self, root: Path) -> dict[str, str]:
+        """A repository shaped like the pack job's, before the signer runs."""
+        (root / "packages").mkdir(parents=True)
+        (root / ".github").mkdir()
+        archives = {
+            "formats-engine.tar.gz": b"formats bytes",
+            "tts-engine.zip": b"tts bytes",
+            "ocr-engine.tar.gz": b"ocr bytes",
+        }
+        staged = root / "staged"
+        staged.mkdir()
+        lines = []
+        for engine, (cut, filename) in pack.CUTS.items():
+            (staged / filename).write_bytes(archives[filename])
+            digest = hashlib.sha256(archives[filename]).hexdigest()
+            lines.append(f"{cut} {filename} sha256 {digest} build 1.0.0+test")
+        (root / "pack-lines.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        expected = {
+            "note": "the authority",
+            "engines": {
+                engine: {"file": filename, "cut": cut, "build": "1.0.0+old",
+                         "sha256": "0" * 64, "job": "old", "line": "old",
+                         "status": "unsigned candidate: old"}
+                for engine, (cut, filename) in pack.CUTS.items()
+            },
+            "inputs": {},
+        }
+        (root / "packages" / "EXPECTED.json").write_text(
+            json.dumps(expected, indent=2) + "\n", encoding="utf-8"
+        )
+        rows = "".join(
+            f"| {filename} | {cut}, 1.0.0+old (unsigned candidate) | {'0' * 64} |\n"
+            for cut, filename in pack.CUTS.values()
+        )
+        (root / "packages" / "README.md").write_text(
+            "These three rows are the files in this directory and they\n"
+            "are copied from EXPECTED.json, which is the authority.\n\n"
+            + rows,
+            encoding="utf-8",
+        )
+        (root / "README.md").write_text(
+            "The directory holds formats r69, tts r85 and ocr r78 (signed).\n",
+            encoding="utf-8",
+        )
+        for engine in ("formats-engine", "tts-engine", "ocr-engine"):
+            (root / engine).mkdir()
+            (root / engine / "manifest.json").write_text(
+                json.dumps({"languages": [{"tag": "ar", "proven": True}]}) + "\n",
+                encoding="utf-8",
+            )
+        for extra in ("tts-engine/records", "ocr-engine/ocr_engine"):
+            (root / extra).mkdir(parents=True, exist_ok=True)
+        for path in pack.EXTRA_PATHS["tts-engine"]:
+            (root / path).write_text("{}\n", encoding="utf-8")
+        for path in pack.EXTRA_PATHS["ocr-engine"]:
+            (root / path).write_text("{}\n", encoding="utf-8")
+        (root / ".github" / "pack-request.json").write_text("{}\n", encoding="utf-8")
+        return {"staged": str(staged)}
+
+    def _git(self, root: Path, *args: str) -> str:
+        return self._real_run(["git", *args], cwd=str(root), check=True,
+                              capture_output=True, text=True).stdout
+
+    def _repo(self, root: Path) -> dict[str, str]:
+        args = self._tree(root)
+        self._git(root, "init", "-q")
+        self._git(root, "config", "user.name", "t")
+        self._git(root, "config", "user.email", "t@example.invalid")
+        self._git(root, "add", "-A")
+        self._git(root, "commit", "-q", "-m", "before the pack")
+        # the packer's own steps run before the signer: they rewrite these, and
+        # the signer is what has to carry them into the commit
+        for path in ("tts-engine/records/mutation-baseline.json",
+                     "ocr-engine/ocr_engine/tests_digest.json",
+                     "formats-engine/manifest.json",
+                     "tts-engine/manifest.json",
+                     "ocr-engine/manifest.json"):
+            (root / path).write_text('{"regenerated": true}\n', encoding="utf-8")
+        return args
+
+    def _run(self, root: Path, staged: str, drop: str | None = None):
+        def shim(command, **kwargs):
+            if list(command[:2]) == ["git", "push"]:
+                return subprocess.CompletedProcess(command, 0, "", "")
+            if drop and list(command[:2]) == ["git", "add"]:
+                command = [part for part in command if part != drop]
+            if list(command[:2]) == ["git", "add"]:
+                done = self._real_run(command, capture_output=True, text=True, **{
+                    key: value for key, value in kwargs.items()
+                    if key not in ("capture_output", "check")
+                })
+                if done.returncode != 0:
+                    raise AssertionError(f"git add failed: {done.stderr}")
+                return done
+            return self._real_run(command, **kwargs)
+
+        with mock.patch.object(pack.subprocess, "run", side_effect=shim), \
+                mock.patch.object(pack, "ROOT", root), \
+                mock.patch.object(sys, "argv",
+                                  ["pack_sign_commit.py", "--staged", staged,
+                                   "--run-id", "1", "--head", "a" * 40]), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            code = pack.main()
+        return code, err.getvalue()
+
+    def setUp(self):
+        self._real_run = subprocess.run
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name) / "repo"
+        self.root.mkdir()
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_the_signed_commit_carries_every_engine(self):
+        staged = self._repo(self.root)["staged"]
+        code, err = self._run(self.root, staged)
+        self.assertEqual(code, 0, err)
+        committed = set(
+            self._git(self.root, "ls-tree", "-r", "--name-only", "HEAD").split()
+        )
+        self.assertEqual(
+            self._git(self.root, "status", "--porcelain").strip(), "",
+            "the signer left something uncommitted",
+        )
+        for engine, (cut, filename) in pack.CUTS.items():
+            with self.subTest(engine=engine):
+                self.assertIn(f"packages/{filename}", committed)
+                self.assertIn(f"{engine}/manifest.json", committed)
+                for extra in pack.EXTRA_PATHS[engine]:
+                    self.assertIn(extra, committed)
+        for shared in pack.SHARED_PATHS:
+            if shared == ".github/pack-request.json":
+                # the marker is the request, and the signed commit consumes it
+                self.assertNotIn(shared, committed)
+                self.assertIn(
+                    shared,
+                    self._git(self.root, "show", "--name-only", "--format=", "HEAD"),
+                )
+            else:
+                self.assertIn(shared, committed)
+
+    def test_every_engine_declares_what_else_it_signs(self):
+        self.assertEqual(set(pack.CUTS), set(pack.EXTRA_PATHS))
+
+    def test_the_guard_reds_when_the_add_skips_a_file(self):
+        staged = self._repo(self.root)["staged"]
+        before = self._git(self.root, "rev-parse", "HEAD").strip()
+        skipped = pack.EXTRA_PATHS["tts-engine"][0]
+        code, err = self._run(self.root, staged, drop=skipped)
+        self.assertEqual(code, 1, err)
+        self.assertIn(skipped, err)
+        self.assertIn("would not carry", err)
+        self.assertEqual(self._git(self.root, "rev-parse", "HEAD").strip(), before)
 
 
 if __name__ == "__main__":
