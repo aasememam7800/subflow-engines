@@ -929,7 +929,7 @@ jobs:
           # a check handed the tree answers a question about a subject the user
           # never gets. Each engine's signed archive is in packages/, and the
           # extraction below refuses a tree that is obviously not a package.
-          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine')) {
             $dir = Join-Path $root $engine
             $tar = Join-Path 'packages' "$engine.tar.gz"
             $zip = Join-Path 'packages' "$engine.zip"
@@ -1518,7 +1518,7 @@ jobs:
           $root = Join-Path (Get-Location) 'g145-subjects'
           if (Test-Path $root) { Remove-Item -Recurse -Force $root }
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine')) {
             $tar = Join-Path $pinned 'packages' "$engine.tar.gz"
             $zip = Join-Path $pinned 'packages' "$engine.zip"
             $stage = Join-Path $env:RUNNER_TEMP "$engine-g145-stage"
