@@ -1,0 +1,215 @@
+{
+ "contract_version": "1.5",
+ "id": "media-player-engine",
+ "name": "media-player",
+ "version": "0.1.0",
+ "build": "0.1.0+574612361bdc",
+ "kind": "media-player",
+ "shipped_paths": [
+  "LICENSE",
+  "README.md",
+  "THIRD_PARTY_NOTICES.md",
+  "device-trial-2027-01-02.json",
+  "formats-measurement-2027-01-02.json",
+  "media_player_engine"
+ ],
+ "live_volatile": [],
+ "operations": [
+  {
+   "id": "probe",
+   "accepts": [
+    "media"
+   ],
+   "produces": [
+    "structured"
+   ]
+  },
+  {
+   "id": "formats",
+   "accepts": [],
+   "produces": [
+    "structured"
+   ]
+  }
+ ],
+ "accepts": [
+  {
+   "kind": "media",
+   "formats": [
+    "mp4",
+    "mkv",
+    "webm",
+    "mov",
+    "avi",
+    "ts",
+    "m2ts",
+    "flv",
+    "wmv",
+    "mpg",
+    "mpeg",
+    "3gp",
+    "ogv",
+    "mp3",
+    "m4a",
+    "aac",
+    "flac",
+    "ogg",
+    "opus",
+    "wav",
+    "wma",
+    "aiff",
+    "mka"
+   ],
+   "encodings": null,
+   "text_languages": null,
+   "codecs": {
+    "video": null,
+    "audio": null,
+    "subtitle": null
+   }
+  }
+ ],
+ "produces": [
+  {
+   "kind": "structured",
+   "formats": [
+    "json"
+   ]
+  }
+ ],
+ "languages": [],
+ "resources": {
+  "cpu_cores": {
+   "value": 1,
+   "unit": "cores",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit, single batch probe",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "announced limit, single batch probe"
+  },
+  "ram_mb": {
+   "value": 64,
+   "unit": "MB",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "announced limit for probe/formats",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "announced limit for probe/formats"
+  },
+  "disk_mb_per_minute": {
+   "value": 0,
+   "unit": "MB/min",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "batch writes one json report",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "batch writes one json report"
+  },
+  "network": false,
+  "gpu": false,
+  "downloads": false,
+  "external_binaries": [
+   "libmpv",
+   "ffprobe"
+  ],
+  "python_dependencies": []
+ },
+ "licence": {
+  "id": "proprietary",
+  "path": "LICENSE"
+ },
+ "providers": null,
+ "limits": {
+  "max_concurrent_jobs": {
+   "value": 1,
+   "unit": "jobs",
+   "basis": "policy",
+   "measured_at": "2027-01-02",
+   "sample": "one batch job at a time",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "one batch job at a time"
+  },
+  "job_id_required": false
+ },
+ "not_applicable": [
+  {
+   "field": "providers",
+   "reason": "no provider or network; local libmpv/ffprobe only"
+  },
+  {
+   "field": "accepts[].encodings",
+   "reason": "binary media, no text encoding"
+  },
+  {
+   "field": "accepts[].text_languages",
+   "reason": "track languages are read from the media, not declared per file"
+  },
+  {
+   "field": "accepts[].codecs.video",
+   "reason": "declared codec families live in formats payload and measurement file; contract slot names one codec"
+  },
+  {
+   "field": "accepts[].codecs.audio",
+   "reason": "declared codec families live in formats payload and measurement file; contract slot names one codec"
+  },
+  {
+   "field": "accepts[].codecs.subtitle",
+   "reason": "declared codec families live in formats payload and measurement file; contract slot names one codec"
+  }
+ ],
+ "entry": {
+  "module": "media_player_engine.contract",
+  "factory": "create_engine"
+ },
+ "expiry_rule": "measured numbers expire 2027-04-02 or on an engine version change, whichever comes first",
+ "cost_rule": "median of 5 ok probe runs on a generated 1 s mp4; an expired figure is unknown, never a number",
+ "min_samples": {
+  "value": 3,
+  "unit": "ok runs",
+  "basis": "policy",
+  "measured_at": "2027-01-02",
+  "sample": "contract floor for a measured cost",
+  "source": "file:formats-measurement-2027-01-02.json",
+  "derived_from": "contract floor for a measured cost"
+ },
+ "verification_rule": "every verified output is read back; readback carries sha256 and byte count recomputed from the file on disk",
+ "does_not_establish": [
+  "that wid/Qt window embedding works (not exercised in the device trial)",
+  "that a human heard or saw correct playback (generated media, automated checks only)",
+  "that this package is signed or merged into a host application"
+ ],
+ "translates": false,
+ "streaming": false,
+ "cancellation": {
+  "granularity": "between_units",
+  "worst_case_ms": {
+   "value": 1000,
+   "unit": "ms",
+   "basis": "derived",
+   "measured_at": "2027-01-02",
+   "sample": "cancel polled before the batch operation and every 20 ms while ffprobe runs; on cancel ffprobe is killed, formats is in-memory",
+   "source": "file:formats-measurement-2027-01-02.json",
+   "derived_from": "cancel polled before the batch operation and every 20 ms while ffprobe runs; on cancel ffprobe is killed, formats is in-memory"
+  }
+ },
+ "error_codes": [
+  "job_shape",
+  "unknown_operation",
+  "inputs_shape",
+  "inputs_kind",
+  "inputs_unexpected",
+  "options_shape",
+  "outputs_dir_missing",
+  "state_location_missing",
+  "probe_missing",
+  "file_not_found",
+  "probe_failed",
+  "probe_shape",
+  "unsupported_media",
+  "output_symlink",
+  "output_unwritable",
+  "cancelled",
+  "cancel_hook_failed"
+ ]
+}

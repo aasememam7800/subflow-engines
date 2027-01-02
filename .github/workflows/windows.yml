@@ -929,7 +929,7 @@ jobs:
           # a check handed the tree answers a question about a subject the user
           # never gets. Each engine's signed archive is in packages/, and the
           # extraction below refuses a tree that is obviously not a package.
-          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine')) {
+          foreach ($engine in @('formats-engine', 'tts-engine', 'ocr-engine', 'line-quality-engine', 'media-player-engine')) {
             $dir = Join-Path $root $engine
             $tar = Join-Path 'packages' "$engine.tar.gz"
             $zip = Join-Path 'packages' "$engine.zip"
@@ -1129,7 +1129,7 @@ jobs:
           python -m conformance run `
             --engine .cold/formats-engine:formats-engine `
             --engine .cold/tts-engine:tts `
-            --engine .cold/ocr-engine:ocr --engine .cold/line-quality-engine:line-quality `
+            --engine .cold/ocr-engine:ocr --engine .cold/line-quality-engine:line-quality --engine .cold/media-player-engine:media-player `
             --contract-versions $versions `
             --implemented-version $implemented `
             --json-out out/report.json --md-out out/report.md
@@ -2359,7 +2359,7 @@ jobs:
 
   report:
     name: report (required, offline)
-    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine, pack_scripts, line_quality_engine]
+    needs: [formats_suite, formats_measure, formats_report, tts_engine, tts_live, conformance, conformance_gate_149, engine_link, ocr_engine, pack_scripts, line_quality_engine, media_player_engine]
     if: always()
     runs-on: windows-latest
     timeout-minutes: 10
@@ -2408,6 +2408,7 @@ jobs:
           ocr="${{ needs.ocr_engine.result }}"
           pack_scripts="${{ needs.pack_scripts.result }}"
           line_quality="${{ needs.line_quality_engine.result }}"
+          media_player="${{ needs.media_player_engine.result }}"
           {
             echo "## Engines on Windows"
             echo
@@ -2423,6 +2424,7 @@ jobs:
             echo "| integration layer | engine-link | required, offline | ${link} |"
             echo "| pack sign script | pack-scripts | required, offline | ${pack_scripts} |"
             echo "| Line Quality Engine | line-quality-engine | required, offline | ${line_quality} |"
+          echo "| Media Player Engine | media-player-engine | required, offline | ${media_player} |"
             echo "| tts-engine live voice | tts-live | optional, network | ${live} |"
             echo
             echo "tts-live is informational. It runs only when the workflow is dispatched with run_live_tts, and its failure never fails this workflow."
@@ -2433,7 +2435,7 @@ jobs:
           for pair in "formats-suite=$formats" "formats-measure=$measure" \
                       "formats-report=$formats_report" "tts-engine=$tts" "ocr-engine=$ocr" \
                       "conformance=$conformance" "conformance-gate-1.4.9=$gate" \
-                      "engine-link=$link" "pack-scripts=$pack_scripts" "line-quality-engine=$line_quality"; do
+                      "engine-link=$link" "pack-scripts=$pack_scripts" "line-quality-engine=$line_quality" "media-player-engine=$media_player"; do
             name="${pair%%=*}"
             result="${pair#*=}"
             echo "$name: $result"
@@ -3013,3 +3015,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python ./.github/scripts/assert_steps_ran.py --job 'line-quality-engine' --repo '${{ github.repository }}' --run-id '${{ github.run_id }}' --token $env:GH_TOKEN
+
+  media_player_engine:
+    name: Media Player Engine (required, offline)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pytest
+        run: python -m pip install pytest==9.2.0
+      - name: Put a pinned FFmpeg on PATH
+        run: ./.github/scripts/install-ffmpeg.ps1
+      - name: Run Python tests
+        working-directory: media-player-engine
+        run: python -m pytest tests -q -rs

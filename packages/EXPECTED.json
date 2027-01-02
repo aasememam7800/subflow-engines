@@ -36,6 +36,15 @@
       "job": "sign job in run 53277361357 (.github/workflows/sign-line-quality.yml, push, windows-latest)",
       "line": "PACKED: r2 line-quality-engine.tar.gz sha256 52abff1e229f6dea88cd7bf786d128fadf2fe9e3464dcb2ddeaedda47862cdd9 build 0.1.0+d61201b0f2b1",
       "status": "signed: line-quality r2, superseding the signed r1 cut, which carried the cp1252 console defect fixed in ef7b95f, so the r1 bytes are not kept. Packed deterministically by line-quality-engine/tools/pack.py from the repaired candidate tree on PR #27 and verified byte-for-byte against line-quality-engine/dist/candidate-record.json before this status was written, in the same commit as the archive. Signing approved by Aasem (via Siraj, 2027-01-02) and registered with the conformance gate in .github/workflows/windows.yml. Not merged into Sardoon or any host application."
+    },
+    "media-player-engine": {
+      "file": "media-player-engine.tar.gz",
+      "cut": "r1",
+      "build": "0.1.0+574612361bdc",
+      "sha256": "b51b4d5d0d92b03e3bc5d14eca5d9a068b5cbd27f639b3938423b857ea7fca3d",
+      "job": "packed deterministically by media-player-engine/tools/pack.py from PR #28 head 9aaafb0 and verified byte-for-byte against media-player-engine/dist/candidate-record.json",
+      "line": "PACKED: r1 media-player-engine.tar.gz sha256 b51b4d5d0d92b03e3bc5d14eca5d9a068b5cbd27f639b3938423b857ea7fca3d build 0.1.0+574612361bdc",
+      "status": "signed: media-player r1, Python talks to libmpv directly via ctypes with no wrapper layer. Mohamed Approved head 9aaafb0; signing approved by Aasem (via Siraj, 2027-01-02) and registered with the conformance gate in .github/workflows/windows.yml. Device trial on real Windows with libmpv recorded in the archive; Qt wid wiring not yet trialled. Not merged into Sardoon or any host application."
     }
   },
   "boundary": "EXPECTED.json proves the subject is the one this repository says it is, not that the cut is good. That stays with the builder's signature: a green verdict beside a REFUSED CUT or NO MUTATION ROW status is a consistency result about those bytes and nothing more.",
