@@ -18,7 +18,6 @@ import tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mizan_lines.line_quality import supported_languages  # noqa: E402
 
 VERSION = "0.1.0"
 SHIPPED = [
@@ -30,9 +29,9 @@ SHIPPED = [
     "mizan-io-2027-01-02.json",
     "mizan-languages-2027-01-02.json",
     "mizan_lines",
-    "tests",
-    "tools",
 ]
+# tests/ and tools/ stay in the repository tree, never in the shipped
+# archive: the conformance gate judges a package, not a dev tree.
 # Refusal codes the CLI/API raise by name; checked against the source below.
 ERROR_CODES = [
     "unsupported_language", "invalid_config", "unknown_suggestion_id",
@@ -75,107 +74,28 @@ def build_digest(root=ROOT):
 
 
 def build_manifest(root=ROOT):
-    languages = []
-    for lang in supported_languages():
-        row = dict(lang)
-        row["proven"] = True
-        row["offered_for"] = ["check", "apply"]
-        row["evidence"] = [
-            "file:mizan-languages-2027-01-02.json",
-            "file:calibration-2027-01-02.json",
-            "file:cost-measurement.json",
-        ]
-        if lang["tag"] in ("fa", "bn"):
-            row["limits_note"] = (
-                "corpus rows partly untranslated Latin; percentiles "
-                "contaminated, recorded in the measurement file")
-        languages.append(row)
-    tags = [lang["tag"] for lang in languages]
-    return {
-        "contract_version": "1.5",
-        "id": "line-quality-engine",
-        "name": "line-quality",
-        "name_ar": "ميزان السطور",
-        "version": VERSION,
-        "build": f"{VERSION}+{build_digest(root)[:12]}",
-        "shipped_paths": SHIPPED,
-        "live_volatile": [],
-        "kind": "line-quality",
-        "operations": [
-            {"id": "check", "accepts": ["subtitles"],
-             "produces": ["report"]},
-            {"id": "apply", "accepts": ["subtitles"],
-             "produces": ["subtitles", "report"],
-             "note": "explicit approval of suggestion ids only; "
-                     "input file never overwritten"},
-            {"id": "languages", "accepts": [], "produces": ["report"]},
-        ],
-        "accepts": [{
-            "kind": "subtitles", "formats": ["srt", "vtt"],
-            "encodings": ["utf-8"],
-            "text_languages": tags,
-        }],
-        "produces": [
-            {"kind": "report", "formats": ["json"]},
-            {"kind": "subtitles", "formats": ["srt", "vtt"]},
-        ],
-        "languages": languages,
-        "translates": False,
-        "streaming": False,
-        "resources": {
-            "network": False, "gpu": False, "external_binaries": [],
-            "python_dependencies": [],
-            "note": "pure standard library; no model, no network, "
-                    "no external binary",
-        },
-        "licence": {"id": "proprietary", "path": "LICENSE",
-                    "copyright": "Copyright (c) 2026 Aasem Emam. "
-                                 "All rights reserved."},
-        "providers": None,
-        "limits": {
-            "max_chars_per_line_columns": 42,
-            "max_lines": 2,
-            "min_duration_seconds": 0.8,
-            "max_duration_seconds": 7.0,
-            "note": "per-language reading-speed and translation-ratio "
-                    "limits ride on each language row",
-        },
-        "error_codes": [{"code": c} for c in ERROR_CODES],
-        "cost_rule": "median of 5 ok runs over 1,000 cues per "
-                     "representative script (ar/en/zh/ja) in "
-                     "cost-measurement.json; an expired figure is "
-                     "unknown, never used as a number",
-        "expiry_rule": "measured numbers expire 2027-04-02 or on an "
-                       "engine version change, whichever comes first",
-        "min_samples": {"value": 3, "unit": "ok runs", "basis": "policy"},
-        "verification_rule": "apply writes a new file only, re-analyzes "
-                             "it, and reports what remains; check exits "
-                             "0 with no errors, 1 with errors, 2 on a "
-                             "named refusal",
-        "does_not_establish": [
-            "that a translation is correct: checks are form, timing, "
-            "script, numbers and protected tokens, not meaning",
-            "that a suggestion improves the line: every suggestion "
-            "requires explicit human review approval",
-            "that fa/bn limits are clean: their corpus rows are partly "
-            "untranslated Latin and the percentiles are contaminated",
-            "that this package is signed or merged into Sardoon: it is "
-            "an unsigned candidate until Aasem approves",
-        ],
-        "not_applicable": [
-            {"field": "providers",
-             "reason": "no provider, model or network; deterministic "
-                       "local rules only"},
-            {"field": "resources.gpu",
-             "reason": "no GPU work exists in this engine"},
-        ],
-        "entry": {"module": "mizan_lines.line_quality_io",
-                  "factory": "main", "cli": "python -m mizan_lines"},
-        "cancellation": {"granularity": "whole_run",
-                         "note": "a check is one deterministic pass; "
-                                 "the caller cancels the process"},
-    }
-
+    """One manifest, two doors: the file is the contract manifest()
+    with the pack digest as its build and the refusal codes beside it,
+    so the gate and the file can never describe different engines."""
+    sys.path.insert(0, str(root))
+    from mizan_lines.contract import build_manifest as contract_manifest
+    manifest = contract_manifest()
+    manifest["build"] = f"{VERSION}+{build_digest(root)[:12]}"
+    manifest["shipped_paths"] = SHIPPED
+    manifest["error_codes"] = [{"code": c} for c in ERROR_CODES]
+    manifest["entry"] = {"module": "mizan_lines.contract",
+                         "factory": "create_engine",
+                         "cli": "python -m mizan_lines"}
+    manifest["resources"]["python_dependencies"] = []
+    manifest["resources"]["note"] = (
+        "pure standard library; no model, no network, no external binary")
+    manifest["licence"]["copyright"] = (
+        "Copyright (c) 2026 Aasem Emam. All rights reserved.")
+    for op in manifest["operations"]:
+        if op["id"] == "apply":
+            op["note"] = ("explicit approval of suggestion ids only; "
+                          "input file never overwritten")
+    return manifest
 
 def check_manifest(root=ROOT):
     """Refuse by name if the manifest describes different code."""

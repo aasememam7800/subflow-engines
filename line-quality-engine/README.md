@@ -26,8 +26,10 @@ a byte-deterministic `dist/line-quality-engine.tar.gz` whose record is
 manifest (language dropped, build mismatch, forbidden AI file) is refused
 by name before packing. Cost measured in `cost-measurement.json`
 (median of 5 runs, 1,000 cues: ar 188.5ms, en 296.8ms, zh 148.3ms,
-ja 190.8ms on the measuring machine). 97 tests, run on the extracted
-archive bytes as well as the tree.
+ja 190.8ms on the measuring machine). 102 tests on the tree; the shipped archive carries no tests/ or
+tools/ (the gate judges a package, not a dev tree) and its contract
+door `mizan_lines.contract` (`manifest()` / `capabilities(live=False)`
+/ `run(job, progress, cancel)`) is verified on the extracted bytes.
 
 Run tests: `python -m pytest tests -q` from this directory.
 
@@ -44,6 +46,6 @@ Strict parsing: bad encoding, malformed timing, empty file, missing
 WEBVTT header, and source/target cue-count mismatch refuse by name.
 Measured on the real corpus: 102 files / 4,927 cues, zero cue-count
 mismatch vs the calibration parser, zero SRT/VTT roundtrip failures
-(`mizan-io-2027-01-02.json`). 97 tests.
+(`mizan-io-2027-01-02.json`). 102 tests.
 
 — سراج

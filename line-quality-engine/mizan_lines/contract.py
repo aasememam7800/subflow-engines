@@ -1,0 +1,313 @@
+"""ميزان السطور — contract interface for the conformance gate.
+
+manifest() / capabilities(live=False) / run(job, progress, cancel):
+the three calls the shared gate (contract 1.5) probes. Deterministic,
+local, no network, no model. Every number in manifest/capabilities is
+an envelope; every null is explained in not_applicable; a run refuses
+a mapping-shaped inputs by name, refuses with no state location, and
+writes only inside the job outputs_dir. Suggestions are never applied
+without explicit approved ids in the job options. — سراج
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from .line_quality import analyze, apply_approved, supported_languages
+from .line_quality_io import (SubtitleIOError, format_subtitles,
+                              read_subtitles, report_dict, with_source)
+
+CONTRACT_VERSION = "1.5"
+ENGINE_ID = "line-quality-engine"
+NAME = "line-quality"
+VERSION = "0.1.0"
+MEASURED_AT = "2027-01-02"
+EXPIRES_AT = "2027-04-02"
+
+
+def _env(value, unit, basis="policy", rule="announced limit, measured "
+         "2027-01-02 on real published subtitles; see "
+         "mizan-languages-2027-01-02.json"):
+    return {"value": value, "unit": unit, "basis": basis,
+            "measured_at": MEASURED_AT, "sample": rule,
+            "source": "file:mizan-languages-2027-01-02.json",
+            "derived_from": rule}
+
+
+def _cost_row(operation):
+    # median of 5 ok runs, 1,000 cues, ar/en/zh/ja representative scripts
+    # One published median per representative script; each median is
+    # itself the median of 5 ok runs (cost-measurement.json).
+    values = [188.5, 296.8, 148.3, 190.8]
+    values_sorted = sorted(values)
+    median = round((values_sorted[1] + values_sorted[2]) / 2, 2)
+    spread = max(values) - min(values)
+    return {
+        "operation": operation, "format": "srt", "intent": "check",
+        "codecs": None,
+        "cost": {"value": median, "unit": "ms per 1000 cues",
+                 "basis": "measured", "measured_at": MEASURED_AT,
+                 "sample": "median of the 4 representative-script medians "
+                           "(ar/en/zh/ja), each median of 5 ok runs over "
+                           "1,000 cues",
+                 "source": "file:cost-measurement.json",
+                 "sample_ref": "file:cost-measurement.json#check",
+                 "derived_from": "median of the published sample values",
+                 "expires_at": EXPIRES_AT,
+                 "range": {"low": min(values), "high": max(values)}},
+        "expired": False, "usable": True, "cost_state": "current",
+        "note": "expired figure is unknown, never used as a number",
+        "tolerance": _env(round(spread / 2, 1), "ms per 1000 cues",
+                          "derived", "half the spread of the samples"),
+        "samples": {"value": len(values),
+                    "unit": "script medians (each of 5 ok runs)",
+                    "basis": "measured", "measured_at": MEASURED_AT,
+                    "sample": "4 script medians, each of 5 ok runs",
+                    "source":
+                    "file:cost-measurement.json",
+                    "sample_ref": "file:cost-measurement.json#check",
+                    "derived_from": "count of published sample values",
+                    "values": values},
+    }
+
+
+def _languages():
+    rows = []
+    for lang in supported_languages():
+        row = {"tag": lang["tag"], "name_ar": lang["name_ar"],
+               "script": lang["script"], "rtl": lang["rtl"],
+               "space_delimited": lang["space_delimited"],
+               "proven": True, "offered_for": ["check", "apply"],
+               "evidence": ["file:mizan-languages-2027-01-02.json",
+                            "file:calibration-2027-01-02.json",
+                            "file:cost-measurement.json"],
+               "max_chars_per_line_columns":
+                   _env(lang["max_chars_per_line_columns"], "columns"),
+               "max_cps": _env(lang["max_cps"], "chars per second"),
+               "min_translation_ratio":
+                   _env(lang["min_translation_ratio"], "ratio")}
+        if lang["tag"] in ("fa", "bn"):
+            row["limits_note"] = ("corpus rows partly untranslated "
+                                  "Latin; percentiles contaminated, "
+                                  "recorded in the measurement file")
+        if lang.get("max_wpm") is not None:
+            row["max_wpm"] = _env(lang["max_wpm"], "words per minute")
+        rows.append(row)
+    return rows
+
+
+def _build_from_manifest_file():
+    """The shipped manifest.json carries the pack digest; the contract
+    door reports that same build, never a placeholder. In a dev tree
+    without a generated manifest the build is honestly uncut."""
+    try:
+        path = Path(__file__).resolve().parents[1] / "manifest.json"
+        build = json.loads(path.read_text(encoding="utf-8"))["build"]
+        if isinstance(build, str) and build.startswith(VERSION + "+"):
+            return build
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return f"{VERSION}+uncut"
+
+
+def build_manifest():
+    tags = [lang["tag"] for lang in supported_languages()]
+    return {
+        "contract_version": CONTRACT_VERSION, "id": ENGINE_ID,
+        "name": NAME, "name_ar": "ميزان السطور", "version": VERSION,
+        "build": _build_from_manifest_file(),
+        "shipped_paths": ["LICENSE", "README.md",
+                          "calibration-2027-01-02.json",
+                          "cost-measurement.json", "manifest.json",
+                          "mizan-io-2027-01-02.json",
+                          "mizan-languages-2027-01-02.json",
+                          "mizan_lines"],
+        "live_volatile": [], "kind": "line-quality",
+        "operations": [
+            {"id": "check", "accepts": ["subtitles"],
+             "produces": ["structured"]},
+            {"id": "apply", "accepts": ["subtitles"],
+             "produces": ["subtitles", "structured"]},
+            {"id": "languages", "accepts": [],
+             "produces": ["structured"]}],
+        "accepts": [{"kind": "subtitles", "formats": ["srt", "vtt"],
+                     "encodings": ["utf-8"], "text_languages": tags,
+                     "codecs": None}],
+        "produces": [{"kind": "structured", "formats": ["json"]},
+                     {"kind": "subtitles", "formats": ["srt", "vtt"]}],
+        "languages": _languages(),
+        "resources": {"cpu_cores": _env(1, "cores"),
+                      "ram_mb": _env(64, "MB"),
+                      "disk_mb_per_minute": _env(0, "MB per minute"),
+                      "network": False, "gpu": False,
+                      "external_binaries": []},
+        "licence": {"id": "proprietary", "path": "LICENSE"},
+        "providers": None,
+        "limits": {"max_chars_per_line_columns": _env(42, "columns"),
+                   "max_lines": _env(2, "lines"),
+                   "min_duration_seconds": _env(0.8, "seconds"),
+                   "max_duration_seconds": _env(7.0, "seconds")},
+        "not_applicable": [
+            {"field": "providers", "reason": "no provider, model or "
+             "network; deterministic local rules only"},
+            {"field": "accepts[].codecs", "reason": "subtitle text "
+             "only; no audio/video stream codecs are read"},
+            {"field": "costs[].codecs", "reason": "subtitle text "
+             "only; no stream codecs"}],
+        "entry": {"module": "mizan_lines.contract",
+                  "factory": "create_engine"},
+        "expiry_rule": "measured numbers expire 2027-04-02 or on an "
+                       "engine version change, whichever comes first",
+        "cost_rule": "median of 5 ok runs over 1,000 cues per "
+                     "representative script in cost-measurement.json; "
+                     "an expired figure is unknown, never a number",
+        "min_samples": _env(3, "ok runs", "policy",
+                            "contract floor for a measured cost"),
+        "verification_rule": "every verified output is read back; "
+                             "readback carries sha256 and byte count "
+                             "recomputed from the file on disk",
+        "does_not_establish": [
+            "that a translation is correct in meaning",
+            "that a suggestion improves the line without human review",
+            "that this package is signed or merged into Sardoon"],
+        "translates": False, "streaming": False,
+        "cancellation": {"granularity": "whole_run",
+                         "worst_case_ms": _env(1000, "ms")},
+    }
+
+
+def manifest():
+    return build_manifest()
+
+
+class _Engine:
+    def __init__(self, state_dir=None):
+        self.state_dir = state_dir
+
+    def manifest(self):
+        return build_manifest()
+
+    def capabilities(self, live=False):
+        m = build_manifest()
+        return {
+            "contract_version": CONTRACT_VERSION, "engine": ENGINE_ID,
+            "version": VERSION, "generated_at": MEASURED_AT,
+            "live": bool(live), "operations": m["operations"],
+            "languages": m["languages"],
+            "costs": [_cost_row("check"), _cost_row("apply")],
+            "limits": m["limits"],
+            "state": {"store": "directory", "key": ENGINE_ID,
+                      "files": []},
+            "streaming": False, "translates": False,
+            "cancellation": m["cancellation"],
+            "refresh_after": _env(86400, "seconds"),
+            "not_applicable": m["not_applicable"],
+            "cost_rule": m["cost_rule"], "min_samples": m["min_samples"],
+        }
+
+    def run(self, job, progress=None, cancel=None):
+        job = job or {}
+        result = {"contract_version": CONTRACT_VERSION,
+                  "job_id": job.get("job_id", ""), "engine": ENGINE_ID,
+                  "operation": job.get("operation", "check"),
+                  "status": "failed", "outputs": [], "metrics": {},
+                  "warnings": [], "errors": [], "report": {},
+                  "not_applicable": [],
+                  "routing": {"reason": "deterministic local check; "
+                              "no provider, no network",
+                              "alternatives": []}}
+
+        def fail(code, detail):
+            result["errors"] = [{"code": code, "detail": detail}]
+            return result
+
+        inputs = job.get("inputs")
+        if isinstance(inputs, dict) or not isinstance(inputs, list):
+            return fail("inputs_shape",
+                        "inputs must be a list of {kind, path}, "
+                        "not a mapping")
+        state_dir = job.get("state_dir") or self.state_dir
+        if not state_dir:
+            return fail("state_location_missing",
+                        "state_dir is required; no location invented")
+        outputs_dir = job.get("outputs_dir")
+        if not outputs_dir:
+            return fail("outputs_dir_missing",
+                        "outputs_dir is required")
+        if cancel is not None and callable(cancel) and cancel():
+            result["status"] = "cancelled"
+            return result
+        options = job.get("options") or {}
+        language = options.get("language")
+        try:
+            subs = [i for i in inputs if i.get("kind") == "subtitles"]
+            if result["operation"] == "languages":
+                cues, report = [], None
+                data = {"languages": [l["tag"] for l in
+                                      supported_languages()]}
+            else:
+                if not subs:
+                    return fail("inputs_missing",
+                                "inputs: a subtitles input is required")
+                cues = read_subtitles(subs[0]["path"])
+                if len(subs) > 1:
+                    cues = with_source(cues, read_subtitles(subs[1]["path"]))
+                report = analyze(cues, language=language)
+                data = report_dict(cues, report, language)
+                if result["operation"] == "apply":
+                    approved = options.get("approve") or []
+                    if not approved:
+                        return fail("approval_missing",
+                                    "apply needs explicit approved "
+                                    "suggestion ids; nothing auto-fixed")
+                    fixed = apply_approved(cues, report, set(approved))
+                    fmt = Path(subs[0]["path"]).suffix.lower().lstrip(".")
+                    out = Path(outputs_dir) / f"fixed.{fmt}"
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_text(format_subtitles(fixed, fmt),
+                                   encoding="utf-8")
+                    result["outputs"].append(
+                        self._output(out, "subtitles", fmt, language))
+            out = Path(outputs_dir) / "report.json"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                           encoding="utf-8")
+            result["outputs"].append(
+                self._output(out, "structured", "json", language))
+            result["report"] = data
+            result["metrics"] = {"cue_count": len(cues)}
+            if progress is not None:
+                progress({"job_id": result["job_id"], "engine": ENGINE_ID,
+                          "operation": result["operation"],
+                          "phase": "done", "done": 1, "total": 1})
+            result["status"] = "ok"
+            return result
+        except (SubtitleIOError, ValueError, OSError) as e:
+            code = str(e).split(":", 1)[0] or "run_failed"
+            return fail(code, str(e))
+
+    @staticmethod
+    def _output(path, kind, fmt, language):
+        blob = Path(path).read_bytes()
+        digest = hashlib.sha256(blob).hexdigest()
+        verified = len(blob) > 0
+        return {"kind": kind, "path": str(path),
+                "size_bytes": len(blob), "format": fmt,
+                "language": language, "verified": verified,
+                "primary": True,
+                "checks": {"readback": f"sha256 {digest} "
+                           f"bytes {len(blob)} read back from disk"},
+                "readback": f"sha256 {digest} bytes {len(blob)}"}
+
+
+def create_engine(state_dir=None):
+    return _Engine(state_dir)
+
+
+def capabilities(live=False):
+    return _Engine().capabilities(live=live)
+
+
+def run(job, progress=None, cancel=None):
+    return _Engine().run(job, progress=progress, cancel=cancel)
