@@ -70,15 +70,15 @@ jobs:
           readme_path = pathlib.Path('packages/README.md')
           readme = readme_path.read_text(encoding='utf-8')
           if 'line-quality-engine.tar.gz' not in readme:
-              row = f"| `line-quality-engine.tar.gz` | r1 | `{record['build']}` | `{record['sha256']}` | signed |"
+              row = f"| line-quality-engine.tar.gz | r1, {record['build']} (signed) | {record['sha256']} |"
               lines = readme.splitlines()
-              idx = next(i for i, l in enumerate(lines) if l.startswith('| `ocr-engine.tar.gz`'))
+              idx = next(i for i, l in enumerate(lines) if l.startswith('| ocr-engine.tar.gz'))
               lines.insert(idx + 1, row)
               readme = '\n'.join(lines) + '\n'
           readme = readme.replace(
-              'The current signed cuts are formats r70, tts r87 and ocr r80.',
-              'The current signed cuts are formats r70, tts r87, ocr r80 and line-quality r1.')
-          readme = readme.replace('The three archives are copied', 'The archives are copied')
+              'Current cuts: formats r70 (signed), tts r87 (signed), ocr r80 (signed).',
+              'Current cuts: formats r70 (signed), tts r87 (signed), ocr r80 (signed), line-quality r1 (signed).')
+          readme = readme.replace('These three rows are the files', 'These rows are the files')
           readme_path.write_text(readme, encoding='utf-8', newline='\n')
           subprocess.run(['git', 'config', 'user.name', 'aasememam7800'], check=True)
           subprocess.run(['git', 'config', 'user.email', 'aasememam7800@gmail.com'], check=True)
