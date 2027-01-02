@@ -17,7 +17,9 @@ import os
 import re
 from pathlib import Path
 
-from .line_quality import analyze, apply_approved, supported_languages
+from .line_quality import (CANCEL_POLL_EVERY_CUES, RunCancelled,
+                           analyze, apply_approved,
+                           supported_languages)
 from .line_quality_io import (SubtitleIOError, format_subtitles,
                               read_subtitles, report_dict, with_source)
 
@@ -31,10 +33,11 @@ EXPIRES_AT = "2027-04-02"
 
 def _env(value, unit, basis="policy", rule="announced limit, measured "
          "2027-01-02 on real published subtitles; see "
-         "line-quality-languages-2027-01-02.json"):
+         "line-quality-languages-2027-01-02.json",
+         source="file:line-quality-languages-2027-01-02.json"):
     return {"value": value, "unit": unit, "basis": basis,
             "measured_at": MEASURED_AT, "sample": rule,
-            "source": "file:line-quality-languages-2027-01-02.json",
+            "source": source,
             "derived_from": rule}
 
 
@@ -189,10 +192,24 @@ def build_manifest():
         "does_not_establish": [
             "that a translation is correct in meaning",
             "that a suggestion improves the line without human review",
-            "that this package is signed or merged into Sardoon"],
+            "that this package is signed or merged into a host application"],
         "translates": False, "streaming": False,
-        "cancellation": {"granularity": "whole_run",
-                         "worst_case_ms": _env(1000, "ms")},
+        # Cancel is polled during the run (every
+        # CANCEL_POLL_EVERY_CUES cues in analyze/apply, and between
+        # phases), never only before it starts. One poll interval at
+        # the slowest measured apply rate (1,896.4 ms per 1,000 cues)
+        # is about 122 ms; the declared bound keeps headroom over it
+        # instead of contradicting the package's own measurement.
+        "cancellation": {"granularity": "between_units",
+                         "worst_case_ms": _env(
+                             1000, "ms", "derived",
+                             "cancel polled every "
+                             f"{CANCEL_POLL_EVERY_CUES} cues and "
+                             "between phases; one interval at the "
+                             "slowest measured apply rate "
+                             "(1896.4 ms per 1000 cues) is about "
+                             "122 ms",
+                             source="file:cost-measurement.json")},
     }
 
 
@@ -348,7 +365,18 @@ class _Engine:
                     "output_unwritable:output escapes outputs_dir")
 
         written: list[Path] = []
+
+        def poll_cancel():
+            try:
+                stopped = bool(cancel()) if callable(cancel) else False
+            except Exception as e:
+                raise ValueError(f"cancel_check_failed:{e}") from e
+            if stopped:
+                raise RunCancelled(
+                    "cancelled:cancel requested during the run")
+
         try:
+            poll_cancel()
             if result["operation"] == "languages":
                 cues, report = [], None
                 data = {"languages": [l["tag"] for l in
@@ -360,7 +388,8 @@ class _Engine:
                 cues = read_subtitles(subs[0]["path"])
                 if len(subs) > 1:
                     cues = with_source(cues, read_subtitles(subs[1]["path"]))
-                report = analyze(cues, language=language)
+                poll_cancel()
+                report = analyze(cues, language=language, cancel=cancel)
                 data = report_dict(cues, report, language)
                 if result["operation"] == "apply":
                     approved = options.get("approve") or []
@@ -373,7 +402,18 @@ class _Engine:
                         return fail("approval_missing",
                                     "apply needs explicit approved "
                                     "suggestion ids; nothing auto-fixed")
-                    fixed = apply_approved(cues, report, set(approved))
+                    poll_cancel()
+                    fixed = apply_approved(cues, report, set(approved),
+                                           cancel=cancel)
+                    # The structured report describes the OUTPUT, the
+                    # same remainder the CLI door prints after apply:
+                    # cue_count, issues and pending suggestions are
+                    # the resulting state's, never the input's.
+                    poll_cancel()
+                    data = report_dict(
+                        fixed, analyze(fixed, language=language,
+                                       cancel=cancel), language)
+                    cues = fixed
                     fmt = Path(subs[0]["path"]).suffix.lower().lstrip(".")
                     out = Path(outputs_dir) / f"fixed.{fmt}"
                     guard_output(out)
@@ -385,6 +425,7 @@ class _Engine:
                                    encoding="utf-8")
                     result["outputs"].append(
                         self._output(out, "subtitles", fmt, language))
+            poll_cancel()
             out = Path(outputs_dir) / "report.json"
             guard_output(out)
             out.parent.mkdir(parents=True, exist_ok=True)
@@ -406,6 +447,15 @@ class _Engine:
                     result["warnings"].append(
                         {"code": "progress_callback_failed",
                          "detail": str(e)})
+            return result
+        except RunCancelled:
+            for path in written:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            result["outputs"] = []
+            result["status"] = "cancelled"
             return result
         except OSError as e:
             for path in written:

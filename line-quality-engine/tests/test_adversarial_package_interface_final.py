@@ -118,21 +118,36 @@ def test_no_partial_output_when_second_output_is_blocked(tmp_path):
     out = tmp_path / "out"
     out.mkdir()
     (out / "report.json").mkdir()
+    # A previous run's output sits at fixed.srt. Preflight must leave
+    # it untouched; cleanup-after-write would overwrite then delete
+    # it, so the sentinel distinguishes the two mechanisms.
+    (out / "fixed.srt").write_text("PREVIOUS OUTPUT", encoding="utf-8")
     result = run(_job(src, out, tmp_path, operation="apply",
                       options={"language": "en", "approve": [sid]}))
     assert result["status"] == "failed", result
     assert result["errors"][0]["code"] == "output_unwritable"
-    assert not (out / "fixed.srt").exists()  # preflight: nothing written
+    assert (out / "fixed.srt").read_text(
+        encoding="utf-8") == "PREVIOUS OUTPUT"
 
 
 def test_languages_operation_does_not_silently_ignore_inputs(tmp_path):
+    # Only the inputs guard can trip here: no language option given.
     out = tmp_path / "out"
     result = run(_job(None, out, tmp_path, operation="languages",
-                      options={"language": "pt-PT"},
+                      options={},
                       inputs=[{"kind": "subtitles",
                                "path": "/nonexistent/nope.srt"}]))
     assert result["status"] == "failed", result
-    assert result["errors"][0]["code"] in ("inputs_shape", "options_shape")
+    assert result["errors"][0]["code"] == "inputs_shape"
+
+
+def test_languages_operation_does_not_silently_ignore_language(tmp_path):
+    # Only the language-option guard can trip here: no inputs given.
+    out = tmp_path / "out"
+    result = run(_job(None, out, tmp_path, operation="languages",
+                      options={"language": "en"}, inputs=[]))
+    assert result["status"] == "failed", result
+    assert result["errors"][0]["code"] == "options_shape"
 
 
 def test_missing_operation_is_not_silently_a_check(tmp_path):
@@ -152,17 +167,31 @@ def test_os_error_gets_a_named_code_not_errno_text(tmp_path):
 
 
 def test_cost_expiry_is_computed_not_hardcoded_current():
-    caps = capabilities(live=False)
-    apply_row = [c for c in caps["costs"] if c["operation"] == "apply"][0]
-    assert apply_row["intent"] == "apply"
-    # generated_at is the day the answer was produced, and expired
-    # follows the declared expiry instead of a frozen False.
     import datetime
-    today = datetime.date.today().isoformat()
-    assert caps["generated_at"] == today
-    expired = today > apply_row["cost"]["expires_at"]
-    assert apply_row["expired"] is expired
-    assert apply_row["usable"] is not expired
+
+    from line_quality_engine import contract
+    today = datetime.date.today()
+    assert capabilities(live=False)["generated_at"] == today.isoformat()
+    original = contract.EXPIRES_AT
+    try:
+        # Expiry in the past: a hardcoded expired=False reds here,
+        # whatever today's date is.
+        contract.EXPIRES_AT = (today - datetime.timedelta(days=1)).isoformat()
+        row = [c for c in capabilities(live=False)["costs"]
+               if c["operation"] == "apply"][0]
+        assert row["intent"] == "apply"
+        assert row["expired"] is True
+        assert row["usable"] is False
+        assert row["cost_state"] == "expired"
+        # Expiry in the future: a hardcoded expired=True reds here.
+        contract.EXPIRES_AT = (today + datetime.timedelta(days=1)).isoformat()
+        row = [c for c in capabilities(live=False)["costs"]
+               if c["operation"] == "apply"][0]
+        assert row["expired"] is False
+        assert row["usable"] is True
+        assert row["cost_state"] == "current"
+    finally:
+        contract.EXPIRES_AT = original
 
 
 # --- huge finite timings ---------------------------------------------------

@@ -3,7 +3,7 @@
  "id": "line-quality-engine",
  "name": "Line Quality Engine",
  "version": "0.1.0",
- "build": "0.1.0+f91bded40d51",
+ "build": "0.1.0+1b3d614644c5",
  "shipped_paths": [
   "LICENSE",
   "README.md",
@@ -1245,20 +1245,20 @@
  "does_not_establish": [
   "that a translation is correct in meaning",
   "that a suggestion improves the line without human review",
-  "that this package is signed or merged into Sardoon"
+  "that this package is signed or merged into a host application"
  ],
  "translates": false,
  "streaming": false,
  "cancellation": {
-  "granularity": "whole_run",
+  "granularity": "between_units",
   "worst_case_ms": {
    "value": 1000,
    "unit": "ms",
-   "basis": "policy",
+   "basis": "derived",
    "measured_at": "2027-01-02",
-   "sample": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json",
-   "source": "file:line-quality-languages-2027-01-02.json",
-   "derived_from": "announced limit, measured 2027-01-02 on real published subtitles; see line-quality-languages-2027-01-02.json"
+   "sample": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (1896.4 ms per 1000 cues) is about 122 ms",
+   "source": "file:cost-measurement.json",
+   "derived_from": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (1896.4 ms per 1000 cues) is about 122 ms"
   }
  },
  "error_codes": [
@@ -1309,6 +1309,12 @@
   },
   {
    "code": "parse_error"
+  },
+  {
+   "code": "missing_cue_separator"
+  },
+  {
+   "code": "cancelled"
   },
   {
    "code": "empty_subtitle_file"

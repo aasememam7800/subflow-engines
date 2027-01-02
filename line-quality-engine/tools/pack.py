@@ -39,7 +39,8 @@ ERROR_CODES = [
     "unknown_suggestion_ids", "conflicting_suggestions",
     "review_only_not_applyable", "suggestion_conflict", "stale_report",
     "bad_decision", "bad_severity", "bad_sort", "unsupported_format",
-    "missing_webvtt_header", "parse_error", "empty_subtitle_file",
+    "missing_webvtt_header", "parse_error", "missing_cue_separator",
+    "cancelled", "empty_subtitle_file",
     "unreadable_file", "invalid_encoding", "source_cue_count_mismatch",
     "output_equals_input", "output_equals_source", "output_exists",
     "output_unwritable", "unknown_operation", "job_shape",
@@ -216,7 +217,7 @@ def pack(out_path, root=ROOT):
         "bytes": len(blob),
         "files": len(shipped_files(root)),
         "status": "unsigned candidate: not signed, not merged into "
-                  "Sardoon, signing only with Aasem's approval",
+                  "any host application, signing only with Aasem's approval",
     }
 
 

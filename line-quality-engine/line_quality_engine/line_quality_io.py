@@ -1,7 +1,7 @@
 """Line Quality Engine — subtitle file IO and CLI (SRT / WebVTT).
 
 The engine checks cues; this layer is how a real file reaches it and how
-an approved fix leaves it, so device trial and the later Sardoon binding
+an approved fix leaves it, so device trial and the later host binding
 use the same path instead of a throwaway script:
 
 - ``check`` reads an SRT/VTT file (optionally a source file aligned by
@@ -13,8 +13,10 @@ use the same path instead of a throwaway script:
 - ``languages`` lists the 20 program languages the engine supports.
 
 Parsing is strict where silence would corrupt: bad encoding, a malformed
-timing line, an empty file, or a source/target cue-count mismatch all
-refuse with a named error and line number instead of guessing.
+timing line, an empty file, a missing blank separator between cues (the
+next cue would fold silently into this cue's text), or a source/target
+cue-count mismatch all refuse with a named error and line number instead
+of guessing.
 """
 from __future__ import annotations
 
@@ -104,6 +106,18 @@ def parse_subtitles(text: str, fmt: str | None = None) -> list[LineCue]:
         i += 1
         body = []
         while i < len(lines) and lines[i].strip():
+            # A timing line, or an index/identifier line directly before
+            # one, inside the body means the blank separator between
+            # cues is missing: refuse by name instead of folding the
+            # next cue into this cue's text and losing it silently.
+            if body and (_parse_timing(lines[i].strip()) is not None
+                         or (i + 1 < len(lines)
+                             and _parse_timing(lines[i + 1].strip())
+                             is not None)):
+                raise SubtitleIOError(
+                    f"missing_cue_separator:line {i + 1}: cue at "
+                    f"{start:.3f}s is not separated from the next cue "
+                    "by a blank line")
             body.append(lines[i].rstrip())
             i += 1
         if not body:

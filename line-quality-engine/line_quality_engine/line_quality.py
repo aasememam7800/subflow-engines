@@ -1,9 +1,9 @@
-"""Line Quality Engine — Sardoon subtitle-line quality engine (local, deterministic).
+"""Line Quality Engine — subtitle-line quality engine (local, deterministic).
 
 Checks line length, reading speed, timing, gaps, repetition, confidence and
 incomplete translation. It only *proposes* fixes: every suggestion carries
 ``requires_review=True`` and nothing is applied unless the reviewer explicitly
-approves suggestion ids via :func:`apply_approved`. No Sardoon merge here.
+approves suggestion ids via :func:`apply_approved`. No host-application merge here.
 """
 from __future__ import annotations
 
@@ -20,6 +20,28 @@ import unicodedata
 
 ENGINE_DISPLAY_NAME = "Line Quality Engine"
 ENGINE_NAME = "line-quality-engine"
+
+# Cancellation is polled during the run, not only before it starts:
+# every CANCEL_POLL_EVERY_CUES cues in analyze/apply_approved, so a
+# cancel arriving mid-run is observed within one poll interval. The
+# contract's worst_case_ms is derived from this interval and the
+# measured per-cue cost (see contract.py).
+CANCEL_POLL_EVERY_CUES = 64
+
+
+class RunCancelled(ValueError):
+    """The caller's cancel hook asked to stop; named, never silent."""
+
+
+def _poll_cancel(cancel, index: int) -> None:
+    if cancel is None or index % CANCEL_POLL_EVERY_CUES:
+        return
+    try:
+        stopped = bool(cancel())
+    except Exception as e:  # caller's hook failed: named, not a crash
+        raise ValueError(f"cancel_check_failed:{e}") from e
+    if stopped:
+        raise RunCancelled("cancelled:cancel requested during the run")
 
 
 @dataclass(frozen=True)
@@ -50,7 +72,7 @@ class QualityConfig:
     min_translation_ratio: float = 0.5  # target shorter than half the source
 
 
-# --- program languages: Line Quality Engine supports every Sardoon language ---
+# --- program languages: Line Quality Engine supports every program language ---
 # Limits below are announced, measured 2027-01-02 on the real Blender
 # published-subtitle corpus (102 files, all 20 languages; see
 # measure_line_quality_languages.py / line-quality-languages-2027-01-02.json).
@@ -761,7 +783,7 @@ def _validate_cue(i: int, cue) -> None:
 
 
 def analyze(cues: list[LineCue], config: QualityConfig | None = None,
-            language: str | None = None) -> QualityReport:
+            language: str | None = None, cancel=None) -> QualityReport:
     """Analyse cues. Language resolution per cue: cue.language, else the
     ``language`` argument, else generic limits. An explicit ``config``
     overrides profile limits for every cue (language still drives wrap,
@@ -798,6 +820,7 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
     _first_translation: dict[str, tuple[int, str]] = {}
 
     for i, cue in enumerate(cues):
+        _poll_cancel(cancel, i)
         config = configs[i]
         profile = profiles[i]
         timing_finite = math.isfinite(cue.start) and math.isfinite(cue.end)
@@ -1236,7 +1259,7 @@ def analyze(cues: list[LineCue], config: QualityConfig | None = None,
 
 
 def apply_approved(cues: list[LineCue], report: QualityReport,
-                   approved_ids: set[str]) -> list[LineCue]:
+                   approved_ids: set[str], cancel=None) -> list[LineCue]:
     """Apply only explicitly approved suggestions; unknown ids are refused.
 
     The id binds the exact cue content and proposal it was issued for, so
@@ -1303,6 +1326,7 @@ def apply_approved(cues: list[LineCue], report: QualityReport,
             writes[key] = value
     out: list[LineCue] = []
     for idx, cue in enumerate(cues):
+        _poll_cancel(cancel, idx)
         if idx in replacements:
             out.extend(replacements[idx])
             continue
