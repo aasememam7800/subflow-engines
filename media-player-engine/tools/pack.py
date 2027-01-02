@@ -19,7 +19,7 @@ from media_player_engine.contract import manifest  # noqa: E402
 
 SHIPPED = ["LICENSE", "README.md", "THIRD_PARTY_NOTICES.md",
            "formats-measurement-2027-01-02.json",
-           "media_player_engine"]
+           "device-trial-2027-01-02.json", "media_player_engine"]
 EXCLUDE_DIRS = {"__pycache__", "build", "dist"}
 EXCLUDE_SUFFIXES = {".pyc"}
 
@@ -44,13 +44,17 @@ def collect():
 
 
 def build_id(files):
-    digest = hashlib.sha256()
+    # Gate tree_build digest lines sorted by path,
+    # over shipped bytes except manifest.json.
+    lines = []
     for path in files:
-        digest.update(path.relative_to(ROOT).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(path.read_bytes())
-        digest.update(b"\0")
-    return f"0.1.0+{digest.hexdigest()[:12]}"
+        rel = path.relative_to(ROOT).as_posix()
+        if rel == "manifest.json":
+            continue
+        lines.append((rel, hashlib.sha256(path.read_bytes()).hexdigest()))
+    lines.sort(key=lambda row: row[0])
+    blob = "".join(f"{digest}  {rel}\n" for rel, digest in lines)
+    return f"0.1.0+{hashlib.sha256(blob.encode()).hexdigest()[:12]}"
 
 
 def main():

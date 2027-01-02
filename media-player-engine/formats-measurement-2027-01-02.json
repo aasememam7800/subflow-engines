@@ -414,5 +414,10 @@
   "decoded": 25,
   "failed": []
  },
- "elapsed_seconds": 6.1
+ "elapsed_seconds": 6.1,
+ "probe": {
+  "recorded_at": "2027-01-02",
+  "evidence": "median of 5 ok probe runs, generated 1 s mp4 h264/aac, values 63.1/65.6/63.0/64.0/62.6 ms",
+  "how_to_reproduce": "tools/measure_formats.py generates media and probes with ffprobe; probe cost row values published in manifest costs"
+ }
 }

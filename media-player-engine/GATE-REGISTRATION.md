@@ -30,5 +30,7 @@ Engine: — سراج
 
 Workflow edits need workflow permission; the integration token gets
 403 on `.github/workflows/*`, so step 2/3 are pushed with the
-owner's permissions or by the merge owner. No gate verdict is
-claimed until the gate actually judges the signed bytes.
+owner's permissions or by the merge owner. Contract surface reworked 2027-01-02 after Mohamed review
+(entry/costs/state/refresh_after/result document); gate verdict
+on the candidate bytes is recorded in the PR comment. No gate
+verdict is claimed for signed bytes until the gate judges them.

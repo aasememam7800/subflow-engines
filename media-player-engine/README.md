@@ -37,8 +37,10 @@ merge into the program does not stall on rework. — سراج
   (never selected implicitly, never claimed to play real media).
   Tests also drive `LibMpvBackend` against a recording stub
   libmpv, which proves command/event translation only — real
-  playback on a Windows device with the bundled libmpv is still
-  a device trial owed, not claimed here.
+  real-device libmpv playback was measured 2027-01-02 on the owner
+  Windows PC (`device-trial-2027-01-02.json`): generated media,
+  hwdec d3d11va-copy, tracks/seek/rate/volume/delays/cue sync;
+  wid/Qt embedding not exercised, no human listening claim.
 - **Probe** (`probe.py`): container/codecs/tracks/duration/size/
   dimensions/fps via ffprobe. The engine has no FFmpeg of its
   own and never searches PATH: the host passes an explicit path
@@ -47,10 +49,12 @@ merge into the program does not stall on rework. — سراج
   the refusal is `probe_missing` before anything runs; an
   unreadable file is `unsupported_media`. Playback is separate:
   libmpv decodes with its own internal libraries.
-- **Contract 1.5** (`contract.py`): `manifest()` /
-  `capabilities(live=False)` / `run(job, progress, cancel)` with
-  batch operations `probe` and `formats`. Interactive playback is
-  the controller, not a batch job, and the manifest says so.
+- **Contract 1.5** (`contract.py`): `entry.factory
+  create_engine(state_dir)` with `manifest()` /
+  `capabilities(live=False)` / `run(job, progress, cancel)` shaped
+  for the shared conformance gate 1.5.1, batch operations `probe`
+  and `formats`. Interactive playback is the controller, not a
+  batch job, and the manifest says so.
 - **Qt binding** (`ui.py`): Qt-independent panel model + binding
   spec — embed by native window id (`wid`), Arabic RTL labels, dark
   theme tokens, unique automation `objectName`s separate from
@@ -72,9 +76,9 @@ Explicit limits, never claimed away: DRM-protected media is refused
 (never decrypted); licence-restricted codecs play only where the
 bundled FFmpeg build lawfully includes them; there is no "every
 format that exists" — coverage is the FFmpeg/libmpv family, the
-widest practical one. libmpv was absent on the measuring machine,
-so mpv playback itself is a device-trial item on a real Windows
-machine with the bundled runtime, not claimed here.
+widest practical one. libmpv was absent on the measuring machine; real-device playback
+was then measured on the owner Windows PC, evidenced in
+`device-trial-2027-01-02.json` with its stated limits.
 
 ## Offline and free core
 

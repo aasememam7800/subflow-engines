@@ -62,11 +62,10 @@ def main(argv=None):
                              indent=1, ensure_ascii=False))
             return 0
         if command == "formats" and not rest:
-            result = run({"operation": "formats", "inputs": [],
-                          "outputs_dir": "."})
-            print(json.dumps(result.get("result") or result, indent=1,
+            from .contract import formats_payload
+            print(json.dumps(formats_payload(), indent=1,
                              ensure_ascii=False))
-            return 0 if result["ok"] else 2
+            return 0
     except PlayerError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2

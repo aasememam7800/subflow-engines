@@ -100,7 +100,9 @@ def parse_probe(payload: dict) -> dict:
         "video": [t for t in tracks if t["kind"] == "video"],
         "audio": [t for t in tracks if t["kind"] == "audio"],
         "subtitle": [t for t in tracks if t["kind"] == "subtitle"],
-        "playable_by_declaration": bool(tracks),
+        "playable_by_declaration": bool(tracks) and all(
+            t["codec"] in VIDEO_CODECS + AUDIO_CODECS + SUBTITLE_CODECS
+            for t in tracks),
     }
 
 
@@ -125,8 +127,9 @@ def probe_file(path, ffprobe=None, timeout=30) -> dict:
         proc = subprocess.run(
             [str(exe), "-v", "error", "-show_format", "-show_streams",
              "-of", "json", str(target)],
-            capture_output=True, text=True, timeout=timeout)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
         raise PlayerError("probe_failed", str(exc)) from exc
     if proc.returncode != 0:
         tail = (proc.stderr or "").strip().splitlines()[-1:] or [""]

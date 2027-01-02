@@ -192,10 +192,12 @@ def test_manifest_and_capabilities_shapes():
                                                        "formats"}
     assert doc["resources"]["network"] is False
     assert doc["resources"]["downloads"] is False
-    assert any("DRM" in limit for limit in doc["limits"])
+    assert doc["limits"]["job_id_required"] is False
+    assert doc["entry"]["factory"] == "create_engine"
+    assert doc["streaming"] is False and doc["translates"] is False
     caps = capabilities(live=True)
     assert caps["live"] is False  # never claims live state
-    cost = doc["cost"][0]
+    cost = capabilities()["costs"][0]
     assert cost["cost"]["basis"] == "measured"
     assert cost["samples"]["values"]
 
@@ -205,47 +207,54 @@ def test_contract_run_probe_and_formats(tmp_path):
     result = run({"operation": "probe",
                   "inputs": [{"kind": "media", "path": str(media)}],
                   "options": {"ffprobe": FFPROBE},
+                  "state_dir": str(tmp_path / "state"),
                   "outputs_dir": str(tmp_path)})
-    assert result["ok"]
+    assert result["status"] == "ok"
     out = result["outputs"][0]
     assert out["verified"] and "sha256:" in out["readback"]
     assert json.loads(Path(out["path"]).read_text())["video"]
     result = run({"operation": "formats", "inputs": [],
+                  "state_dir": str(tmp_path / "state"),
                   "outputs_dir": str(tmp_path)})
-    assert result["ok"]
-    assert "mkv" in result["result"]["containers"]
+    assert result["status"] == "ok"
+    assert "mkv" in result["report"]["containers"]
+    assert (tmp_path / "state" / "media-player-state.json").is_file()
 
 
 @pytest.mark.parametrize("job,code", [
     ("not-a-dict", "job_shape"),
     ({"operation": "play"}, "unknown_operation"),
     ({"operation": "probe", "inputs": {}}, "inputs_shape"),
-    ({"operation": "formats", "inputs": [1],
+    ({"operation": "formats", "inputs": [1], "state_dir": ".",
       "outputs_dir": "."}, "inputs_unexpected"),
-    ({"operation": "probe", "inputs": []}, "outputs_dir_missing"),
+    ({"operation": "probe", "inputs": [], "state_dir": "."},
+     "outputs_dir_missing"),
+    ({"operation": "probe", "inputs": []}, "state_location_missing"),
     ({"operation": "probe", "inputs": [{"kind": "subtitles"}],
-      "outputs_dir": "."}, "inputs_kind"),
+      "state_dir": ".", "outputs_dir": "."}, "inputs_kind"),
     ({"operation": "probe", "inputs": [{"kind": "media"}],
-      "outputs_dir": "."}, "inputs_kind"),
+      "state_dir": ".", "outputs_dir": "."}, "inputs_kind"),
 ])
 def test_contract_refusals_by_name(job, code):
     result = run(job)
-    assert not result["ok"] and result["error"] == code
+    assert result["status"] == "failed"
+    assert result["errors"][0]["code"] == code
 
 
 def test_contract_cancel_and_hook_failure(tmp_path):
     job = {"operation": "formats", "inputs": [],
+           "state_dir": str(tmp_path / "state"),
            "outputs_dir": str(tmp_path)}
-    assert run(job, cancel=lambda: True)["error"] == "cancelled"
+    assert run(job, cancel=lambda: True)["status"] == "cancelled"
 
     def boom():
         raise RuntimeError("hook died")
 
-    assert run(job, cancel=boom)["error"] == "cancel_hook_failed"
+    assert run(job, cancel=boom)["errors"][0]["code"] == "cancel_hook_failed"
     # A dying progress hook never loses the result.
     result = run(job, progress=lambda event: (_ for _ in ()).throw(
         RuntimeError("progress died")))
-    assert result["ok"]
+    assert result["status"] == "ok"
 
 
 def test_format_matrix_measurement_is_real():
@@ -653,9 +662,55 @@ def test_probe_without_explicit_ffprobe_refused_despite_path(
     assert exc.value.code == "probe_missing"
     result = run({"operation": "probe",
                   "inputs": [{"kind": "media", "path": str(media)}],
+                  "state_dir": str(tmp_path / "state"),
                   "outputs_dir": str(tmp_path)})
-    assert not result["ok"] and result["error"] == "probe_missing"
+    assert result["errors"][0]["code"] == "probe_missing"
     assert not (tmp_path / "probe.json").exists()  # nothing ran
     from media_player_engine.__main__ import main
     assert main(["probe", str(media)]) == 2
     assert main(["probe", str(media), "--ffprobe", FFPROBE]) == 0
+
+
+def test_probe_non_utf8_locale_arabic_title(tmp_path):
+    # Mohamed repro: Arabic title + LC_ALL=C must not crash.
+    import os, subprocess, sys
+    media = tmp_path / "titled.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                    "-i", "testsrc=duration=1:size=64x64:rate=5",
+                    "-metadata", "title=قصة عربية", str(media)],
+                   check=True)
+    code = ("from media_player_engine.probe import probe_file;"
+            f"r=probe_file({str(media)!r}, ffprobe={FFPROBE!r});"
+            "print(r['tracks'][0]['codec'])")
+    env = dict(os.environ, LC_ALL="C", PYTHONUTF8="0")
+    out = subprocess.run([sys.executable, "-X", "utf8=0", "-c", code],
+                         capture_output=True, text=True, env=env,
+                         cwd=str(ROOT))
+    assert out.returncode == 0 and "h264" in out.stdout, out.stderr[-500:]
+
+
+def test_playable_by_declaration_checks_codecs():
+    from media_player_engine.probe import parse_probe
+    bad = parse_probe({"format": {}, "streams": [
+        {"codec_type": "video", "codec_name": "unknowncodec"}]})
+    assert bad["playable_by_declaration"] is False
+    good = parse_probe({"format": {}, "streams": [
+        {"codec_type": "video", "codec_name": "h264"}]})
+    assert good["playable_by_declaration"] is True
+
+
+def test_output_unwritable_named_refusal(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    result = run({"operation": "formats", "inputs": [],
+                  "state_dir": str(tmp_path / "state"),
+                  "outputs_dir": str(blocker / "sub")})
+    assert result["status"] == "failed"
+    assert result["errors"][0]["code"] == "output_unwritable"
+
+
+def test_cli_formats_writes_nothing_to_cwd(tmp_path, monkeypatch):
+    from media_player_engine.__main__ import main
+    monkeypatch.chdir(tmp_path)
+    assert main(["formats"]) == 0
+    assert not (tmp_path / "formats.json").exists()
