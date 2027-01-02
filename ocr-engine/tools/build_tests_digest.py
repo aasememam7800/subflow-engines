@@ -50,7 +50,7 @@ def digest() -> dict:
 
 def main() -> int:
     record = digest()
-    TARGET.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    TARGET.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {TARGET.relative_to(ROOT)}: {record['file_count']} files, {record['value']}")
     return 0
 

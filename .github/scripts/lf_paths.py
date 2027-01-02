@@ -21,9 +21,14 @@ from pathlib import Path
 
 
 def main(argv: list[str]) -> int:
+    check = bool(argv) and argv[0] == "--check"
+    if check:
+        argv = argv[1:]
     if not argv:
-        print("usage: lf_paths.py <file> [file ...]", file=sys.stderr)
+        print("usage: lf_paths.py [--check] <file> [file ...]", file=sys.stderr)
         return 1
+    if check:
+        return check_paths(argv)
     changed = []
     for name in argv:
         path = Path(name)
@@ -45,6 +50,35 @@ def main(argv: list[str]) -> int:
         print("LF: " + ", ".join(changed))
     else:
         print("LF: every named file already ended in LF")
+    return 0
+
+
+def check_paths(names: list[str]) -> int:
+    """Fail, naming the files, when any of them carries a CR.
+
+    A check rather than a rewrite: the build identity is computed over these
+    files, so rewriting one after the code generated it leaves the manifest
+    naming a build the tree no longer has. The writers end their files in LF;
+    this says so out loud when one stops.
+    """
+    bad = []
+    for name in names:
+        try:
+            data = Path(name).read_bytes()
+        except OSError as error:
+            print(f"REFUSED: {name} could not be read: {error}", file=sys.stderr)
+            return 1
+        if b"\r" in data:
+            bad.append(name)
+    if bad:
+        print(
+            "REFUSED: " + ", ".join(bad) + " carry CRLF; this repository is "
+            "`* -text`, so they would be committed as-is and read as a "
+            "whole-file change. The writer has to end them in LF.",
+            file=sys.stderr,
+        )
+        return 1
+    print("LF: every named file ends in LF")
     return 0
 
 

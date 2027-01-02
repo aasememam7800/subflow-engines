@@ -21,7 +21,7 @@ def build(target: str | Path | None = None) -> Path:
     work = tempfile.mkdtemp(prefix="manifest-")
     engine = create_engine(state_path=str(Path(work) / "state" / "state.json"))
     path = Path(target) if target else ROOT / "manifest.json"
-    path.write_text(json.dumps(engine.manifest(), indent=1, ensure_ascii=False) + "\n",
+    path.write_text(json.dumps(engine.manifest(), indent=1, ensure_ascii=False) + "\n", newline="\n",
                     encoding="utf-8")
     return path
 

@@ -377,6 +377,24 @@ class LfPathsTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("already ended in LF", done.stdout)
 
+    def test_check_mode_names_a_file_that_carries_crlf(self):
+        """The check does not rewrite: the build identity is computed over
+        these files, so a rewrite after generation leaves the manifest naming
+        a build the tree no longer has. It refuses and names the file."""
+        target = self.root / "manifest.json"
+        target.write_bytes(b'{\r\n  "build": "x"\r\n}\r\n')
+        done = self._run("--check", str(target))
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn(str(target), done.stderr)
+        self.assertEqual(target.read_bytes(), b'{\r\n  "build": "x"\r\n}\r\n')
+
+    def test_check_mode_passes_an_lf_file(self):
+        target = self.root / "manifest.json"
+        target.write_bytes(b'{\n  "build": "x"\n}\n')
+        done = self._run("--check", str(target))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("ends in LF", done.stdout)
+
     def test_a_missing_file_is_a_refusal_not_a_silent_pass(self):
         done = self._run(str(self.root / "absent.json"))
         self.assertEqual(done.returncode, 1)
