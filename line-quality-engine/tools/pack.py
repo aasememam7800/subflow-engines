@@ -78,17 +78,17 @@ def shipped_files(root=ROOT):
 
 
 def build_digest(root=ROOT):
-    """Digest of shipped bytes except manifest.json (it carries the build)."""
-    h = hashlib.sha256()
+    """Gate tree_build digest: sha256 lines "<file-sha256>  <rel>\n"
+    sorted by POSIX path, over shipped bytes except manifest.json."""
+    lines = []
     for path in shipped_files(root):
         rel = path.relative_to(root).as_posix()
         if rel == "manifest.json":
             continue
-        h.update(rel.encode())
-        h.update(b"\0")
-        h.update(path.read_bytes())
-        h.update(b"\0")
-    return h.hexdigest()
+        lines.append((rel, hashlib.sha256(path.read_bytes()).hexdigest()))
+    lines.sort(key=lambda row: row[0])
+    blob = "".join(f"{digest}  {rel}\n" for rel, digest in lines)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 def build_manifest(root=ROOT):
@@ -99,7 +99,8 @@ def build_manifest(root=ROOT):
     from line_quality_engine.contract import build_manifest as contract_manifest
     manifest = contract_manifest()
     manifest["build"] = f"{VERSION}+{build_digest(root)[:12]}"
-    manifest["shipped_paths"] = SHIPPED
+    manifest["shipped_paths"] = sorted(
+        p for p in SHIPPED if p != "manifest.json")
     manifest["error_codes"] = [{"code": c} for c in ERROR_CODES]
     manifest["entry"] = {"module": "line_quality_engine.contract",
                          "factory": "create_engine",
@@ -169,7 +170,8 @@ def check_manifest(root=ROOT):
     if [r["tag"] for r in manifest.get("languages", [])] != \
             [r["tag"] for r in expected["languages"]]:
         problems.append("languages_mismatch:manifest_vs_code")
-    if manifest.get("shipped_paths") != SHIPPED:
+    if manifest.get("shipped_paths") != sorted(
+            p for p in SHIPPED if p != "manifest.json"):
         problems.append("shipped_paths_mismatch")
     for rel in SHIPPED:
         if not (root / rel).exists():

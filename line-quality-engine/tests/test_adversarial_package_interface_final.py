@@ -171,7 +171,8 @@ def test_cost_expiry_is_computed_not_hardcoded_current():
 
     from line_quality_engine import contract
     today = datetime.date.today()
-    assert capabilities(live=False)["generated_at"] == today.isoformat()
+    assert "generated_at" not in capabilities(live=False)
+    assert capabilities(live=True)["live"] is False
     original = contract.EXPIRES_AT
     try:
         # Expiry in the past: a hardcoded expired=False reds here,

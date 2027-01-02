@@ -13,7 +13,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from line_quality_engine.line_quality import (  # noqa: E402
-    LineCue, analyze, apply_approved)
+    LineCue, analyze, apply_approved, supported_languages)
 
 TEXTS = {
     "ar": "مرحبا بالعالم هذا سطر ترجمة",
@@ -62,9 +62,19 @@ def _rows(texts, apply_ids=False):
 
 
 def main() -> int:
-    rows = {}
     rows = _rows(TEXTS)
     apply_rows = _rows(LONG_TEXTS, apply_ids=True)
+    lang_runs = []
+    for _ in range(5):
+        start = time.perf_counter()
+        for _ in range(1000):
+            supported_languages()
+        lang_runs.append(round((time.perf_counter() - start) * 1000, 1))
+    lang_sample = ("5 ok runs, each 1,000 catalogue listings of the "
+                   "20 languages; values are run medians in ms per "
+                   "1000 listings")
+    repro = ("python3 tools/measure_cost.py (median of 5 ok runs on "
+             "the measuring machine)")
     out = {
         "engine": "line-quality-engine",
         "operation": "check",
@@ -74,12 +84,36 @@ def main() -> int:
                   "representative scripts ar/en/zh/ja; other languages use "
                   "the same code path and are not separately costed",
         "rows": rows,
+        "check": {"recorded_at": "2027-01-02",
+                  "evidence": "median of 5 ok runs, 1,000 synthetic cues "
+                              "per language, representative scripts "
+                              "ar/en/zh/ja",
+                  "how_to_reproduce": repro,
+                  "sample": "median of 5 ok runs, 1,000 synthetic cues "
+                            "per language, representative scripts "
+                            "ar/en/zh/ja; other languages use the same "
+                            "code path and are not separately costed",
+                  "rows": rows},
         "apply": {
+            "recorded_at": "2027-01-02",
+            "evidence": "median of 5 ok runs, 1,000 long cues per "
+                        "language needing rewrap, analyze + apply + "
+                        "re-analyze the output, ar/en/zh/ja",
+            "how_to_reproduce": repro,
             "sample": "median of 5 ok runs, 1,000 long cues per language "
                       "needing rewrap, analyze + apply approved rewrap "
                       "ids + re-analyze the output (the shipped apply "
                       "path), representative scripts ar/en/zh/ja",
             "rows": apply_rows,
+        },
+        "languages": {
+            "recorded_at": "2027-01-02", "evidence": lang_sample,
+            "how_to_reproduce": repro, "sample": lang_sample,
+            "rows": {"all": {
+                "median_ms_per_1000_listings":
+                    round(statistics.median(lang_runs), 1),
+                "min_ms": min(lang_runs), "max_ms": max(lang_runs),
+                "runs": 5, "listings": 1000, "values_ms": lang_runs}},
         },
         "expires_at": "2027-04-02",
         "note": "cost on the measuring machine only; an expired or "

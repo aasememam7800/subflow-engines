@@ -40,7 +40,7 @@ def test_apply_report_describes_the_output_not_the_input(tmp_path):
     assert result["status"] == "ok", result
     assert len(read_subtitles(out / "fixed.srt")) == 2
     # Every surface describes the resulting state, like the CLI door.
-    assert result["metrics"]["cue_count"] == 2
+    assert result["metrics"]["cue_count"]["value"] == 2
     assert result["report"]["cue_count"] == 2
     on_disk = json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert on_disk["cue_count"] == 2

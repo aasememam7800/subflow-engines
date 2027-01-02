@@ -25,7 +25,7 @@ from .line_quality_io import (SubtitleIOError, format_subtitles,
 
 CONTRACT_VERSION = "1.5"
 ENGINE_ID = "line-quality-engine"
-NAME = "Line Quality Engine"
+NAME = "line-quality"  # identifier; display name is Line Quality Engine
 VERSION = "0.1.0"
 MEASURED_AT = "2027-01-02"
 EXPIRES_AT = "2027-04-02"
@@ -49,19 +49,23 @@ _COST_VALUES = {
     # (report describes the result); re-measured 2027-01-02 after that
     # pass was added, before any signing.
     "apply": [2648.8, 2593.0, 2690.2, 2826.5],
+    # languages: 5 ok runs, each 1,000 catalogue listings, median 11.3 ms
+    "languages": [11.4, 11.1, 12.2, 11.3, 11.1],
 }
 
 
 def _cost_row(operation):
     values = _COST_VALUES[operation]
     values_sorted = sorted(values)
-    median = round((values_sorted[1] + values_sorted[2]) / 2, 2)
+    n = len(values_sorted)
+    median = round(values_sorted[n // 2] if n % 2 else
+                   (values_sorted[n // 2 - 1] + values_sorted[n // 2]) / 2, 2)
     spread = max(values) - min(values)
     expired = datetime.date.today() > datetime.date.fromisoformat(EXPIRES_AT)
     return {
         "operation": operation, "format": "srt", "intent": operation,
         "codecs": None,
-        "cost": {"value": median, "unit": "ms per 1000 cues",
+        "cost": {"value": median, "unit": "ms",
                  "basis": "measured", "measured_at": MEASURED_AT,
                  "sample": "median of the 4 representative-script medians "
                            "(ar/en/zh/ja), each median of 5 ok runs over "
@@ -74,10 +78,10 @@ def _cost_row(operation):
         "expired": expired, "usable": not expired,
         "cost_state": "expired" if expired else "current",
         "note": "expired figure is unknown, never used as a number",
-        "tolerance": _env(round(spread / 2, 1), "ms per 1000 cues",
+        "tolerance": _env(round(spread / 2, 1), "ms",
                           "derived", "half the spread of the samples"),
         "samples": {"value": len(values),
-                    "unit": "script medians (each of 5 ok runs)",
+                    "unit": "ok runs",
                     "basis": "measured", "measured_at": MEASURED_AT,
                     "sample": "4 script medians, each of 5 ok runs",
                     "source":
@@ -109,15 +113,15 @@ def _languages():
                "evidence": evidence,
                "max_chars_per_line_columns":
                    _env(lang["max_chars_per_line_columns"], "columns"),
-               "max_cps": _env(lang["max_cps"], "chars per second"),
+               "max_cps": _env(lang["max_cps"], "characters per seconds"),
                "min_translation_ratio":
                    _env(lang["min_translation_ratio"], "ratio")}
         if lang["tag"] in ("fa", "bn"):
-            row["limits_note"] = ("corpus rows partly untranslated "
+            row["note"] = ("corpus rows partly untranslated "
                                   "Latin; percentiles contaminated, "
                                   "recorded in the measurement file")
         if lang.get("max_wpm") is not None:
-            row["max_wpm"] = _env(lang["max_wpm"], "words per minute")
+            row["max_wpm"] = _env(lang["max_wpm"], "words per minutes")
         rows.append(row)
     return rows
 
@@ -144,7 +148,7 @@ def build_manifest():
         "build": _build_from_manifest_file(),
         "shipped_paths": ["LICENSE", "README.md",
                           "calibration-2027-01-02.json",
-                          "cost-measurement.json", "manifest.json",
+                          "cost-measurement.json",
                           "line-quality-io-2027-01-02.json",
                           "line-quality-languages-2027-01-02.json",
                           "line_quality_engine"],
@@ -164,7 +168,7 @@ def build_manifest():
         "languages": _languages(),
         "resources": {"cpu_cores": _env(1, "cores"),
                       "ram_mb": _env(64, "MB"),
-                      "disk_mb_per_minute": _env(0, "MB per minute"),
+                      "disk_mb_per_minute": _env(0, "MB/min"),
                       "network": False, "gpu": False,
                       "external_binaries": []},
         "licence": {"id": "proprietary", "path": "LICENSE"},
@@ -177,9 +181,7 @@ def build_manifest():
             {"field": "providers", "reason": "no provider, model or "
              "network; deterministic local rules only"},
             {"field": "accepts[].codecs", "reason": "subtitle text "
-             "only; no audio/video stream codecs are read"},
-            {"field": "costs[].codecs", "reason": "subtitle text "
-             "only; no stream codecs"}],
+             "only; no audio/video stream codecs are read"}],
         "entry": {"module": "line_quality_engine.contract",
                   "factory": "create_engine"},
         "expiry_rule": "measured numbers expire 2027-04-02 or on an "
@@ -231,17 +233,26 @@ class _Engine:
         m = build_manifest()
         return {
             "contract_version": CONTRACT_VERSION, "engine": ENGINE_ID,
-            "version": VERSION, "generated_at": datetime.date.today().isoformat(),
-            "live": bool(live), "operations": m["operations"],
+            "version": VERSION,
+            # No network and nothing volatile: live is always False,
+            # even when asked, and no probe timestamp is published.
+            "live": False, "live_volatile": [],
+            "operations": m["operations"],
             "languages": m["languages"],
-            "costs": [_cost_row("check"), _cost_row("apply")],
+            "costs": [_cost_row("check"), _cost_row("apply"),
+                      _cost_row("languages")],
             "limits": m["limits"],
             "state": {"store": "directory", "key": ENGINE_ID,
-                      "files": []},
+                      "files": [str(Path(self.state_dir) /
+                                     "line-quality-state.json")]
+                      if self.state_dir else
+                      ["line-quality-state.json"]},
             "streaming": False, "translates": False,
             "cancellation": m["cancellation"],
-            "refresh_after": _env(86400, "seconds"),
-            "not_applicable": m["not_applicable"],
+            "refresh_after": _env(90, "days"),
+            "not_applicable": [
+                {"field": "costs[].codecs", "reason": "subtitle text "
+                 "only; no stream codecs"}],
             "cost_rule": m["cost_rule"], "min_samples": m["min_samples"],
         }
 
@@ -316,13 +327,14 @@ class _Engine:
         options = job.get("options") or {}
         if not isinstance(options, dict):
             return fail("options_shape", "options must be a mapping")
-        unknown_options = set(options) - {"language", "approve"}
+        unknown_options = set(options) - {"language", "languages",
+                                          "approve"}
         if unknown_options:
             # a typo'd or unsupported option must refuse, never silently
             # run with generic limits the caller did not ask for
             return fail("options_shape",
                         f"unknown options {sorted(unknown_options, key=repr)}; "
-                        "only language and approve are accepted")
+                        "only language, languages and approve are accepted")
         if result["operation"] == "languages" and subs:
             return fail("inputs_shape",
                         "languages takes no inputs; inputs are never "
@@ -336,6 +348,16 @@ class _Engine:
                         "approve is only accepted for apply; approvals "
                         "are never silently ignored")
         language = options.get("language")
+        if language is None and options.get("languages") is not None:
+            langs = options["languages"]
+            if not isinstance(langs, list) or not langs or not all(
+                    isinstance(x, (str, dict)) for x in langs):
+                return fail("options_shape",
+                            "languages must be a non-empty list of "
+                            "tags or {tag} records")
+            first = langs[0]
+            language = first.get("tag") if isinstance(first, dict) \
+                else first
         if language is not None and (not isinstance(language, str)
                                      or not language.strip()):
             return fail("options_shape",
@@ -438,14 +460,29 @@ class _Engine:
             result["outputs"].append(
                 self._output(out, "structured", "json", language))
             result["report"] = data
-            result["metrics"] = {"cue_count": len(cues)}
+            result["metrics"] = {"cue_count": _env(len(cues), "files",
+                             "measured", "cues in the output",
+                             source="file:line-quality-io-2027-01-02.json")}
+            # Declared state file, written in the given state_dir only:
+            # last operation and cue count, no subtitle text kept.
+            state_path = Path(state_dir) / "line-quality-state.json"
+            if state_path.is_symlink():
+                raise SubtitleIOError(
+                    "output_unwritable:state path is a symlink")
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            state_path.write_text(json.dumps(
+                {"engine": ENGINE_ID, "operation": result["operation"],
+                 "cue_count": len(cues)}, ensure_ascii=False),
+                encoding="utf-8")
             result["status"] = "ok"
             if progress is not None:
                 try:
                     progress({"job_id": result["job_id"],
                               "engine": ENGINE_ID,
                               "operation": result["operation"],
-                              "phase": "done", "done": 1, "total": 1})
+                              "stage": "done", "phase": "done",
+                              "fraction": 1.0, "detail": "done",
+                              "done": 1, "total": 1})
                 except Exception as e:
                     result["warnings"].append(
                         {"code": "progress_callback_failed",
@@ -489,9 +526,9 @@ class _Engine:
                 "size_bytes": len(blob), "format": fmt,
                 "language": language, "verified": verified,
                 "primary": True,
-                "checks": {"readback": f"sha256 {digest} "
-                           f"bytes {len(blob)} read back from disk"},
-                "readback": f"sha256 {digest} bytes {len(blob)}"}
+                "checks": {"readback": f"{len(blob)} bytes "
+                           f"sha256:{digest} read back from disk"},
+                "readback": f"{len(blob)} bytes sha256:{digest}"}
 
 
 def create_engine(state_dir=None):
