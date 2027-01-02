@@ -6,67 +6,67 @@
  "sample": "median of 5 ok runs, 1,000 synthetic cues per language, representative scripts ar/en/zh/ja; other languages use the same code path and are not separately costed",
  "rows": {
   "ar": {
-   "median_ms_per_1000_cues": 188.5,
-   "min_ms": 184.9,
-   "max_ms": 190.9,
+   "median_ms_per_1000_cues": 204.5,
+   "min_ms": 197.4,
+   "max_ms": 222.9,
    "runs": 5,
    "cues": 1000
   },
   "en": {
-   "median_ms_per_1000_cues": 296.8,
-   "min_ms": 296.4,
-   "max_ms": 299.8,
+   "median_ms_per_1000_cues": 310.1,
+   "min_ms": 305.1,
+   "max_ms": 352.3,
    "runs": 5,
    "cues": 1000
   },
   "zh": {
-   "median_ms_per_1000_cues": 148.3,
-   "min_ms": 147.1,
-   "max_ms": 156.1,
+   "median_ms_per_1000_cues": 157.7,
+   "min_ms": 156.7,
+   "max_ms": 174.0,
    "runs": 5,
    "cues": 1000
   },
   "ja": {
-   "median_ms_per_1000_cues": 190.8,
-   "min_ms": 161.5,
-   "max_ms": 202.4,
+   "median_ms_per_1000_cues": 173.7,
+   "min_ms": 170.3,
+   "max_ms": 177.7,
    "runs": 5,
    "cues": 1000
   }
  },
- "expires_at": "2027-04-02",
- "note": "cost on the measuring machine only; an expired or off-machine figure is unknown, never a promise",
  "apply": {
-  "sample": "median of 5 ok runs, 1,000 long cues per language needing rewrap, analyze + apply approved rewrap ids, representative scripts ar/en/zh/ja",
+  "sample": "median of 5 ok runs, 1,000 long cues per language needing rewrap, analyze + apply approved rewrap ids + re-analyze the output (the shipped apply path), representative scripts ar/en/zh/ja",
   "rows": {
    "ar": {
-    "median_ms_per_1000_cues": 1546.1,
-    "min_ms": 1527.0,
-    "max_ms": 1599.2,
+    "median_ms_per_1000_cues": 2648.8,
+    "min_ms": 2612.4,
+    "max_ms": 2706.8,
     "runs": 5,
     "cues": 1000
    },
    "en": {
-    "median_ms_per_1000_cues": 1506.2,
-    "min_ms": 1470.0,
-    "max_ms": 1583.5,
+    "median_ms_per_1000_cues": 2593.0,
+    "min_ms": 2586.8,
+    "max_ms": 2613.3,
     "runs": 5,
     "cues": 1000
    },
    "zh": {
-    "median_ms_per_1000_cues": 1694.4,
-    "min_ms": 1685.8,
-    "max_ms": 1779.0,
+    "median_ms_per_1000_cues": 2690.2,
+    "min_ms": 2662.6,
+    "max_ms": 2749.9,
     "runs": 5,
     "cues": 1000
    },
    "ja": {
-    "median_ms_per_1000_cues": 1896.4,
-    "min_ms": 1824.0,
-    "max_ms": 1965.3,
+    "median_ms_per_1000_cues": 2826.5,
+    "min_ms": 2801.3,
+    "max_ms": 2853.5,
     "runs": 5,
     "cues": 1000
    }
   }
- }
+ },
+ "expires_at": "2027-04-02",
+ "note": "cost on the measuring machine only; an expired or off-machine figure is unknown, never a promise"
 }

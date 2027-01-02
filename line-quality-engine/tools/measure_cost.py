@@ -45,7 +45,11 @@ def _rows(texts, apply_ids=False):
             start = time.perf_counter()
             report = analyze(cues, language=lang)
             if apply_ids:
-                apply_approved(cues, report, ids)
+                fixed = apply_approved(cues, report, ids)
+                # The shipped apply path (contract run and CLI) re-analyzes
+                # the output so its report describes the result, not the
+                # input; the measured cost must include that second pass.
+                analyze(fixed, language=lang)
             runs.append((time.perf_counter() - start) * 1000)
         rows[lang] = {
             "median_ms_per_1000_cues": round(statistics.median(runs), 1),
@@ -73,7 +77,8 @@ def main() -> int:
         "apply": {
             "sample": "median of 5 ok runs, 1,000 long cues per language "
                       "needing rewrap, analyze + apply approved rewrap "
-                      "ids, representative scripts ar/en/zh/ja",
+                      "ids + re-analyze the output (the shipped apply "
+                      "path), representative scripts ar/en/zh/ja",
             "rows": apply_rows,
         },
         "expires_at": "2027-04-02",

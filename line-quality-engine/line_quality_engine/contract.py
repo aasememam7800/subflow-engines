@@ -44,8 +44,11 @@ def _env(value, unit, basis="policy", rule="announced limit, measured "
 _COST_VALUES = {
     # median of 5 ok runs, 1,000 cues, ar/en/zh/ja representative scripts;
     # each operation measured separately in cost-measurement.json.
-    "check": [188.5, 296.8, 148.3, 190.8],
-    "apply": [1546.1, 1506.2, 1694.4, 1896.4],
+    "check": [204.5, 310.1, 157.7, 173.7],
+    # apply includes the shipped path's second analyze of the output
+    # (report describes the result); re-measured 2027-01-02 after that
+    # pass was added, before any signing.
+    "apply": [2648.8, 2593.0, 2690.2, 2826.5],
 }
 
 
@@ -197,8 +200,8 @@ def build_manifest():
         # Cancel is polled during the run (every
         # CANCEL_POLL_EVERY_CUES cues in analyze/apply, and between
         # phases), never only before it starts. One poll interval at
-        # the slowest measured apply rate (1,896.4 ms per 1,000 cues)
-        # is about 122 ms; the declared bound keeps headroom over it
+        # the slowest measured apply rate (2,826.5 ms per 1,000 cues)
+        # is about 181 ms; the declared bound keeps headroom over it
         # instead of contradicting the package's own measurement.
         "cancellation": {"granularity": "between_units",
                          "worst_case_ms": _env(
@@ -207,8 +210,8 @@ def build_manifest():
                              f"{CANCEL_POLL_EVERY_CUES} cues and "
                              "between phases; one interval at the "
                              "slowest measured apply rate "
-                             "(1896.4 ms per 1000 cues) is about "
-                             "122 ms",
+                             "(2826.5 ms per 1000 cues) is about "
+                             "181 ms",
                              source="file:cost-measurement.json")},
     }
 

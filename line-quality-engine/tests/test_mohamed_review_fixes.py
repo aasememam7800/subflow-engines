@@ -123,3 +123,20 @@ def test_shipped_manifest_and_docs_do_not_name_the_host_app():
     for path in shipped:
         assert "Sardoon" not in path.read_text(encoding="utf-8"), path
     assert "Sardoon" not in json.dumps(manifest())
+
+
+def test_apply_cost_measurement_includes_output_reanalysis():
+    # Mohamed, approving 1b4fcf3: the apply fix added a full second
+    # analyze to the shipped path, so the published apply cost must be
+    # measured on that path, not on analyze+apply alone.
+    script = (ROOT / "tools" / "measure_cost.py").read_text(encoding="utf-8")
+    assert "analyze(fixed" in script
+    cost = json.loads((ROOT / "cost-measurement.json").read_text("utf-8"))
+    assert "re-analyze" in cost["apply"]["sample"]
+    caps = capabilities(live=False)
+    by_op = {c["operation"]: c for c in caps["costs"]}
+    for op, rows in (("check", cost["rows"]),
+                     ("apply", cost["apply"]["rows"])):
+        assert by_op[op]["samples"]["values"] == [
+            rows[t]["median_ms_per_1000_cues"]
+            for t in ("ar", "en", "zh", "ja")], op

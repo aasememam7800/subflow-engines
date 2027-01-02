@@ -3,7 +3,7 @@
  "id": "line-quality-engine",
  "name": "Line Quality Engine",
  "version": "0.1.0",
- "build": "0.1.0+1b3d614644c5",
+ "build": "0.1.0+f6acd92457ac",
  "shipped_paths": [
   "LICENSE",
   "README.md",
@@ -1256,9 +1256,9 @@
    "unit": "ms",
    "basis": "derived",
    "measured_at": "2027-01-02",
-   "sample": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (1896.4 ms per 1000 cues) is about 122 ms",
+   "sample": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (2826.5 ms per 1000 cues) is about 181 ms",
    "source": "file:cost-measurement.json",
-   "derived_from": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (1896.4 ms per 1000 cues) is about 122 ms"
+   "derived_from": "cancel polled every 64 cues and between phases; one interval at the slowest measured apply rate (2826.5 ms per 1000 cues) is about 181 ms"
   }
  },
  "error_codes": [

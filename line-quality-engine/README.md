@@ -26,8 +26,8 @@ a byte-deterministic `dist/line-quality-engine.tar.gz` whose record is
 manifest (any field differing from the manifest generated from the code),
 a symlink or unlisted file in the shipped tree, and a forbidden AI file
 are refused by name before packing. Cost measured in `cost-measurement.json`
-(median of 5 runs, 1,000 cues: ar 188.5ms, en 296.8ms, zh 148.3ms,
-ja 190.8ms check; apply measured separately on 1,000 long cues needing rewrap: ar 1546.1ms, en 1506.2ms, zh 1694.4ms, ja 1896.4ms, same machine). 141 tests on the tree; the shipped archive carries no tests/ or
+(median of 5 runs, 1,000 cues: ar 204.5ms, en 310.1ms, zh 157.7ms,
+ja 173.7ms check; apply measured separately on 1,000 long cues needing rewrap, including the shipped path's re-analysis of the output: ar 2648.8ms, en 2593.0ms, zh 2690.2ms, ja 2826.5ms, same machine). 142 tests on the tree; the shipped archive carries no tests/ or
 tools/ (the gate judges a package, not a dev tree) and its contract
 door `line_quality_engine.contract` (`manifest()` / `capabilities(live=False)`
 / `run(job, progress, cancel)`) is verified on the extracted bytes.
