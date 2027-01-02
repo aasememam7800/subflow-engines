@@ -1,1 +1,0 @@
-{"branch":"feat/language-declaration-2026-12-31","note":"The pack job deletes this file in the signed-cut commit.","request":"sign formats r70, the r69 archive re-cut with LF endings in the manifest it ships; tts r87 and ocr r80 are already signed on this tree and do not move","ur":"declared unproven, offered_for empty, not offered"}
