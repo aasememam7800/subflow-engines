@@ -3,7 +3,7 @@
  "id": "media-player-engine",
  "name": "media-player",
  "version": "0.1.0",
- "build": "0.1.0+d4e6ec9daf16",
+ "build": "0.1.0+1fbcf8a1fa7f",
  "kind": "media-player",
  "shipped_paths": [
   "LICENSE",
@@ -188,9 +188,9 @@
    "unit": "ms",
    "basis": "derived",
    "measured_at": "2027-01-02",
-   "sample": "cancel polled before the batch operation; probe timeout is bounded and formats is in-memory",
+   "sample": "cancel polled before the batch operation and every 20 ms while ffprobe runs; on cancel ffprobe is killed, formats is in-memory",
    "source": "file:formats-measurement-2027-01-02.json",
-   "derived_from": "cancel polled before the batch operation; probe timeout is bounded and formats is in-memory"
+   "derived_from": "cancel polled before the batch operation and every 20 ms while ffprobe runs; on cancel ffprobe is killed, formats is in-memory"
   }
  },
  "error_codes": [

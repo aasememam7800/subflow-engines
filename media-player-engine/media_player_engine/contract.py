@@ -28,6 +28,7 @@ MEASURED_AT = "2027-01-02"
 EXPIRES_AT = "2027-04-02"
 EVIDENCE = "file:formats-measurement-2027-01-02.json"
 _PROBE_MS = [63.1, 65.6, 63.0, 64.0, 62.6]
+_FORMATS_MS = [0.4, 0.292, 0.18, 0.226, 0.152]
 ERROR_CODES = ["job_shape", "unknown_operation", "inputs_shape",
                "inputs_kind", "inputs_unexpected", "options_shape",
                "outputs_dir_missing", "state_location_missing",
@@ -71,10 +72,33 @@ def _cost_row():
 
 
 def _formats_cost_row():
-    row = _cost_row()
-    row = dict(row, operation="formats", format="json", intent="formats",
-               codecs={"video": None, "audio": None, "subtitle": None})
-    return row
+    # Measured on its own operation (formats_payload + json.dumps,
+    # 5 warm ok runs), never copied from the probe row.
+    values = sorted(_FORMATS_MS)
+    median = values[len(values) // 2]
+    expired = datetime.date.today() > datetime.date.fromisoformat(EXPIRES_AT)
+    return {
+        "operation": "formats", "format": "json", "intent": "formats",
+        "codecs": {"video": None, "audio": None, "subtitle": None},
+        "cost": {"value": median, "unit": "ms", "basis": "measured",
+                 "measured_at": MEASURED_AT,
+                 "sample": "median of 5 ok formats runs (formats_payload + json.dumps, warm)",
+                 "source": EVIDENCE, "sample_ref": f"{EVIDENCE}#formats_cost",
+                 "derived_from": "median of the published values",
+                 "expires_at": EXPIRES_AT,
+                 "range": {"low": min(values), "high": max(values)}},
+        "expired": expired, "usable": not expired,
+        "cost_state": "expired" if expired else "current",
+        "note": "expired figure is unknown, never used as a number",
+        "tolerance": _env(round((max(values) - min(values)) / 2, 3), "ms",
+                          "derived", "half the spread of the samples"),
+        "samples": {"value": len(values), "unit": "ok runs",
+                    "basis": "measured", "measured_at": MEASURED_AT,
+                    "sample": "5 ok formats runs", "source": EVIDENCE,
+                    "sample_ref": f"{EVIDENCE}#formats_cost",
+                    "derived_from": "count of published values",
+                    "values": _FORMATS_MS},
+    }
 
 
 def _build_id():
@@ -148,7 +172,7 @@ def build_manifest():
         "translates": False, "streaming": False,
         "cancellation": {"granularity": "between_units",
                          "worst_case_ms": _env(1000, "ms", "derived",
-                             "cancel polled before the batch operation; probe timeout is bounded and formats is in-memory")},
+                             "cancel polled before the batch operation and every 20 ms while ffprobe runs; on cancel ffprobe is killed, formats is in-memory")},
         "error_codes": ERROR_CODES,
     }
 
@@ -287,9 +311,15 @@ class _Engine:
                     return fail("probe_missing",
                                 "options.ffprobe must name the host program's ffprobe explicitly; no PATH lookup")
                 emit("probe", 0.5, str(path))
-                payload = probe_file(path, ffprobe=options.get("ffprobe"))
+                payload = probe_file(path, ffprobe=options.get("ffprobe"),
+                                     cancel=cancel)
                 name = "probe.json"
         except PlayerError as exc:
+            if exc.code == "cancelled":
+                result["status"] = "cancelled"
+                result["errors"] = [{"code": "cancelled",
+                                     "detail": exc.detail}]
+                return result
             return fail(exc.code, exc.detail)
 
         target = out_dir / name

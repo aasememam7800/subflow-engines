@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import math
 import subprocess
+import time
 from pathlib import Path
 
 from .player import PlayerError
@@ -106,11 +107,14 @@ def parse_probe(payload: dict) -> dict:
     }
 
 
-def probe_file(path, ffprobe=None, timeout=30) -> dict:
+def probe_file(path, ffprobe=None, timeout=30, cancel=None) -> dict:
     """Probe ``path`` with the host-supplied ffprobe at ``ffprobe``.
 
     ``ffprobe`` is an explicit path into the host program's FFmpeg;
-    it is never looked up on PATH or in the environment.
+    it is never looked up on PATH or in the environment. ``cancel``
+    is polled while ffprobe runs; when it fires the child is killed
+    and the named refusal ``cancelled`` is raised, so the caller is
+    never held for the full probe timeout after cancelling.
     """
     if not ffprobe or not Path(ffprobe).is_file():
         raise PlayerError(
@@ -124,19 +128,44 @@ def probe_file(path, ffprobe=None, timeout=30) -> dict:
     if not target.is_file():
         raise PlayerError("file_not_found", str(path))
     try:
-        proc = subprocess.run(
+        child = subprocess.Popen(
             [str(exe), "-v", "error", "-show_format", "-show_streams",
              "-of", "json", str(target)],
-            capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=timeout)
-    except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace")
+    except OSError as exc:
         raise PlayerError("probe_failed", str(exc)) from exc
-    if proc.returncode != 0:
-        tail = (proc.stderr or "").strip().splitlines()[-1:] or [""]
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            stdout, stderr = child.communicate(timeout=0.02)
+            break
+        except subprocess.TimeoutExpired:
+            if cancel is not None:
+                try:
+                    fired = bool(cancel())
+                except Exception as exc:
+                    child.kill()
+                    child.wait()
+                    raise PlayerError("cancel_hook_failed",
+                                      str(exc)) from exc
+                if fired:
+                    child.kill()
+                    child.wait()
+                    raise PlayerError("cancelled",
+                                      "probe cancelled; ffprobe killed")
+            if time.monotonic() >= deadline:
+                child.kill()
+                child.wait()
+                raise PlayerError(
+                    "probe_failed",
+                    f"ffprobe timed out after {timeout} s")
+    if child.returncode != 0:
+        tail = (stderr or "").strip().splitlines()[-1:] or [""]
         raise PlayerError("unsupported_media",
                           f"ffprobe refused the file: {tail[0]}")
     try:
-        payload = json.loads(proc.stdout)
+        payload = json.loads(stdout)
     except json.JSONDecodeError as exc:
         raise PlayerError("probe_shape", str(exc)) from exc
     result = parse_probe(payload)

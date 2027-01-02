@@ -714,3 +714,36 @@ def test_cli_formats_writes_nothing_to_cwd(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert main(["formats"]) == 0
     assert not (tmp_path / "formats.json").exists()
+
+
+def test_probe_cancel_kills_ffprobe_within_bound(tmp_path):
+    # A fake ffprobe that sleeps 30 s: cancel must kill it and
+    # return the named refusal well inside the declared 1000 ms,
+    # not hold the caller for the probe timeout.
+    import stat
+    import time
+    from media_player_engine.probe import probe_file
+    from media_player_engine.player import PlayerError
+    fake = tmp_path / "ffprobe"
+    fake.write_text("#!/bin/sh\nsleep 30\n")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    media = tmp_path / "clip.mp4"
+    media.write_bytes(b"x")
+    start = time.monotonic()
+    try:
+        probe_file(media, ffprobe=str(fake), timeout=30,
+                   cancel=lambda: time.monotonic() - start > 0.1)
+        raise AssertionError("cancelled probe returned")
+    except PlayerError as exc:
+        assert exc.code == "cancelled", exc.code
+    assert time.monotonic() - start < 1.0
+
+
+def test_formats_cost_row_measured_on_formats_not_probe():
+    from media_player_engine.contract import capabilities
+    rows = {r["operation"]: r for r in capabilities()["costs"]}
+    assert rows["formats"]["samples"]["values"] != \
+        rows["probe"]["samples"]["values"]
+    assert rows["formats"]["cost"]["value"] != \
+        rows["probe"]["cost"]["value"]
+    assert "formats" in rows["formats"]["cost"]["sample"]
