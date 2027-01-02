@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from dataclasses import replace
@@ -140,6 +141,22 @@ def _stamp(seconds: float, sep: str) -> str:
 def format_subtitles(cues: list[LineCue], fmt: str = "srt") -> str:
     if fmt not in ("srt", "vtt"):
         raise SubtitleIOError(f"unsupported_format:{fmt}")
+    # Refuse a cue the file cannot carry instead of clamping its timing
+    # to zero, crashing on infinity, or writing a blank line that makes
+    # the output unparseable while claiming it verified.
+    for n, cue in enumerate(cues):
+        timing_ok = all(isinstance(v, (int, float))
+                        and not isinstance(v, bool) and math.isfinite(v)
+                        for v in (cue.start, cue.end))
+        if not timing_ok or cue.start < 0 or cue.end <= cue.start:
+            raise SubtitleIOError(
+                f"unwritable_cue:{n}:invalid_timing "
+                f"{cue.start!r}..{cue.end!r}")
+        if not isinstance(cue.text, str) or not cue.text.strip() \
+                or "\r" in cue.text \
+                or any(not line.strip() for line in cue.text.split("\n")):
+            raise SubtitleIOError(
+                f"unwritable_cue:{n}:empty_or_blank_line_text")
     sep = "," if fmt == "srt" else "."
     blocks = []
     if fmt == "vtt":
@@ -264,7 +281,7 @@ def main(argv=None) -> int:
         fixed = apply_approved(cues, report, set(args.approve))
         write_subtitles(fixed, args.out)
         after = analyze(fixed, language=args.lang)
-        print(f"طُبق {len(args.approve)} اقتراحًا بموافقة صريحة؛ "
+        print(f"طُبق {len(set(args.approve))} اقتراحًا بموافقة صريحة؛ "
               f"الناتج {args.out} ({len(fixed)} سطرًا)، "
               f"الباقي: أخطاء {after.counts['error']}، "
               f"تحذيرات {after.counts['warning']}")

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from .line_quality import analyze, apply_approved, supported_languages
@@ -247,6 +248,9 @@ class _Engine:
             result["errors"] = [{"code": code, "detail": detail}]
             return result
 
+        if not isinstance(result["job_id"], str):
+            result["job_id"] = ""
+            return fail("job_shape", "job_id must be a string")
         if result["operation"] not in ("check", "apply", "languages"):
             return fail("unknown_operation",
                         f"operation {result['operation']!r} is not "
@@ -269,13 +273,15 @@ class _Engine:
             return fail("inputs_shape",
                         "at most two subtitles inputs: target and source")
         state_dir = job.get("state_dir") or self.state_dir
-        if not state_dir:
+        if not state_dir or not isinstance(state_dir, (str, os.PathLike)):
             return fail("state_location_missing",
-                        "state_dir is required; no location invented")
+                        "state_dir is required as a path; "
+                        "no location invented")
         outputs_dir = job.get("outputs_dir")
-        if not outputs_dir:
+        if not outputs_dir \
+                or not isinstance(outputs_dir, (str, os.PathLike)):
             return fail("outputs_dir_missing",
-                        "outputs_dir is required")
+                        "outputs_dir is required as a path")
         try:
             cancelled = bool(cancel()) if callable(cancel) else False
         except Exception as e:  # caller's cancel hook failed: named, not crash
@@ -286,9 +292,22 @@ class _Engine:
         options = job.get("options") or {}
         if not isinstance(options, dict):
             return fail("options_shape", "options must be a mapping")
+        unknown_options = set(options) - {"language", "approve"}
+        if unknown_options:
+            # a typo'd or unsupported option must refuse, never silently
+            # run with generic limits the caller did not ask for
+            return fail("options_shape",
+                        f"unknown options {sorted(unknown_options, key=repr)}; "
+                        "only language and approve are accepted")
+        if "approve" in options and result["operation"] != "apply":
+            return fail("options_shape",
+                        "approve is only accepted for apply; approvals "
+                        "are never silently ignored")
         language = options.get("language")
-        if language is not None and not isinstance(language, str):
-            return fail("options_shape", "language must be a string tag")
+        if language is not None and (not isinstance(language, str)
+                                     or not language.strip()):
+            return fail("options_shape",
+                        "language must be a non-empty string tag")
         input_paths = {Path(i["path"]).resolve() for i in subs}
 
         def guard_output(path):
@@ -326,6 +345,12 @@ class _Engine:
                     fmt = Path(subs[0]["path"]).suffix.lower().lstrip(".")
                     out = Path(outputs_dir) / f"fixed.{fmt}"
                     guard_output(out)
+                    report_path = Path(outputs_dir) / "report.json"
+                    guard_output(report_path)
+                    if out.is_dir() or report_path.is_dir():
+                        raise SubtitleIOError(
+                            "output_unwritable:an output path is a "
+                            "directory")
                     out.parent.mkdir(parents=True, exist_ok=True)
                     out.write_text(format_subtitles(fixed, fmt),
                                    encoding="utf-8")

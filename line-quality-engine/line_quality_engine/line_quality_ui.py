@@ -17,10 +17,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import math
 import re
+import unicodedata
 
 from .line_quality import (ENGINE_DISPLAY_NAME, LineCue, QualityConfig,
-                           QualityReport, analyze, apply_approved)
+                           QualityReport, analyze, apply_approved,
+                           visible_text)
 
 SEVERITY_AR = {"error": "خطأ", "warning": "تنبيه", "info": "ملاحظة"}
 SEVERITY_RANK = {"error": 0, "warning": 1, "info": 2}
@@ -47,13 +50,29 @@ BINDING_SPEC = {
 
 
 def format_time(seconds: float) -> str:
-    seconds = max(0.0, seconds)
-    m, s = divmod(seconds, 60)
-    return f"{int(m):02d}:{s:06.3f}"
+    """mm:ss.mmm by total milliseconds: 59.9999 rounds to 01:00.000, never
+    00:60.000; non-finite timing (an invalid_timing cue) shows a named
+    placeholder instead of crashing the panel or lying as 00:00.000."""
+    if not isinstance(seconds, (int, float)) \
+            or isinstance(seconds, bool) or not math.isfinite(seconds):
+        return "--:--.---"
+    sign = "-" if seconds < 0 else ""
+    total_ms = int(round(abs(seconds) * 1000))
+    m, rem = divmod(total_ms, 60000)
+    sec, ms = divmod(rem, 1000)
+    return f"{sign}{m:02d}:{sec:02d}.{ms:03d}"
 
 
 def text_direction(text: str) -> str:
-    return "rtl" if re.search(r"[\u0600-\u06FF]", text or "") else "ltr"
+    """First strong directional character of the visible text decides:
+    an English line quoting Arabic is ltr, digits/tags do not decide."""
+    for ch in visible_text(text or ""):
+        bidi = unicodedata.bidirectional(ch)
+        if bidi in ("R", "AL"):
+            return "rtl"
+        if bidi == "L":
+            return "ltr"
+    return "ltr"
 
 
 def _slug(suggestion_id: str) -> str:
@@ -120,6 +139,7 @@ class CueRowView:
 
     def to_dict(self) -> dict:
         d = vars(self).copy()
+        d["metrics"] = dict(self.metrics)
         d["issues"] = [i.to_dict() for i in self.issues]
         d["suggestions"] = [s.to_dict() for s in self.suggestions]
         return d
@@ -142,6 +162,7 @@ class PanelView:
 
     def to_dict(self) -> dict:
         d = vars(self).copy()
+        d["counts"] = dict(self.counts)
         d["file_issues"] = [i.to_dict() for i in self.file_issues]
         d["rows"] = [r.to_dict() for r in self.rows]
         return d
@@ -238,6 +259,8 @@ class PanelSession:
             raise ValueError("stale_report:cues_changed_since_analysis")
         approved = {sid for sid, d in self.decisions.items()
                     if d == "approved"}
+        if not approved:
+            return list(self.cues)   # nothing approved: decisions survive
         new_cues = apply_approved(self.cues, self.report, approved)
         self._load(new_cues)      # إعادة تحليل فورية وقرارات جديدة
         return new_cues
@@ -333,7 +356,7 @@ class PanelSession:
                 badge_ar=SEVERITY_AR[worst] if worst else None,
                 issues=cue_issues,
                 suggestions=tuple(sugg_by_cue.get(i, [])),
-                metrics=self.report.metrics[i] if i < len(self.report.metrics) else {},
+                metrics=dict(self.report.metrics[i]) if i < len(self.report.metrics) else {},
                 object_name=f"lineQualityCueRow_{i}",
                 accessibility_ar=(f"سطر {i + 1}، {len(cue_issues)} ملاحظة"
                                   if cue_issues else f"سطر {i + 1}، سليم")))
@@ -343,7 +366,10 @@ class PanelSession:
 
         counts = self.report.counts
         cues_with = len(issues_by_cue)
-        if counts["error"]:
+        if not self.cues:
+            verdict = "clean"
+            headline = "لا سطور للفحص"
+        elif counts["error"]:
             verdict = "has_errors"
             headline = (f"أخطاء: {counts['error']} · تنبيهات: {counts['warning']}"
                         f" · ملاحظات: {counts['info']} — في {cues_with} سطر")
@@ -356,12 +382,13 @@ class PanelSession:
             headline = "السطور سليمة — لا أخطاء ولا تنبيهات"
         return PanelView(
             engine_name=ENGINE_DISPLAY_NAME, headline_ar=headline, verdict=verdict,
-            score=self.report.score, counts=counts,
+            score=self.report.score, counts=dict(counts),
             cues_total=len(self.cues), cues_with_issues=cues_with,
             file_issues=tuple(file_issues), rows=tuple(rows),
             pending_suggestions=sum(1 for d in self.decisions.values()
                                     if d == "pending"),
             approved_suggestions=sum(1 for d in self.decisions.values()
                                      if d == "approved"),
-            empty_state_ar=("لا سطور مطابقة للفلتر الحالي" if not rows
-                            else None))
+            empty_state_ar=(None if rows else
+                            "لا سطور في الملف" if not self.cues else
+                            "لا سطور مطابقة للفلتر الحالي"))

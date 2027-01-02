@@ -34,7 +34,8 @@ SHIPPED = [
 # archive: the conformance gate judges a package, not a dev tree.
 # Refusal codes the CLI/API raise by name; checked against the source below.
 ERROR_CODES = [
-    "unsupported_language", "invalid_config", "unknown_suggestion_id",
+    "unsupported_language", "invalid_config", "invalid_cue",
+    "unwritable_cue", "unknown_suggestion_id",
     "unknown_suggestion_ids", "conflicting_suggestions",
     "review_only_not_applyable", "suggestion_conflict", "stale_report",
     "bad_decision", "bad_severity", "bad_sort", "unsupported_format",

@@ -3,7 +3,7 @@
  "id": "line-quality-engine",
  "name": "Line Quality Engine",
  "version": "0.1.0",
- "build": "0.1.0+f7e9fde0405d",
+ "build": "0.1.0+6f0550ea9e98",
  "shipped_paths": [
   "LICENSE",
   "README.md",
@@ -1267,6 +1267,12 @@
   },
   {
    "code": "invalid_config"
+  },
+  {
+   "code": "invalid_cue"
+  },
+  {
+   "code": "unwritable_cue"
   },
   {
    "code": "unknown_suggestion_id"
